@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "1",
+  "id": "notepad-note-1797685854",
+  "name": "notepad note",
+  "recordedAt": "2026-12-19T13:00:00+00:00",
+  "recordedOn": {
+    "machine": "BILAL-PC",
+    "windows": "Microsoft Windows NT 10.0.26100.0",
+    "dpiScale": 1
+  },
+  "parameters": [
+    {
+      "name": "today",
+      "sample": "2026-12-19",
+      "description": "the date the note is written for"
+    }
+  ],
+  "steps": [
+    {
+      "index": 0,
+      "kind": "launch",
+      "text": "notepad.exe",
+      "timeoutMs": 15000
+    },
+    {
+      "index": 1,
+      "kind": "wait",
+      "wait": {
+        "kind": "windowPresent",
+        "value": "Untitled - Notepad"
+      },
+      "windowTitle": "Untitled - Notepad",
+      "timeoutMs": 15000,
+      "note": "inserted: the window changed here"
+    },
+    {
+      "index": 2,
+      "kind": "setText",
+      "target": {
+        "process": "notepad",
+        "controlType": "Edit",
+        "name": "Text editor",
+        "automationId": "15",
+        "path": []
+      },
+      "text": "Note for {{today}}",
+      "windowTitle": "Untitled - Notepad",
+      "timeoutMs": 5000
+    },
+    {
+      "index": 3,
+      "kind": "keys",
+      "target": {
+        "process": "notepad",
+        "controlType": "Edit",
+        "name": "Text editor",
+        "automationId": "15",
+        "path": []
+      },
+      "keys": [
+        "ctrl",
+        "s"
+      ],
+      "windowTitle": "Untitled - Notepad",
+      "timeoutMs": 5000
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "windowPresent",
+      "value": "Untitled - Notepad"
+    },
+    {
+      "kind": "textPresent",
+      "value": "Note for {{today}}",
+      "target": {
+        "process": "notepad",
+        "controlType": "Edit",
+        "name": "Text editor",
+        "automationId": "15",
+        "path": []
+      }
+    }
+  ]
+}

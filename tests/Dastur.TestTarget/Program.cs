@@ -1,0 +1,73 @@
+using System;
+using System.IO;
+using System.Windows.Forms;
+
+namespace Dastur.TestTarget;
+
+/// <summary>
+/// A small real Windows app for the end-to-end test: a field, a Save button that writes the field to a file,
+/// and a status label. It exists so the recording in CI drives a real window through real input, and so the
+/// replay has something to find through UI Automation that is not a mock.
+/// </summary>
+internal static class Program
+{
+    [STAThread]
+    private static void Main()
+    {
+        ApplicationConfiguration.Initialize();
+
+        var outputPath = Environment.GetEnvironmentVariable("DASTUR_TARGET_OUT")
+                         ?? Path.Combine(Path.GetTempPath(), "dastur-target.txt");
+
+        var form = new Form
+        {
+            Text = "Dastur Target",
+            Width = 560,
+            Height = 320,
+            StartPosition = FormStartPosition.CenterScreen,
+        };
+
+        var body = new TextBox
+        {
+            Name = "body",
+            AccessibleName = "Body",
+            Multiline = true,
+            Left = 16,
+            Top = 16,
+            Width = 512,
+            Height = 150,
+        };
+
+        var save = new Button
+        {
+            Name = "save",
+            AccessibleName = "Save note",
+            Text = "Save note",
+            Left = 16,
+            Top = 180,
+            Width = 140,
+            Height = 32,
+        };
+
+        var status = new Label
+        {
+            Name = "status",
+            AccessibleName = "Status",
+            Text = "Ready",
+            Left = 176,
+            Top = 188,
+            AutoSize = true,
+        };
+
+        save.Click += (_, _) =>
+        {
+            File.WriteAllText(outputPath, body.Text);
+            status.Text = "Saved to " + outputPath;
+        };
+
+        form.Controls.Add(body);
+        form.Controls.Add(save);
+        form.Controls.Add(status);
+        Application.Run(form);
+    }
+}

@@ -1,0 +1,42 @@
+# What has actually been run
+
+This file exists so nobody has to guess which claims are measured and which are not.
+
+## Ran here, on Linux, against the engine
+
+`dotnet test tests/Dastur.Core.Tests` - 32 tests, all passing. They cover:
+
+- the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
+  path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
+- the matcher: automation id over name, ambiguity, process and control-type rejection, ancestor tie-breaks,
+  refusal to accept a control with nothing to identify it;
+- the replay engine against an in-memory desktop: verified runs, a missing control failing at its step and
+  stopping, an ambiguous control never being clicked, a failed assertion failing a run whose steps all ran,
+  missing parameters failing before anything is typed, the coordinate fallback being off unless asked for,
+  a window wait timing out with the right message, no sleeping when everything is already present, and
+  per-step timings;
+- the skill file: JSON round-trip, stable output, and the validation that refuses a skill which cannot
+  verify itself.
+
+The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
+same build, but nothing in them has executed here: there is no Windows desktop in this environment.
+
+## Not run yet: the Windows end-to-end
+
+`tests/Dastur.Windows.Tests` launches a real WinForms window (`tests/Dastur.TestTarget`), teaches a task by
+performing it with real `SendInput` while observing through UI Automation, compiles it, replays it through
+UI Automation, and asserts the output file plus a replay time under 2000 ms. It also has a failure case
+that renames a control so the replay cannot find it, and requires the run to fail and write nothing.
+
+That suite is what the CI jobs `record` and `replay-elsewhere` run on `windows-latest`: the first records a
+skill and uploads it, the second replays the same file on a different machine. The numbers those jobs print
+are the only replay timings that count, and they are not in this file until a run has produced them.
+
+## Known limits of week one
+
+- The recorder was written against the Windows hook and UI Automation APIs and has not been exercised on a
+  real desktop yet. It is the least proven part of the repository.
+- Applications that expose no UI Automation tree (some Electron and Java apps, some installers) will fail
+  their steps rather than fall back to coordinates. That is deliberate; `--allow-coordinates` exists for the
+  cases where a person decides it is worth it.
+- There is no healer yet, so a moved control means editing the skill or recording it again.

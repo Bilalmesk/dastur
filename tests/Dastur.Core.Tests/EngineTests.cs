@@ -1,0 +1,200 @@
+using Dastur.Core.Model;
+using Dastur.Core.Replay;
+using Xunit;
+
+namespace Dastur.Core.Tests;
+
+public class EngineTests
+{
+    private static Skill SkillWith(params Step[] steps) => new()
+    {
+        Name = "test",
+        Steps = steps.Select((s, i) => { s.Index = i; return s; }).ToList(),
+        Assertions = { new Assertion { Kind = AssertionKind.WindowPresent, Value = "Notepad" } },
+    };
+
+    private static (ReplayEngine Engine, FakeResolver Resolver, FakeInput Input, FakeDesktop Desktop, FakeClock Clock) Rig()
+    {
+        var resolver = new FakeResolver();
+        var input = new FakeInput();
+        var desktop = new FakeDesktop();
+        var clock = new FakeClock();
+        resolver.Windows.Add("Notepad");
+        return (new ReplayEngine(resolver, input, desktop, clock), resolver, input, desktop, clock);
+    }
+
+    [Fact]
+    public void A_skill_that_runs_clean_is_verified()
+    {
+        var (engine, resolver, _, _, _) = Rig();
+        var save = Build.Button("Save", "save");
+        var body = Build.Edit("Body", "body");
+        resolver.Elements.Add(save);
+        resolver.Elements.Add(body);
+
+        var result = engine.Run(SkillWith(Build.Type(body, "hello"), Build.Invoke(save)));
+
+        Assert.True(result.Verified);
+        Assert.Equal("verified", result.Status);
+        Assert.All(result.Steps, s => Assert.True(s.Ok));
+        Assert.Contains(result.Assertions, a => a.Ok);
+    }
+
+    [Fact]
+    public void A_missing_control_fails_the_run_and_stops_it()
+    {
+        var (engine, resolver, _, _, _) = Rig();
+        var save = Build.Button("Save", "save");
+        resolver.Elements.Add(save);
+
+        var result = engine.Run(SkillWith(Build.Invoke(Build.Button("Send", "send")), Build.Invoke(save)));
+
+        Assert.False(result.Verified);
+        Assert.Equal("failed", result.Status);
+        Assert.Equal(0, result.FailedStep);
+        Assert.Single(result.Steps);
+        Assert.Contains("could not find", result.Reason);
+        Assert.Empty(resolver.Invoked);
+    }
+
+    [Fact]
+    public void An_ambiguous_control_fails_rather_than_clicking_one_of_them()
+    {
+        var (engine, resolver, _, _, _) = Rig();
+        resolver.Elements.Add(Build.Button("OK", "a"));
+        resolver.Elements.Add(Build.Button("OK", "b"));
+
+        var result = engine.Run(SkillWith(Build.Invoke(Build.Button("OK"))));
+
+        Assert.False(result.Verified);
+        Assert.Contains("ambiguous", result.Reason);
+        Assert.Empty(resolver.Invoked);
+    }
+
+    [Fact]
+    public void A_failed_assertion_fails_the_run_even_when_every_step_ran()
+    {
+        var (engine, resolver, _, desktop, _) = Rig();
+        var save = Build.Button("Save", "save");
+        resolver.Elements.Add(save);
+        var skill = SkillWith(Build.Invoke(save));
+        skill.Assertions.Add(new Assertion { Kind = AssertionKind.FileExists, Value = @"C:\out\notes.txt" });
+
+        var result = engine.Run(skill);
+
+        Assert.False(result.Verified);
+        Assert.All(result.Steps, s => Assert.True(s.Ok));
+        Assert.Contains("does not exist", result.Reason);
+    }
+
+    [Fact]
+    public void A_file_assertion_passes_when_the_file_is_there()
+    {
+        var (engine, resolver, _, desktop, _) = Rig();
+        resolver.Elements.Add(Build.Button("Save", "save"));
+        desktop.Files.Add(@"C:\out\notes.txt");
+        var skill = SkillWith(Build.Invoke(Build.Button("Save", "save")));
+        skill.Assertions.Add(new Assertion { Kind = AssertionKind.FileExists, Value = @"C:\out\notes.txt" });
+
+        Assert.True(engine.Run(skill).Verified);
+    }
+
+    [Fact]
+    public void A_parameter_with_no_value_fails_before_anything_is_typed()
+    {
+        var (engine, resolver, input, _, _) = Rig();
+        var body = Build.Edit("Body", "body");
+        resolver.Elements.Add(body);
+
+        var result = engine.Run(SkillWith(Build.Type(body, "{{path}}")), new Dictionary<string, string>());
+
+        Assert.False(result.Verified);
+        Assert.Contains("no value given for parameter", result.Reason);
+        Assert.Empty(input.Typed);
+    }
+
+    [Fact]
+    public void A_parameter_value_reaches_the_desktop()
+    {
+        var (engine, resolver, input, _, _) = Rig();
+        var body = Build.Edit("Body", "body");
+        resolver.Elements.Add(body);
+        resolver.SetValueWorks = false; // force the keystroke path, so the test sees the text
+
+        var result = engine.Run(
+            SkillWith(Build.Type(body, "{{path}}")),
+            new Dictionary<string, string> { ["path"] = @"D:\other.txt" });
+
+        Assert.True(result.Verified);
+        Assert.Equal(@"D:\other.txt", Assert.Single(input.Typed));
+    }
+
+    [Fact]
+    public void A_control_that_only_has_coordinates_is_not_clicked_unless_asked()
+    {
+        var (engine, resolver, input, _, _) = Rig();
+        var anonymous = new ElementTarget
+        {
+            ControlType = "Pane",
+            LastBounds = new Bounds { X = 10, Y = 10, Width = 40, Height = 20 },
+        };
+        resolver.Elements.Add(anonymous);
+        var skill = SkillWith(new Step { Kind = StepKind.Click, Target = anonymous });
+
+        var refused = engine.Run(skill);
+        Assert.False(refused.Verified);
+        Assert.Empty(input.Clicks);
+
+        var allowed = engine.Run(skill, new Dictionary<string, string>(), new RunOptions { AllowCoordinateFallback = true });
+        Assert.True(allowed.Verified);
+        Assert.Equal((30, 20), Assert.Single(input.Clicks));
+    }
+
+    [Fact]
+    public void Waiting_for_a_window_that_never_appears_times_out_and_says_so()
+    {
+        var (engine, resolver, _, _, clock) = Rig();
+        resolver.Windows.Clear();
+        var skill = SkillWith(new Step
+        {
+            Kind = StepKind.Wait,
+            TimeoutMs = 1000,
+            Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "Save As" },
+        });
+
+        var result = engine.Run(skill);
+
+        Assert.False(result.Verified);
+        Assert.Contains("did not appear within 1000 ms", result.Reason);
+        Assert.InRange(clock.Now, 1000, 1100);
+    }
+
+    [Fact]
+    public void The_engine_does_not_sleep_when_everything_is_already_there()
+    {
+        var (engine, resolver, _, _, clock) = Rig();
+        var save = Build.Button("Save", "save");
+        resolver.Elements.Add(save);
+
+        var result = engine.Run(SkillWith(Build.Invoke(save)));
+
+        Assert.True(result.Verified);
+        Assert.Equal(0, clock.Now);
+    }
+
+    [Fact]
+    public void Every_step_reports_its_own_timing()
+    {
+        var (engine, resolver, _, _, _) = Rig();
+        var save = Build.Button("Save", "save");
+        var body = Build.Edit("Body", "body");
+        resolver.Elements.Add(save);
+        resolver.Elements.Add(body);
+
+        var result = engine.Run(SkillWith(Build.Type(body, "x"), Build.Invoke(save)));
+
+        Assert.Equal(2, result.Steps.Count);
+        Assert.All(result.Steps, s => Assert.True(s.ElapsedMs >= 0));
+        Assert.True(result.TotalMs >= result.Steps.Sum(s => s.ElapsedMs));
+    }
+}

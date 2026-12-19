@@ -1,0 +1,150 @@
+using System.Diagnostics;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Definitions;
+using FlaUI.UIA3;
+using Dastur.Core.Model;
+using Dastur.Core.Replay;
+using Dastur.Core.Targeting;
+
+namespace Dastur.Windows;
+
+/// <summary>UI Automation is the only way a step finds its control. Coordinates are carried for evidence, not for clicking.</summary>
+public sealed class UiaResolver : IElementResolver, IDisposable
+{
+    private readonly UIA3Automation _automation = new();
+    private bool _disposed;
+
+    public IReadOnlyList<FoundElement> Find(ElementTarget want)
+    {
+        var results = new List<FoundElement>();
+        foreach (var window in CandidateWindows(want))
+        {
+            AutomationElement[] descendants;
+            try { descendants = window.FindAllDescendants(); }
+            catch { continue; }
+
+            var count = 0;
+            foreach (var el in descendants)
+            {
+                if (count++ > Uia.MaxNodes) break;
+                if (Uia.Safe(() => el.Properties.IsOffscreen.ValueOrDefault)) continue;
+                results.Add(new FoundElement(Uia.ToTarget(el), el));
+            }
+            if (results.Count > 0) break;
+        }
+        return results;
+    }
+
+    private IEnumerable<AutomationElement> CandidateWindows(ElementTarget want)
+    {
+        AutomationElement[] roots;
+        try { roots = _automation.GetDesktop().FindAllChildren(); }
+        catch { roots = Array.Empty<AutomationElement>(); }
+
+        foreach (var w in roots)
+        {
+            if (!string.IsNullOrEmpty(want.Process))
+            {
+                var pid = Uia.Safe(() => w.Properties.ProcessId.ValueOrDefault);
+                if (!string.Equals(Uia.ProcessName(pid), want.Process, StringComparison.OrdinalIgnoreCase)) continue;
+            }
+            yield return w;
+        }
+    }
+
+    public bool Invoke(FoundElement element, out string detail)
+    {
+        if (element.Handle is not AutomationElement el) { detail = "no live element"; return false; }
+        var invoke = Uia.Safe(() => el.Patterns.Invoke.PatternOrDefault);
+        if (invoke is not null)
+        {
+            try { invoke.Invoke(); detail = "invoked"; return true; }
+            catch (Exception ex) { detail = $"invoke failed: {ex.Message}"; return false; }
+        }
+        var legacy = Uia.Safe(() => el.Patterns.LegacyIAccessible.PatternOrDefault);
+        if (legacy is not null)
+        {
+            try { legacy.DoDefaultAction(); detail = "default action"; return true; }
+            catch (Exception ex) { detail = $"default action failed: {ex.Message}"; return false; }
+        }
+        detail = $"{element.Target.Describe()} has no invoke pattern";
+        return false;
+    }
+
+    public bool SetValue(FoundElement element, string text, out string detail)
+    {
+        if (element.Handle is not AutomationElement el) { detail = "no live element"; return false; }
+        var value = Uia.Safe(() => el.Patterns.Value.PatternOrDefault);
+        if (value is null) { detail = "no value pattern"; return false; }
+        try { value.SetValue(text); detail = "set value"; return true; }
+        catch (Exception ex) { detail = $"set value failed: {ex.Message}"; return false; }
+    }
+
+    public bool Focus(FoundElement element, out string detail)
+    {
+        if (element.Handle is not AutomationElement el) { detail = "no live element"; return false; }
+        try { el.Focus(); detail = "focused"; return true; }
+        catch (Exception ex) { detail = $"focus failed: {ex.Message}"; return false; }
+    }
+
+    public bool IsPresent(ElementTarget target)
+    {
+        var match = ElementMatcher.Choose(target, Find(target));
+        return match.Status == MatchStatus.Unique;
+    }
+
+    public string? ValueOf(FoundElement element)
+    {
+        if (element.Handle is not AutomationElement el) return null;
+        var value = Uia.Safe(() => el.Patterns.Value.PatternOrDefault);
+        return value is null ? null : Uia.Safe(() => value.Value.ValueOrDefault);
+    }
+
+    public string? TextOf(FoundElement element)
+    {
+        if (element.Handle is not AutomationElement el) return null;
+        var text = Uia.Safe(() => el.Patterns.Text.PatternOrDefault);
+        if (text is not null)
+        {
+            var s = Uia.Safe(() => text.DocumentRange.GetText(-1));
+            if (!string.IsNullOrEmpty(s)) return s;
+        }
+        return Uia.Safe(() => el.Properties.Name.ValueOrDefault);
+    }
+
+    public bool WindowPresent(string titleOrProcess)
+    {
+        foreach (var title in WindowTitles())
+            if (title.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase)) return true;
+        AutomationElement[] roots;
+        try { roots = _automation.GetDesktop().FindAllChildren(); }
+        catch { return false; }
+        foreach (var w in roots)
+        {
+            var pid = Uia.Safe(() => w.Properties.ProcessId.ValueOrDefault);
+            if (string.Equals(Uia.ProcessName(pid), titleOrProcess, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    public IReadOnlyList<string> WindowTitles()
+    {
+        var titles = new List<string>();
+        AutomationElement[] roots;
+        try { roots = _automation.GetDesktop().FindAllChildren(); }
+        catch { return titles; }
+        foreach (var w in roots)
+        {
+            var name = Uia.Safe(() => w.Properties.Name.ValueOrDefault);
+            if (!string.IsNullOrWhiteSpace(name)) titles.Add(name);
+        }
+        return titles;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _automation.Dispose();
+    }
+}

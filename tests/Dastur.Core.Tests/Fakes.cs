@@ -1,0 +1,125 @@
+using Dastur.Core.Model;
+using Dastur.Core.Replay;
+using Dastur.Core.Targeting;
+
+namespace Dastur.Core.Tests;
+
+/// <summary>A desktop that exists only in memory, so the engine's logic can be tested without Windows.</summary>
+public sealed class FakeResolver : IElementResolver
+{
+    public List<ElementTarget> Elements { get; } = new();
+    public List<string> Windows { get; } = new();
+    public List<string> Invoked { get; } = new();
+    public List<string> Focused { get; } = new();
+    public Dictionary<string, string> Values { get; } = new();
+    public Dictionary<string, string> Texts { get; } = new();
+    public bool InvokeWorks { get; set; } = true;
+    public bool SetValueWorks { get; set; } = true;
+
+    public IReadOnlyList<FoundElement> Find(ElementTarget want) =>
+        Elements.Select(e => new FoundElement(e, e)).ToList();
+
+    public bool Invoke(FoundElement element, out string detail)
+    {
+        if (!InvokeWorks) { detail = "invoke not supported"; return false; }
+        Invoked.Add(element.Target.Name ?? "");
+        detail = "invoked";
+        return true;
+    }
+
+    public bool SetValue(FoundElement element, string text, out string detail)
+    {
+        if (!SetValueWorks) { detail = "no value pattern"; return false; }
+        Values[element.Target.Name ?? ""] = text;
+        detail = "set value";
+        return true;
+    }
+
+    public bool Focus(FoundElement element, out string detail)
+    {
+        Focused.Add(element.Target.Name ?? "");
+        detail = "focused";
+        return true;
+    }
+
+    public bool IsPresent(ElementTarget target) =>
+        ElementMatcher.Choose(target, Find(target)).Status == MatchStatus.Unique;
+
+    public string? ValueOf(FoundElement element) =>
+        Values.TryGetValue(element.Target.Name ?? "", out var v) ? v : null;
+
+    public string? TextOf(FoundElement element) =>
+        Texts.TryGetValue(element.Target.Name ?? "", out var v) ? v : null;
+
+    public bool WindowPresent(string titleOrProcess) =>
+        Windows.Any(w => w.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase));
+
+    public IReadOnlyList<string> WindowTitles() => Windows;
+}
+
+public sealed class FakeInput : IInputSink
+{
+    public List<string> Typed { get; } = new();
+    public List<string> Keys { get; } = new();
+    public List<(int X, int Y)> Clicks { get; } = new();
+
+    public void TypeText(string text) => Typed.Add(text);
+    public void PressKeys(IReadOnlyList<string> keys) => Keys.Add(string.Join("+", keys));
+    public void Click(int x, int y) => Clicks.Add((x, y));
+}
+
+public sealed class FakeDesktop : IDesktop
+{
+    public List<string> Launched { get; } = new();
+    public HashSet<string> Files { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public HashSet<string> Processes { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public string MachineName => "test-machine";
+    public string WindowsVersion => "test-windows";
+
+    public void Launch(string process)
+    {
+        Launched.Add(process);
+        Processes.Add(Path.GetFileNameWithoutExtension(process));
+    }
+
+    public bool FileExists(string path) => Files.Contains(path);
+    public bool ProcessRunning(string process) => Processes.Contains(Path.GetFileNameWithoutExtension(process));
+}
+
+public sealed class FakeClock : IClock
+{
+    public long Now { get; private set; }
+    public List<int> Sleeps { get; } = new();
+    public long NowMs => Now;
+
+    public void Sleep(int ms)
+    {
+        if (ms <= 0) return;
+        Sleeps.Add(ms);
+        Now += ms;
+    }
+
+    public void Advance(long ms) => Now += ms;
+}
+
+public static class Build
+{
+    public static ElementTarget Button(string name, string automationId = "", string process = "app") => new()
+    {
+        ControlType = "Button",
+        Name = name,
+        AutomationId = automationId,
+        Process = process,
+    };
+
+    public static ElementTarget Edit(string name, string automationId = "", string process = "app") => new()
+    {
+        ControlType = "Edit",
+        Name = name,
+        AutomationId = automationId,
+        Process = process,
+    };
+
+    public static Step Invoke(ElementTarget target) => new() { Kind = StepKind.Invoke, Target = target };
+    public static Step Type(ElementTarget target, string text) => new() { Kind = StepKind.SetText, Target = target, Text = text };
+}
