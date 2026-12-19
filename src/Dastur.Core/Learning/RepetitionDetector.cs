@@ -104,6 +104,41 @@ public sealed class RepetitionDetector
         return parts.Count < 2 ? null : string.Join("|", parts);
     }
 
+    /// <summary>
+    /// The same shape, read off a skill that already exists, so a repeat can be recognised as a refinement of it
+    /// rather than a second card saying the same thing.
+    /// </summary>
+    internal static string? ShapeOfSkill(Skill skill)
+    {
+        var parts = new List<string>();
+        foreach (var step in skill.Steps.OrderBy(s => s.Index))
+        {
+            switch (step.Kind)
+            {
+                case StepKind.Launch:
+                    parts.Add("launch:" + (step.Text ?? "").ToLowerInvariant());
+                    break;
+                case StepKind.Invoke:
+                case StepKind.Focus:
+                    if (step.Target is null) break;
+                    parts.Add("click:" + Identity(step.Target));
+                    break;
+                case StepKind.SetText:
+                    if (step.Target is null) break;
+                    var last = parts.Count > 0 ? parts[^1] : "";
+                    if (!last.StartsWith("text:", StringComparison.Ordinal))
+                        parts.Add("text:" + Identity(step.Target));
+                    break;
+                case StepKind.Keys:
+                    if (step.Keys is null) break;
+                    parts.Add("keys:" + string.Join("+", step.Keys).ToLowerInvariant() + ":" + (step.Target is null ? "" : Identity(step.Target)));
+                    break;
+            }
+        }
+
+        return parts.Count < 2 ? null : string.Join("|", parts);
+    }
+
     private static string Identity(ElementTarget t) =>
         (t.Process ?? "") + "/" + (t.ControlType ?? "") + "/" + (t.AutomationId ?? "") + "/" + (t.Name ?? "");
 
