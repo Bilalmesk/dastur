@@ -59,7 +59,7 @@ public sealed class AskSession
     public IReadOnlyList<AskStep> Steps => _steps;
 
     /// <summary>Runs until it finishes, loses its place, or stops on a step that needs the person.</summary>
-    public AskResult Run(string goal, Func<AskContext, AskAction> next, Func<AskContext, bool>? isDone = null)
+    public AskResult Run(string goal, Func<AskContext, AskAction> next, Func<AskContext, FinishAnswer>? isDone = null)
     {
         var done = new List<string>();
         var lastSignature = "";
@@ -124,11 +124,12 @@ public sealed class AskSession
             if (isDone is not null)
             {
                 var context2 = new AskContext { Goal = goal, AlreadyDone = done, Step = i };
-                bool finished;
-                try { finished = isDone(context2); }
-                catch { finished = false; }
+                var answer = new FinishAnswer { Said = "the question was not answered" };
+                try { answer = isDone(context2); }
+                catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + ex.Message }; }
 
-                if (finished)
+                _steps[^1].FinishSaid = answer.Said;
+                if (answer.Done)
                     return Finish(AskStatus.Done, "the screen shows the task is finished", recording: true);
             }
         }
@@ -138,7 +139,7 @@ public sealed class AskSession
 
     /// <summary>Takes the step that was waiting for the person, then carries on.</summary>
     public AskResult Approve(AskResult stopped, Func<AskContext, AskAction> next, string goal,
-        Func<AskContext, bool>? isDone = null)
+        Func<AskContext, FinishAnswer>? isDone = null)
     {
         if (stopped.Status != AskStatus.NeedsApproval || stopped.Pending is null)
             throw new InvalidOperationException("nothing is waiting for approval");
@@ -180,11 +181,12 @@ public sealed class AskSession
             if (isDone is not null)
             {
                 var context2 = new AskContext { Goal = goal, AlreadyDone = done, Step = i };
-                bool finished;
-                try { finished = isDone(context2); }
-                catch { finished = false; }
+                var answer = new FinishAnswer { Said = "the question was not answered" };
+                try { answer = isDone(context2); }
+                catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + ex.Message }; }
 
-                if (finished)
+                _steps[^1].FinishSaid = answer.Said;
+                if (answer.Done)
                     return Finish(AskStatus.Done, "the screen shows the task is finished", recording: true);
             }
         }

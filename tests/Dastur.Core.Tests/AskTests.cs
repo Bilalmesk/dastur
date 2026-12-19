@@ -188,4 +188,47 @@ public class AskTests
         Assert.Equal(AskStatus.GaveUp, result.Status);
         Assert.Equal(3, result.Steps.Count);
     }
+
+    [Fact]
+    public void The_answer_to_is_it_finished_is_kept_with_the_step_it_judged()
+    {
+        var (session, _, _) = Make(new AskOptions { MaxSteps = 3 });
+
+        // A different wait each time, so nothing is repeated and the run keeps asking until the steps run out.
+        var i = 0;
+        var result = session.Run("save a note",
+            _ => new AskAction { Kind = AskActionKind.Wait, WaitMs = ++i },
+            _ => new FinishAnswer { Done = false, Said = "no, the status line still says unsaved" });
+
+        Assert.Equal(AskStatus.GaveUp, result.Status);
+        Assert.All(result.Steps, step => Assert.Equal("no, the status line still says unsaved", step.FinishSaid));
+    }
+
+    [Fact]
+    public void A_yes_to_is_it_finished_stops_the_run_and_says_who_said_so()
+    {
+        var (session, _, _) = Make();
+
+        var result = session.Run("save a note",
+            Script(new AskAction { Kind = AskActionKind.Click, Target = Save() }),
+            _ => new FinishAnswer { Done = true, Said = "done" });
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        Assert.Equal(1, result.Steps.Count);
+        Assert.Equal("done", result.Steps[0].FinishSaid);
+        Assert.NotNull(result.Recording);
+    }
+
+    [Fact]
+    public void A_question_that_throws_is_not_taken_as_a_yes()
+    {
+        var (session, _, _) = Make(new AskOptions { MaxSteps = 2 });
+
+        var result = session.Run("save a note",
+            Script(new AskAction { Kind = AskActionKind.Click, Target = Save() }),
+            _ => throw new InvalidOperationException("the endpoint went away"));
+
+        Assert.Equal(AskStatus.GaveUp, result.Status);
+        Assert.All(result.Steps, step => Assert.Contains("the question failed", step.FinishSaid));
+    }
 }

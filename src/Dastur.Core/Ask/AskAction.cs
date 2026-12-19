@@ -39,6 +39,16 @@ public sealed class AskContext
     public int Step { get; set; }
 }
 
+/// <summary>
+/// The answer to "is the task finished?", with the model's own words kept. A boolean alone cannot tell a run that
+/// ignored the model from one where the model said no.
+/// </summary>
+public sealed class FinishAnswer
+{
+    public bool Done { get; set; }
+    public string Said { get; set; } = "";
+}
+
 public enum AskStatus
 {
     Running,
@@ -60,6 +70,11 @@ public sealed class AskStep
     public AskAction Action { get; set; } = new();
     public bool Executed { get; set; }
     public string? Detail { get; set; }
+    /// <summary>
+    /// What the model answered when asked, after this step, whether the task was finished. Kept because a run that
+    /// stops has to say whether the model thought it was done and was ignored, or said it was not done and meant it.
+    /// </summary>
+    public string? FinishSaid { get; set; }
 }
 
 public sealed class AskResult

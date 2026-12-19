@@ -125,7 +125,8 @@ public class LiveModelTests
         clock.Stop();
 
         foreach (var step in result.Steps)
-            _out.WriteLine($"step {step.Index + 1}: {(step.Executed ? "did" : "stopped")} {step.Action.Kind} - {step.Detail}");
+            _out.WriteLine($"step {step.Index + 1}: {(step.Executed ? "did" : "stopped")} {step.Action.Kind} - {step.Detail}" +
+                           (step.FinishSaid is null ? "" : $" | asked if finished: \"{step.FinishSaid}\""));
         _out.WriteLine($"RESULT: {result.Status} in {clock.ElapsedMilliseconds} ms - {result.Message}");
         _out.WriteLine($"the note file exists: {File.Exists(OutputFile)}");
 
@@ -201,6 +202,14 @@ public class LiveModelTests
         foreach (var step in replay.Steps)
             _out.WriteLine($"replay step {step.Index}: {step.Step} -> {(step.Ok ? "ok" : "FAIL")} in {step.ElapsedMs} ms ({step.Detail})");
         _out.WriteLine($"REPLAY WITH NO MODEL: {replay.Status} in {replay.TotalMs} ms");
+        AppendReport(new[]
+        {
+            "## the same skill, replayed with nothing configured",
+            "",
+            $"- replay: `{replay.Status}` in {replay.TotalMs} ms, {replay.Steps.Count} steps",
+            $"- the note file exists: {(File.Exists(OutputFile) ? "yes" : "no")}",
+            $"- the shelf kept: \"{kept.Name}\" ({kept.Id}), {kept.Steps.Count} steps, {kept.Assertions.Count} assertions",
+        });
 
         Assert.True(replay.Verified, $"the kept skill did not replay: {replay.FailedAt} {replay.Reason}");
         Assert.Equal("verified", replay.Status);
@@ -302,7 +311,8 @@ public class LiveModelTests
         lines.Add("## steps");
         lines.Add("");
         lines.AddRange(live.Result.Steps.Select(s =>
-            $"- {s.Index + 1}. {s.Action.Kind} {(s.Action.Target?.Describe() ?? "")} -> {(s.Executed ? "did" : "stopped")} ({s.Detail})"));
+            $"- {s.Index + 1}. {s.Action.Kind} {(s.Action.Target?.Describe() ?? "")} -> {(s.Executed ? "did" : "stopped")} ({s.Detail})" +
+            (s.FinishSaid is null ? "" : $" | asked if finished, it said: \"{s.FinishSaid}\"")));
 
         try
         {
@@ -314,6 +324,21 @@ public class LiveModelTests
         catch (Exception ex)
         {
             _out.WriteLine("the report could not be written: " + ex.Message);
+        }
+    }
+
+    private static void AppendReport(string[] lines)
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(ReportFile);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.AppendAllLines(ReportFile, lines);
+            File.AppendAllLines(ReportFile, new[] { "" });
+        }
+        catch
+        {
+            // The report is evidence, not the run; a run that worked is still a run that worked.
         }
     }
 

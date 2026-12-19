@@ -58,7 +58,7 @@ public static partial class Program
             return model2.Next(context, controls, window?.Title ?? "", null);
         };
 
-        Func<AskContext, bool> isDone = context =>
+        Func<AskContext, FinishAnswer> isDone = context =>
         {
             var window = observer.ForegroundWindow();
             return model2.IsDone(context, observer.Controls(), window?.Title ?? "");
@@ -83,7 +83,8 @@ public static partial class Program
         }
 
         foreach (var step in result.Steps)
-            Console.WriteLine($"  {step.Index + 1}. {(step.Executed ? "did" : "stopped")}: {Describe(step.Action)}{(step.Detail is null ? "" : " - " + step.Detail)}");
+            Console.WriteLine($"  {step.Index + 1}. {(step.Executed ? "did" : "stopped")}: {Describe(step.Action)}{(step.Detail is null ? "" : " - " + step.Detail)}" +
+                              (step.FinishSaid is null ? "" : $" | asked if finished, it said: \"{step.FinishSaid}\""));
 
         if (result.Status != AskStatus.Done)
         {

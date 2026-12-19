@@ -126,9 +126,9 @@ public sealed class AskModel
     /// Asks whether the screen shows the finished task. One word back, and anything that is not a clear yes counts
     /// as no: a run may only end when the answer is unambiguous.
     /// </summary>
-    public bool IsDone(AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle)
+    public FinishAnswer IsDone(AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle)
     {
-        if (!_options.IsConfigured) return false;
+        if (!_options.IsConfigured) return new FinishAnswer { Said = "no model is configured to ask" };
 
         var offered = candidates.Take(_options.MaxControls).ToList();
         var payload = JsonSerializer.Serialize(new
@@ -144,10 +144,12 @@ public sealed class AskModel
         });
 
         var (status, body) = Post(payload);
-        if (!Ok(status)) return false;
+        if (!Ok(status)) return new FinishAnswer { Said = $"the endpoint refused the question ({(int)status})" };
 
-        var said = (AskProtocol.Said(body) ?? "").Trim().Trim('.').ToLowerInvariant();
-        return said.StartsWith("done") || said == "yes";
+        var raw = (AskProtocol.Said(body) ?? "").Trim();
+        var said = raw.Trim('.').ToLowerInvariant();
+        var done = said.StartsWith("done") || said == "yes" || said.StartsWith("yes,");
+        return new FinishAnswer { Done = done, Said = raw.Length == 0 ? "it answered with nothing" : raw };
     }
 
     private (HttpStatusCode Status, string Body) Post(string payload)

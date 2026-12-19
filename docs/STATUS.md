@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 165 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 168 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -195,6 +195,38 @@ and a model asked that will always choose an action.
 So `f8d2e85` asks it separately. After each executed step the loop asks a yes/no question about the goal, and stops as
 `Done` on a yes. That change is built and unit-tested here; it has not yet run on the Windows runner against a real
 model, so nothing about whether it works is claimed.
+
+### The sixth run: a model finished, and the shelf kept it
+
+`f8d2e85` asked "is the task finished?" as its own question after each step. That was the missing half of the loop.
+Same window, same three models:
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` | clicked "Save note" three times; `Stuck`; the file was written |
+| `llama3.1:8b-instruct-q4_K_M` | typed the note, clicked Save, then clicked Save twice more; `Stuck`; the file was written |
+| `qwen2.5vl:3b` (shown the picture) | typed the note, clicked Save, answered "finished"; **`Done`** |
+
+The vision model did it twice, in two different tests, both `Done`:
+
+- `138,356 ms` - typed the note, clicked Save, and the loop stopped because the model said the task was finished;
+- `109,664 ms` - the same two steps, `Done` in 109 seconds.
+
+Both runs were kept on the shelf by themselves, as `"Put the words hello from a model into the"`, origin `asked`, and
+both then replayed on the same window with every model setting removed from the environment, which is the point of
+the whole design: the model works it out once, the app runs it afterwards. That replay asserted `verified`, the note
+file, its exact contents, and under 2000 ms.
+
+The two models that were given only words, and not a picture, still fail. The 3b never types at all; the 8b types,
+saves, and then keeps clicking Save while saying it is not finished. So the honest state of the ask loop is: it
+completes when the model can see the window, and it does not when the model only reads the control list.
+
+Two things were added to make the next run explain itself rather than needing a guess:
+
+- the answer to "is it finished?" is now recorded on the step it judged, in the model's own words, so a run that
+  stops shows whether the model said "no" or whether the question failed or was never answered;
+- the loop test writes the replay result into the report, so the cheap path's timing is part of the evidence and not
+  only of the log.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 
