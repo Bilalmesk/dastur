@@ -78,6 +78,13 @@ control's name is never evidence: a control called "Status" is on screen before 
 all: after every step it asks the filesystem whether that file is there, and reports its size when it is. No model,
 no heuristic, nothing to get wrong.
 
+**Every run says which of the four it decided the ask was.** One line, at the start of what the run reports:
+"on screen: the ask says to look for \"saved\"", "a file: the ask names the file C:\notes\today.txt, so the app checks
+the filesystem for it", "a state: the ask describes a state (\"is disabled\") rather than a word on screen or a file,
+and the app cannot check a state yet", or "nothing the app can check: the ask does not say how to tell it worked".
+The state case is not a guess at a check: it is the app saying it understood the ask and could not verify it. When
+the app reads an ask wrongly, that line is what says so.
+
 **What that rule will not do.** If the ask never says how to tell, the app says so - "the ask does not say how to
 tell it worked, so the app cannot check it by itself" - and invents no check. A guess about what success looks like
 is worse than a run that admits it cannot tell.

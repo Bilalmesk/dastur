@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 184 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 187 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -275,7 +275,12 @@ is not evidence, only what it says.
 A file is checked on disk rather than read for words: when the ask names a path, the app asks the filesystem whether
 the file is there and reports its size when it is. That needs no model and no heuristic.
 
-All of that is unit-tested here (184 tests). What is not yet measured is whether it makes a words-only model
+Every run now says which of the four it decided the ask was asking for - on screen, a file, a state it cannot check,
+or nothing - in one line a person can read, so a run that reads an ask wrongly says so instead of ending on a check
+nobody can see. An ask about a state ("the button is disabled once it has been sent") is named as a state and gets no
+invented check. A word behind a negation is not evidence either: "not saved" is a screen saying the opposite.
+
+All of that is unit-tested here (187 tests). What is not yet measured is whether it makes a words-only model
 finish: the next run on the runner says, and until then this is a rule with tests, not a result.
 
 ## The installer: built, installed, launched, uninstalled - and blank
