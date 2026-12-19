@@ -42,6 +42,14 @@ public sealed class ElementTarget
     public int? AnchorX { get; set; }
     public int? AnchorY { get; set; }
 
+    /// <summary>
+    /// What the control holds right now, when it holds anything: the text in a field, the words on a label. It is
+    /// not part of the control's identity and never written into a skill; it exists so a model can see that what it
+    /// just did actually landed, instead of doing it again.
+    /// </summary>
+    [JsonIgnore]
+    public string? Value { get; set; }
+
     [JsonIgnore]
     public bool IsIdentifiable =>
         !string.IsNullOrEmpty(AutomationId) || !string.IsNullOrEmpty(Name) || !string.IsNullOrEmpty(ClassName);

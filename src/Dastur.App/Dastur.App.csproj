@@ -25,7 +25,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="ui\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The interface is files on disk, so it has to be in the published folder as well as the build output.
+         Without CopyToPublishDirectory the installed app opens a window with nothing in it. -->
+    <Content Include="ui\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="dastur.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -50,7 +50,10 @@ public static class AskProtocol
         for (var i = 0; i < candidates.Count; i++)
         {
             var t = candidates[i];
-            list.AppendLine($"{i}. {t.ControlType ?? "control"} name=\"{t.Name ?? ""}\" id=\"{t.AutomationId ?? ""}\" class=\"{t.ClassName ?? ""}\" at={(t.LastBounds is null ? "?" : $"{t.LastBounds.X},{t.LastBounds.Y} {t.LastBounds.Width}x{t.LastBounds.Height}")}");
+            var holds = string.IsNullOrWhiteSpace(t.Value)
+                ? ""
+                : $" value=\"{(t.Value!.Length <= 80 ? t.Value : t.Value[..80] + "...")}\"";
+            list.AppendLine($"{i}. {t.ControlType ?? "control"} name=\"{t.Name ?? ""}\" id=\"{t.AutomationId ?? ""}\" class=\"{t.ClassName ?? ""}\" at={(t.LastBounds is null ? "?" : $"{t.LastBounds.X},{t.LastBounds.Y} {t.LastBounds.Width}x{t.LastBounds.Height}")}{holds}");
         }
 
         var done = context.AlreadyDone.Count == 0 ? "(nothing yet)" : string.Join("\n", context.AlreadyDone.Select((d, i) => $"{i + 1}. {d}"));
@@ -74,13 +77,15 @@ public static class AskProtocol
             Rules:
             - "target" is the number in front of a control in the list above, and nothing else.
             - Use "setText" to type into a field, "click" to press a button, "keys" for a shortcut.
+            - A control that holds something shows it as value="...". Use it: if the field already holds the text
+              you were going to type, do not type it again.
             - If the screen already shows the goal is done, answer "done" instead of doing it again.
             - Answer "lost" when you cannot see what the next step needs.
             - Never answer with more than one action.
 
             Worked example. The person wants: "put a note in the file and save it". Window on screen: "Note".
             Controls on this screen:
-            0. Edit name="Body" id="body" class="Edit" at=16,16 512x150
+            0. Edit name="Body" id="body" class="Edit" at=16,16 512x150 value="a note"
             1. Button name="Save note" id="save" class="Button" at=16,180 140x32
             The next action is:
             {ExampleAnswer}

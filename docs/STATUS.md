@@ -138,6 +138,38 @@ measures - with a 3b, a quantized 8b, and the vision model, each on its own runn
 Timings worth knowing: a 3b on a CPU takes 17-20 s per turn, and a 3b vision model 75-85 s per turn with a
 screenshot. That is the cost of the front door, and it is why the second run of any task must not need it.
 
+### The third run: three models, one shared failure, and it was ours
+
+`475c582` ran three models at once, each on its own runner. All three produced valid actions - the contract fix
+holds across 3b, 8b and vision - and all three stopped as `stuck`:
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` | clicked "Save note" three times with the same words each time; stopped at the third; the file was written |
+| `llama3.1:8b-instruct-q4_K_M` | typed the same text into the body three times; stopped at the third |
+| `qwen2.5vl:3b` (with the picture) | typed once, then clicked Save three times; stopped at the fourth step; the file was written |
+
+None of them could see that its own action had worked, and that is not a model problem. The control list they were
+given said a field's name, id, class and rectangle, and never what the field contained, so after typing "hello
+from a model" the screen they were shown was identical to the one before it. The only sensible thing to do with
+that screen is to do it again.
+
+Fixed: a control now carries `value="..."` when it holds something, the list shows it, and the prompt says
+plainly not to type what is already there. The test window's status line also stopped hiding its own text behind
+an accessible name, so a model can see "Saved to ..." and know when to answer "done". Whether that is enough is
+what the next run measures.
+
+## The installer: built, installed, launched, uninstalled - and blank
+
+`afa4af2` built `Dastur-Setup-0.1.0.exe` (68.3 MB, self-contained, per user), installed it silently, found the
+desktop shortcut, launched the installed app, photographed it, and uninstalled it cleanly. Every one of those
+steps passed.
+
+The photograph showed a window titled Dastur with nothing in it. The interface is files on disk, and publishing
+the app did not carry them, so the installed copy had no page to draw. That is now fixed with
+`CopyToPublishDirectory`, and the proof no longer accepts a window it can see: it measures how much of the screen
+differs from one flat colour and fails below 5%, so a blank window cannot pass again.
+
 The endpoint, the model name and the key come from `DASTUR_MODEL_BASE_URL`, `DASTUR_MODEL` and
 `DASTUR_MODEL_KEY` (falling back to the healer's names), or `--base-url`, `--model`, `--key`; no vendor is baked
 in, and the request and response shape lives in one file so another provider is one adapter.

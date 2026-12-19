@@ -52,7 +52,8 @@ internal static class Program
         var status = new Label
         {
             Name = "status",
-            AccessibleName = "Status",
+            // Deliberately no AccessibleName: a status line whose text a person reads has to be readable by the
+            // thing watching the screen too, or a model can never tell that what it did worked.
             Text = "Ready",
             Left = 176,
             Top = 188,

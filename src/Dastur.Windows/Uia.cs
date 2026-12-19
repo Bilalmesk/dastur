@@ -26,6 +26,11 @@ internal static class Uia
             Process = NullIfEmpty(ProcessName(Safe(() => element.Properties.ProcessId.ValueOrDefault))),
         };
 
+        // What the control holds, so a model can tell a field it has already typed into from an empty one.
+        t.Value = Safe(() => element.Patterns.Value.PatternOrDefault?.Value.ValueOrDefault);
+        if (string.IsNullOrEmpty(t.Value))
+            t.Value = Safe(() => element.Patterns.Text.PatternOrDefault?.DocumentRange.GetText(-1));
+
         var bounds = Safe(() => element.Properties.BoundingRectangle.ValueOrDefault);
         if (bounds.Width > 0 && bounds.Height > 0)
             t.LastBounds = new Bounds { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };

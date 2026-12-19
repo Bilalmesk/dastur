@@ -28,7 +28,8 @@ public class LiveModelTests
     private const string Note = "hello from a model";
 
     private const string Goal =
-        "Put the words \"hello from a model\" into the body field, then click Save note so the note is written to a file.";
+        "Put the words \"hello from a model\" into the body field, then click Save note. " +
+        "When it has worked, the status line under the button says it saved.";
 
     private readonly ITestOutputHelper _out;
 

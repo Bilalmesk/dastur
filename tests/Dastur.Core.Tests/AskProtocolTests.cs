@@ -97,6 +97,17 @@ public class AskProtocolTests
     }
 
     [Fact]
+    public void The_control_list_says_what_each_control_holds_so_a_model_can_see_what_it_did()
+    {
+        var body = Body();
+        body.Value = "hello from a model";
+
+        var prompt = AskProtocol.Instructions(new AskContext { Goal = "save it" }, new[] { body, Save() }, "w");
+
+        Assert.Contains("value=\"hello from a model\"", prompt);
+    }
+
+    [Fact]
     public void The_prompt_carries_the_schema_and_one_worked_answer_to_copy()
     {
         var prompt = AskProtocol.Instructions(new AskContext { Goal = "save it" }, new[] { Body(), Save() }, "w");
