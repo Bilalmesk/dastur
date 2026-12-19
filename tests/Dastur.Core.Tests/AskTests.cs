@@ -1,0 +1,173 @@
+using Dastur.Core.Ask;
+using Dastur.Core.Compile;
+using Dastur.Core.Model;
+using Dastur.Core.Store;
+using Xunit;
+
+namespace Dastur.Core.Tests;
+
+public class AskTests
+{
+    private static readonly WindowInfo Window = new() { Process = "notepad", Title = "Untitled - Notepad" };
+
+    private static ElementTarget Body() => Build.Edit("Text editor", "15", "notepad");
+
+    private static ElementTarget Save() => Build.Button("Save", "save", "notepad");
+
+    private static (AskSession Session, FakeResolver Resolver, FakeDesktop Desktop) Make(AskOptions? options = null)
+    {
+        var resolver = new FakeResolver { Windows = { "Untitled - Notepad" } };
+        resolver.Elements.Add(Body());
+        resolver.Elements.Add(Save());
+        var desktop = new FakeDesktop();
+        var session = new AskSession(resolver, desktop, options, () => Window);
+        return (session, resolver, desktop);
+    }
+
+    private static Func<AskContext, AskAction> Script(params AskAction[] actions)
+    {
+        var i = 0;
+        return _ => actions[Math.Min(i++, actions.Length - 1)];
+    }
+
+    [Fact]
+    public void It_takes_one_action_at_a_time_and_asks_again_after_each_one()
+    {
+        var (session, resolver, _) = Make();
+        var asked = 0;
+
+        var result = session.Run("save a note", context =>
+        {
+            asked++;
+            return context.Step switch
+            {
+                0 => new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello" },
+                1 => new AskAction { Kind = AskActionKind.Click, Target = Save() },
+                _ => new AskAction { Kind = AskActionKind.Done, Why = "the note is saved" },
+            };
+        });
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        Assert.Equal(3, asked);                       // one question per action, then the last one to finish
+        Assert.Equal("hello", resolver.Values["Text editor"]);
+        Assert.Contains("Save", resolver.Invoked);
+        Assert.Equal(2, result.Recording!.Events.Count);
+    }
+
+    [Fact]
+    public void It_stops_before_a_step_that_changes_something_and_does_not_take_it()
+    {
+        var (session, resolver, _) = Make();
+
+        var result = session.Run("delete the note", Script(
+            new AskAction { Kind = AskActionKind.Click, Target = Save() },
+            new AskAction { Kind = AskActionKind.Click, Target = Build.Button("Delete", "delete", "notepad") }));
+
+        Assert.Equal(AskStatus.NeedsApproval, result.Status);
+        Assert.NotNull(result.Pending);
+        Assert.DoesNotContain("Delete", resolver.Invoked);
+        Assert.Contains("needs you", result.Message);
+        Assert.Null(result.Recording);               // nothing finished, so there is nothing to save
+    }
+
+    [Fact]
+    public void When_the_model_says_a_control_is_destructive_that_is_enough_even_if_the_word_is_harmless()
+    {
+        var (session, resolver, _) = Make();
+
+        var result = session.Run("tidy up", Script(
+            new AskAction { Kind = AskActionKind.Click, Target = Save(), Destructive = true }));
+
+        Assert.Equal(AskStatus.NeedsApproval, result.Status);
+        Assert.Empty(resolver.Invoked);
+    }
+
+    [Fact]
+    public void After_the_person_approves_it_takes_that_step_and_carries_on()
+    {
+        var (session, resolver, _) = Make();
+        var delete = Build.Button("Delete", "delete", "notepad");
+        resolver.Elements.Add(delete);
+
+        var stopped = session.Run("delete the note", Script(
+            new AskAction { Kind = AskActionKind.Click, Target = delete }));
+        Assert.Equal(AskStatus.NeedsApproval, stopped.Status);
+
+        var finished = session.Approve(stopped, _ => new AskAction { Kind = AskActionKind.Done, Why = "done" }, "delete the note");
+
+        Assert.Equal(AskStatus.Done, finished.Status);
+        Assert.Contains("Delete", resolver.Invoked);
+        Assert.NotNull(finished.Recording);
+    }
+
+    [Fact]
+    public void When_it_no_longer_knows_where_it_is_it_stops_and_says_so()
+    {
+        var (session, resolver, _) = Make();
+
+        var result = session.Run("save a note", Script(
+            new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello" },
+            new AskAction { Kind = AskActionKind.Lost, Why = "the Save dialog is not on screen" }));
+
+        Assert.Equal(AskStatus.Lost, result.Status);
+        Assert.Contains("Save dialog", result.Message);
+        Assert.Empty(resolver.Invoked);
+        Assert.Null(result.Recording);
+    }
+
+    [Fact]
+    public void A_control_it_cannot_find_stops_the_run_instead_of_clicking_something_else()
+    {
+        var (session, resolver, _) = Make();
+
+        var result = session.Run("save a note", Script(
+            new AskAction { Kind = AskActionKind.Click, Target = Build.Button("Export note", "export", "notepad") }));
+
+        Assert.Equal(AskStatus.Lost, result.Status);
+        Assert.Contains("could not find", result.Message);
+        Assert.Empty(resolver.Invoked);
+    }
+
+    [Fact]
+    public void Typing_that_did_not_land_is_not_recorded_as_typing_that_did()
+    {
+        var (session, resolver, _) = Make();
+        resolver.SetValueWorks = false;
+
+        var result = session.Run("save a note", Script(
+            new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello" }));
+
+        Assert.Equal(AskStatus.Lost, result.Status);
+        Assert.Null(result.Recording);
+    }
+
+    [Fact]
+    public void What_it_actually_did_compiles_into_a_skill_that_can_check_itself()
+    {
+        var (session, _, _) = Make();
+
+        var result = session.Run("save a note", Script(
+            new AskAction { Kind = AskActionKind.Launch, Process = "notepad.exe" },
+            new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello" },
+            new AskAction { Kind = AskActionKind.Click, Target = Save() },
+            new AskAction { Kind = AskActionKind.Done, Why = "the note is saved" }));
+
+        var skill = new SkillCompiler().Compile(result.Recording!, new CompileOptions { Name = "Save a note" });
+
+        Assert.Empty(SkillStore.Validate(skill));
+        Assert.Contains(skill.Steps, s => s.Kind == StepKind.Launch);
+        Assert.Contains(skill.Steps, s => s.Kind == StepKind.SetText && s.Text == "hello");
+        Assert.Contains(skill.Assertions, a => a.Kind == AssertionKind.WindowPresent);
+    }
+
+    [Fact]
+    public void It_gives_up_rather_than_looping_forever()
+    {
+        var (session, _, _) = Make(new AskOptions { MaxSteps = 3 });
+
+        var result = session.Run("wander", Script(new AskAction { Kind = AskActionKind.Wait, WaitMs = 0 }));
+
+        Assert.Equal(AskStatus.GaveUp, result.Status);
+        Assert.Equal(3, result.Steps.Count);
+    }
+}

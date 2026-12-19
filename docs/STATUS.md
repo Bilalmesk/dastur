@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 99 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 108 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -36,10 +36,20 @@ This file exists so nobody has to guess which claims are measured and which are 
   exists, accepting it updates that skill and keeps its id so a hotkey or schedule still points at it; a
   repeat the compiler cannot give a meaningful assertion to is refused with the reason;
 - the observer: off unless turned on, silent until the third repeat, one suggestion per task shape and no
-  second one after a dismissal, and the only thing it writes is that suggestion - not a log of the typing.
+  second one after a dismissal, and the only thing it writes is that suggestion - not a log of the typing;
+- ask mode: one action per turn and a fresh look at the screen between them; a destructive step stops the run
+  and waits for the person, including when the model itself flags the control; a control it cannot find, an
+  ambiguous control, and typing that did not land all stop the run instead of being recorded as done; the
+  steps it actually took compile into a skill with the same assertions a taught one gets.
 
 The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
 same build, but nothing in them has executed here: there is no Windows desktop in this environment.
+
+## Not run yet: ask mode against a real model
+
+The rules around ask mode are tested, but the model that proposes the actions is not wired to anything: no
+command line verb, no request, no screenshot. What the person will actually experience depends on how well a
+model reads a screenshot, and nothing here has measured that.
 
 ## Not run yet: the healer against a real model
 

@@ -48,7 +48,7 @@ This is the part that decides whether you can trust the rest of the page.
 
 | Claim | Where it is proven | Status |
 | --- | --- | --- |
-| The compiler, matcher, replay engine, assertions, healer policy, library and repetition detector behave as described | `tests/Dastur.Core.Tests`, 99 tests, any OS | proven, green on every push |
+| The compiler, matcher, replay engine, assertions, healer policy, library and repetition detector behave as described | `tests/Dastur.Core.Tests`, 108 tests, any OS | proven, green on every push |
 | A taught task replays on a real Windows window, verifies, and takes under 2000 ms | CI job `record`, `windows-latest` | proven: **900 ms** on the run for `a99cbbf`, all three assertions held (see `docs/STATUS.md`) |
 | A skill that cannot find its control fails and writes nothing | CI job `record`, `windows-latest` | proven: failed at the renamed step, no file written |
 | A skill recorded on one machine replays on another | CI job `replay-elsewhere`, a second `windows-latest` runner | proven: **1152 ms** on a fresh runner |
@@ -60,6 +60,7 @@ This is the part that decides whether you can trust the rest of the page.
 | Two runs of the same task are recognised as one task, with the words that differ lifted into parameters | `tests/Dastur.Core.Tests/RepetitionTests.cs`, 7 tests | proven in the unit suite |
 | A repeat becomes a skill that can be accepted, dismissed, or folded into a skill that already exists | `tests/Dastur.Core.Tests/ProposalTests.cs`, 5 tests | proven in the unit suite; the accept and dismiss path is not in the app yet |
 | The observer is off by default, suggests a task once at the third repeat, keeps one sample rather than a log, and forgets a dismissal | `tests/Dastur.Core.Tests/ObserverTests.cs`, 5 tests | proven in the unit suite; it has not watched a real desktop, and nothing in the app turns it on yet |
+| Ask mode takes one action at a time, stops before a step that changes something, stops and says so when it loses its place, and the work it did compiles into a skill that checks itself | `tests/Dastur.Core.Tests/AskTests.cs`, 9 tests | proven in the unit suite against an in-memory desktop; the model that proposes the actions has not been called yet, and no command runs it |
 | A registered chord really fires, a suspended listener stays quiet, and a second listener does not take the chords | `tests/Dastur.Windows.Tests/HotkeyTests.cs` | proven: green on the Windows runner, run `a99cbbf` |
 | A scheduled task created in Windows' own scheduler runs the real executable and the history says it was scheduled | `tests/Dastur.Windows.Tests/ScheduledRunTests.cs`, CI job `record` | proven on a Windows runner: task created for 09:00, `schtasks /Run` exit 0, the run verified in 171 ms with `trigger schedule` on machine `runnervm8z2it`, then the task removed |
 | The healer against a real model endpoint | nowhere | the prompt, the parsing and the policy are tested; the model call itself has not been run |

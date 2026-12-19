@@ -1,0 +1,268 @@
+using Dastur.Core.Capture;
+using Dastur.Core.Model;
+using Dastur.Core.Replay;
+using Dastur.Core.Targeting;
+
+namespace Dastur.Core.Ask;
+
+public sealed class AskOptions
+{
+    /// <summary>How many steps before it stops and asks a person to take over.</summary>
+    public int MaxSteps { get; set; } = 40;
+
+    /// <summary>Words that mean a control changes or destroys something. Used when the model does not say so itself.</summary>
+    public List<string> DestructiveWords { get; set; } = new()
+    {
+        "delete", "remove", "erase", "discard", "format", "uninstall", "empty", "reset",
+        "send", "submit", "pay", "buy", "purchase", "transfer", "confirm", "publish", "post",
+        "overwrite", "replace", "trash", "shred", "sign", "approve",
+    };
+}
+
+/// <summary>
+/// Ask mode: the person says what they want in words, the model looks at the screen and proposes one action at a
+/// time, and every action is resolved against the real screen before it is taken. Three rules carry the safety:
+/// one action per turn, never a destructive one without the person, and stop and say so when it no longer knows
+/// where it is rather than trying something and reporting success.
+/// </summary>
+public sealed class AskSession
+{
+    private readonly IElementResolver _resolver;
+    private readonly IDesktop _desktop;
+    private readonly AskOptions _options;
+    private readonly Func<WindowInfo?> _foreground;
+    private readonly Func<string, byte[]?> _screenshot;
+    private readonly Recording _recording;
+
+    private readonly List<AskStep> _steps = new();
+
+    public AskSession(
+        IElementResolver resolver,
+        IDesktop desktop,
+        AskOptions? options = null,
+        Func<WindowInfo?>? foreground = null,
+        Func<string, byte[]?>? screenshot = null)
+    {
+        _resolver = resolver;
+        _desktop = desktop;
+        _options = options ?? new AskOptions();
+        _foreground = foreground ?? (() => null);
+        _screenshot = screenshot ?? (_ => null);
+        _recording = new Recording
+        {
+            Machine = desktop.MachineName,
+            Windows = desktop.WindowsVersion,
+            StartedAt = DateTimeOffset.UtcNow,
+        };
+    }
+
+    public IReadOnlyList<AskStep> Steps => _steps;
+
+    /// <summary>Runs until it finishes, loses its place, or stops on a step that needs the person.</summary>
+    public AskResult Run(string goal, Func<AskContext, AskAction> next)
+    {
+        var done = new List<string>();
+
+        for (var i = 0; i < _options.MaxSteps; i++)
+        {
+            var context = new AskContext
+            {
+                Goal = goal,
+                Screenshot = _screenshot(goal),
+                AlreadyDone = done,
+                Step = i,
+            };
+
+            AskAction action;
+            try
+            {
+                action = next(context);
+            }
+            catch (Exception ex)
+            {
+                return Finish(AskStatus.Failed, "the model could not be asked: " + ex.Message);
+            }
+
+            if (action.Kind == AskActionKind.Done)
+                return Finish(AskStatus.Done, action.Why, recording: true);
+
+            if (action.Kind == AskActionKind.Lost)
+                return Finish(AskStatus.Lost, string.IsNullOrWhiteSpace(action.Why)
+                    ? "I lost track of where I am on this screen, so I stopped."
+                    : "I lost track: " + action.Why);
+
+            if (IsDestructive(action))
+            {
+                var pending = new AskStep { Index = i, Action = action, Executed = false, Detail = "waiting for you" };
+                _steps.Add(pending);
+                var result = Finish(AskStatus.NeedsApproval, Describe(action) + " - this changes something, so it needs you.");
+                result.Pending = pending;
+                return result;
+            }
+
+            var (ok, detail) = Execute(action);
+            _steps.Add(new AskStep { Index = i, Action = action, Executed = ok, Detail = detail });
+            if (!ok)
+                return Finish(AskStatus.Lost, detail);
+
+            done.Add(Describe(action));
+        }
+
+        return Finish(AskStatus.GaveUp, $"stopped after {_options.MaxSteps} steps without finishing");
+    }
+
+    /// <summary>Takes the step that was waiting for the person, then carries on.</summary>
+    public AskResult Approve(AskResult stopped, Func<AskContext, AskAction> next, string goal)
+    {
+        if (stopped.Status != AskStatus.NeedsApproval || stopped.Pending is null)
+            throw new InvalidOperationException("nothing is waiting for approval");
+
+        var pending = stopped.Pending;
+        var (ok, detail) = Execute(pending.Action, destructive: true);
+        pending.Executed = ok;
+        pending.Detail = detail;
+        if (!ok)
+            return Finish(AskStatus.Lost, detail);
+
+        var done = _steps.Where(s => s.Executed).Select(s => Describe(s.Action)).ToList();
+        for (var i = pending.Index + 1; i < _options.MaxSteps; i++)
+        {
+            var action = next(new AskContext { Goal = goal, Screenshot = _screenshot(goal), AlreadyDone = done, Step = i });
+
+            if (action.Kind == AskActionKind.Done) return Finish(AskStatus.Done, action.Why, recording: true);
+            if (action.Kind == AskActionKind.Lost)
+                return Finish(AskStatus.Lost, string.IsNullOrWhiteSpace(action.Why)
+                    ? "I lost track of where I am on this screen, so I stopped."
+                    : "I lost track: " + action.Why);
+
+            if (IsDestructive(action))
+            {
+                var again = new AskStep { Index = i, Action = action, Executed = false, Detail = "waiting for you" };
+                _steps.Add(again);
+                var result = Finish(AskStatus.NeedsApproval, Describe(action) + " - this changes something, so it needs you.");
+                result.Pending = again;
+                return result;
+            }
+
+            var (ok2, detail2) = Execute(action);
+            _steps.Add(new AskStep { Index = i, Action = action, Executed = ok2, Detail = detail2 });
+            if (!ok2) return Finish(AskStatus.Lost, detail2);
+            done.Add(Describe(action));
+        }
+
+        return Finish(AskStatus.GaveUp, $"stopped after {_options.MaxSteps} steps without finishing");
+    }
+
+    /// <summary>The work that was actually done, ready for the compiler.</summary>
+    public Recording Recording => _recording;
+
+    private bool IsDestructive(AskAction action)
+    {
+        if (action.Destructive) return true;
+        if (action.Kind is not (AskActionKind.Click or AskActionKind.Keys)) return false;
+        var label = action.Target?.Name ?? "";
+        return _options.DestructiveWords.Any(w => label.Contains(w, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private (bool Ok, string Detail) Execute(AskAction action, bool destructive = false)
+    {
+        var window = _foreground();
+        switch (action.Kind)
+        {
+            case AskActionKind.Launch:
+            {
+                var process = action.Process ?? action.Text;
+                if (string.IsNullOrWhiteSpace(process)) return (false, "the model asked to launch nothing");
+                _desktop.Launch(process!);
+                _recording.Events.Add(new RecordedEvent
+                {
+                    TsMs = Now(),
+                    Kind = EventKind.Launch,
+                    Process = process,
+                    Window = _foreground(),
+                });
+                return (true, "launched " + process);
+            }
+
+            case AskActionKind.Click:
+            case AskActionKind.SetText:
+            case AskActionKind.Keys:
+            {
+                if (action.Target is null) return (false, "the model named no control to act on");
+                var match = ElementMatcher.Choose(action.Target, _resolver.Find(action.Target));
+                if (match.Status == MatchStatus.None || match.Element is null)
+                    return (false, $"I could not find {action.Target.Describe()} on this screen, so I stopped: {match.Detail}");
+                if (match.Status == MatchStatus.Ambiguous)
+                    return (false, $"more than one control matches {action.Target.Describe()}, and I will not guess which one: {match.Detail}");
+
+                var element = match.Element;
+                bool ok;
+                string detail;
+                switch (action.Kind)
+                {
+                    case AskActionKind.Click:
+                        // A control that cannot be invoked can still be clicked by focusing it; if neither works,
+                        // say so instead of carrying on as though the click happened.
+                        ok = _resolver.Invoke(element, out detail);
+                        if (!ok) ok = _resolver.Focus(element, out detail);
+                        break;
+                    case AskActionKind.SetText:
+                        // Typing that did not land must not be recorded as typing that did.
+                        ok = _resolver.SetValue(element, action.Text ?? "", out detail);
+                        break;
+                    default:
+                        ok = _resolver.Focus(element, out detail);
+                        break;
+                }
+
+                if (!ok) return (false, "I could not act on " + action.Target.Describe() + ": " + detail);
+
+                _recording.Events.Add(action.Kind switch
+                {
+                    AskActionKind.Click => new RecordedEvent
+                    {
+                        TsMs = Now(), Kind = EventKind.Click, Element = element.Target, Window = window,
+                    },
+                    AskActionKind.SetText => new RecordedEvent
+                    {
+                        TsMs = Now(), Kind = EventKind.KeyText, Element = element.Target, Text = action.Text, Window = window,
+                    },
+                    _ => new RecordedEvent
+                    {
+                        TsMs = Now(), Kind = EventKind.KeyChord, Element = element.Target,
+                        Keys = action.Keys ?? new List<string>(), Window = window,
+                    },
+                });
+
+                return (true, Describe(action));
+            }
+
+            case AskActionKind.Wait:
+                Thread.Sleep(Math.Clamp(action.WaitMs, 0, 10_000));
+                return (true, $"waited {action.WaitMs} ms");
+
+            default:
+                return (false, "the model asked for something this app does not do: " + action.Kind);
+        }
+    }
+
+    private static string Describe(AskAction action) => action.Kind switch
+    {
+        AskActionKind.Launch => "open " + (action.Process ?? action.Text ?? "?"),
+        AskActionKind.Click => "click " + (action.Target?.Describe() ?? "?"),
+        AskActionKind.SetText => $"type into {action.Target?.Describe() ?? "?"}",
+        AskActionKind.Keys => "press " + string.Join("+", action.Keys ?? new List<string>()),
+        AskActionKind.Wait => $"wait {action.WaitMs} ms",
+        _ => action.Kind.ToString(),
+    };
+
+    private AskResult Finish(AskStatus status, string? message, bool recording = false) => new()
+    {
+        Status = status,
+        Message = message,
+        Steps = _steps,
+        Recording = recording ? _recording : null,
+    };
+
+    private long Now() => (long)(DateTimeOffset.UtcNow - _recording.StartedAt).TotalMilliseconds;
+}
