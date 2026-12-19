@@ -29,6 +29,8 @@ public sealed class RunRecord
     /// <summary>verified, verified-healed, failed or paused. A healed run is never recorded as a clean one.</summary>
     public string Status { get; set; } = "";
     public bool Healed { get; set; }
+    /// <summary>manual, hotkey or schedule. A run on a schedule says so rather than looking like a person did it.</summary>
+    public string Trigger { get; set; } = "manual";
     public string? FailedAt { get; set; }
     public string? Reason { get; set; }
     public List<StepRecord> Steps { get; set; } = new();
@@ -56,7 +58,7 @@ public sealed class SkillHistory
     public string FileFor(string skillId) => Path.Combine(_root, Safe(skillId) + ".jsonl");
 
     public RunRecord Append(Skill skill, RunResult result, DateTimeOffset startedAt, string machine,
-        IReadOnlyDictionary<int, string>? evidence = null, string? runId = null)
+        IReadOnlyDictionary<int, string>? evidence = null, string? runId = null, string trigger = "manual")
     {
         var record = new RunRecord
         {
@@ -68,6 +70,7 @@ public sealed class SkillHistory
             TotalMs = result.TotalMs,
             Status = result.Status,
             Healed = result.Healed,
+            Trigger = trigger,
             FailedAt = result.FailedAt,
             Reason = result.Reason,
             Steps = result.Steps.Select(s => new StepRecord

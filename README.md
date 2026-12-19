@@ -72,6 +72,40 @@ decided, and whether the rewrite actually resolved - because that record is how 
 healer is right or merely plausible. A run that was healed is `verified-healed`, never `verified`.
 See `docs/HEALING.md`.
 
+## Turning the healer on
+
+Two environment variables and a model name. That is the whole configuration.
+
+```powershell
+# a hosted OpenAI-compatible endpoint
+$env:DASTUR_HEAL_BASE_URL = "https://api.openai.com/v1"
+$env:DASTUR_HEAL_KEY      = "sk-..."
+
+# or a local Ollama, which ignores the key but needs one set
+$env:DASTUR_HEAL_BASE_URL = "http://localhost:11434/v1"
+$env:DASTUR_HEAL_KEY      = "ollama"
+```
+
+Then one command, naming the model:
+
+```powershell
+dotnet run --project src/Dastur.Cli -- run "skills/save a note.json" --heal --model gpt-4.1-mini
+```
+
+| variable | what it is |
+| --- | --- |
+| `DASTUR_HEAL_BASE_URL` | the endpoint, without `/chat/completions`. Default `http://localhost:11434/v1` |
+| `DASTUR_HEAL_KEY` | the bearer token. Required by hosted providers, ignored by Ollama but still has to be set |
+| `DASTUR_HEAL_MODEL` | the model name, or pass `--model` on the command instead |
+
+`--heal-url` overrides the endpoint for one run. What a provider needs beyond this: anything that wants an
+API version, a custom auth header or a non-OpenAI request shape (Azure OpenAI, for instance) is not
+supported yet, and neither is a provider that cannot return a screenshot plus a text prompt in one request.
+The model must accept an image.
+
+`--write-heal` saves the rewrites into the skill file. Without it a healed run leaves the file alone, so a
+rewrite is reviewed before it becomes the recording.
+
 ## The library
 
 `dastur list` shows every skill with its hotkey and how its last run went. `rename`, `hotkey`, `history` and

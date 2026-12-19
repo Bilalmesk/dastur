@@ -48,7 +48,7 @@ public static class Program
             THE SKILL
               dastur record --name "Save a note" --out skills/save-a-note.json [--param path=C:\notes.txt] [--assert-file path]
                   Do the task once. Ctrl+Alt+Q ends the recording and compiles it into a skill.
-              dastur run <skill-file-or-id> [--set path=D:\other.txt] [--heal] [--evidence] [--json]
+              dastur run <skill-file-or-id> [--set path=D:\other.txt] [--heal [--model NAME]] [--evidence] [--json]
                   Replay it. Exit code 0 only when every step ran and every assertion held.
               dastur verify <skill-file-or-id> [--set k=v]
                   Check the assertions only, without touching anything.
@@ -66,7 +66,10 @@ public static class Program
                   Put back the target a healer rewrote.
 
             HEALING
-              Set DASTUR_HEAL_MODEL to a vision model, and DASTUR_HEAL_BASE_URL if it is not a local Ollama.
+              --heal needs an endpoint and a key, and a model named either way:
+                DASTUR_HEAL_BASE_URL   default http://localhost:11434/v1 (a local Ollama)
+                DASTUR_HEAL_KEY        only for a hosted endpoint
+                DASTUR_HEAL_MODEL      or --model on the command line
               A healed step is never applied silently when it is destructive or lands on a different kind of
               control: the run pauses and the window is yours.
             """);
@@ -156,9 +159,12 @@ public static class Program
         if (Has(args, "--heal"))
         {
             var healOptions = HealOptions.FromEnvironment();
+            // The model can be named on the command line, so an endpoint and a key are all a person has to set.
+            if (Arg(args, "--model") is { } model) healOptions.Model = model;
+            if (Arg(args, "--heal-url") is { } url) healOptions.BaseUrl = url;
             if (!healOptions.IsConfigured)
             {
-                Console.Error.WriteLine("--heal was asked for but DASTUR_HEAL_MODEL is not set, so the run cannot heal.");
+                Console.Error.WriteLine("--heal was asked for but no model was named: pass --model <name> or set DASTUR_HEAL_MODEL.");
                 return 2;
             }
             healer = new ModelHealer(healOptions);
@@ -379,6 +385,7 @@ public static class Program
     private static readonly HashSet<string> ValueFlags = new()
     {
         "--set", "--name", "--out", "--param", "--assert-file", "--library", "--limit", "--step",
+        "--model", "--heal-url", "--trigger", "--schedule",
     };
 
     private static string? Positional(string[] args)

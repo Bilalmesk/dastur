@@ -47,9 +47,11 @@ public sealed class LibraryRecorder : IRunRecorder, IDisposable
     private readonly string _runId;
     private readonly Dictionary<int, string> _evidence = new();
     private readonly List<HealRecord> _healing = new();
+    private readonly string _trigger;
 
-    public LibraryRecorder(SkillHistory history, string runsRoot, DateTimeOffset? startedAt = null)
+    public LibraryRecorder(SkillHistory history, string runsRoot, DateTimeOffset? startedAt = null, string trigger = "manual")
     {
+        _trigger = trigger;
         _history = history;
         _runsRoot = runsRoot;
         _startedAt = startedAt ?? DateTimeOffset.UtcNow;
@@ -79,7 +81,7 @@ public sealed class LibraryRecorder : IRunRecorder, IDisposable
     public void OnHealing(HealRecord record) => _healing.Add(record);
 
     public void OnFinished(Skill skill, RunResult result) =>
-        _history.Append(skill, result, _startedAt, Environment.MachineName, _evidence, _runId);
+        _history.Append(skill, result, _startedAt, Environment.MachineName, _evidence, _runId, _trigger);
 
     public void Dispose() { }
 }
