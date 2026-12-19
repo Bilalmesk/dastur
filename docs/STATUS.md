@@ -45,6 +45,22 @@ This file exists so nobody has to guess which claims are measured and which are 
 The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
 same build, but nothing in them has executed here: there is no Windows desktop in this environment.
 
+## The policy on a real window, measured
+
+The Windows suite on `d3acb57` passed 11 of 11, and one of them is the whole loop Bilal asked for:
+
+- with nothing configured, the policy stopped at the renamed control and said why: "could not find Button
+  "Save everything" ... No model is configured to ask, so the run stops here";
+- a consultant was asked once, and the run verified;
+- the run after that needed nothing: **verified in 520 ms**, with the decision recorded as
+  `shape (0.75) this screen has been worked out before: the only button that saves (learned 2026-12-19 from a
+  stand-in consultant)`.
+
+The consultant in that test is a stand-in, because CI has no model in the `record` job. The same test uses the
+real model when `DASTUR_MODEL` is set, which is what the `model` workflow does.
+
+A taught task still replays in **980 ms** on the runner, under the 2000 ms bar.
+
 ## The policy: a decision table, with a reason for every step
 
 Every step is decided by five rules in order - geometry, description, window, shape, model - and the decision,
@@ -97,11 +113,26 @@ one, sends the key as a bearer token when a key is set and nothing when it is no
 instead of swallowing it, refuses an answer that names a control it was never offered, and refuses an answer
 that is not an action at all.
 
-**The model call itself is stubbed.** No real endpoint has been called, because there is no key yet. What a
-person will actually experience depends on how well a model reads a screenshot, and nothing here has measured
-that. The endpoint, the model name and the key come from `DASTUR_MODEL_BASE_URL`, `DASTUR_MODEL` and
-`DASTUR_MODEL_KEY` (falling back to the healer's names), or `--base-url`, `--model`, `--key`; no vendor is
-baked in, and the request and response shape lives in one file so another provider is one adapter.
+**A real model has now been called, and it did not work yet.** The `model` workflow runs a model on the Windows
+runner itself - no key, no vendor - and asks it to drive a real window. On the run for `2a09c43`, both models
+were asked and neither produced a usable action:
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` (text only) | answered, but not with the JSON object it was asked for, so there was no action to read |
+| `qwen2.5vl:3b` (can see pictures) | answered with a broken object that could not be read as JSON at all |
+
+Both runs failed honestly - no run claimed a save that did not happen, and nothing was kept on the shelf - but
+neither is a working ask mode. What was wrong was in this repository as much as in the models: a malformed answer
+threw an exception that ended the run, the error reported the response envelope rather than what the model said,
+and there was only one attempt. That is fixed: an unreadable answer is now an unusable answer rather than a
+crash, the model is asked once more with its own words in the conversation, the answer is given more room, and a
+run that still gets nothing reports the model's own words. The next run of the `model` workflow says whether that
+is enough.
+
+The endpoint, the model name and the key come from `DASTUR_MODEL_BASE_URL`, `DASTUR_MODEL` and
+`DASTUR_MODEL_KEY` (falling back to the healer's names), or `--base-url`, `--model`, `--key`; no vendor is baked
+in, and the request and response shape lives in one file so another provider is one adapter.
 
 `dastur ask`, `dastur suggestions` and `dastur observe` exist and compile. None of them has been run on a real
 desktop, so none of them is proven yet.

@@ -331,6 +331,12 @@ public sealed class ReplayEngine
                     var appeared = ElementMatcher.Choose(wanted, _resolver.Find(wanted)).Element!;
                     return (appeared, decision.Reason + ", and it appeared", StepStatus.Ok);
                 }
+
+                // The window was right and the control never turned up, so the reason has to say what was actually
+                // on the screen rather than only that the window was there.
+                var missed = $"{decision.Reason}; it did not appear within {timeout} ms ({match.Detail})";
+                if (ctx.Decisions.Count > 0) ctx.Decisions[^1].Reason = missed;
+                decision = decision with { Reason = missed };
                 break;
 
             case PolicyOutcome.Stop when options.AllowCoordinateFallback && wanted.LastBounds is not null:

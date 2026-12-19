@@ -19,6 +19,7 @@ public class AskModelTests : IDisposable
     private readonly List<string> _authorization = new();
 
     private string _reply = "";
+    private readonly Queue<string> _replies = new();
     private int _status = 200;
     private bool _refusePictures;
 
@@ -57,7 +58,8 @@ public class AskModelTests : IDisposable
             // An endpoint that will not take a picture answers the way a real one does, so the adapter's
             // second attempt can be proven without a network.
             var status = _status;
-            var reply = _reply;
+            string reply;
+            lock (_replies) reply = _replies.Count > 0 ? _replies.Dequeue() : _reply;
             if (_refusePictures && sent.Contains("image_url"))
             {
                 status = 400;
@@ -204,6 +206,46 @@ public class AskModelTests : IDisposable
         Assert.True(model.LastCall.AskedAgainWithoutThePicture);
         Assert.Equal(200, model.LastCall.Status);
         Assert.Contains("control list alone", model.LastCall.Note);
+    }
+
+    [Fact]
+    public void A_model_that_answers_with_prose_is_asked_once_more_and_the_second_answer_is_used()
+    {
+        _replies.Enqueue(Completion("I would click the Save button."));
+        _replies.Enqueue(Completion("{\"action\":\"click\",\"target\":0,\"why\":\"the Save button\"}"));
+
+        var action = Model().Next(new AskContext { Goal = "save" }, new[] { Save() }, "w", null);
+
+        Assert.Equal(AskActionKind.Click, action.Kind);
+        Assert.Equal(2, _requests.Count);
+        Assert.Contains("I would click the Save button.", _requests[1]);
+        Assert.Contains("not the JSON object asked for", _requests[1]);
+    }
+
+    [Fact]
+    public void A_broken_object_is_an_unusable_answer_and_not_a_crash()
+    {
+        _replies.Enqueue(Completion("{\"action\":\"click\",\"target\":0,\"why\":\"unterminated}"));
+        _replies.Enqueue(Completion("{\"action\":\"done\",\"why\":\"already saved\"}"));
+
+        var action = Model().Next(new AskContext { Goal = "save" }, new[] { Save() }, "w", null);
+
+        Assert.Equal(AskActionKind.Done, action.Kind);
+        Assert.Equal(2, _requests.Count);
+    }
+
+    [Fact]
+    public void An_answer_that_never_becomes_json_reports_what_the_model_actually_said()
+    {
+        _replies.Enqueue(Completion("Sure! Here is my plan: click things."));
+        _replies.Enqueue(Completion("Still prose, sorry."));
+
+        var failed = Assert.Throws<InvalidOperationException>(() =>
+            Model().Next(new AskContext { Goal = "save" }, new[] { Save() }, "w", null));
+
+        Assert.Contains("it said", failed.Message);
+        Assert.Contains("Still prose", failed.Message);
+        Assert.DoesNotContain("choices", failed.Message);
     }
 
     [Fact]

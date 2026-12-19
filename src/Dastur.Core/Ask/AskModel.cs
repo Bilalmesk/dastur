@@ -94,8 +94,24 @@ public sealed class AskModel
         if (!Ok(status))
             throw new InvalidOperationException($"the model endpoint answered {(int)status}: {Short(body)}");
 
-        var answer = AskProtocol.Parse(body)
-                     ?? throw new InvalidOperationException("the model did not answer with an action: " + Short(body));
+        var answer = AskProtocol.Parse(body);
+
+        // Small models answer with prose or with a broken object the first time. Ask once more, with what it said
+        // in the conversation, before deciding it cannot do this.
+        if (answer is null)
+        {
+            var repair = AskProtocol.BuildRequest(_options.Model, context, offered, windowTitle, image, AskProtocol.Said(body) ?? "");
+            var (retryStatus, retryBody) = Post(repair);
+            if (Ok(retryStatus))
+            {
+                answer = AskProtocol.Parse(retryBody);
+                body = retryBody;
+            }
+        }
+
+        if (answer is null)
+            throw new InvalidOperationException(
+                "the model did not answer with an action; it said: " + (AskProtocol.Said(body) ?? Short(body)));
 
         return AskProtocol.ToAction(answer, offered);
     }

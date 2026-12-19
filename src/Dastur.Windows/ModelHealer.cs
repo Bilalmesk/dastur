@@ -160,7 +160,17 @@ public sealed class ModelHealer : IHealer
     /// <summary>Tolerant of a model that wraps its JSON in prose or fences, strict about what the JSON says.</summary>
     internal static Answer? ParseAnswer(string body)
     {
-        using var doc = JsonDocument.Parse(body);
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(body);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        using var _ = doc;
         if (!doc.RootElement.TryGetProperty("choices", out var choices) || choices.GetArrayLength() == 0)
             return null;
 
@@ -169,7 +179,17 @@ public sealed class ModelHealer : IHealer
         var end = content.LastIndexOf('}');
         if (start < 0 || end <= start) return null;
 
-        using var inner = JsonDocument.Parse(content[start..(end + 1)]);
+        JsonDocument inner;
+        try
+        {
+            inner = JsonDocument.Parse(content[start..(end + 1)]);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        using var _inner = inner;
         var root = inner.RootElement;
 
         int? index = null;

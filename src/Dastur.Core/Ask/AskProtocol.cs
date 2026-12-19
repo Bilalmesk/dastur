@@ -66,7 +66,9 @@ public static class AskProtocol
     }
 
     /// <summary>The request body, in the shape an OpenAI-compatible chat endpoint expects.</summary>
-    public static string BuildRequest(string model, AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle, string? imageDataUrl = null)
+    /// <param name="repair">What the model said last time, when it did not say it as JSON. Asking again with its own
+    /// words in the conversation is what turns a small model's prose into an answer.</param>
+    public static string BuildRequest(string model, AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle, string? imageDataUrl = null, string? repair = null)
     {
         var text = Instructions(context, candidates, windowTitle);
         var messages = new List<object>
@@ -91,11 +93,23 @@ public static class AskProtocol
             messages.Add(new { role = "user", content = text });
         }
 
+        if (repair is not null)
+        {
+            messages.Add(new { role = "assistant", content = repair });
+            messages.Add(new
+            {
+                role = "user",
+                content = "That was not the JSON object asked for. Answer again with the JSON object only, " +
+                          "no prose and no code fences, using the same schema and a number from the list.",
+            });
+        }
+
         return JsonSerializer.Serialize(new
         {
             model,
             temperature = 0,
-            max_tokens = 400,
+            // A small model pads, repeats itself and still has to fit the object inside the answer.
+            max_tokens = 800,
             messages,
         });
     }
@@ -103,14 +117,26 @@ public static class AskProtocol
     /// <summary>Tolerant of a model that wraps its JSON in prose or fences, strict about what the JSON says.</summary>
     public static AskAnswer? Parse(string body)
     {
-        var content = ContentOf(body);
+        var content = Said(body);
         if (content is null) return null;
 
         var start = content.IndexOf('{');
         var end = content.LastIndexOf('}');
         if (start < 0 || end <= start) return null;
 
-        using var doc = JsonDocument.Parse(content[start..(end + 1)]);
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(content[start..(end + 1)]);
+        }
+        catch (JsonException)
+        {
+            // A truncated or broken object is an answer nobody can use, not a reason to end the run with a
+            // stack trace. The caller asks once more, and the trail keeps what the model actually said.
+            return null;
+        }
+
+        using var _ = doc;
         var root = doc.RootElement;
 
         var kind = ParseKind(root.TryGetProperty("action", out var a) ? a.GetString() : null);
@@ -177,10 +203,30 @@ public static class AskProtocol
         _ => null,
     };
 
+    /// <summary>What the model actually said, for a message a person will read. Never the whole envelope.</summary>
+    public static string? Said(string body)
+    {
+        var content = ContentOf(body);
+        if (string.IsNullOrWhiteSpace(content)) return null;
+        return content.Length <= 400 ? content : content[..400] + "...";
+    }
+
     /// <summary>Pulls the assistant's text out of a chat completion, or the whole body if it is already the answer.</summary>
     private static string? ContentOf(string body)
     {
-        using var doc = JsonDocument.Parse(body);
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(body);
+        }
+        catch (JsonException)
+        {
+            // Some endpoints answer with plain text when they are unhappy. That text is the answer, and it is
+            // more useful than a parse error.
+            return body;
+        }
+
+        using var _ = doc;
         var root = doc.RootElement;
         if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0)
         {
