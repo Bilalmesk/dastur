@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Dastur.Core.Ask;
 using Dastur.Core.Compile;
 using Dastur.Core.Library;
@@ -51,14 +52,15 @@ public static class SkillPromoter
     /// <summary>
     /// A name a person would recognise, taken from what they asked for, and made unique in the library so two
     /// tasks that start the same way do not overwrite each other.
+    ///
+    /// The name is a phrase, not the front of a sentence: it stops at the first clause, cuts on a word boundary,
+    /// and never ends on an article or a preposition, because "Put the words hello from a model into the" is what
+    /// a name looks like when nobody read it. The words a person quoted are their content, not the name of the
+    /// task, so they become "your text".
     /// </summary>
     public static string NameFor(string goal, IReadOnlyList<Skill> existing)
     {
-        var cleaned = new string(goal.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '\'' ? c : ' ').ToArray());
-        var words = cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-        var name = string.Join(" ", words.Take(9));
-        if (name.Length > MaxNameLength) name = name[..MaxNameLength].TrimEnd(' ', ',', '-');
+        var name = Phrase(goal);
         if (name.Length == 0) name = "a task I asked for";
         name = char.ToUpperInvariant(name[0]) + name[1..];
 
@@ -70,5 +72,40 @@ public static class SkillPromoter
             var candidate = $"{name} ({n})";
             if (!taken.Contains(candidate)) return candidate;
         }
+    }
+
+    private static readonly string[] StopWords =
+    {
+        "a", "an", "the", "into", "in", "on", "onto", "to", "from", "of", "with", "for", "at", "by", "and",
+        "then", "that", "which", "so", "my", "your",
+    };
+
+    /// <summary>The phrase itself: one clause, at most eight words, no trailing filler.</summary>
+    public static string Phrase(string goal)
+    {
+        var text = goal ?? "";
+
+        // What a person quoted is their content, not the name of the task.
+        text = Regex.Replace(text, "\\bthe (?:words|text)\\s+\"[^\"]*\"", "your text", RegexOptions.IgnoreCase);
+        text = Regex.Replace(text, "\"([^\"]*)\"", "$1");
+
+        // The first clause only: a name that runs into "then click Save" is two tasks in one name.
+        var cut = Regex.Split(text, @"\s*(?:,\s*then\b|,|;|\.(?:\s|$)|\bthen\b)", RegexOptions.IgnoreCase)[0];
+
+        var cleaned = new string(cut.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '\'' ? c : ' ').ToArray());
+        var words = cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+
+        if (words.Count > 8) words = words.Take(8).ToList();
+        while (words.Count > 1 && StopWords.Contains(words[^1].ToLowerInvariant())) words.RemoveAt(words.Count - 1);
+
+        var phrase = string.Join(" ", words);
+        if (phrase.Length > MaxNameLength)
+        {
+            phrase = phrase[..MaxNameLength];
+            var lastSpace = phrase.LastIndexOf(' ');
+            if (lastSpace > 0) phrase = phrase[..lastSpace];
+            phrase = phrase.TrimEnd(' ', ',', '-', '\'');
+        }
+        return phrase;
     }
 }

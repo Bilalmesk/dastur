@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 168 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 173 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -221,12 +221,24 @@ The two models that were given only words, and not a picture, still fail. The 3b
 saves, and then keeps clicking Save while saying it is not finished. So the honest state of the ask loop is: it
 completes when the model can see the window, and it does not when the model only reads the control list.
 
-Two things were added to make the next run explain itself rather than needing a guess:
+A skill's name was the first nine words of what was asked, which produced "Put the words hello from a model into
+the" - a name that stops mid-phrase. A name is now the first clause of the ask, at most eight words, cut on a word
+boundary, never ending on an article or a preposition, and the words a person quoted become "your text" because
+those are the content of the task and not its name. That same ask now names itself "Put your text into the body
+field", and the tests pin the awkward cases ("save the file to the" -> "Save the file", "click \"Save\"" -> "Click
+Save").
+
+Three things were added to make the next run explain itself rather than needing a guess:
 
 - the answer to "is it finished?" is now recorded on the step it judged, in the model's own words, so a run that
   stops shows whether the model said "no" or whether the question failed or was never answered;
 - the loop test writes the replay result into the report, so the cheap path's timing is part of the evidence and not
-  only of the log.
+  only of the log;
+- the model is now told what it has already done in the past tense - "you have already clicked Button \"Save note\"",
+  "you typed into Edit \"Body\"" - with "those steps are finished, do not do any of them a second time", instead of
+  only being shown a list of actions and a description of the screen. A model that types, saves and saves again has
+  not misread the screen; it has never been told the saving is behind it. Whether that fixes the 8b is the next
+  measurement, and if it does not, that is a limit of a model that size and it gets written down as one.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 

@@ -22,7 +22,7 @@ public class AskProtocolTests
         var json = AskProtocol.BuildRequest("some-vision-model", context, new[] { Body(), Save() }, "Untitled - Notepad");
 
         Assert.Contains("save the note", json);
-        Assert.Contains("open notepad", json);
+        Assert.Contains("opened notepad", json);
         // The JSON encoder escapes the quotes inside the control list, so match the parts that matter.
         Assert.Contains("0. Edit name=", json);
         Assert.Contains("Text editor", json);
@@ -143,5 +143,31 @@ public class AskProtocolTests
         var action = AskProtocol.ToAction(answer, new[] { Body() });
 
         Assert.True(action.Destructive);
+    }
+
+    [Fact]
+    public void The_model_is_told_what_it_has_already_done_in_the_past_tense()
+    {
+        var said = AskProtocol.AlreadyDone(new[] { "click Button \"Save note\"", "type into Edit \"Body\"" });
+
+        Assert.Contains("you clicked Button \"Save note\"", said);
+        Assert.Contains("you typed into Edit \"Body\"", said);
+        Assert.Contains("Do not do any of them a second time", said);
+        Assert.Contains("answer \"done\"", said);
+    }
+
+    [Fact]
+    public void The_first_step_is_told_plainly_that_nothing_has_been_done()
+    {
+        Assert.Equal("You have not done anything yet. This is the first step.",
+            AskProtocol.AlreadyDone(Array.Empty<string>()));
+    }
+
+    [Fact]
+    public void The_screen_diff_is_passed_through_and_anything_unrecognised_is_still_a_statement()
+    {
+        Assert.Equal("the screen now shows: Status appeared, holding \"Saved\"",
+            AskProtocol.Past("the screen now shows: Status appeared, holding \"Saved\""));
+        Assert.Equal("did this: something new", AskProtocol.Past("something new"));
     }
 }

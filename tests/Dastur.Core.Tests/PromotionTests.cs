@@ -57,7 +57,7 @@ public class PromotionTests : IDisposable
         var kept = Assert.Single(library.List());
         Assert.Equal("asked", kept.Origin);
         Assert.Equal(Goal, kept.Asked);
-        Assert.StartsWith("Put the words hello from a model", kept.Name);
+        Assert.Equal("Put your text into the body field", kept.Name);
         Assert.NotEmpty(kept.Steps);
         Assert.NotEmpty(kept.Assertions);
         Assert.Contains("hello from a model", kept.Steps.Where(s => s.Kind == StepKind.SetText).Select(s => s.Text));
@@ -138,8 +138,29 @@ public class PromotionTests : IDisposable
     public void A_name_from_a_goal_is_short_readable_and_never_empty()
     {
         Assert.Equal("Save a note", SkillPromoter.NameFor("save a note", Array.Empty<Skill>()));
-        Assert.Equal("Open a tab click Brave", SkillPromoter.NameFor("open a tab, click \"Brave\"!", Array.Empty<Skill>()));
+        Assert.Equal("Open a tab", SkillPromoter.NameFor("open a tab, click \"Brave\"!", Array.Empty<Skill>()));
         Assert.Equal("A task I asked for", SkillPromoter.NameFor("   ", Array.Empty<Skill>()));
         Assert.True(SkillPromoter.NameFor(new string('a', 200), Array.Empty<Skill>()).Length <= SkillPromoter.MaxNameLength);
+    }
+
+    [Fact]
+    public void A_name_reads_as_a_phrase_and_stops_at_the_first_clause()
+    {
+        var goal = "Put the words \"hello from a model\" into the body field, then click Save note. " +
+                   "When it has worked, the status line under the button says it saved.";
+        Assert.Equal("Put your text into the body field", SkillPromoter.NameFor(goal, Array.Empty<Skill>()));
+
+        // A name never ends on an article or a preposition, which is how "into the" happened.
+        Assert.Equal("Save the file", SkillPromoter.NameFor("save the file to the", Array.Empty<Skill>()));
+        Assert.Equal("Open a tab", SkillPromoter.NameFor("open a tab; then type into the body", Array.Empty<Skill>()));
+        Assert.Equal("Write a note", SkillPromoter.NameFor("write a note", Array.Empty<Skill>()));
+        Assert.Equal("Click Save", SkillPromoter.NameFor("click \"Save\"", Array.Empty<Skill>()));
+    }
+
+    [Fact]
+    public void Two_tasks_that_start_the_same_way_do_not_overwrite_each_other()
+    {
+        var first = new Skill { Name = "Save a note" };
+        Assert.Equal("Save a note (2)", SkillPromoter.NameFor("save a note", new[] { first }));
     }
 }

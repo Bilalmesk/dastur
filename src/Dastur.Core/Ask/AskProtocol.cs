@@ -44,6 +44,42 @@ public static class AskProtocol
     public const string ExampleAnswer =
         """{"action":"setText","target":0,"text":"a note","keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"type the note into the body field"}""";
 
+    /// <summary>
+    /// What the run has already done, said as things the model did rather than as a description of the screen.
+    ///
+    /// This is the sentence that decides whether a small model repeats itself. Told only what the screen looks like,
+    /// a model will do the same step again; told "you have already clicked Save note", repeating it means
+    /// contradicting a statement about its own work. A model that types, saves and then saves again is not confused
+    /// about the screen, it has simply never been told that the saving is behind it.
+    /// </summary>
+    public static string AlreadyDone(IReadOnlyList<string> done)
+    {
+        if (done.Count == 0) return "You have not done anything yet. This is the first step.";
+
+        var sb = new StringBuilder();
+        sb.AppendLine("You have already done these, in this order:");
+        for (var i = 0; i < done.Count; i++)
+            sb.AppendLine($"{i + 1}. you {Past(done[i])}");
+        sb.AppendLine("Those steps are finished. Do not do any of them a second time. If they are together what the person asked for, answer \"done\" instead of doing anything.");
+        return sb.ToString().TrimEnd();
+    }
+
+    /// <summary>One step as a thing that has happened: "click X" becomes "clicked X".</summary>
+    public static string Past(string done)
+    {
+        var s = (done ?? "").Trim();
+        if (s.StartsWith("the screen", StringComparison.OrdinalIgnoreCase)) return s;
+        foreach (var (verb, past) in new[]
+                 {
+                     ("click ", "clicked "), ("type into ", "typed into "), ("press ", "pressed "),
+                     ("open ", "opened "), ("wait ", "waited for "),
+                 })
+        {
+            if (s.StartsWith(verb, StringComparison.OrdinalIgnoreCase)) return past + s[verb.Length..];
+        }
+        return "did this: " + s;
+    }
+
     public static string Instructions(AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle)
     {
         var list = new StringBuilder();
@@ -56,14 +92,13 @@ public static class AskProtocol
             list.AppendLine($"{i}. {t.ControlType ?? "control"} name=\"{t.Name ?? ""}\" id=\"{t.AutomationId ?? ""}\" class=\"{t.ClassName ?? ""}\" at={(t.LastBounds is null ? "?" : $"{t.LastBounds.X},{t.LastBounds.Y} {t.LastBounds.Width}x{t.LastBounds.Height}")}{holds}");
         }
 
-        var done = context.AlreadyDone.Count == 0 ? "(nothing yet)" : string.Join("\n", context.AlreadyDone.Select((d, i) => $"{i + 1}. {d}"));
+        var done = AlreadyDone(context.AlreadyDone);
 
         return $"""
             The person wants: {context.Goal}
             Window on screen: {windowTitle}
             Step number: {context.Step + 1}
 
-            Already done:
             {done}
 
             Controls on this screen:
@@ -111,8 +146,7 @@ public static class AskProtocol
             The person wants: {context.Goal}
             Window on screen: {windowTitle}
 
-            What has been done so far:
-            {(context.AlreadyDone.Count == 0 ? "(nothing yet)" : string.Join("\n", context.AlreadyDone))}
+            {AlreadyDone(context.AlreadyDone)}
 
             The screen right now:
             {list}
