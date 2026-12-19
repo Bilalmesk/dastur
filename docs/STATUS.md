@@ -240,6 +240,26 @@ Three things were added to make the next run explain itself rather than needing 
   not misread the screen; it has never been told the saving is behind it. Whether that fixes the 8b is the next
   measurement, and if it does not, that is a limit of a model that size and it gets written down as one.
 
+### The seventh run: the cheap path has a number, and the words-only models answer "no"
+
+`e86f7c1` recorded what each model answers when asked whether the task is finished, and wrote the replay into the
+report. Same window, same three models:
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` | clicked "Save note" six times, answered "no" to every step, `Stuck` after 189,183 ms |
+| `llama3.1:8b-instruct-q4_K_M` | typed, saved, clicked Save again, answered "no" to every step, `Stuck` after 400,205 ms (and 44,272 ms in the second test) |
+| `qwen2.5vl:3b` (shown the picture) | typed, saved, answered "no" then "yes", `Done` in 202,948 ms and 158,778 ms |
+
+The cheap path now has a number instead of a bar: the skill the vision model finished was kept, and with every model
+setting removed from the environment it replayed **verified in 1,251 ms, 2 steps, 2 assertions**, and wrote the note.
+
+The words-only models were never confused about what they had done. They answered "no" to "has the goal been
+reached?" after every single step, including after the step that saved the file. Asked to judge a screen from a list
+of controls, a 3b or an 8b cannot tell that "Status" holding "Saved to ..." means the task is over. That is the
+honest reading of two runs and it points at the next change: the app, not the model, should decide when the task is
+finished.
+
 ## The installer: built, installed, launched, uninstalled - and blank
 
 `afa4af2` built `Dastur-Setup-0.1.0.exe` (68.3 MB, self-contained, per user), installed it silently, found the
