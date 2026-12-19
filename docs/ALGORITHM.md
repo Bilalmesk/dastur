@@ -74,6 +74,10 @@ worked, the status line under the button says it saved." The app reads that clau
 screen could show (`status`, `saved`), and after every step looks for one of them in what a control *holds*. A
 control's name is never evidence: a control called "Status" is on screen before it has said anything.
 
+**A file is the easier case.** When the ask names a path - `C:\notes\today.txt` - the app does not read words at
+all: after every step it asks the filesystem whether that file is there, and reports its size when it is. No model,
+no heuristic, nothing to get wrong.
+
 **What that rule will not do.** If the ask never says how to tell, the app says so - "the ask does not say how to
 tell it worked, so the app cannot check it by itself" - and invents no check. A guess about what success looks like
 is worse than a run that admits it cannot tell.

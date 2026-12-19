@@ -130,7 +130,17 @@ public sealed class AskSession
             // The app checks the ask's own evidence before anything else. The person said what success would look
             // like on this screen, so the app can look for it without asking a model that has never been able to
             // answer the question at 3b or 8b. A check that passes ends the run; the model is not a veto over it.
-            if (_evidence is { Named: true } && _controls is not null)
+            if (_evidence is { Of: GoalEvidence.Kind.File })
+            {
+                if (_evidence.HoldsOnDisk(out var there))
+                {
+                    _steps[^1].EvidenceSaid = there;
+                    return Finish(AskStatus.Done, $"the ask named a file and it is there: {there}", recording: true);
+                }
+
+                _steps[^1].EvidenceSaid = $"the file {_evidence.Path} is not there yet";
+            }
+            else if (_evidence is { Of: GoalEvidence.Kind.ScreenText } && _controls is not null)
             {
                 if (_evidence.Holds(_controls(), out var matched))
                 {
@@ -229,7 +239,14 @@ public sealed class AskSession
 
             // Asking for the next action and asking whether the task is finished are different questions. A model
             // that is only asked the first one keeps choosing actions, so the second one is asked explicitly.
-            if (_evidence is { Named: true } && _controls is not null && _evidence.Holds(_controls(), out var matched2))
+            if (_evidence is { Of: GoalEvidence.Kind.File } && _evidence.HoldsOnDisk(out var there2))
+            {
+                _steps[^1].EvidenceSaid = there2;
+                return Finish(AskStatus.Done, $"the ask named a file and it is there: {there2}", recording: true);
+            }
+
+            if (_evidence is { Of: GoalEvidence.Kind.ScreenText } && _controls is not null &&
+                _evidence.Holds(_controls(), out var matched2))
             {
                 _steps[^1].EvidenceSaid = matched2;
                 return Finish(AskStatus.Done,

@@ -67,4 +67,37 @@ public class GoalEvidenceTests
     {
         Name = "Status", AutomationId = "status2", ControlType = "Text", Value = holds
     };
+
+    [Fact]
+    public void A_file_the_ask_names_is_checked_on_disk_and_nothing_else()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "dastur-evidence-" + Guid.NewGuid().ToString("N") + ".txt");
+        var evidence = GoalEvidence.From($"Save the note and put it in {path} when it is done");
+
+        Assert.Equal(GoalEvidence.Kind.File, evidence.Of);
+        Assert.Equal(path, evidence.Path);
+        Assert.Contains("checks the filesystem", evidence.Why);
+
+        Assert.False(evidence.HoldsOnDisk(out _));
+
+        File.WriteAllText(path, "hello");
+        try
+        {
+            Assert.True(evidence.HoldsOnDisk(out var matched));
+            Assert.Contains(path, matched);
+            Assert.Contains("bytes", matched);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void A_path_is_only_a_path_when_it_looks_like_one()
+    {
+        Assert.Null(GoalEvidence.FilePathIn("Save the note"));
+        Assert.Null(GoalEvidence.FilePathIn("type hello there"));
+        Assert.Equal(@"C:\notes\today.txt", GoalEvidence.FilePathIn(@"Put it in C:\notes\today.txt, then stop."));
+    }
 }

@@ -39,7 +39,20 @@ public sealed class GoalEvidence
         "some", "something", "anything", "thing", "which", "what", "where", "about", "after", "before",
     };
 
-    public bool Named { get; init; }
+    /// <summary>Where the person said success would show: on the screen, or on disk.</summary>
+    public enum Kind
+    {
+        None,
+        ScreenText,
+        File,
+    }
+
+    public Kind Of { get; init; } = Kind.None;
+
+    /// <summary>For a file, the path the person named.</summary>
+    public string Path { get; init; } = "";
+
+    public bool Named => Of != Kind.None;
 
     /// <summary>The sentence the person used, verbatim, so a person reading the run sees what was read.</summary>
     public string Clause { get; init; } = "";
@@ -55,6 +68,16 @@ public sealed class GoalEvidence
         var text = (goal ?? "").Trim();
         if (text.Length == 0)
             return new GoalEvidence { Why = "the ask was empty, so there is nothing to check" };
+
+        // A file is the easy case: the person named a path, so the app looks at the filesystem. No model, no words.
+        var named = FilePathIn(text);
+        if (named is not null)
+            return new GoalEvidence
+            {
+                Of = Kind.File,
+                Path = named,
+                Why = $"the ask names the file {named}, so the app checks the filesystem for it",
+            };
 
         var lower = text.ToLowerInvariant();
         var at = -1;
@@ -95,11 +118,40 @@ public sealed class GoalEvidence
 
         return new GoalEvidence
         {
-            Named = true,
+            Of = Kind.ScreenText,
             Clause = clause,
             Words = words,
             Why = $"the ask says to look for \"{clause}\", so the app looks for: {string.Join(", ", words)}",
         };
+    }
+
+    private static readonly Regex PathInText = new(
+        @"(?:[A-Za-z]:\\[^\s""'<>|?*]+|~/[^\s""'<>|?*]+|/(?:[^\s""'<>|?*]+/)*[^\s""'<>|?*]+)",
+        RegexOptions.Compiled);
+
+    /// <summary>The first path in the ask, or null. A bare word is not a path; it has to look like one.</summary>
+    public static string? FilePathIn(string goal)
+    {
+        var match = PathInText.Match(goal ?? "");
+        if (!match.Success) return null;
+
+        var path = match.Value.TrimEnd('.', ',', ';', ':', ')', ']');
+        return path.Length < 3 ? null : path;
+    }
+
+    /// <summary>
+    /// Whether the file the ask named is on disk now. A file that is there is the whole proof, and a file that is not
+    /// is not.
+    /// </summary>
+    public bool HoldsOnDisk(out string matched)
+    {
+        matched = "";
+        if (Of != Kind.File) return false;
+        if (!File.Exists(Path)) return false;
+
+        var size = new FileInfo(Path).Length;
+        matched = $"the file {Path} exists, {size} bytes";
+        return true;
     }
 
     /// <summary>
@@ -109,7 +161,7 @@ public sealed class GoalEvidence
     public bool Holds(IEnumerable<ElementTarget> controls, out string matched)
     {
         matched = "";
-        if (!Named) return false;
+        if (Of != Kind.ScreenText) return false;
 
         foreach (var control in controls)
         {
