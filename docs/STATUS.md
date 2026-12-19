@@ -51,6 +51,22 @@ That suite is what the CI jobs `record` and `replay-elsewhere` run on `windows-l
 skill and uploads it, the second replays the same file on a different machine. The numbers those jobs print
 are the only replay timings that count, and they are not in this file until a run has produced them.
 
+## What the Windows runner caught that a code review did not
+
+Two defects in the hotkey listener, both found by the first run that executed it rather than read it:
+
+- The single-instance guard was a named mutex. A mutex belongs to the thread that takes it, so a second copy
+  in the same process could take it again, and releasing it from another thread throws. It is a named
+  semaphore now, which is a count rather than an owner.
+- Every registration failed with Windows error 1408, "invalid window; it belongs to other thread".
+  RegisterHotKey has to be called on the thread that owns the window it registers against. Registration and
+  unregistration now run on the listener's own thread, and the listener reports ready only once its message
+  loop is pumping.
+
+Without that run the listener would have shipped as a feature that silently registered nothing while
+reporting that it was listening. That is the failure this product exists to remove, and it is worth recording
+that it nearly happened in its own hotkey code.
+
 ## Known limits of week one
 
 - The recorder was written against the Windows hook and UI Automation APIs and has not been exercised on a
