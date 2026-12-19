@@ -8,6 +8,7 @@ on:
 
 env:
   DOTNET_NOLOGO: "1"
+  DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
 
@@ -24,7 +25,8 @@ jobs:
       - name: Build the whole solution
         run: dotnet build Dastur.sln -v minimal
       - name: Engine tests
-        run: dotnet test tests/Dastur.Core.Tests/Dastur.Core.Tests.csproj --logger "console;verbosity=normal"
+        timeout-minutes: 10
+        run: dotnet test tests/Dastur.Core.Tests/Dastur.Core.Tests.csproj --no-build --logger "console;verbosity=normal" --blame-hang-timeout 5m
 
   record:
     name: teach and replay on a real window, and prove a failure fails
@@ -37,12 +39,19 @@ jobs:
           dotnet-version: "9.0.x"
       - name: Build
         run: dotnet build Dastur.sln -v minimal
+      - name: Can a window exist on this runner
+        shell: pwsh
+        timeout-minutes: 3
+        run: ./scripts/ci-desktop-check.ps1
       - name: Teach a task, replay it, measure it, and require the broken copy to fail
         shell: pwsh
+        timeout-minutes: 10
         run: |
           $env:DASTUR_SKILL_PATH = ""
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
+            --no-build `
             --filter "FullyQualifiedName~A_taught_task_replays_and_verifies_in_under_two_seconds|FullyQualifiedName~A_skill_that_cannot_find_its_control_fails_instead_of_pretending" `
+            --blame-hang-timeout 5m `
             --logger "console;verbosity=detailed"
       - name: Publish the skill that was recorded here
         uses: actions/upload-artifact@v4
@@ -68,11 +77,18 @@ jobs:
         with:
           name: skill-from-this-machine
           path: ${{ runner.temp }}
+      - name: Can a window exist on this runner
+        shell: pwsh
+        timeout-minutes: 3
+        run: ./scripts/ci-desktop-check.ps1
       - name: Replay it here
         shell: pwsh
+        timeout-minutes: 10
         run: |
           $env:DASTUR_SKILL_PATH = Join-Path $env:RUNNER_TEMP "dastur-e2e-skill.json"
           Write-Host "replaying $env:DASTUR_SKILL_PATH"
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
+            --no-build `
             --filter "FullyQualifiedName~A_skill_recorded_in_another_run_replays_here" `
+            --blame-hang-timeout 5m `
             --logger "console;verbosity=detailed"

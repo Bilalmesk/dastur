@@ -60,7 +60,10 @@ public sealed class ScriptedRecorder : IDisposable
             }
             Thread.Sleep(50);
         }
-        throw new TimeoutException($"{exe} did not show a window containing \"{windowTitleContains}\" within {timeoutMs} ms");
+        var seen = string.Join("; ", _observer.TopLevelTitles().Take(12));
+        throw new TimeoutException(
+            $"{exe} did not show a window containing \"{windowTitleContains}\" within {timeoutMs} ms. " +
+            $"Windows on screen were: {seen}");
     }
 
     /// <summary>Focuses a control and types into it with real keystrokes, then records the text as one run.</summary>

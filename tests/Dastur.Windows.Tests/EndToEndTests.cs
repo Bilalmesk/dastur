@@ -46,8 +46,10 @@ public class EndToEndTests
         using var recorder = new ScriptedRecorder("e2e");
         recorder.Launch(TargetExe, "Dastur Target");
 
-        var body = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
-        var save = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Button", AutomationId = "save" };
+        // Found the way a person would describe them, by name and type, so the test does not depend on a
+        // particular automation id being exposed. Whatever it finds is what gets recorded.
+        var body = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", Name = "Body" };
+        var save = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Button", Name = "Save note" };
 
         recorder.TypeInto(body, "hello from dastur");
         recorder.Click(save);
@@ -79,7 +81,10 @@ public class EndToEndTests
         Assert.Empty(problems);
 
         SkillStore.Save(skill, SkillFile);
-        File.Delete(OutputFile);
+
+        // Close the instance the task was taught in and drop its output, so the replay starts from a clean
+        // desktop with exactly one window to find.
+        KillLeftovers();
 
         using var resolver = new UiaResolver();
         var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop());
@@ -102,7 +107,7 @@ public class EndToEndTests
     {
         KillLeftovers();
         var skill = Teach();
-        File.Delete(OutputFile);
+        KillLeftovers();
 
         var save = skill.Steps.First(s => s.Kind == StepKind.Invoke);
         save.Target!.Name = "Save everything";
