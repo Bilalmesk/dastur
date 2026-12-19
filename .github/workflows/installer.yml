@@ -1,0 +1,184 @@
+name: installer
+
+# Builds the one file a person downloads, then proves it: install it silently on a Windows runner, check the app is
+# where it said it would be, launch it, photograph it, uninstall it, and check it is gone. A green run here is the
+# only thing that makes "there is an installer" a fact.
+#
+# The whole job tees its output into files that are pushed to the ci-installer-evidence branch, because a failing
+# step is otherwise invisible from outside GitHub's UI.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'installer/**'
+      - 'src/Dastur.App/**'
+      - 'src/Dastur.Core/**'
+      - 'src/Dastur.Windows/**'
+      - 'src/Dastur.Cli/**'
+      - '.github/workflows/installer.yml'
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+
+jobs:
+  installer:
+    name: build it, install it, launch it, remove it
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Publish the app and the command line
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "installer-publish.txt"
+          dotnet publish src/Dastur.App -c Release -r win-x64 --self-contained true -o publish/app 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "publishing the app failed" }
+          dotnet publish src/Dastur.Cli -c Release -r win-x64 --self-contained true -o publish/cli 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "publishing the command line failed" }
+          Get-ChildItem publish/app | Select-Object Name, Length | Out-String | Write-Host
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $log = Join-Path $env:RUNNER_TEMP "installer-build.txt"
+          choco install innosetup --no-progress -y 2>&1 | Tee-Object -FilePath $log -Append
+
+          $iscc = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { $iscc = (Get-ChildItem -Path "C:\Program Files*" -Filter ISCC.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
+          if (-not $iscc) { throw "Inno Setup did not install where expected" }
+
+          Write-Host "compiler: $iscc"
+          & $iscc "installer\dastur.iss" 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "the installer did not build" }
+
+          Get-ChildItem dist | Select-Object Name, Length | Out-String | Write-Host
+
+      - name: Install it, launch it, photograph it, remove it
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = "Stop"
+          $log = Join-Path $env:RUNNER_TEMP "installer-proof.txt"
+          function Say($m) { $m | Tee-Object -FilePath $log -Append | Write-Host }
+
+          $setup = Get-ChildItem dist -Filter "Dastur-Setup-*.exe" | Select-Object -First 1
+          if (-not $setup) { throw "no installer was produced" }
+          Say "installer: $($setup.FullName) ($([math]::Round($setup.Length / 1MB, 1)) MB)"
+
+          $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
+          $exe = Join-Path $target "Dastur.exe"
+
+          Say "installing silently"
+          Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$env:RUNNER_TEMP\setup.log" -Wait
+          if (-not (Test-Path $exe)) { throw "the installer finished but $exe is not there" }
+          Say "installed: $exe"
+
+          $shortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Dastur.lnk"
+          Say "desktop shortcut present: $(Test-Path $shortcut)"
+          if (-not (Test-Path $shortcut)) { throw "the desktop shortcut was asked for and is not there" }
+
+          Say "launching the installed app"
+          $proc = Start-Process -FilePath $exe -PassThru
+          $deadline = (Get-Date).AddSeconds(60)
+          while ((Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 500
+            $proc.Refresh()
+            if ($proc.HasExited) { throw "the installed app exited with code $($proc.ExitCode)" }
+            if (-not [string]::IsNullOrEmpty($proc.MainWindowTitle)) { break }
+          }
+          if ([string]::IsNullOrEmpty($proc.MainWindowTitle)) { throw "the installed app never showed a window" }
+          Say "window title: $($proc.MainWindowTitle)"
+
+          Start-Sleep -Seconds 4
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $shot = Join-Path $env:RUNNER_TEMP "dastur-installed.png"
+          $bmp.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose(); $bmp.Dispose()
+          $size = (Get-Item $shot).Length
+          Say "screenshot: $shot ($size bytes)"
+          if ($size -lt 20000) { throw "the screenshot is only $size bytes, which is a blank window" }
+
+          Say "closing it and uninstalling"
+          if (-not $proc.HasExited) { $proc.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 3 }
+          if (-not $proc.HasExited) { $proc.Kill() }
+
+          $uninstaller = Join-Path $target "unins000.exe"
+          if (-not (Test-Path $uninstaller)) { throw "no uninstaller was installed" }
+          Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          Start-Sleep -Seconds 2
+          if (Test-Path $exe) { throw "the uninstaller left $exe behind" }
+          Say "uninstalled cleanly"
+
+      - name: Publish the installer and what it did
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-evidence
+          path: |
+            dist/*.exe
+            ${{ runner.temp }}/installer-publish.txt
+            ${{ runner.temp }}/installer-build.txt
+            ${{ runner.temp }}/installer-proof.txt
+            ${{ runner.temp }}/setup.log
+            ${{ runner.temp }}/dastur-installed.png
+          if-no-files-found: warn
+
+  evidence:
+    name: publish what the installer did into the repo
+    runs-on: ubuntu-latest
+    needs: [ installer ]
+    if: always()
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Collect what the job produced
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+        continue-on-error: true
+
+      - name: Compose the evidence
+        run: |
+          mkdir -p out
+          {
+            echo "{"
+            echo "  \"sha\": \"${GITHUB_SHA}\","
+            echo "  \"at\": \"$(date -u +%FT%TZ)\","
+            echo "  \"installer\": \"${{ needs.installer.result }}\""
+            echo "}"
+          } > out/summary.json
+          find artifacts -type f 2>/dev/null | while read -r f; do cp "$f" "out/$(echo "$f" | tr '/' '_')"; done
+          ls -la out
+
+      - name: Push it to the ci-installer-evidence branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          git init -q -b ci-installer-evidence
+          git config user.name "Bilal Meskine"
+          git config user.email "Bilalmesk@users.noreply.github.com"
+          git add -A
+          git commit -qm "ci: what the installer did for ${GITHUB_SHA}"
+          git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-installer-evidence:ci-installer-evidence --force
