@@ -94,10 +94,17 @@ public class LiveModelTests
             () => observer.ForegroundWindow(),
             _ => capture.Capture());
 
+        IReadOnlyList<ElementTarget>? seen = null;
         Func<AskContext, AskAction> next = context =>
         {
             var window = observer.ForegroundWindow();
-            var action = model.Next(context, observer.Controls(), window?.Title ?? "", context.Screenshot);
+            var controls = observer.Controls();
+
+            // What the last action changed, in words, so the model can see its own work land.
+            if (seen is not null) context.AlreadyDone.Add("the screen now shows: " + ScreenDiff.Between(seen, controls));
+            seen = controls;
+
+            var action = model.Next(context, controls, window?.Title ?? "", context.Screenshot);
             var call = model.LastCall;
             sawTheScreen |= call?.SawTheScreen == true;
 

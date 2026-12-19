@@ -156,8 +156,26 @@ that screen is to do it again.
 
 Fixed: a control now carries `value="..."` when it holds something, the list shows it, and the prompt says
 plainly not to type what is already there. The test window's status line also stopped hiding its own text behind
-an accessible name, so a model can see "Saved to ..." and know when to answer "done". Whether that is enough is
-what the next run measures.
+an accessible name, so a model can see "Saved to ..." and know when to answer "done".
+
+### The fourth run: values were not enough either
+
+`81b8018` ran the same three models with the values in the list. None finished:
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` | clicked "Save note" six times and never typed anything; ran out of steps |
+| `llama3.1:8b-instruct-q4_K_M` | typed, clicked Save, then typed the same text twice more; stopped as stuck |
+| `qwen2.5vl:3b` (with the picture) | clicked Save three times; stopped as stuck |
+
+The 8b typed the note, clicked Save, and then typed it again, which means it did not read the value it had just
+put in the field even though the field showed it. A screen is not a narrative: showing the current state is not
+the same as telling a model what its own last action did.
+
+So the next thing was not a bigger model, it was one sentence: after every action, the run now compares the screen
+it saw before with the screen it sees now and tells the model what changed, in words - "Body now holds "hello from
+a model"", "Status appeared, holding "Saved to ..."", or "nothing visible changed". That sentence is computed from
+the two screens (`ScreenDiff`), covered by unit tests, and used by both the command line and the Windows run.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 
@@ -166,9 +184,21 @@ desktop shortcut, launched the installed app, photographed it, and uninstalled i
 steps passed.
 
 The photograph showed a window titled Dastur with nothing in it. The interface is files on disk, and publishing
-the app did not carry them, so the installed copy had no page to draw. That is now fixed with
-`CopyToPublishDirectory`, and the proof no longer accepts a window it can see: it measures how much of the screen
-differs from one flat colour and fails below 5%, so a blank window cannot pass again.
+the app did not carry them, so the installed copy had no page to draw.
+
+Three attempts to make that honest, and the first two are worth recording because they were wrong in the same way
+the product exists to catch:
+
+1. `CopyToPublishDirectory` was added, and the proof was given a check that at least 5% of the screen is not one
+   flat colour. The next run passed that check at 99.8% and the window was still blank: the check measured the
+   whole screen, wallpaper and taskbar included.
+2. The check was moved inside the window, and the app itself was given `--selftest <path>`: it draws its page,
+   captures it, writes `{"pageLoaded":true,"cards":n}` and exits, or writes why it could not start and shows the
+   reason in the window instead of sitting empty. The installer proof now asks the installed app for that report
+   and fails on `pageLoaded:false`, and it checks that `ui/index.html`, `ui/app.js`, `ui/app.css` and
+   `cli/dastur.exe` are in the installed folder before launching anything.
+
+The report is the evidence, not the photograph: a window that appears proves a window appeared.
 
 The endpoint, the model name and the key come from `DASTUR_MODEL_BASE_URL`, `DASTUR_MODEL` and
 `DASTUR_MODEL_KEY` (falling back to the healer's names), or `--base-url`, `--model`, `--key`; no vendor is baked

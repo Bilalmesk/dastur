@@ -45,6 +45,35 @@ public sealed class MainForm : Form
 
     private async Task StartAsync()
     {
+        try
+        {
+            await StartPageAsync();
+        }
+        catch (Exception ex)
+        {
+            // A window that cannot start its page used to sit there empty and say nothing. Now it says what went
+            // wrong, and the selftest writes it down.
+            if (_captureTo is not null)
+            {
+                try { File.WriteAllText(_captureTo + ".error.txt", ex.ToString()); } catch { }
+            }
+
+            Controls.Clear();
+            Controls.Add(new Label
+            {
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleCenter,
+                ForeColor = Color.FromArgb(0xB4, 0x2D, 0x2D),
+                Padding = new Padding(24),
+                Text = "Dastur could not start its page." + Environment.NewLine + Environment.NewLine + ex.Message,
+            });
+
+            if (_captureTo is not null) Captured?.Invoke(_captureTo + ".error.txt");
+        }
+    }
+
+    private async Task StartPageAsync()
+    {
         var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dastur", "webview");
         Directory.CreateDirectory(dataDir);
         var environment = await CoreWebView2Environment.CreateAsync(null, dataDir);

@@ -44,10 +44,18 @@ public static partial class Program
         var model2 = new AskModel(options);
 
         var session = new AskSession(resolver, desktop, askOptions, () => observer.ForegroundWindow());
+        IReadOnlyList<Dastur.Core.Model.ElementTarget>? seen = null;
         Func<AskContext, AskAction> next = context =>
         {
             var window = observer.ForegroundWindow();
-            return model2.Next(context, observer.Controls(), window?.Title ?? "", null);
+            var controls = observer.Controls();
+
+            // A model that is only shown the current screen cannot tell that its own action worked, so it does the
+            // same thing again. Say what changed, in words, before asking.
+            if (seen is not null) context.AlreadyDone.Add("the screen now shows: " + ScreenDiff.Between(seen, controls));
+            seen = controls;
+
+            return model2.Next(context, controls, window?.Title ?? "", null);
         };
 
         var result = session.Run(goal, next);

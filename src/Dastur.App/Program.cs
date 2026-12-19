@@ -13,6 +13,41 @@ internal static class Program
         var root = Environment.GetEnvironmentVariable("DASTUR_LIBRARY")
                    ?? (args.Length > 0 && !args[0].StartsWith("--") ? args[0] : "skills");
 
-        Application.Run(new MainForm(new SkillLibrary(root)));
+        var captureTo = Arg(args, "--selftest");
+        var form = new MainForm(new SkillLibrary(root), captureTo);
+
+        if (captureTo is not null)
+        {
+            // The window proves it drew, writes the picture and one line about itself, then closes. The installer
+            // run asks for this after installing, so "a window appeared" is never mistaken for "the app works".
+            form.Captured += path => form.BeginInvoke(new Action(() =>
+            {
+                var report = path.EndsWith(".error.txt", StringComparison.Ordinal)
+                    ? "{\"pageLoaded\":false,\"error\":\"" + Escape(File.Exists(path) ? File.ReadAllText(path) : "the page did not draw") + "\"}"
+                    : "{\"pageLoaded\":true,\"cards\":" + (form.CardCount ?? -1) + "}";
+                File.WriteAllText(captureTo + ".json", report);
+                form.Close();
+            }));
+
+            var timeout = new System.Windows.Forms.Timer { Interval = 90_000 };
+            timeout.Tick += (_, _) =>
+            {
+                timeout.Stop();
+                File.WriteAllText(captureTo + ".json", "{\"pageLoaded\":false,\"error\":\"the page did not draw within 90 seconds\"}");
+                form.Close();
+            };
+            timeout.Start();
+        }
+
+        Application.Run(form);
     }
+
+    private static string? Arg(string[] args, string flag)
+    {
+        var i = Array.IndexOf(args, flag);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
+    private static string Escape(string text) =>
+        text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", " ").Replace("\n", " ");
 }
