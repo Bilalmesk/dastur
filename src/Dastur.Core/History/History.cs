@@ -36,6 +36,18 @@ public sealed class RunRecord
     public List<StepRecord> Steps { get; set; } = new();
     public List<AssertionOutcome> Assertions { get; set; } = new();
     public List<HealRecord> Healing { get; set; } = new();
+
+    /// <summary>
+    /// How every step was decided: which rule of the table, how sure it was, and the sentence explaining it. This is
+    /// what lets a person read a run afterwards and see why it clicked where it clicked.
+    /// </summary>
+    public List<Policy.StepDecision> Decisions { get; set; } = new();
+
+    /// <summary>What the policy learned from a consultant during the run, ready to be read months later.</summary>
+    public List<LearnedTarget> Learned { get; set; } = new();
+
+    /// <summary>The values written for generative slots, and which model wrote them.</summary>
+    public List<string> SlotsFilled { get; set; } = new();
 }
 
 /// <summary>
@@ -85,6 +97,9 @@ public sealed class SkillHistory
             }).ToList(),
             Assertions = result.Assertions,
             Healing = result.Healing,
+            Decisions = result.Decisions,
+            Learned = result.Learned,
+            SlotsFilled = result.SlotsFilled,
         };
 
         Directory.CreateDirectory(_root);

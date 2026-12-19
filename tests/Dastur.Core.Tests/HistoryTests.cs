@@ -7,6 +7,45 @@ namespace Dastur.Core.Tests;
 
 public class HistoryTests
 {
+    [Fact]
+    public void A_run_keeps_the_reason_it_clicked_where_it_clicked()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-history-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var history = new SkillHistory(root);
+            var skill = new Skill { Id = "save-a-note-1", Name = "save a note" };
+            var result = new RunResult
+            {
+                Verified = true,
+                TotalMs = 12,
+                Decisions =
+                {
+                    new Dastur.Core.Policy.StepDecision
+                    {
+                        StepIndex = 0,
+                        Step = "invoke Button \"Save\"",
+                        Rule = "geometry",
+                        Confidence = 0.99,
+                        Reason = "the button is at 1146,88, exactly where the skill put it",
+                    },
+                },
+            };
+
+            history.Append(skill, result, DateTimeOffset.UtcNow, "a Windows PC");
+            var read = Assert.Single(history.Read(skill.Id));
+
+            var decision = Assert.Single(read.Decisions);
+            Assert.Equal("geometry", decision.Rule);
+            Assert.Equal(0.99, decision.Confidence);
+            Assert.Contains("exactly where the skill put it", decision.Reason);
+        }
+        finally
+        {
+            try { if (Directory.Exists(root)) Directory.Delete(root, true); } catch { }
+        }
+    }
+
     private static Skill Skill() => new() { Id = "save-a-note-1", Name = "save a note" };
 
     private static RunResult Result(string status, bool healed = false) => new()

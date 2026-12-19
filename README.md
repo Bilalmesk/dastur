@@ -131,7 +131,9 @@ rewrite is reviewed before it becomes the recording.
 
 ## The library
 
-`dastur list` shows every skill with its hotkey and how its last run went. `rename`, `hotkey`, `history` and
+`dastur list` shows every skill with its hotkey and how its last run went. `dastur history <id>` shows what each
+run decided, step by step, with the rule that decided it and the sentence explaining it, so a person can read
+afterwards why it clicked where it clicked. `rename`, `hotkey`, `history` and
 `revert` work on the same folder. A run keeps a screenshot per step under `skills/runs/<run>/step-00.png`
 and one line in `skills/history/<skill>.jsonl`, so a person can see what happened without watching it.
 

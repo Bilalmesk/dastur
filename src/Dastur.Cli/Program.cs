@@ -336,6 +336,10 @@ public static partial class Program
             foreach (var step in run.Steps)
                 Console.WriteLine($"    {(step.Ok ? "ok  " : "FAIL")} {step.Index}. {step.Step} {step.ElapsedMs} ms" +
                                   (step.Evidence is null ? "" : $"  [{step.Evidence}]"));
+            foreach (var decision in run.Decisions)
+                Console.WriteLine($"    decided {decision.StepIndex + 1}. {decision.Rule} ({decision.Confidence:0.00}): {decision.Reason}");
+            foreach (var filled in run.SlotsFilled)
+                Console.WriteLine($"    slot {filled}");
             foreach (var heal in run.Healing)
                 Console.WriteLine($"    heal step {heal.StepIndex}: {heal.Decision} {heal.Confidence:0.00} " +
                                   $"{heal.Wanted} -> {heal.Proposed ?? "nothing"}{(heal.Applied ? " (applied)" : "")}");
