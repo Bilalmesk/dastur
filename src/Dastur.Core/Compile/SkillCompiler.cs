@@ -16,6 +16,8 @@ public sealed class CompileOptions
     public int MergeTextMs { get; set; } = 1500;
     public int LaunchTimeoutMs { get; set; } = 15000;
     public bool LiftPathsAutomatically { get; set; } = true;
+    /// <summary>What the person asked for, in their words, when a model worked the task out. Used to write a slot's prompt.</summary>
+    public string? Goal { get; set; }
 }
 
 /// <summary>
@@ -25,6 +27,103 @@ public sealed class CompileOptions
 /// </summary>
 public sealed class SkillCompiler
 {
+    /// <summary>
+    /// Compiles the same task recorded more than once. Two runs are what tells a step that is always the same
+    /// apart from a value that has to be written fresh each time: a typed value that came out different on the
+    /// second run, and is not a path or a number, becomes a slot.
+    /// </summary>
+    public Skill Compile(IReadOnlyList<Recording> runs, CompileOptions options)
+    {
+        if (runs.Count == 0) throw new ArgumentException("nothing was recorded", nameof(runs));
+
+        var skill = Compile(runs[0], options);
+        if (runs.Count == 1) return skill;
+
+        for (var i = 1; i < runs.Count; i++)
+            ClassifyAgainst(Compile(runs[i], options), skill, options);
+
+        return skill;
+    }
+
+    /// <summary>
+    /// Marks the steps whose words changed between two runs of the same task as generative, and writes down what
+    /// has to be asked for: the prompt, the shape of the answer, and the facts the run already knows.
+    /// </summary>
+    private static void ClassifyAgainst(Skill other, Skill skill, CompileOptions options)
+    {
+        foreach (var step in skill.Steps)
+        {
+            if (step.Kind != StepKind.SetText || step.Text is null || step.Text.Contains("{{")) continue;
+
+            var twin = other.Steps.FirstOrDefault(s => s.Kind == StepKind.SetText && SameControl(s.Target, step.Target));
+            if (twin?.Text is null || twin.Text == step.Text) continue;
+            if (LooksLikeAValueAPersonSupplies(step.Text, twin.Text)) continue;
+
+            var field = step.Target?.Name ?? "the field";
+            var parameter = new Parameter
+            {
+                Name = UniqueName(skill, SlugOf(field)),
+                Kind = ParameterKind.Slot,
+                Sample = step.Text,
+                Description = $"what to put in \"{field}\"",
+                Prompt = $"Write what goes in \"{field}\" for the task \"{options.Name}\"" +
+                         (string.IsNullOrWhiteSpace(options.Goal)
+                             ? "."
+                             : $", which the person described as: {options.Goal}."),
+                Shape = "plain text, ready to type",
+                Inputs = skill.Parameters.Where(p => !p.IsSlot).Select(p => $"{p.Name} = {p.Sample}").ToList(),
+            };
+
+            skill.Parameters.Add(parameter);
+            step.Text = "{{" + parameter.Name + "}}";
+
+            // The end state was recorded with the first run's words. It has to follow the slot, or the run would
+            // verify last week's text against this week's.
+            foreach (var assertion in skill.Assertions.Where(a => a.Value == parameter.Sample))
+                assertion.Value = "{{" + parameter.Name + "}}";
+        }
+    }
+
+    private static bool SameControl(ElementTarget? a, ElementTarget? b)
+    {
+        if (a is null || b is null) return false;
+        if (!string.Equals(a.ControlType, b.ControlType, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!string.IsNullOrEmpty(a.AutomationId) && !string.IsNullOrEmpty(b.AutomationId))
+            return string.Equals(a.AutomationId, b.AutomationId, StringComparison.Ordinal);
+        return !string.IsNullOrEmpty(a.Name) && string.Equals(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// A path, a number or a couple of characters is something a person supplies for a run, not something worth
+    /// asking a model to write. Everything else that changed between two runs is a slot.
+    /// </summary>
+    private static bool LooksLikeAValueAPersonSupplies(string first, string second)
+    {
+        static bool PathLike(string v) =>
+            v.Contains('\\') || v.Contains('/') || (v.Length > 1 && v[1] == ':') || v.Contains(".exe", StringComparison.OrdinalIgnoreCase);
+
+        static bool NumberLike(string v) => v.Trim().Length > 0 && v.Trim().All(c => char.IsDigit(c) || c is '.' or ',' or '-' or ' ');
+
+        if (PathLike(first) || PathLike(second)) return true;
+        if (NumberLike(first) && NumberLike(second)) return true;
+        return first.Trim().Length <= 3 && second.Trim().Length <= 3;
+    }
+
+    private static string SlugOf(string name)
+    {
+        var slug = new string(name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
+        while (slug.Contains("--")) slug = slug.Replace("--", "-");
+        return string.IsNullOrEmpty(slug) ? "value" : slug;
+    }
+
+    private static string UniqueName(Skill skill, string name)
+    {
+        var taken = skill.Parameters.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!taken.Contains(name)) return name;
+        for (var n = 2; ; n++)
+            if (!taken.Contains($"{name}{n}")) return $"{name}{n}";
+    }
+
     private static readonly HashSet<string> InvokableTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         "Button", "Link", "MenuItem", "TabItem", "CheckBox", "RadioButton", "SplitButton", "MenuItem",

@@ -48,8 +48,11 @@ public sealed class FakeResolver : IElementResolver
     public string? ValueOf(FoundElement element) =>
         Values.TryGetValue(element.Target.Name ?? "", out var v) ? v : null;
 
+    // A real text field reports what was typed into it, so the fake does too rather than needing both set.
     public string? TextOf(FoundElement element) =>
-        Texts.TryGetValue(element.Target.Name ?? "", out var v) ? v : null;
+        Texts.TryGetValue(element.Target.Name ?? "", out var v) ? v
+        : Values.TryGetValue(element.Target.Name ?? "", out var typed) ? typed
+        : null;
 
     public bool WindowPresent(string titleOrProcess) =>
         Windows.Any(w => w.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase));

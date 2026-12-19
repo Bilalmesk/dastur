@@ -1,3 +1,4 @@
+using Dastur.Core.Ask;
 using Dastur.Core.Healing;
 using Dastur.Core.History;
 using Dastur.Core.Input;
@@ -22,6 +23,9 @@ public static partial class Program
         public string? HealUrl { get; init; }
         public bool Evidence { get; init; }
         public bool AllowCoordinates { get; init; }
+        /// <summary>Overrides the model used to fill a generative slot, when it is not the one in the environment.</summary>
+        public string? SlotModel { get; init; }
+        public string? SlotBaseUrl { get; init; }
         /// <summary>manual, hotkey or schedule. Written into the history, so a run never pretends to be a person.</summary>
         public string Trigger { get; init; } = "manual";
         public bool Quiet { get; init; }
@@ -43,10 +47,17 @@ public static partial class Program
             healer = new ModelHealer(healOptions);
         }
 
+        // A slot is filled by whatever model is configured. Without one the run stops before it touches anything
+        // and says which value it needed, which is better than replaying last week's words.
+        var slotOptions = AskModelOptions.FromEnvironment();
+        if (settings.SlotModel is { } slotModel) slotOptions.Model = slotModel;
+        if (settings.SlotBaseUrl is { } slotUrl) slotOptions.BaseUrl = slotUrl;
+
         var options = new RunOptions
         {
             AllowCoordinateFallback = settings.AllowCoordinates,
             CaptureEvidence = settings.Evidence,
+            SlotFiller = slotOptions.IsConfigured ? new ModelSlotFiller(slotOptions) : null,
         };
 
         var history = new SkillHistory(Path.Combine(library.Root, "history"));

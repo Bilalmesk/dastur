@@ -53,9 +53,14 @@ public static partial class Program
 
             THE SKILL
               dastur record --name "Save a note" --out skills/save-a-note.json [--param path=C:\notes.txt] [--assert-file path]
+                           [--keep first-run.json] [--against earlier-run.json] [--goal "what it is for"]
                   Do the task once. Ctrl+Alt+Q ends the recording and compiles it into a skill.
-              dastur run <skill-file-or-id> [--set path=D:\other.txt] [--heal [--model NAME]] [--evidence] [--json]
+                  Record the same task twice and pass the first recording with --against: anything that came out
+                  different the second time, and is not a path or a number, becomes a slot a model fills at run time.
+              dastur run <skill-file-or-id> [--set path=D:\other.txt] [--remember] [--heal [--model NAME]] [--evidence] [--json]
                   Replay it. Exit code 0 only when every step ran and every assertion held.
+                  A slot is filled by the configured model (DASTUR_MODEL, or --slot-model); --set wins over it, and
+                  --remember keeps a value you typed as the slot's own so it needs no model again.
               dastur verify <skill-file-or-id> [--set k=v]
                   Check the assertions only, without touching anything.
               dastur inspect <skill-file-or-id>
@@ -129,12 +134,31 @@ public static partial class Program
         var events = recorder.Events;
         Console.WriteLine($"Captured {events.Count} events.");
 
-        var skill = new SkillCompiler().Compile(recorder.Recording, new CompileOptions
+        if (Arg(args, "--keep") is { } keep)
+        {
+            RecordingStore.Save(recorder.Recording, keep);
+            Console.WriteLine($"kept the recording itself: {keep}");
+        }
+
+        var compileOptions = new CompileOptions
         {
             Name = name,
             Parameters = parameters,
             Assertions = assertions,
-        });
+            Goal = Arg(args, "--goal"),
+        };
+
+        // Record the same task a second time and hand in the first recording: what changed between the two is a
+        // value that has to be written fresh on every run, and it becomes a slot rather than a hard-coded word.
+        var runs = new List<Recording>();
+        if (Arg(args, "--against") is { } against)
+        {
+            runs.Add(RecordingStore.Load(against));
+            Console.WriteLine($"comparing with {against}");
+        }
+        runs.Add(recorder.Recording);
+
+        var skill = new SkillCompiler().Compile(runs, compileOptions);
 
         var problems = SkillStore.Validate(skill);
         if (problems.Count > 0)
@@ -163,17 +187,36 @@ public static partial class Program
             return 1;
         }
 
-        var result = RunSkill(library, skill, Values(args, skill), new RunSettings
+        var values = Values(args, skill);
+        var result = RunSkill(library, skill, values, new RunSettings
         {
             Heal = Has(args, "--heal"),
             Model = Arg(args, "--model"),
             HealUrl = Arg(args, "--heal-url"),
+            SlotModel = Arg(args, "--slot-model"),
+            SlotBaseUrl = Arg(args, "--slot-url"),
             Evidence = Has(args, "--evidence"),
             AllowCoordinates = Has(args, "--allow-coordinates"),
             Trigger = Arg(args, "--trigger") ?? "manual",
         });
 
         if (result is null) return 2;
+
+        // A value a person typed for this run is remembered only when they say so, and once remembered the slot
+        // needs no model at all.
+        if (Has(args, "--remember"))
+        {
+            var pinned = 0;
+            foreach (var slot in skill.Parameters.Where(p => p.IsSlot))
+            {
+                if (!values.TryGetValue(slot.Name, out var chosen) || string.IsNullOrWhiteSpace(chosen)) continue;
+                slot.Sample = chosen;
+                slot.Pinned = true;
+                pinned++;
+                Console.WriteLine($"remembered {slot.Name} = \"{chosen}\"");
+            }
+            if (pinned > 0) SkillStore.Save(skill, PathFor(args, reference));
+        }
 
         if (result.Healed)
         {
@@ -343,6 +386,8 @@ public static partial class Program
             Console.WriteLine($"{(s.Ok ? "ok  " : "FAIL")} {s.Index}. {s.Step}  {s.ElapsedMs} ms  {s.Detail}");
         foreach (var a in result.Assertions)
             Console.WriteLine($"{(a.Ok ? "ok  " : "FAIL")} assert {a.Assertion}  {a.Detail}");
+        foreach (var slot in result.SlotsFilled)
+            Console.WriteLine($"slot {slot}");
         foreach (var h in result.Healing)
             Console.WriteLine($"heal {h.StepIndex}: {h.Decision} {h.Confidence:0.00} {h.Wanted} -> {h.Proposed ?? "nothing"}{(h.Applied ? " (applied)" : "")}  {h.Reason}");
         Console.WriteLine($"{result.Status.ToUpperInvariant()} in {result.TotalMs} ms");

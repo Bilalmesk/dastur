@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using Dastur.Core.Ask;
+using Dastur.Core.Capture;
+using Dastur.Core.Compile;
 using Dastur.Core.Learning;
+using Dastur.Core.Model;
 using Dastur.Core.Library;
 using Dastur.Core.Replay;
 using Dastur.Core.Store;
@@ -195,6 +198,77 @@ public class LiveModelTests
         Assert.True(File.Exists(OutputFile), "the replay said it saved, but no note was written");
         Assert.Equal(Note, File.ReadAllText(OutputFile));
         Assert.True(replay.TotalMs < 2000, $"the replay took {replay.TotalMs} ms, over the 2000 ms bar");
+    }
+
+    /// <summary>
+    /// The two kinds of step in one skill, on a real window: a spine that is the same every run (click Save) and a
+    /// written answer that has to be produced fresh (the note itself). With nothing configured the run stops before
+    /// it touches anything and says which value it needed; with a model the slot is written and the spine runs.
+    /// </summary>
+    [Fact]
+    public void A_written_answer_is_a_slot_a_model_fills_and_the_spine_needs_nothing()
+    {
+        if (!Configured(_out, out var options)) return;
+
+        // The same task, recorded twice with different words. That difference is the evidence that the note is
+        // written fresh each time rather than being part of the task.
+        KillLeftovers();
+        var first = Record("the first note I wrote today");
+        KillLeftovers();
+        var second = Record("a completely different note");
+        KillLeftovers();
+
+        var skill = new SkillCompiler().Compile(new[] { first, second }, new CompileOptions
+        {
+            Name = "write a note",
+            Goal = "write a short note about the day",
+            Assertions = { new Assertion { Kind = AssertionKind.FileExists, Value = OutputFile } },
+        });
+
+        var slot = Assert.Single(skill.Parameters.Where(p => p.IsSlot));
+        _out.WriteLine($"the slot is \"{slot.Name}\": {slot.Prompt}");
+        _out.WriteLine($"the spine is {skill.Steps.Count(s => !(s.Text?.Contains("{{") ?? false))} steps, the slot is 1");
+
+        using var resolver = new UiaResolver();
+
+        // Nothing configured: the run must stop before it launches or types anything.
+        var nothing = new ReplayEngine(resolver, new WinInput(), new WinDesktop())
+            .Run(skill, null, new RunOptions());
+        _out.WriteLine($"with no model: {nothing.Status} - {nothing.Reason}");
+        Assert.False(nothing.Verified);
+        Assert.Empty(nothing.Steps);
+        Assert.Contains(slot.Name, nothing.Reason);
+        Assert.False(File.Exists(OutputFile), "a run that stopped for want of a value must not have saved anything");
+
+        // The model writes the value; the spine replays as it would on any other day.
+        var run = new ReplayEngine(resolver, new WinInput(), new WinDesktop())
+            .Run(skill, null, new RunOptions { SlotFiller = new ModelSlotFiller(options) });
+
+        foreach (var step in run.Steps)
+            _out.WriteLine($"step {step.Index}: {step.Step} -> {(step.Ok ? "ok" : "FAIL")} in {step.ElapsedMs} ms");
+        foreach (var filled in run.SlotsFilled)
+            _out.WriteLine("slot " + filled);
+        _out.WriteLine($"with a model: {run.Status} in {run.TotalMs} ms");
+
+        Assert.True(run.Verified, $"the run failed at {run.FailedAt}: {run.Reason}");
+        Assert.NotEmpty(run.SlotsFilled);
+        Assert.True(File.Exists(OutputFile), "the run said it saved, but no note was written");
+
+        var written = File.ReadAllText(OutputFile);
+        _out.WriteLine($"the model wrote: {written}");
+        Assert.False(string.IsNullOrWhiteSpace(written), "the model wrote nothing into the note");
+        Assert.NotEqual("the first note I wrote today", written);
+        Assert.NotEqual("a completely different note", written);
+    }
+
+    /// <summary>Records the test task once, with real input, and hands back what happened.</summary>
+    private static Recording Record(string text)
+    {
+        using var recorder = new ScriptedRecorder("live-slot");
+        recorder.Launch(TargetExe, "Dastur Target");
+        recorder.TypeInto(new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", Name = "Body" }, text);
+        recorder.Click(new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Button", Name = "Save note" });
+        return recorder.Recording;
     }
 
     /// <summary>The written record, so what the model got wrong can be read without the console.</summary>

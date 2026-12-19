@@ -17,6 +17,27 @@ public interface IElementResolver
     IReadOnlyList<string> WindowTitles();
 }
 
+/// <summary>What a slot needs to be filled: the step it belongs to, what it must say, and what the run knows.</summary>
+public sealed class SlotRequest
+{
+    public Skill Skill { get; init; } = new();
+    public Parameter Slot { get; init; } = new();
+    /// <summary>The values already known for this run: the fixed parameters and any slot filled before this one.</summary>
+    public IReadOnlyDictionary<string, string> Known { get; init; } = new Dictionary<string, string>();
+}
+
+/// <summary>A value written for a slot, or the reason nothing was written.</summary>
+public sealed record SlotFill(string? Value, string? Why, string? Model);
+
+/// <summary>
+/// Anything that can write a slot at run time: a model, a person, a stored answer. The engine does not care
+/// which; it only refuses to invent a value when none of them can.
+/// </summary>
+public interface ISlotFiller
+{
+    SlotFill Fill(SlotRequest request);
+}
+
 public interface IInputSink
 {
     void TypeText(string text);
@@ -81,6 +102,12 @@ public sealed class RunOptions
     public int AssertionTimeoutMs { get; set; } = 2000;
     /// <summary>Capture a screenshot per step for the run history. Off by default because it costs time.</summary>
     public bool CaptureEvidence { get; set; }
+
+    /// <summary>
+    /// Fills a generative slot at run time. Without one, a run that needs a written answer stops before it
+    /// touches anything and says exactly what it needs, instead of typing last week's words again.
+    /// </summary>
+    public ISlotFiller? SlotFiller { get; set; }
 }
 
 public sealed class StepOutcome
@@ -107,6 +134,8 @@ public sealed class RunResult
     public long TotalMs { get; init; }
     public List<StepOutcome> Steps { get; init; } = new();
     public List<AssertionOutcome> Assertions { get; init; } = new();
+    /// <summary>Every value written for a slot during this run, so the history says what the model produced.</summary>
+    public List<string> SlotsFilled { get; init; } = new();
 }
 
 public sealed class AssertionOutcome

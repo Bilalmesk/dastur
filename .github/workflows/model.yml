@@ -15,6 +15,8 @@ on:
     branches: [ main ]
     paths:
       - 'src/Dastur.Core/Ask/**'
+      - 'src/Dastur.Core/Compile/**'
+      - 'src/Dastur.Core/Replay/**'
       - 'src/Dastur.Core/Learning/Promotion.cs'
       - 'tests/Dastur.Windows.Tests/LiveModelTests.cs'
       - '.github/workflows/model.yml'
@@ -131,7 +133,7 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP "model-loop.txt"
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
             --no-build `
-            --filter "FullyQualifiedName~A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model" `
+            --filter "FullyQualifiedName~LiveModelTests&FullyQualifiedName!~never_allowed_to_claim" `
             --blame-hang-timeout 10m `
             --logger "console;verbosity=detailed" 2>&1 | Tee-Object -FilePath $log
           $code = $LASTEXITCODE

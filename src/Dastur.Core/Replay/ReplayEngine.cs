@@ -40,10 +40,18 @@ public sealed class ReplayEngine
     public RunResult Run(Skill skill, IReadOnlyDictionary<string, string>? values = null, RunOptions? options = null)
     {
         options ??= new RunOptions();
-        values ??= DefaultValues(skill);
         var ctx = new Context();
         var outcomes = new List<StepOutcome>();
         var start = _clock.NowMs;
+
+        // A generative slot is filled before anything is touched, so a run that cannot get its words stops
+        // where it is harmless instead of typing something stale and calling the result a success.
+        var (prepared, problem) = PrepareSlots(skill, values, options, ctx);
+        if (problem is not null)
+            return Finish(skill, outcomes, null, start, ctx, paused: false, detail: problem,
+                failedAt: "a value that has to be written");
+
+        values = prepared;
 
         foreach (var step in skill.Steps)
         {
@@ -85,6 +93,59 @@ public sealed class ReplayEngine
             detail: failed?.Detail, failedAssertion: failed);
     }
 
+    /// <summary>
+    /// Fills every slot that this run has no value for. A value given for this run wins, then a pinned one, then
+    /// the filler. When none of those can answer, the reason says which slot it was and what it wanted.
+    /// </summary>
+    private (Dictionary<string, string> Values, string? Problem) PrepareSlots(
+        Skill skill, IReadOnlyDictionary<string, string>? given, RunOptions options, Context ctx)
+    {
+        var values = given is null
+            ? DefaultValues(skill)
+            : new Dictionary<string, string>(given, StringComparer.Ordinal);
+
+        foreach (var slot in skill.Parameters.Where(p => p.IsSlot))
+        {
+            if (values.TryGetValue(slot.Name, out var already) && !string.IsNullOrWhiteSpace(already))
+            {
+                ctx.SlotsFilled.Add($"{slot.Name} = \"{Short(already)}\" (given for this run)");
+                continue;
+            }
+
+            if (options.SlotFiller is null)
+                return (values, NeedsWriting(slot));
+
+            SlotFill fill;
+            try
+            {
+                fill = options.SlotFiller.Fill(new SlotRequest { Skill = skill, Slot = slot, Known = values });
+            }
+            catch (Exception ex)
+            {
+                return (values, $"\"{slot.Name}\" could not be written: {ex.Message}. The run stopped before it touched anything.");
+            }
+
+            if (string.IsNullOrWhiteSpace(fill.Value))
+                return (values, $"\"{slot.Name}\" could not be written: {fill.Why ?? "nothing came back"}. The run stopped before it touched anything.");
+
+            var written = fill.Value!.Trim();
+            values[slot.Name] = written;
+            ctx.SlotsFilled.Add($"{slot.Name} = \"{Short(written)}\" (written by {fill.Model ?? "a model"})");
+        }
+
+        return (values, null);
+    }
+
+    private static string NeedsWriting(Parameter slot)
+    {
+        var what = slot.Prompt ?? $"write the value for \"{slot.Name}\"";
+        var shape = string.IsNullOrWhiteSpace(slot.Shape) ? "" : $" It has to be {slot.Shape}.";
+        return $"this run needs a written answer for \"{slot.Name}\": {what}.{shape} " +
+               "No model is configured, so nothing was touched: give the value for this run, or configure one.";
+    }
+
+    private static string Short(string text) => text.Length <= 80 ? text : text[..80] + "...";
+
     private RunResult Finish(
         Skill skill,
         List<StepOutcome> outcomes,
@@ -94,21 +155,25 @@ public sealed class ReplayEngine
         bool paused,
         string? detail,
         Step? failedStep = null,
-        AssertionOutcome? failedAssertion = null)
+        AssertionOutcome? failedAssertion = null,
+        string? failedAt = null)
     {
-        var verified = !paused && failedStep is null && failedAssertion is null;
+        // A run that never started, because a value could not be written, is not a success just because no step
+        // failed: it did nothing, and it says so.
+        var verified = !paused && failedStep is null && failedAssertion is null && failedAt is null;
         var result = new RunResult
         {
             Verified = verified,
             Paused = paused,
             Healed = ctx.Healed,
             FailedStep = failedStep?.Index,
-            FailedAt = failedStep?.Describe() ?? failedAssertion?.Assertion,
+            FailedAt = failedStep?.Describe() ?? failedAssertion?.Assertion ?? failedAt,
             Reason = detail,
             TotalMs = _clock.NowMs - start,
             Steps = outcomes,
             Assertions = assertions ?? new List<AssertionOutcome>(),
             Healing = ctx.Healing,
+            SlotsFilled = ctx.SlotsFilled,
         };
         _recorder?.OnFinished(skill, result);
         return result;
@@ -336,12 +401,19 @@ public sealed class ReplayEngine
         }
     }
 
+    /// <summary>
+    /// The values a skill already holds. A slot a person pinned counts; one that still has to be written does not,
+    /// so a run cannot quietly reuse last time's words.
+    /// </summary>
     public static Dictionary<string, string> DefaultValues(Skill skill) =>
-        skill.Parameters.ToDictionary(p => p.Name, p => p.Sample);
+        skill.Parameters
+            .Where(p => !p.IsSlot || p.Pinned)
+            .ToDictionary(p => p.Name, p => p.Sample);
 
     private sealed class Context
     {
         public List<HealRecord> Healing { get; } = new();
+        public List<string> SlotsFilled { get; } = new();
         public bool Healed { get; set; }
     }
 }

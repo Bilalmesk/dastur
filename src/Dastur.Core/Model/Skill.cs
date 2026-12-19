@@ -87,11 +87,38 @@ public sealed class Assertion
     public string Describe() => Target is null ? $"{Kind}(\"{Value}\")" : $"{Kind}(\"{Value}\" on {Target.Describe()})";
 }
 
+public enum ParameterKind
+{
+    /// <summary>A value the person gives, or one the recording already holds. The same on every run.</summary>
+    Fixed,
+    /// <summary>A value that has to be written fresh each run: a description, a title, a colour judged against an image.</summary>
+    Slot,
+}
+
 public sealed class Parameter
 {
     public string Name { get; set; } = "";
     public string Sample { get; set; } = "";
     public string Description { get; set; } = "";
+
+    /// <summary>Fixed, or a slot that something has to write at run time.</summary>
+    public ParameterKind Kind { get; set; } = ParameterKind.Fixed;
+
+    /// <summary>For a slot: what whoever fills it is asked to write.</summary>
+    public string? Prompt { get; set; }
+
+    /// <summary>For a slot: the shape the answer has to take, so a cheap model and an expensive one are asked the same thing.</summary>
+    public string? Shape { get; set; }
+
+    /// <summary>For a slot: the facts from the run it should read, one "name = value" per line.</summary>
+    public List<string> Inputs { get; set; } = new();
+
+    /// <summary>
+    /// Set when a person decided the value: the slot is answered by <see cref="Sample"/> from then on and needs no model.
+    /// </summary>
+    public bool Pinned { get; set; }
+
+    public bool IsSlot => Kind == ParameterKind.Slot;
 }
 
 public sealed class RecordedOn
