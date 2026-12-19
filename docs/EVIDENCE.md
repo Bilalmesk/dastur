@@ -1,6 +1,28 @@
 # Measured, not claimed
 
-From CI run d59b9a8, 2026-12-19T13:22:56Z, on GitHub-hosted runners. All three jobs succeeded.
+From CI runs on GitHub-hosted runners. All three jobs succeeded in each.
+
+## The healer, on a real window (run 68e076b, 2026-12-19T16:06:50Z)
+
+The Save button renamed to something that does not exist, with the healer on:
+
+```
+heal step 3: Act 0.95  Button "Save everything" #no-such-button
+          -> Button "Save note" #save   (9 candidates on screen)
+result: verified-healed in 966 ms
+```
+
+The same rename with the step marked destructive:
+
+```
+result: paused
+reason: healing stopped: the step is marked destructive, so a rewrite needs you.
+```
+
+And with no healer at all, the run failed at the step and wrote nothing. Clean replay in that run: 686 ms.
+The same skill on a second runner: 1100 ms.
+
+## The first measurement (run d59b9a8, 2026-12-19T13:22:56Z)
 
 | What | Result |
 | --- | --- |
