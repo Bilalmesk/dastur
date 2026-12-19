@@ -7,22 +7,23 @@ namespace Dastur.Windows;
 /// <summary>
 /// Registers the library's chords with Windows and calls back when one is pressed.
 ///
-/// Two things it is careful about, because a global hotkey is easy to get wrong: only one copy of Dastur may
-/// hold the hotkeys (a named mutex, so a second instance says so instead of stealing them), and the listener
-/// can be suspended while a chord is being captured, so typing the chord into a field does not run a skill.
+/// Three things it is careful about, because a global hotkey is easy to get wrong:
+/// RegisterHotKey must run on the thread that owns the window it registers against (Windows answers 1408
+/// otherwise), so every registration is marshalled onto the listener thread; only one copy of Dastur may hold
+/// the chords, so a named semaphore says which copy that is; and the listener can be suspended while a chord
+/// is being captured, so pressing the chord to record it does not also run the skill already on it.
 /// </summary>
 public sealed class GlobalHotkeys : IDisposable
 {
     private const int WM_HOTKEY = 0x0312;
-    private const int WM_CLOSE = 0x0010;
     private const uint MOD_NOREPEAT = 0x4000;
 
     private readonly Dictionary<int, (HotkeyChord Chord, Action OnPress)> _handlers = new();
     private readonly object _gate = new();
     private readonly Semaphore _instance;
-    private Thread? _thread;
-    private HotkeyWindow? _window;
     private readonly ManualResetEventSlim _ready = new(false);
+    private Thread? _thread;
+    private HotkeyControl? _control;
     private int _nextId = 1;
     private volatile bool _suspended;
     private volatile bool _disposed;
@@ -63,46 +64,62 @@ public sealed class GlobalHotkeys : IDisposable
         _thread = new Thread(Loop) { IsBackground = true, Name = "dastur-hotkeys" };
         _thread.SetApartmentState(ApartmentState.STA);
         _thread.Start();
-        if (!_ready.Wait(TimeSpan.FromSeconds(5)))
+        if (!_ready.Wait(TimeSpan.FromSeconds(10)))
             throw new InvalidOperationException("the hotkey listener thread did not start");
     }
 
-    /// <summary>Adds a chord. Returns false when Windows refused it because another program already owns it.</summary>
+    /// <summary>Adds a chord. Returns false when Windows refused it, and says why in <see cref="LastError"/>.</summary>
     public bool Register(string chord, Action onPress)
     {
-        if (!IsPrimary) return false;
+        if (!IsPrimary)
+        {
+            LastError = "another Dastur holds the hotkeys";
+            return false;
+        }
+
         var parsed = HotkeyChord.Parse(chord);
         Start();
 
-        lock (_gate)
-        {
-            var id = _nextId++;
-            if (_window is null)
-            {
-                LastError = "the listener has no window to receive the chord";
-                return false;
-            }
+        var control = _control ?? throw new InvalidOperationException("the listener has no window");
+        var id = 0;
+        var ok = false;
+        var error = 0;
 
-            var ok = RegisterHotKey(_window.Handle, id, (uint)(parsed.Modifiers | (HotkeyModifiers)MOD_NOREPEAT), parsed.VirtualKey);
-            if (!ok)
-            {
-                var code = Marshal.GetLastWin32Error();
-                LastError = $"RegisterHotKey failed with {code} ({Marshal.GetPInvokeErrorMessage(code)})";
-                return false;
-            }
-            _handlers[id] = (parsed, onPress);
-            return true;
+        // On the listener's own thread: RegisterHotKey rejects a window that belongs to another thread.
+        control.Invoke(new Action(() =>
+        {
+            lock (_gate) id = _nextId++;
+            ok = RegisterHotKey(control.Handle, id, (uint)(parsed.Modifiers | (HotkeyModifiers)MOD_NOREPEAT), parsed.VirtualKey);
+            if (!ok) error = Marshal.GetLastWin32Error();
+        }));
+
+        if (!ok)
+        {
+            LastError = $"RegisterHotKey refused {parsed} with {error} ({Marshal.GetPInvokeErrorMessage(error)})";
+            return false;
         }
+
+        lock (_gate) _handlers[id] = (parsed, onPress);
+        return true;
     }
 
     private void Loop()
     {
-        _window = new HotkeyWindow();
-        _window.CreateHandle(new CreateParams { Caption = "dastur-hotkeys" });
-        _window.Hotkey += OnHotkey;
-        _ready.Set();
+        _control = new HotkeyControl();
+        _ = _control.Handle;                  // forces the handle to be created on this thread
+        _control.Hotkey += OnHotkey;
+
+        Application.Idle += Ready;
         Application.Run();
-        _window.DestroyHandle();
+
+        Application.Idle -= Ready;
+        _control.Dispose();
+        _control = null;
+    }
+
+    private void Ready(object? sender, EventArgs e)
+    {
+        if (!_ready.IsSet) _ready.Set();
     }
 
     private void OnHotkey(int id)
@@ -124,30 +141,40 @@ public sealed class GlobalHotkeys : IDisposable
         if (_disposed) return;
         _disposed = true;
 
-        lock (_gate)
+        var control = _control;
+        if (control is not null && !control.IsDisposed)
         {
-            if (_window is not null)
-                foreach (var id in _handlers.Keys.ToList())
-                    UnregisterHotKey(_window.Handle, id);
-            _handlers.Clear();
+            try
+            {
+                control.Invoke(new Action(() =>
+                {
+                    lock (_gate)
+                    {
+                        foreach (var id in _handlers.Keys.ToList())
+                            UnregisterHotKey(control.Handle, id);
+                        _handlers.Clear();
+                    }
+                    Application.ExitThread();
+                }));
+            }
+            catch
+            {
+                // The listener is already gone; nothing left to unregister.
+            }
         }
 
-        if (_window?.Handle is { } handle && handle != IntPtr.Zero)
-            PostMessage(handle, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
-
-        _thread?.Join(TimeSpan.FromSeconds(2));
+        _thread?.Join(TimeSpan.FromSeconds(3));
         if (IsPrimary) { try { _instance.Release(); } catch { } }
         _instance.Dispose();
     }
 
-    private sealed class HotkeyWindow : NativeWindow
+    private sealed class HotkeyControl : Control
     {
         public event Action<int>? Hotkey;
 
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == WM_HOTKEY) Hotkey?.Invoke(m.WParam.ToInt32());
-            if (m.Msg == WM_CLOSE) { Application.ExitThread(); return; }
             base.WndProc(ref m);
         }
     }
@@ -157,8 +184,4 @@ public sealed class GlobalHotkeys : IDisposable
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
-
-    [DllImport("user32.dll")]
-    private static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-
 }
