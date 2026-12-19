@@ -89,9 +89,16 @@ the app reads an ask wrongly, that line is what says so.
 tell it worked, so the app cannot check it by itself" - and invents no check. A guess about what success looks like
 is worse than a run that admits it cannot tell.
 
+**Only what this run changed counts.** A word on screen before the run started is not evidence that the run did
+anything, so the app keeps the screen it saw before the first action and a match only counts when the control showing
+it has changed or appeared since. A control's words count whether they are held (a field) or read (a label), because
+a status line arrives as what it reads.
+
 **Who ends the run.** The app's check runs after every step, before the model is asked, and a check that passes ends
-the run: the model cannot overrule it. A model's yes counts only when it was shown the screen; a yes from a model
-that read a list of control names is a guess, and it does not end a run. Every disagreement between the two is
+the run: the model cannot overrule it. When the ask says how to tell it worked, only the app's check may end the run -
+a model's yes is a second opinion, not a veto, and a model that types the words and says "done" without saving is
+exactly the false success this app exists to remove. A model's yes counts on its own only when the ask named nothing
+to check, and only when it was shown the screen. Every disagreement between the two is
 recorded on the step it happened and in the run's evidence report, because that is how we find out which one is
 wrong.
 

@@ -38,6 +38,9 @@ public sealed class AskSession
     /// <summary>What the ask said success would look like, once it has been read out of the person's words.</summary>
     private GoalEvidence? _evidence;
 
+    /// <summary>The screen before the run touched anything, so only what this run changed counts as evidence.</summary>
+    private ScreenBefore? _before;
+
     private readonly List<AskStep> _steps = new();
     private readonly List<string> _disagreements = new();
 
@@ -69,6 +72,9 @@ public sealed class AskSession
     public AskResult Run(string goal, Func<AskContext, AskAction> next, Func<AskContext, FinishAnswer>? isDone = null)
     {
         _evidence = GoalEvidence.From(goal);
+        _before = _evidence.Of == GoalEvidence.Kind.ScreenText && _controls is not null
+            ? ScreenBefore.Of(_controls())
+            : null;
         var done = new List<string>();
         var lastSignature = "";
         var repeats = 0;
@@ -142,7 +148,7 @@ public sealed class AskSession
             }
             else if (_evidence is { Of: GoalEvidence.Kind.ScreenText } && _controls is not null)
             {
-                if (_evidence.Holds(_controls(), out var matched))
+                if (_evidence.Holds(_controls(), _before, out var matched))
                 {
                     _steps[^1].EvidenceSaid = matched;
                     return Finish(AskStatus.Done,
@@ -164,16 +170,21 @@ public sealed class AskSession
                 _steps[^1].FinishSaid = answer.Said;
                 if (answer.Done)
                 {
-                    // A yes only counts when the model was looking at the screen. From a list of control names it is
-                    // a guess, and a guess does not end a run that the app's own check has not confirmed.
-                    if (answer.SawTheScreen)
+                    // When the ask says how to tell it worked, only the app's check may end the run. A model that
+                    // says "done" after typing, without saving, is exactly the false success this app exists to
+                    // remove - measured, not imagined: the vision model did that on the runner and the run was kept.
+                    // A yes counts on its own only when the ask named nothing the app could check, and only when the
+                    // model was looking at the screen.
+                    if (answer.SawTheScreen && !_evidence.Named)
                         return Finish(AskStatus.Done,
                             $"the model looked at the screen and said the task is finished: \"{answer.Said}\"",
                             recording: true);
 
-                    var disagreement =
-                        $"after step {i + 1} the model said the task was finished (\"{answer.Said}\") without being shown " +
-                        "the screen, and the app's own check did not confirm it, so the run went on";
+                    var disagreement = _evidence.Named
+                        ? $"after step {i + 1} the model said the task was finished (\"{answer.Said}\"), but the ask says " +
+                          "how to tell and the app's own check had not confirmed it, so the run went on"
+                        : $"after step {i + 1} the model said the task was finished (\"{answer.Said}\") without being " +
+                          "shown the screen, and the app's own check did not confirm it, so the run went on";
                     _steps[^1].Disagreement = disagreement;
                     _disagreements.Add(disagreement);
                 }
@@ -246,7 +257,7 @@ public sealed class AskSession
             }
 
             if (_evidence is { Of: GoalEvidence.Kind.ScreenText } && _controls is not null &&
-                _evidence.Holds(_controls(), out var matched2))
+                _evidence.Holds(_controls(), _before, out var matched2))
             {
                 _steps[^1].EvidenceSaid = matched2;
                 return Finish(AskStatus.Done,
@@ -261,16 +272,18 @@ public sealed class AskSession
                 catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + ex.Message }; }
 
                 _steps[^1].FinishSaid = answer.Said;
-                if (answer.Done && answer.SawTheScreen)
+                if (answer.Done && answer.SawTheScreen && !_evidence.Named)
                     return Finish(AskStatus.Done,
                         $"the model looked at the screen and said the task is finished: \"{answer.Said}\"",
                         recording: true);
 
                 if (answer.Done)
                 {
-                    var disagreement =
-                        $"after step {i + 1} the model said the task was finished (\"{answer.Said}\") without being shown " +
-                        "the screen, and the app's own check did not confirm it, so the run went on";
+                    var disagreement = _evidence.Named
+                        ? $"after step {i + 1} the model said the task was finished (\"{answer.Said}\"), but the ask says " +
+                          "how to tell and the app's own check had not confirmed it, so the run went on"
+                        : $"after step {i + 1} the model said the task was finished (\"{answer.Said}\") without being " +
+                          "shown the screen, and the app's own check did not confirm it, so the run went on";
                     _steps[^1].Disagreement = disagreement;
                     _disagreements.Add(disagreement);
                 }

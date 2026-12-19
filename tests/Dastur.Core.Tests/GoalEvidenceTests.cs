@@ -26,7 +26,7 @@ public class GoalEvidenceTests
 
         Assert.True(evidence.Named);
         Assert.Equal("the status line under the button says it saved", evidence.Clause);
-        Assert.Equal(new[] { "status", "saved" }, evidence.Words);
+        Assert.Equal(new[] { "saved" }, evidence.Words);
         Assert.Contains("the app looks for", evidence.Why);
     }
 
@@ -134,5 +134,30 @@ public class GoalEvidenceTests
         Assert.False(state.Named);
         Assert.False(state.Holds(new[] { Status("disabled") }, out _));
         Assert.False(state.HoldsOnDisk(out _));
+    }
+
+    [Fact]
+    public void A_label_that_now_reads_the_words_counts_and_one_that_always_did_does_not()
+    {
+        var evidence = GoalEvidence.From(RealGoal);
+        var atStart = new[] { Status(null) };
+        var before = ScreenBefore.Of(atStart);
+
+        // The label says "Saved to ..." only after the save: it changed, so it is evidence.
+        Assert.True(evidence.Holds(new[] { Status("Saved to C:\\notes.txt") }, before, out var matched));
+        Assert.Contains("shows", matched);
+
+        // The same label, unchanged since the run began, is not evidence of anything this run did.
+        var unchanged = new[] { Status("Saved earlier today") };
+        var beforeThat = ScreenBefore.Of(unchanged);
+        Assert.False(evidence.Holds(unchanged, beforeThat, out _));
+    }
+
+    [Fact]
+    public void A_word_the_ask_calls_a_label_is_not_a_word_to_look_for()
+    {
+        // "status" and "line" name parts of a screen, not something the screen will say.
+        var evidence = GoalEvidence.From(RealGoal);
+        Assert.Equal(new[] { "saved" }, evidence.Words);
     }
 }

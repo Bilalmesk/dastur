@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 187 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 191 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -282,6 +282,36 @@ invented check. A word behind a negation is not evidence either: "not saved" is 
 
 All of that is unit-tested here (187 tests). What is not yet measured is whether it makes a words-only model
 finish: the next run on the runner says, and until then this is a rule with tests, not a result.
+
+### The eighth run: the app's own check did not fire, and the model kept a false success
+
+`e0ea850` was the first run where the app, not the model, was supposed to decide the task was finished. It failed,
+and it failed in the most useful way: the model was allowed to keep work it had not done.
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` | clicked "Save note" three times; `Stuck` after 72,573 ms |
+| `llama3.1:8b-instruct-q4_K_M` | typed, saved, saved again; `Stuck` after 428,007 ms |
+| `qwen2.5vl:3b` (shown the picture) | typed the words, **never clicked Save**, said "done", and the run was **`Done` in 167,396 ms and kept on the shelf** |
+
+The honesty test caught it: the run claimed to have saved a note that did not exist, and the model workflow reported
+`failure` for the whole commit. Two defects, both now fixed and unit-tested:
+
+1. **The model's yes could end a run the app could still check.** It was meant to be a second opinion and it behaved
+   like a veto. When the ask says how to tell it worked, only the app's check may end the run now; a model's yes
+   counts on its own only when the ask named nothing to check.
+2. **The app's check could not see what a label says.** The evidence words were `status, saved`, and a label's words
+   arrive as what it *reads*, not what it *holds*, so the check reported "not on screen yet: status, saved" after
+   every step, including the one that saved the file. Now a control's words count whether they are held or read;
+   `status`, `line`, `button` and the other words that name parts of a screen are not evidence at all; and a word
+   only counts when the control showing it has changed, or appeared, since the run began - so a control that was
+   already called "Status" before anything happened proves nothing.
+
+One thing did work in that run: the name. The skill was kept as **"Put your text into the body field"**, not as the
+first nine words of the sentence.
+
+What the next run has to show: a words-only model finishing on the app's check, and the vision model finishing by
+saving rather than by saying so.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 

@@ -353,4 +353,36 @@ public class AskTests
         Assert.Equal(AskStatus.Done, result.Status);
         Assert.Equal(0, asked);
     }
+
+    [Fact]
+    public void A_model_saying_done_cannot_end_a_run_the_ask_says_how_to_check()
+    {
+        // This is the false success the runner caught: a model that types the words and says "done" without saving,
+        // while the ask says the status line will say it saved.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 2 });
+        resolver.Elements.Add(StatusLine());
+
+        var i = 0;
+        var result = session.Run(GoalThatSaysHowToTell,
+            _ => new AskAction { Kind = AskActionKind.Wait, WaitMs = ++i },
+            _ => new FinishAnswer { Done = true, Said = "done", SawTheScreen = true });
+
+        Assert.Equal(AskStatus.GaveUp, result.Status);
+        Assert.NotEmpty(result.Disagreements);
+        Assert.Contains("the ask says how to tell", result.Disagreements[0]);
+    }
+
+    [Fact]
+    public void When_the_ask_names_nothing_to_check_a_model_that_looked_can_still_finish()
+    {
+        var (session, resolver) = MakeWithScreen();
+        resolver.Elements.Add(StatusLine());
+
+        var result = session.Run("tidy the note up",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() },
+            _ => new FinishAnswer { Done = true, Said = "done", SawTheScreen = true });
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        Assert.Contains("looked at the screen", result.Message);
+    }
 }

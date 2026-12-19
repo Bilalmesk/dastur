@@ -47,6 +47,7 @@ public sealed class GoalEvidence
         "there", "their", "they", "them", "your", "you", "and", "but", "for", "under", "over", "into",
         "says", "said", "say", "shows", "show", "shown", "appears", "appear", "reads", "read", "looks",
         "line", "button", "field", "box", "area", "window", "screen", "text", "word", "words",
+        "status", "label", "title", "message", "value",
         "worked", "works", "work", "done", "finish", "finished", "ready", "able", "again", "now",
         "some", "something", "anything", "thing", "which", "what", "where", "about", "after", "before",
     };
@@ -199,32 +200,51 @@ public sealed class GoalEvidence
     /// Whether the screen now shows what the person said it would. Only what a control holds counts - its value or
     /// the text it shows - never its name, because a control called "Status" is on screen before it has said anything.
     /// </summary>
-    public bool Holds(IEnumerable<ElementTarget> controls, out string matched)
+    public bool Holds(IEnumerable<ElementTarget> controls, out string matched) =>
+        Holds(controls, null, out matched);
+
+    /// <summary>
+    /// Whether the screen now shows what the person said it would, counting only what has changed since the run
+    /// began. A control's words can arrive as what it holds (a field) or as what it reads (a label), so both count -
+    /// but a word that was already on screen before the run started is not evidence that this run did anything.
+    /// </summary>
+    public bool Holds(IEnumerable<ElementTarget> controls, ScreenBefore? before, out string matched)
     {
         matched = "";
         if (Of != Kind.ScreenText) return false;
 
         foreach (var control in controls)
         {
-            var holds = control.Value;
-            if (string.IsNullOrWhiteSpace(holds)) continue;
-
-            foreach (var word in Words)
+            foreach (var text in Words_Of(control))
             {
-                var found = Regex.Match(holds, @"(?<![a-z0-9])" + Regex.Escape(word) + @"(?![a-z0-9])",
-                    RegexOptions.IgnoreCase);
-                if (!found.Success) continue;
+                if (before is not null && !before.HasChanged(control, text)) continue;
 
-                // "not saved" and "no changes saved" are a screen saying the opposite of success, so a word that
-                // would otherwise count does not count when a negation sits just before it.
-                if (IsNegated(holds, found.Index)) continue;
+                foreach (var word in Words)
+                {
+                    var found = Regex.Match(text, @"(?<![a-z0-9])" + Regex.Escape(word) + @"(?![a-z0-9])",
+                        RegexOptions.IgnoreCase);
+                    if (!found.Success) continue;
 
-                matched = $"\"{word}\" in {control.Describe()}, which holds \"{Trim(holds)}\"";
-                return true;
+                    // "not saved" and "no changes saved" are a screen saying the opposite of success, so a word that
+                    // would otherwise count does not count when a negation sits just before it.
+                    if (IsNegated(text, found.Index)) continue;
+
+                    matched = $"\"{word}\" in {control.Describe()}, which shows \"{Trim(text)}\"";
+                    return true;
+                }
             }
         }
 
         return false;
+    }
+
+    /// <summary>What a control says: what it holds, and what it reads.</summary>
+    private static IEnumerable<string> Words_Of(ElementTarget control)
+    {
+        if (!string.IsNullOrWhiteSpace(control.Value)) yield return control.Value!;
+        if (!string.IsNullOrWhiteSpace(control.Name) &&
+            !string.Equals(control.Name, control.Value, StringComparison.Ordinal))
+            yield return control.Name!;
     }
 
     /// <summary>
