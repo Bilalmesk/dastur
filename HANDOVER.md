@@ -86,6 +86,48 @@ anything on Windows: `dotnet test tests/Dastur.Windows.Tests`.
    runtime check, with the app's own icon, is what turns this from a repository into something a person can
    download.
 
+## Where the product is going
+
+Set by the person who owns the repo, after this handover was first written:
+
+- **Ask mode with vision.** The person says what they want; a model looks at the screen and proposes one action
+  at a time. This is the front door, not a side feature.
+- **Every successful run is promoted to the shelf.** A task asked for in words, once it verifies, becomes a
+  skill without anyone deciding to save it. That is the difference between a tool that helps once and a tool
+  that gets faster every week.
+- **Replay from cached geometry, so a cheap model or no model is enough afterwards.** The model is for the
+  first time. The second time is a skill file, and it must not need a model at all.
+
+## Gotchas worth knowing before you touch anything
+
+- **Ask mode checks for a destructive step before it resolves the control.** That ordering is deliberate: a
+  control named "Delete" must stop the run even if it is not on screen. Tests depend on it.
+- **A suggestion never overwrites a skill.** If a repeat matches a skill already in the library, accepting it
+  writes to that skill's id so hotkeys and schedules keep working, and keeps the old name.
+- **A skill the compiler cannot give a meaningful assertion is refused, with the reason.** Do not add a
+  fallback assertion like "the process is running" to make a suggestion appear; that would be a green light
+  with nothing behind it, which is the thing this product exists to replace.
+- **Paths on the page are isolated, never concatenated into a sentence.** A path glued into a right-to-left
+  line renders as one word; that bug was caught once in a screenshot and should not come back.
+- **Times are formatted in the page, not the engine,** for the same reason: the words around a number have to
+  be in the language of the screen.
+- **The window test reads the card count out of the page** (`document.querySelectorAll('.card').length`) and
+  refuses a screenshot under 20 KB, so a blank window cannot pass as a rendered one.
+- **CI evidence lives on the `ci-evidence` branch**, written by the `evidence` job with `if: always()`. It
+  carries `summary.json`, the timing logs, and the window screenshot. It is the only way to see a run's
+  numbers from outside GitHub's UI.
+- **The 2000 ms bar is not negotiable** and replay times vary a few hundred milliseconds per runner.
+
+## Open threads at handover
+
+- The Windows run for the last three commits (`78d0e5d`, `d1119ac`, `b4eddaf`) had not landed in
+  `ci-evidence` when this was written. Check it before trusting anything about the window.
+- The repository is still private: flipping visibility needs a token with admin, which was not available here.
+  The history was scanned for secrets first and was clean; the one real-world identifier found, a computer
+  name in `samples/notepad-note.skill.json`, was replaced with "a Windows PC".
+- The Arabic strings in `docs/DESIGN.md` are written by an agent and are waiting for the owner's correction
+  before anything ships with them.
+
 ## House rules
 
 - A green Windows run is the evidence. Compiling is not working, and a claim without a run behind it belongs in
