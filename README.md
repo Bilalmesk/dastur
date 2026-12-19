@@ -48,19 +48,20 @@ This is the part that decides whether you can trust the rest of the page.
 
 | Claim | Where it is proven | Status |
 | --- | --- | --- |
-| The compiler, matcher, replay engine and assertions behave as described | `tests/Dastur.Core.Tests`, 46 tests, any OS | proven, green on every push |
-| A taught task replays on a real Windows window, verifies, and takes under 2000 ms | CI job `record`, `windows-latest` | proven: **566 ms**, all three assertions held (see `docs/EVIDENCE.md`) |
+| The compiler, matcher, replay engine, assertions, healer policy, library and repetition detector behave as described | `tests/Dastur.Core.Tests`, 89 tests, any OS | proven, green on every push |
+| A taught task replays on a real Windows window, verifies, and takes under 2000 ms | CI job `record`, `windows-latest` | proven: **900 ms** on the run for `a99cbbf`, all three assertions held (see `docs/STATUS.md`) |
 | A skill that cannot find its control fails and writes nothing | CI job `record`, `windows-latest` | proven: failed at the renamed step, no file written |
-| A skill recorded on one machine replays on another | CI job `replay-elsewhere`, a second `windows-latest` runner | proven: **907 ms** on a fresh runner |
+| A skill recorded on one machine replays on another | CI job `replay-elsewhere`, a second `windows-latest` runner | proven: **1152 ms** on a fresh runner |
 | A Notepad task and an Explorer task | `scripts/demo-notepad.ps1`, `scripts/demo-explorer.ps1` on a real Windows machine | **not proven by CI.** A server runner does not reliably have Notepad or a shell window, so these are proven on a desktop by running the script and reading the output. Until someone has, they are unproven. |
 | The healing policy refuses destructive, type-changing and low-confidence rewrites | `tests/Dastur.Core.Tests/HealingTests.cs`, 10 tests | proven in the unit suite |
 | A renamed button is healed on a real window and the run reports `verified-healed` | CI job `record`, `windows-latest` | runs in CI, needs a green run before it counts |
 | A destructive step is never healed silently | CI job `record`, `windows-latest` | runs in CI, needs a green run before it counts |
 | The library lists, renames, hotkeys, reverts, and records history honestly | `tests/Dastur.Core.Tests/LibraryTests.cs` and `HistoryTests.cs`, 12 tests | proven in the unit suite |
-| A registered chord really fires, a suspended listener stays quiet, and a second listener does not take the chords | `tests/Dastur.Windows.Tests/HotkeyTests.cs` | runs in CI on a Windows runner, needs a green run before it counts |
-| A scheduled task runs the real command with the trigger recorded | `WindowsScheduler.CommandLine` and the same test file | the command line is tested; the scheduled task itself has not been created on a real machine |
+| Two runs of the same task are recognised as one task, with the words that differ lifted into parameters | `tests/Dastur.Core.Tests/RepetitionTests.cs`, 7 tests | proven in the unit suite; not yet wired to a live hook or a proposal in the app |
+| A registered chord really fires, a suspended listener stays quiet, and a second listener does not take the chords | `tests/Dastur.Windows.Tests/HotkeyTests.cs` | proven: green on the Windows runner, run `a99cbbf` |
+| A scheduled task created in Windows' own scheduler runs the real executable and the history says it was scheduled | `tests/Dastur.Windows.Tests/ScheduledRunTests.cs`, CI job `record` | proven on a Windows runner: task created for 09:00, `schtasks /Run` exit 0, the run verified in 171 ms with `trigger schedule` on machine `runnervm8z2it`, then the task removed |
 | The healer against a real model endpoint | nowhere | the prompt, the parsing and the policy are tested; the model call itself has not been run |
-| The recorder that watches a person work | nowhere yet on a real desktop | the least proven part of the repository. Everything above uses the same observation code, driven by a script instead of a hand. |
+| The recorder that watches a person work | nowhere yet on a real desktop | the least proven part of the repository. Everything above uses the same observation code, driven by a script through `SendInput` instead of a hand on a real keyboard; the global keyboard hook that watches a person's own typing has not run on a real desktop. |
 
 ## The healer
 

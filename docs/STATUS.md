@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 68 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 89 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -27,7 +27,10 @@ This file exists so nobody has to guess which claims are measured and which are 
 - the library: listing, renaming, hotkeys that move rather than duplicate, reverting a healed step, and an
   index file a person can read;
 - history: a healed run is recorded as healed, evidence paths are kept per step, and the history is
-  append-only.
+  append-only;
+- repetition: two runs of the same task are one task, a run that touches different controls or a different
+  application is a different one, the words that differ are lifted into parameters, only a shape seen twice
+  is reported, and the oldest shapes are forgotten.
 
 The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
 same build, but nothing in them has executed here: there is no Windows desktop in this environment.
@@ -38,18 +41,29 @@ The prompt, the JSON parsing and the policy are tested, and the end-to-end suite
 stand-in healer that picks a control. Nothing here has called a real model endpoint yet, so the quality of
 the answers is unknown. The first real run will say.
 
-## Not run yet: the Windows end-to-end
+## Ran on the Windows runner
 
 `tests/Dastur.Windows.Tests` launches a real WinForms window (`tests/Dastur.TestTarget`), teaches a task by
 performing it with real `SendInput` while observing through UI Automation, compiles it, replays it through
-UI Automation, and asserts the output file plus a replay time under 2000 ms. It also has a failure case
-that renames a control so the replay cannot find it and requires the run to fail and write nothing, a case
-that heals that renamed button and requires `verified-healed`, and a case that marks the step destructive
-and requires the run to pause instead.
+UI Automation, and asserts the output file plus a replay time under 2000 ms. It also has a failure case that
+renames a control so the replay cannot find it and requires the run to fail and write nothing, a case that
+heals that renamed button and requires `verified-healed`, a case that marks the step destructive and requires
+the run to pause instead, and a case that has Windows' own scheduler run the skill.
 
-That suite is what the CI jobs `record` and `replay-elsewhere` run on `windows-latest`: the first records a
-skill and uploads it, the second replays the same file on a different machine. The numbers those jobs print
-are the only replay timings that count, and they are not in this file until a run has produced them.
+The CI jobs `record` and `replay-elsewhere` run that suite on `windows-latest`. Numbers from the run for
+`a99cbbf`, all three jobs green, 9 of 9 Windows tests passed:
+
+- a clean replay: **900 ms**, three assertions held;
+- a healed run: **950 ms**, recorded as `verified-healed`;
+- a destructive step: paused, not healed, with the window handed back to the person;
+- a renamed control with no healer: failed at the named step and wrote no file;
+- the same skill file on a second, different runner: **1152 ms**;
+- a scheduled run: the task was created in Windows' scheduler for 09:00, `schtasks /Run` returned exit 0,
+  and the run verified in **171 ms** with `trigger schedule` and machine `runnervm8z2it`, after which the
+  task was removed.
+
+Replay times move a few hundred milliseconds between runs; the bar is 2000 ms and is not relaxed for a
+headless runner.
 
 ## What the Windows runner caught that a code review did not
 
@@ -69,9 +83,11 @@ that it nearly happened in its own hotkey code.
 
 ## Known limits of week one
 
-- The recorder was written against the Windows hook and UI Automation APIs and has not been exercised on a
-  real desktop yet. It is the least proven part of the repository.
+- The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
+  above drives the same observation code with `SendInput` from a script instead of a hand. The hook is the
+  least proven part of the repository.
 - Applications that expose no UI Automation tree (some Electron and Java apps, some installers) will fail
   their steps rather than fall back to coordinates. That is deliberate; `--allow-coordinates` exists for the
   cases where a person decides it is worth it.
-- There is no healer yet, so a moved control means editing the skill or recording it again.
+- The repetition detector is tested on its own. It is not wired to a live hook yet, it proposes nothing, and
+  it is off by default, so nothing in the app observes anyone today.
