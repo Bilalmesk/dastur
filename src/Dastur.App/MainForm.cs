@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Dastur.Core.Library;
+using Dastur.Windows;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -93,6 +94,14 @@ public sealed class MainForm : Form
                 }
                 break;
 
+            case "run":
+            {
+                var id = Field(e.WebMessageAsJson, "id");
+                if (string.IsNullOrWhiteSpace(id)) break;
+                _ = Task.Run(() => RunSkill(id));
+                break;
+            }
+
             case "open-library":
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
@@ -101,6 +110,40 @@ public sealed class MainForm : Form
                 });
                 break;
         }
+    }
+
+    /// <summary>
+    /// Runs a skill off the UI thread, because a replay drives another application's window and blocks while it
+    /// waits. The result goes back to the page, which redraws from the history rather than from this message.
+    /// </summary>
+    private void RunSkill(string id)
+    {
+        try
+        {
+            var skill = _library.Load(id);
+            var result = new SkillRunner(_library).Run(skill, trigger: "app");
+            BeginInvoke(new Action(() => Post(new
+            {
+                type = "ran",
+                id,
+                status = result.Status,
+                verified = result.Verified,
+                ms = result.TotalMs,
+                reason = result.Reason,
+            })));
+        }
+        catch (Exception ex)
+        {
+            BeginInvoke(new Action(() => Post(new { type = "ran", id, status = "failed", verified = false, ms = 0, reason = ex.Message })));
+        }
+    }
+
+    private static string? Field(string json, string name)
+    {
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
     }
 
     private async Task CaptureAsync(string path)

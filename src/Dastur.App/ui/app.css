@@ -72,6 +72,10 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 
 .panel{width:392px;border-inline-start:1px solid var(--line);background:#FBFAF7;display:flex;flex-direction:column;min-height:0;flex:none}
 .panel .ph{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.phtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lastresult{font-size:12px;color:var(--muted);margin-top:6px;min-height:0}
+.lastresult.bad{color:var(--failed)}
+.lastresult.good{color:var(--accent)}
 .panel h2{font-size:17px;font-weight:650}
 .verdict{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#3D4247}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}

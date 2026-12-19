@@ -57,8 +57,10 @@ What is not proven: the window itself has never been opened on Windows. WebView2
 the postMessage bridge, the language switch inside the app, and the folder button are all unexercised. The next
 Windows run has to open it and show a screenshot before any of that counts.
 
-It also has no Run button yet: the app shows what is on disk, and running a skill from the window is the next
-piece of work.
+It has a Run button: the page asks the window to run the selected skill, the window runs it off the UI thread
+through the same engine and history the command line uses, with the trigger recorded as app rather than as a
+person, and the page redraws from the history on disk instead of from the message it was sent. That path is
+compiled and reviewed but not yet exercised on Windows either.
 
 ## Ask mode: the adapter is proven, the model is not
 

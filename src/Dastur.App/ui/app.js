@@ -27,6 +27,9 @@ const strings = {
     empty: "Select a skill",
     changes: "changes something",
     repaired: "repaired by the healer",
+    run: "Run",
+    running: "Running...",
+    ran: (status, ms) => `ran: ${status} in ${ms} ms`,
     notRun: "Not run yet",
     justNow: "just now",
     minutesAgo: (n) => `${n} minutes ago`,
@@ -59,6 +62,9 @@ const strings = {
     empty: "اختر مهارة",
     changes: "يغيّر شيئًا",
     repaired: "أصلحها المُصلح",
+    run: "شغّل",
+    running: "قيد التشغيل...",
+    ran: (status, ms) => `تم التشغيل: ${status} في ${ms} مللي ثانية`,
     notRun: "لم تُشغَّل بعد",
     justNow: "الآن",
     minutesAgo: (n) => (n === 1 ? "منذ دقيقة" : n === 2 ? "منذ دقيقتين" : n <= 10 ? `منذ ${n} دقائق` : `منذ ${n} دقيقة`),
@@ -271,6 +277,24 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     if (selected === null && state.skills.length) selected = 0;
     render();
   }
+  if (message?.type === "ran") {
+    const line = document.getElementById("lastResult");
+    line.className = "lastresult " + (message.verified ? "good" : "bad");
+    line.textContent = message.verified
+      ? t().ran(t()[message.status] ?? message.status, message.ms)
+      : `${t()[message.status] ?? message.status}: ${message.reason ?? ""}`;
+    // The history on disk is the record, so the page asks for it again rather than trusting the message.
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
+  }
+});
+
+document.getElementById("run").addEventListener("click", () => {
+  const skill = state.skills[selected];
+  if (!skill) return;
+  const line = document.getElementById("lastResult");
+  line.className = "lastresult";
+  line.textContent = t().running;
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "run", id: skill.id });
 });
 
 document.getElementById("lang").addEventListener("click", () => {
