@@ -9,6 +9,20 @@ moves, the step fails and says which step and why. It never reports success for 
 
 This repository is the first week of that product: teach, compile, replay, verify.
 
+## How it decides
+
+Every step is decided by a written table of five rules - geometry, description, window, shape, model - and the
+run keeps the decision, its confidence and the sentence that explains it:
+
+```
+decided 4. geometry (0.99): invoke Button "Save note" #save in app is at 1146,88 on 1920x1080 at 1x,
+                            exactly where the skill put it
+```
+
+A model is a consultant, never the driver: it is asked only when nothing on screen is recognised, it answers with
+a control from the list it was given, the policy judges the answer, and what it answers is written into the skill
+so the same screen is never asked about twice. `docs/ALGORITHM.md` is the whole of it.
+
 ## What works today
 
 - **Record.** `dastur record` installs a low-level keyboard and mouse hook and observes every click,

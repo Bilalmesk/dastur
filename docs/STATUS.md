@@ -45,6 +45,33 @@ This file exists so nobody has to guess which claims are measured and which are 
 The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
 same build, but nothing in them has executed here: there is no Windows desktop in this environment.
 
+## The policy: a decision table, with a reason for every step
+
+Every step is decided by five rules in order - geometry, description, window, shape, model - and the decision,
+its confidence and the sentence explaining it are kept in the run. The engine's unit tests cover the order, the
+confidences, the stop-when-nobody-can-answer path, and the ask-once-then-remember path.
+
+What that means in practice: with nothing configured, a run of a skill whose control is still there never calls a
+model; a run whose control has moved and is not recognised stops at that step with the reason; and a run that was
+given an answer once does not need to be given it again.
+
+Two things are not built yet and are named as such in `docs/ALGORITHM.md`: geometry compares the recorded screen
+size and DPI but does not yet store a per-control anchor relative to its window, so a moved window falls to the
+description rule; and the window rule waits for the control rather than focusing the window.
+
+## Slots: the values that have to be written fresh
+
+A skill can hold a value that must be produced on every run - a description, a title. It is found by recording
+the same task twice: a typed value that came out different the second time, and is not a path or a number,
+becomes a slot with a prompt, the shape of the answer and the facts the run knows.
+
+At run time a slot is filled before the run touches anything. A value given for the run wins, then a pinned one,
+then the configured model; with no model configured the run stops at the first slot and says exactly what it
+needed. The engine tests cover all four paths.
+
+What a run does not do: judge whether the written answer is good. It checks that the value landed and that the
+assertions hold.
+
 ## The window: it renders, it has not been opened on Windows yet
 
 `src/Dastur.App` is the desktop window: one WebView2 filling the frame, drawing the interface from

@@ -1,134 +1,105 @@
 # How Dastur thinks
 
-Dastur is a desktop app that does a task on Windows. This page explains how it decides what to do, in the order
-it decides it, and what each decision costs. It is written to be read by someone who has never seen the code.
+Most automation tools click where they clicked, and when the click lands somewhere else they say nothing. Dastur
+decides where to click, records why, and gets better at the screens it has already seen.
 
-The whole design follows one sentence: **the expensive part is working out what to do, so do it once.**
+This page is the whole of it, in the order the app does it.
+
+## The decision table
+
+For every step, the policy asks five questions in order. The first one that has an answer decides, and the
+decision carries a confidence and a sentence a person can read.
+
+| # | The question | Rule | Confidence | What it costs |
+| --- | --- | --- | --- | --- |
+| 1 | Is the control exactly where the skill left it, on the screen the skill was recorded on? | `geometry` | 0.99, or 0.90 if the window moved | nothing |
+| 2 | Is there exactly one control here that is what the step says it is? | `description` | 0.95 by automation id, 0.85 by name | nothing |
+| 3 | Is the window the step belongs to on screen? | `window` | 0.60 | a short wait, then look again |
+| 4 | Has this exact screen been worked out before? | `shape` | what it was when it was learned, at most 0.90 | nothing |
+| 5 | Nothing matched. | `model` | the model's own answer, capped at 0.75 | one model call, once |
+
+A real decision, as a run records it:
+
+```
+decided 4. geometry (0.99): invoke Button "Save note" #save in app is at 1146,88 on 1920x1080 at 1x,
+                            exactly where the skill put it
+decided 7. model    (0.75): could not find Button "Save note" #save in app: closest was Button "Save everything"
+                            at 55 (needs 60), so it is worth asking; the model (qwen2.5vl:3b) chose
+                            Button "Save everything" #export in app (0.80) and it was written into the skill
+decided 7. shape    (0.75): this screen has been worked out before: the only button that saves
+                            (learned 2026-12-19 from the model (qwen2.5vl:3b))
+```
+
+Three rules make this more than a wrapper around a model.
+
+- **The model never acts.** It is asked a question, and it answers with a control that is on the list it was
+  given. The policy then judges the answer with the same rules that judge a healer: it may not touch a step
+  marked destructive, it may not change the kind of control, it may not name something that is not on the
+  screen, and it may not be less than 0.60 sure. A refusal is recorded as a refusal.
+- **Confidence is computed, not claimed.** Geometry is nearly certain because the screen is the same and the
+  control is in the same place. A name match is good but not certain. A model's opinion is capped at 0.75 no
+  matter how sure it says it is. Low confidence is what sends the question to a model; nothing else does.
+- **What a model answers is written into the skill.** The answer is stored with the shape of the screen it was
+  given on, so the next run of that step finds it under rule 4 and asks nothing. The model is paid for once per
+  situation, not once per run.
 
 ## The loop
 
-Every task, whether a person demonstrated it or a model worked it out, goes through the same five stages.
+**1. Perceive.** Dastur reads the Windows accessibility tree, which gives every control a name, a type, an
+automation id and a rectangle. It also knows the screen size and the DPI scale, because a position only means
+something at a given scale. A screenshot is taken only when a model has to be asked.
 
-**1. Perceive.** What is on screen right now? Dastur reads the Windows accessibility tree, which gives it every
-control with a name, a type, an automation id and a rectangle. That is text, it is cheap, and it is exact. It can
-also take a picture of the screen, which is expensive and only worth doing when the text is not enough.
+**2. Resolve.** The decision table above. A step never stores a position as its identity; it stores what the
+control *is*, and geometry is the shortcut when the screen has not changed.
 
-**2. Resolve.** Which control is the one this step means? A step does not store a position on the screen, it
-stores what the control *is*: its automation id first, then its name, then its type, class and the window it
-lives in. Dastur scores every candidate on the screen against that description. One clear winner is a match; two
-equal candidates are reported as ambiguous, and an ambiguous step stops the run rather than clicking one and
-hoping.
+**3. Act.** Through the accessibility tree where the control supports it - invoke a button, set the text of a
+field - and with real keystrokes and clicks only when it has to.
 
-**3. Act.** The action goes through the accessibility tree where the control supports it - invoke a button, set
-the text of a field - and only uses real keystrokes and mouse clicks when it has to. Accessibility actions do not
-depend on where a window happens to be, so they survive a moved window, a different monitor and a different
-resolution.
+**4. Verify.** Every skill carries assertions: a window is present, a text is on screen, a field holds a value,
+a file exists. A run reports `verified` only when every step ran and every assertion held. Anything else is
+`failed`, with the step, the reason and the evidence.
 
-**4. Verify.** A run is not finished when the steps are done. Every skill carries assertions about the end state:
-a window is present, a piece of text is on screen, a field holds a value, a file exists, a process is running. A
-run reports `verified` only when every step ran and every assertion held. Anything else is `failed`, with the
-step, the reason and a screenshot.
-
-**5. Learn.** A run that worked is worth keeping. When a model works a task out from a description, the steps it
-actually took are compiled into a skill by the same compiler that compiles a demonstrated task, and it lands on
-the shelf by itself. Next time the same task costs nothing: no model, no thinking, no tokens.
+**5. Learn.** Two things are learned, and both are written into the skill: the answer to a screen the policy did
+not recognise, and the shape of a task that was worked out from a sentence.
 
 ## Two kinds of step
 
 A skill is one list of steps, and every step is one of two kinds.
 
-**Deterministic.** A click, a keystroke, a menu path, an export. The same every run. It is recorded once, with the
-control it acts on, and replayed with no model at all.
+**Deterministic.** A click, a keystroke, a menu path, an export. The same every run, replayed with no model.
 
-**Generative.** A value that has to be produced fresh each run: a description, a title, a colour judged against a
-picture. It is not recorded as words; it is recorded as a slot - a prompt, the shape of the answer, and the facts
-from the run it needs - and it is filled at run time by whatever can write it.
+**Generative.** A value that has to be produced fresh: a description, a title, a colour judged against a picture.
+It is stored as a slot - a prompt, the shape of the answer, and the facts the run already knows - and filled at
+run time by whatever can write it.
 
-So a skill is a spine of deterministic steps with a few slots in it. The spine is milliseconds and free. The
-slots are the only part that costs a model, and a cheap one is usually enough.
+A slot is found by evidence, not by guessing what looks like prose: the same task recorded twice. A typed value
+that came out different the second time, and is not a path or a number, is a slot. With one recording every step
+is deterministic, which is the honest answer, because nothing has shown yet that the value varies.
 
-### How a slot is found
+At run time a slot is filled before the run touches anything: a value given for this run wins, then a pinned
+value, then the configured model. With no model configured the run stops at the first slot and says which value
+it wanted. It never types last week's words and calls that a success.
 
-Not by guessing what looks like prose. By evidence: the same task recorded twice. A typed value that came out
-different on the second run, and is not a path or a number, is a slot. Anything that came out the same is part of
-the spine. Paths and numbers that changed stay parameters, because those are values a person supplies for a run,
-not things worth asking a model to invent.
+## What is proven, and what is not
 
-That is why `dastur record` takes `--keep` (save the recording) and `--against` (compare with an earlier one).
-With a single recording, every step is deterministic, which is the honest answer: nothing has shown yet that the
-value varies.
+`docs/STATUS.md` is the ledger. In short:
 
-### What a slot holds
-
-| Field | Why it is there |
-| --- | --- |
-| `prompt` | what to write, in words, including the person's own description of the task when there is one |
-| `shape` | the form the answer has to take, so a small model and a large one are asked for the same thing |
-| `inputs` | the facts this run already knows: the fixed parameters and their values |
-| `sample` | what it was the first time, kept as an example rather than as the answer |
-| `pinned` | set when a person decided the value, after which the slot needs no model at all |
-
-### What happens at run time
-
-1. A value given for this run wins: `dastur run <skill> --set body="..."`.
-2. A pinned value comes next, and needs nothing.
-3. Otherwise the configured model is asked, once per slot, before the run touches anything.
-4. With no model configured the run stops at the first slot and says which value it wanted, in words, and does
-   nothing else. It never types last week's words and calls that a success.
-5. `--remember` keeps a value a person typed as the slot's own, so from then on it is a pinned value.
-
-What a run does **not** do today: judge whether the written answer is good. The run checks that the value landed
-where it was supposed to and that the assertions hold. A wrong description that saves correctly still verifies.
-Judging the writing needs either an assertion the person adds or a second opinion, and neither exists yet.
-
-## The ladder
-
-When a step cannot be done, Dastur climbs one rung at a time and stops at the first rung that works. The rungs
-are ordered by cost, cheapest first.
-
-| Rung | What it does | What it costs | When it runs |
-| --- | --- | --- | --- |
-| 0 | Replay from the recorded geometry: the same screen, the same window rectangle, the same anchors | a few milliseconds | the normal case, once the skill is on the shelf |
-| 1 | Find the control by its description on the current screen | a few milliseconds | the window moved, the screen changed, a different machine |
-| 2 | Ask a model to pick the right control from the ones actually on screen | one model call, seconds | a control was renamed or redesigned |
-| 2b | Fill a slot: ask a model for the value this run needs | one model call, seconds | every run of a skill that has a slot |
-| 3 | Work the whole task out from a sentence, one action at a time | many model calls, minutes | the first time, when nothing has been taught |
-| 4 | Give the window back and ask the person | a person's attention | a step that changes or destroys something, or a model that has lost the thread |
-
-Three rules hold the ladder together.
-
-- **A lower rung is never skipped to look clever.** If the control is where it was, no model is called.
-- **A rung may not silently change what a step means.** A repaired step that lands on a different kind of control,
-  or on a step marked destructive, stops the run and asks the person.
-- **What a rung learns is written back.** A healed step is kept on the skill and the run is recorded as
-  `verified-healed`, never as `verified`.
-
-## What is proven today, and what is not
-
-Honest status, kept up to date in `docs/STATUS.md`:
-
-- Rungs 1, 2 and 4 are built and proven on GitHub's Windows runners.
-- Rung 3 is built, and is proven with a real model on a real window by the `model` workflow: the model works a
-  two-step task out, what it did is kept on the shelf, and the same task then replays with no model configured at
-  all.
-- Rung 0 - geometry: recording the screen resolution, the DPI scale, the window rectangle and each control's
-  anchor, and using them to skip the search - is **designed and not built yet**. Today a replay goes straight to
-  rung 1. That is fast enough to stay under the 2000 ms bar, but it is not yet the "no search at all" path.
-
-## Why the fast path has no model in it
-
-A model in the replay path would mean paying for the same decision on every run, waiting seconds instead of
-milliseconds, and getting a slightly different answer each time. None of that is acceptable for a task a person
-does every morning. So the model is used where it is irreplaceable - understanding a task nobody has taught, and
-repairing a control that moved - and its conclusions are frozen into a skill the moment they work.
+- The decision table's order, confidences, stop-and-say-why path, and ask-once-then-remember path are covered by
+  the engine's unit tests, which run on any machine.
+- The two halves on a real Windows window - the policy stopping at the one step it does not know, then finishing
+  on a second run with nothing configured - are run by the Windows suite.
+- A model is consulted for real by the `model` workflow, which runs a model on the runner itself.
+- Not built yet: geometry is compared, but the skill does not yet store a per-control anchor relative to its
+  window, so a moved window still falls to rule 2 rather than rule 1. Rule 3 does not focus the window; it waits.
 
 ## Where the pieces live
 
 | Stage | Code |
 | --- | --- |
+| The decision table | `src/Dastur.Core/Policy/Policy.cs` |
 | Perceive | `src/Dastur.Windows/UiaObserver.cs`, `src/Dastur.Windows/Evidence.cs` |
-| Resolve | `src/Dastur.Core/Targeting/ElementMatcher.cs`, `src/Dastur.Windows/UiaResolver.cs` |
+| Resolve | `src/Dastur.Core/Policy/`, `src/Dastur.Core/Targeting/ElementMatcher.cs` |
 | Act | `src/Dastur.Core/Replay/ReplayEngine.cs`, `src/Dastur.Windows/WinInput.cs` |
 | Verify | `src/Dastur.Core/Replay/AssertionEvaluator.cs` |
-| Learn | `src/Dastur.Core/Compile/SkillCompiler.cs`, `src/Dastur.Core/Learning/Promotion.cs` |
-| The model rungs | `src/Dastur.Core/Ask/`, `src/Dastur.Windows/ModelHealer.cs` |
+| Learn | `src/Dastur.Core/Learning/Promotion.cs`, `src/Dastur.Core/Compile/SkillCompiler.cs` |
+| The consultant | `src/Dastur.Windows/ModelPolicyConsultant.cs`, `src/Dastur.Windows/ModelHealer.cs` |
