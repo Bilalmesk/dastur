@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 124 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 165 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -177,6 +177,25 @@ it saw before with the screen it sees now and tells the model what changed, in w
 a model"", "Status appeared, holding "Saved to ..."", or "nothing visible changed". That sentence is computed from
 the two screens (`ScreenDiff`), covered by unit tests, and used by both the command line and the Windows run.
 
+### The fifth run: told what changed, still stuck
+
+`13deeb4` ran the same three models with the diff sentence. All three still stopped:
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` | clicked "Save note" three times; `Stuck` after 51,395 ms; the file was written |
+| `llama3.1:8b-instruct-q4_K_M` | typed the note three times into the body; `Stuck` after 318,157 ms; the file was written |
+| `qwen2.5vl:3b` (with the picture) | clicked "Save note" three times; `Stuck` after 270,035 ms; the file was written |
+
+The run said, each time, that the same step had been taken three times without anything changing. So the models were
+told what their own step did - "Body now holds ...", "Status appeared ..." - and still repeated it. What none of them
+did was answer the question "am I finished?", because that question was never asked: every turn asked only "what next?",
+and a model asked that will always choose an action.
+
+So `f8d2e85` asks it separately. After each executed step the loop asks a yes/no question about the goal, and stops as
+`Done` on a yes. That change is built and unit-tested here; it has not yet run on the Windows runner against a real
+model, so nothing about whether it works is claimed.
+
 ## The installer: built, installed, launched, uninstalled - and blank
 
 `afa4af2` built `Dastur-Setup-0.1.0.exe` (68.3 MB, self-contained, per user), installed it silently, found the
@@ -199,6 +218,12 @@ the product exists to catch:
    `cli/dastur.exe` are in the installed folder before launching anything.
 
 The report is the evidence, not the photograph: a window that appears proves a window appeared.
+
+`13deeb4` is the first run where that proof is green end to end. The installed app said
+`{"pageLoaded":true,"cards":0}`, `ui/index.html`, `ui/app.js`, `ui/app.css` and `cli/dastur.exe` were all in the
+installed folder, the desktop shortcut was there, the page picture was 23,502 bytes of the real interface, the
+window came up titled Dastur at 40,652 bytes, and it uninstalled cleanly. Zero cards is correct: a fresh install has
+no skills yet, and the picture shows the empty-state text rather than a blank window.
 
 The endpoint, the model name and the key come from `DASTUR_MODEL_BASE_URL`, `DASTUR_MODEL` and
 `DASTUR_MODEL_KEY` (falling back to the healer's names), or `--base-url`, `--model`, `--key`; no vendor is baked
