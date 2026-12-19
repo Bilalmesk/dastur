@@ -103,7 +103,7 @@ The CI jobs `record` and `replay-elsewhere` run that suite on `windows-latest`. 
 - a renamed control with no healer: failed at the named step and wrote no file;
 - the same skill file on a second, different runner: **1152 ms**;
 - a scheduled run: the task was created in Windows' scheduler for 09:00, `schtasks /Run` returned exit 0,
-  and the run verified in **171 ms** with `trigger schedule` and machine `runnervm8z2it`, after which the
+  and the run verified in **171 ms** with `trigger schedule` with the machine recorded, after which the
   task was removed.
 
 Replay times move a few hundred milliseconds between runs; the bar is 2000 ms and is not relaxed for a
