@@ -20,6 +20,7 @@ public class AskModelTests : IDisposable
 
     private string _reply = "";
     private int _status = 200;
+    private bool _refusePictures;
 
     public AskModelTests()
     {
@@ -49,11 +50,22 @@ public class AskModelTests : IDisposable
             catch { return; }
 
             using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
-            lock (_requests) _requests.Add(reader.ReadToEnd());
+            var sent = reader.ReadToEnd();
+            lock (_requests) _requests.Add(sent);
             lock (_authorization) _authorization.Add(context.Request.Headers["Authorization"] ?? "");
 
-            var bytes = Encoding.UTF8.GetBytes(_reply);
-            context.Response.StatusCode = _status;
+            // An endpoint that will not take a picture answers the way a real one does, so the adapter's
+            // second attempt can be proven without a network.
+            var status = _status;
+            var reply = _reply;
+            if (_refusePictures && sent.Contains("image_url"))
+            {
+                status = 400;
+                reply = "{\"error\":\"this model does not accept images\"}";
+            }
+
+            var bytes = Encoding.UTF8.GetBytes(reply);
+            context.Response.StatusCode = status;
             context.Response.ContentType = "application/json";
             context.Response.OutputStream.Write(bytes, 0, bytes.Length);
             context.Response.Close();
@@ -163,10 +175,49 @@ public class AskModelTests : IDisposable
     {
         _reply = Completion("{\"action\":\"done\",\"why\":\"ok\"}");
 
-        Model().Next(new AskContext { Goal = "g" }, new[] { Save() }, "w", new byte[] { 1, 2, 3 });
+        var model = Model();
+        model.Next(new AskContext { Goal = "g" }, new[] { Save() }, "w", new byte[] { 1, 2, 3 });
 
         var sent = Assert.Single(_requests);
         Assert.Contains("image_url", sent);
         Assert.Contains("data:image/png;base64,", sent);
+        Assert.True(model.LastCall!.SawTheScreen);
+        Assert.False(model.LastCall.AskedAgainWithoutThePicture);
+    }
+
+    [Fact]
+    public void A_model_that_cannot_see_pictures_is_asked_again_without_one_and_the_run_says_so()
+    {
+        _refusePictures = true;
+        _reply = Completion("{\"action\":\"click\",\"target\":0,\"why\":\"the Save button\"}");
+
+        var model = Model();
+        var action = model.Next(new AskContext { Goal = "g" }, new[] { Save() }, "w", new byte[] { 1, 2, 3 });
+
+        Assert.Equal(AskActionKind.Click, action.Kind);
+        Assert.Equal(2, _requests.Count);
+        Assert.Contains("image_url", _requests[0]);
+        Assert.DoesNotContain("image_url", _requests[1]);
+
+        Assert.NotNull(model.LastCall);
+        Assert.False(model.LastCall!.SawTheScreen);
+        Assert.True(model.LastCall.AskedAgainWithoutThePicture);
+        Assert.Equal(200, model.LastCall.Status);
+        Assert.Contains("control list alone", model.LastCall.Note);
+    }
+
+    [Fact]
+    public void An_error_that_is_not_about_the_picture_is_reported_without_a_second_attempt()
+    {
+        _status = 401;
+        _reply = "{\"error\":\"bad key\"}";
+
+        var model = Model();
+        var failed = Assert.Throws<InvalidOperationException>(() =>
+            model.Next(new AskContext { Goal = "g" }, new[] { Save() }, "w", new byte[] { 1, 2, 3 }));
+
+        Assert.Contains("401", failed.Message);
+        Assert.Single(_requests);
+        Assert.False(model.LastCall!.AskedAgainWithoutThePicture);
     }
 }

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Dastur.Core.Model;
@@ -35,6 +36,13 @@ public sealed class AskModelOptions
     }
 }
 
+/// <summary>
+/// What one question to the model actually was: whether it was shown a picture of the screen, how long it took,
+/// what came back. Kept so a run can say in its own trail that the model never saw the screen, instead of
+/// quietly answering from the control list.
+/// </summary>
+public sealed record ModelCall(bool SawTheScreen, long LatencyMs, int Status, bool AskedAgainWithoutThePicture, string? Note);
+
 /// <summary>One question to a model, one action back. The protocol itself lives in the engine, so it is tested without a network.</summary>
 public sealed class AskModel
 {
@@ -49,6 +57,9 @@ public sealed class AskModel
 
     public AskModelOptions Options => _options;
 
+    /// <summary>How the last question was actually asked. Null until the model has been asked once.</summary>
+    public ModelCall? LastCall { get; private set; }
+
     public AskAction Next(AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle, byte[]? screenshotPng)
     {
         if (!_options.IsConfigured)
@@ -56,8 +67,41 @@ public sealed class AskModel
 
         var offered = candidates.Take(_options.MaxControls).ToList();
         var image = screenshotPng is { Length: > 0 } ? "data:image/png;base64," + Convert.ToBase64String(screenshotPng) : null;
-        var payload = AskProtocol.BuildRequest(_options.Model, context, offered, windowTitle, image);
 
+        var started = Environment.TickCount64;
+        var (status, body) = Post(AskProtocol.BuildRequest(_options.Model, context, offered, windowTitle, image));
+
+        // A model that cannot see pictures is not a reason to give up: the numbered list of controls is the
+        // real signal, and the picture is help. The second attempt is recorded, so a step answered without the
+        // screen says so rather than looking like it was shown one.
+        var firstStatus = status;
+        var askedAgain = false;
+        string? note = null;
+        if (!Ok(status) && image is not null && RefusesPictures(status))
+        {
+            (status, body) = Post(AskProtocol.BuildRequest(_options.Model, context, offered, windowTitle, null));
+            askedAgain = true;
+            note = $"the endpoint refused the picture ({(int)firstStatus}), so this step was answered from the control list alone";
+        }
+
+        LastCall = new ModelCall(
+            SawTheScreen: image is not null && !askedAgain,
+            LatencyMs: Environment.TickCount64 - started,
+            Status: (int)status,
+            AskedAgainWithoutThePicture: askedAgain,
+            Note: note);
+
+        if (!Ok(status))
+            throw new InvalidOperationException($"the model endpoint answered {(int)status}: {Short(body)}");
+
+        var answer = AskProtocol.Parse(body)
+                     ?? throw new InvalidOperationException("the model did not answer with an action: " + Short(body));
+
+        return AskProtocol.ToAction(answer, offered);
+    }
+
+    private (HttpStatusCode Status, string Body) Post(string payload)
+    {
         using var message = new HttpRequestMessage(HttpMethod.Post, _options.BaseUrl.TrimEnd('/') + "/chat/completions")
         {
             Content = new StringContent(payload, Encoding.UTF8, "application/json"),
@@ -67,14 +111,20 @@ public sealed class AskModel
 
         using var response = _http.Send(message);
         var body = new StreamReader(response.Content.ReadAsStream()).ReadToEnd();
-        if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException($"the model endpoint answered {(int)response.StatusCode}: {Short(body)}");
-
-        var answer = AskProtocol.Parse(body)
-                     ?? throw new InvalidOperationException("the model did not answer with an action: " + Short(body));
-
-        return AskProtocol.ToAction(answer, offered);
+        return (response.StatusCode, body);
     }
+
+    private static bool Ok(HttpStatusCode status) => (int)status is >= 200 and < 300;
+
+    /// <summary>
+    /// The endpoint would not take the message as it was sent. With a picture attached that means it cannot read
+    /// one, so the same question is worth asking again in words.
+    /// </summary>
+    private static bool RefusesPictures(HttpStatusCode status) => status is
+        HttpStatusCode.BadRequest or
+        HttpStatusCode.RequestEntityTooLarge or
+        HttpStatusCode.UnsupportedMediaType or
+        HttpStatusCode.UnprocessableEntity;
 
     private static string Short(string s) => s.Length <= 200 ? s : s[..200] + "...";
 }
