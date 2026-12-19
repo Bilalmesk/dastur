@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 89 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 99 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -30,7 +30,13 @@ This file exists so nobody has to guess which claims are measured and which are 
   append-only;
 - repetition: two runs of the same task are one task, a run that touches different controls or a different
   application is a different one, the words that differ are lifted into parameters, only a shape seen twice
-  is reported, and the oldest shapes are forgotten.
+  is reported, and the oldest shapes are forgotten;
+- the learning path: a repeat compiles into a real skill with assertions, sits as a pending suggestion until
+  someone accepts it, is never written into the library on its own, and when it matches a skill that already
+  exists, accepting it updates that skill and keeps its id so a hotkey or schedule still points at it; a
+  repeat the compiler cannot give a meaningful assertion to is refused with the reason;
+- the observer: off unless turned on, silent until the third repeat, one suggestion per task shape and no
+  second one after a dismissal, and the only thing it writes is that suggestion - not a log of the typing.
 
 The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
 same build, but nothing in them has executed here: there is no Windows desktop in this environment.
@@ -89,5 +95,5 @@ that it nearly happened in its own hotkey code.
 - Applications that expose no UI Automation tree (some Electron and Java apps, some installers) will fail
   their steps rather than fall back to coordinates. That is deliberate; `--allow-coordinates` exists for the
   cases where a person decides it is worth it.
-- The repetition detector is tested on its own. It is not wired to a live hook yet, it proposes nothing, and
-  it is off by default, so nothing in the app observes anyone today.
+- The observer is tested on its own. The command line has no `observe` yet and the app does not run it, so
+  nothing observes anyone today; when it does, it will be off until it is turned on.
