@@ -24,8 +24,9 @@ public static class AskProtocol
 
     public static string SystemPrompt =>
         "You operate a Windows desktop one step at a time for a person. " +
-        "You answer with one JSON object and nothing else. You never invent a control: you pick one by its number " +
-        "from the list you were given. If the screen does not contain what the next step needs, you answer lost.";
+        "You answer with one JSON object and nothing else: no prose before it, no code fences around it, no second " +
+        "object. You never invent a control: you pick one by its number from the list you were given. " +
+        "If the screen does not contain what the next step needs, you answer lost.";
 
     /// <summary>The answer shape, kept out of the interpolated text so its braces stay literal.</summary>
     public const string Schema = """
@@ -34,6 +35,10 @@ public static class AskProtocol
          "destructive": <true if this changes, deletes, sends, pays or commits something>,
          "confidence": <0 to 1>, "why": "<one short sentence>"}
         """;
+
+    /// <summary>One answer, in the shape asked for, so a small model has something to copy rather than to infer.</summary>
+    public const string ExampleAnswer =
+        """{"action":"setText","target":0,"text":"a note","keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"type the note into the body field"}""";
 
     public static string Instructions(AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle)
     {
@@ -60,15 +65,26 @@ public static class AskProtocol
             Answer with the single next action, as JSON:
             {Schema}
 
-            Answer "done" only when the goal has been reached and the screen shows it. Answer "lost" when you cannot
-            see what the next step needs. Never answer with more than one action.
+            Rules:
+            - "target" is the number in front of a control in the list above, and nothing else.
+            - Use "setText" to type into a field, "click" to press a button, "keys" for a shortcut.
+            - Answer "done" only when the goal has been reached and the screen shows it.
+            - Answer "lost" when you cannot see what the next step needs.
+            - Never answer with more than one action.
+
+            Worked example. The person wants: "put a note in the file and save it". Window on screen: "Note".
+            Controls on this screen:
+            0. Edit name="Body" id="body" class="Edit" at=16,16 512x150
+            1. Button name="Save note" id="save" class="Button" at=16,180 140x32
+            The next action is:
+            {ExampleAnswer}
             """;
     }
 
     /// <summary>The request body, in the shape an OpenAI-compatible chat endpoint expects.</summary>
     /// <param name="repair">What the model said last time, when it did not say it as JSON. Asking again with its own
     /// words in the conversation is what turns a small model's prose into an answer.</param>
-    public static string BuildRequest(string model, AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle, string? imageDataUrl = null, string? repair = null)
+    public static string BuildRequest(string model, AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle, string? imageDataUrl = null, string? repair = null, string? problem = null)
     {
         var text = Instructions(context, candidates, windowTitle);
         var messages = new List<object>
@@ -99,8 +115,9 @@ public static class AskProtocol
             messages.Add(new
             {
                 role = "user",
-                content = "That was not the JSON object asked for. Answer again with the JSON object only, " +
-                          "no prose and no code fences, using the same schema and a number from the list.",
+                content = "That answer could not be used: " + (problem ?? "it was not the JSON object asked for") + ". " +
+                          "Answer again with the JSON object only, no prose and no code fences, using the same " +
+                          "schema, a number from the list for \"target\", and nothing else.",
             });
         }
 
@@ -114,33 +131,48 @@ public static class AskProtocol
         });
     }
 
+    /// <summary>An answer, or the reason there is not one, in words the model can be told.</summary>
+    public sealed record Parsed(AskAnswer? Answer, string? Problem);
+
     /// <summary>Tolerant of a model that wraps its JSON in prose or fences, strict about what the JSON says.</summary>
-    public static AskAnswer? Parse(string body)
+    public static AskAnswer? Parse(string body) => ParseStrict(body).Answer;
+
+    /// <summary>
+    /// The same parse, but it says what was wrong: no JSON at all, broken JSON, an action it does not know, a
+    /// missing target. That sentence is what the model is told on the second attempt, which is what turns a
+    /// small model's near-miss into an answer.
+    /// </summary>
+    public static Parsed ParseStrict(string body)
     {
         var content = Said(body);
-        if (content is null) return null;
+        if (content is null) return new Parsed(null, "the answer was empty");
 
         var start = content.IndexOf('{');
         var end = content.LastIndexOf('}');
-        if (start < 0 || end <= start) return null;
+        if (start < 0 || end <= start)
+            return new Parsed(null, "there was no JSON object in the answer at all");
 
         JsonDocument doc;
         try
         {
             doc = JsonDocument.Parse(content[start..(end + 1)]);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
             // A truncated or broken object is an answer nobody can use, not a reason to end the run with a
             // stack trace. The caller asks once more, and the trail keeps what the model actually said.
-            return null;
+            return new Parsed(null, "the JSON was not valid: " + ex.Message);
         }
 
         using var _ = doc;
         var root = doc.RootElement;
 
-        var kind = ParseKind(root.TryGetProperty("action", out var a) ? a.GetString() : null);
-        if (kind is null) return null;
+        var said = root.TryGetProperty("action", out var a) ? a.GetString() : null;
+        var kind = ParseKind(said);
+        if (kind is null)
+            return new Parsed(null, said is null
+                ? "the JSON had no \"action\" field"
+                : $"\"{said}\" is not an action I know (click, setText, keys, launch, wait, done, lost)");
 
         int? index = null;
         if (root.TryGetProperty("target", out var target))
@@ -162,7 +194,10 @@ public static class AskProtocol
 
         var confidence = root.TryGetProperty("confidence", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetDouble() : 0;
 
-        return new AskAnswer(kind, index, text, keys, process, destructive, Math.Clamp(confidence, 0, 1), why);
+        if (kind is AskActionKind.Click or AskActionKind.SetText && index is null)
+            return new Parsed(null, $"the action {kind} needs a \"target\" number and the answer had none");
+
+        return new Parsed(new AskAnswer(kind, index, text, keys, process, destructive, Math.Clamp(confidence, 0, 1), why), null);
     }
 
     /// <summary>Matches the chosen number back to the control that was offered, and refuses anything else.</summary>

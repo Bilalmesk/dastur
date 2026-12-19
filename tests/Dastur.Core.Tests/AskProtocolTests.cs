@@ -79,11 +79,32 @@ public class AskProtocolTests
     }
 
     [Fact]
-    public void Clicking_without_naming_a_control_is_refused()
+    public void Clicking_without_naming_a_control_is_refused_and_the_reason_says_what_was_missing()
     {
-        var answer = AskProtocol.Parse(Completion("{\"action\":\"click\",\"why\":\"somewhere\"}"))!;
+        var parsed = AskProtocol.ParseStrict(Completion("{\"action\":\"click\",\"why\":\"somewhere\"}"));
 
-        Assert.Throws<InvalidOperationException>(() => AskProtocol.ToAction(answer, new[] { Body() }));
+        Assert.Null(parsed.Answer);
+        Assert.Contains("needs a \"target\"", parsed.Problem);
+    }
+
+    [Fact]
+    public void The_reason_a_small_model_got_it_wrong_is_named_so_it_can_be_told()
+    {
+        Assert.Contains("no JSON object", AskProtocol.ParseStrict(Completion("I would click Save.")).Problem);
+        Assert.Contains("not valid", AskProtocol.ParseStrict(Completion("{\"action\":\"click\",\"target\":0,\"why\":\"x}")).Problem);
+        Assert.Contains("not an action I know", AskProtocol.ParseStrict(Completion("{\"action\":\"teleport\"}")).Problem);
+        Assert.Contains("no \"action\" field", AskProtocol.ParseStrict(Completion("{\"why\":\"nothing\"}")).Problem);
+    }
+
+    [Fact]
+    public void The_prompt_carries_the_schema_and_one_worked_answer_to_copy()
+    {
+        var prompt = AskProtocol.Instructions(new AskContext { Goal = "save it" }, new[] { Body(), Save() }, "w");
+
+        Assert.Contains("\"action\": \"click|setText|keys|launch|wait|done|lost\"", prompt);
+        Assert.Contains("Worked example", prompt);
+        Assert.Contains(AskProtocol.ExampleAnswer, prompt);
+        Assert.Contains("Rules:", prompt);
     }
 
     [Fact]

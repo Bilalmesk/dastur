@@ -219,7 +219,7 @@ public class AskModelTests : IDisposable
         Assert.Equal(AskActionKind.Click, action.Kind);
         Assert.Equal(2, _requests.Count);
         Assert.Contains("I would click the Save button.", _requests[1]);
-        Assert.Contains("not the JSON object asked for", _requests[1]);
+        Assert.Contains("could not be used", _requests[1]);
     }
 
     [Fact]

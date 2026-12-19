@@ -89,7 +89,7 @@ public class LiveModelTests
         var session = new AskSession(
             resolver,
             new WinDesktop(),
-            new AskOptions { MaxSteps = 8 },
+            new AskOptions { MaxSteps = 6 },
             () => observer.ForegroundWindow(),
             _ => capture.Capture());
 

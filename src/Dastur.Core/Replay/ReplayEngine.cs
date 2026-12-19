@@ -307,6 +307,7 @@ public sealed class ReplayEngine
             Screen = _desktop.Screen,
             WindowTitles = _resolver.WindowTitles(),
             HasConsultant = options.Consultant is not null || _healer is not null,
+            WindowBounds = match.Element is { } located ? _resolver.WindowBoundsOf(located) : null,
         });
 
         ctx.Decisions.Add(new StepDecision

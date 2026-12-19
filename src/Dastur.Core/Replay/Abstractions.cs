@@ -15,6 +15,9 @@ public interface IElementResolver
     string? TextOf(FoundElement element);
     bool WindowPresent(string titleOrProcess);
     IReadOnlyList<string> WindowTitles();
+
+    /// <summary>The rectangle of the window a control lives in, or null when this resolver cannot see it.</summary>
+    Model.Bounds? WindowBoundsOf(FoundElement element) => null;
 }
 
 /// <summary>What a slot needs to be filled: the step it belongs to, what it must say, and what the run knows.</summary>

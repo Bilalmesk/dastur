@@ -96,6 +96,9 @@ public sealed class PolicyContext
     public IReadOnlyList<string> WindowTitles { get; init; } = Array.Empty<string>();
     public bool HasConsultant { get; init; }
 
+    /// <summary>Where the control's window is now, when the resolver can say. Used to check the anchor.</summary>
+    public Bounds? WindowBounds { get; init; }
+
     /// <summary>The name for this situation, so what was learned before can be found again.</summary>
     public string ShapeKey => Policy.ShapeKey.Of(Screen, WindowTitles.FirstOrDefault(), Candidates.Select(c => c.Target));
 
@@ -169,6 +172,18 @@ public sealed class GeometryRule : IPolicyRule
         var where = $"{wanted.LastBounds.X},{wanted.LastBounds.Y}";
         var atRecorded = found.LastBounds is { } bounds &&
                          bounds.X == wanted.LastBounds.X && bounds.Y == wanted.LastBounds.Y;
+
+        // The window has moved, but the control is at the same place inside it: that is the anchor, and it is
+        // worth more than a name match because it does not depend on anything being renamed.
+        if (!atRecorded && wanted.AnchorX is { } ax && wanted.AnchorY is { } ay &&
+            context.WindowBounds is { } window && found.LastBounds is { } current &&
+            Math.Abs(current.X - (window.X + ax)) <= 2 && Math.Abs(current.Y - (window.Y + ay)) <= 2)
+        {
+            return new Decision(Name, PolicyOutcome.Act, 0.97,
+                $"{wanted.Describe()} is {ax},{ay} inside its window, which is now at {window.X},{window.Y} on " +
+                $"{context.Screen.Describe()}: the window moved, the control did not",
+                match);
+        }
 
         return atRecorded
             ? new Decision(Name, PolicyOutcome.Act, 0.99,

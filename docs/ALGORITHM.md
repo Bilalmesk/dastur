@@ -89,8 +89,10 @@ it wanted. It never types last week's words and calls that a success.
 - The two halves on a real Windows window - the policy stopping at the one step it does not know, then finishing
   on a second run with nothing configured - are run by the Windows suite.
 - A model is consulted for real by the `model` workflow, which runs a model on the runner itself.
-- Not built yet: geometry is compared, but the skill does not yet store a per-control anchor relative to its
-  window, so a moved window still falls to rule 2 rather than rule 1. Rule 3 does not focus the window; it waits.
+- The anchor is recorded and used: a control's position inside its window is stored when the recording knows the
+  window's rectangle, and rule 1 acts on it at 0.97 when the window has moved and the control has not. The Windows
+  run that shows a moved window landing on rule 1 is in flight, so treat it as built and not yet measured.
+- Not built: rule 3 does not focus the window, it waits for the control to appear.
 
 ## Where the pieces live
 

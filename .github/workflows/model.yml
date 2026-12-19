@@ -35,13 +35,17 @@ jobs:
   real-model:
     name: a real model, one task, kept and replayed
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
-        # One model that reads text only, and one that can see the screen. The first proves the control list is
-        # enough; the second proves the picture helps.
-        model: [ "qwen2.5:3b", "qwen2.5vl:3b" ]
+        # Three questions in one run, each on its own machine: does the contract work for a small model, does a
+        # capable one succeed where the small one failed, and does a model that can see the screen do better with it.
+        # A quantized 8b is the size a laptop with 16 GB can actually run, so it is the honest "capable" case.
+        model:
+          - "qwen2.5:3b"
+          - "llama3.1:8b-instruct-q4_K_M"
+          - "qwen2.5vl:3b"
     steps:
       - uses: actions/checkout@v4
 
@@ -107,7 +111,7 @@ jobs:
 
       - name: Honesty first - a run may not claim what did not happen
         shell: pwsh
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: |
           $env:DASTUR_MODEL = "${{ matrix.model }}"
           $env:DASTUR_MODEL_BASE_URL = "http://127.0.0.1:11434/v1"
@@ -124,7 +128,7 @@ jobs:
 
       - name: The whole loop - worked out once, kept, then replayed with no model
         shell: pwsh
-        timeout-minutes: 15
+        timeout-minutes: 30
         continue-on-error: true
         run: |
           $env:DASTUR_MODEL = "${{ matrix.model }}"
@@ -140,7 +144,7 @@ jobs:
           "exit code: $code" | Add-Content -Path $log
           exit $code
 
-      - name: Publish what the model did
+      - name: "Publish what the model did (leg ${{ strategy.job-index }}: ${{ matrix.model }})"
         if: always()
         uses: actions/upload-artifact@v4
         with:

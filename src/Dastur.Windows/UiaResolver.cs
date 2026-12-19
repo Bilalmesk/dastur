@@ -52,6 +52,30 @@ public sealed class UiaResolver : IElementResolver, IDisposable
         }
     }
 
+    /// <summary>Walks up from a control to its window and reads that window's rectangle.</summary>
+    public Bounds? WindowBoundsOf(FoundElement element)
+    {
+        if (element.Handle is not AutomationElement node) return null;
+
+        for (var i = 0; i < 12; i++)
+        {
+            var type = Uia.Safe(() => node.Properties.ControlType.ValueOrDefault);
+            if (type == ControlType.Window)
+            {
+                var b = Uia.Safe(() => node.Properties.BoundingRectangle.ValueOrDefault);
+                return b.Width > 0 && b.Height > 0
+                    ? new Bounds { X = b.X, Y = b.Y, Width = b.Width, Height = b.Height }
+                    : null;
+            }
+
+            var parent = Uia.Safe(() => node.Parent);
+            if (parent is null) return null;
+            node = parent;
+        }
+
+        return null;
+    }
+
     public bool Invoke(FoundElement element, out string detail)
     {
         if (element.Handle is not AutomationElement el) { detail = "no live element"; return false; }

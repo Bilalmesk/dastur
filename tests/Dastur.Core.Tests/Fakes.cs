@@ -58,6 +58,11 @@ public sealed class FakeResolver : IElementResolver
         Windows.Any(w => w.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase));
 
     public IReadOnlyList<string> WindowTitles() => Windows;
+
+    /// <summary>Where the window is on the fake desktop, so a moved window can be tested.</summary>
+    public Bounds? WindowBounds { get; set; }
+
+    public Bounds? WindowBoundsOf(FoundElement element) => WindowBounds;
 }
 
 public sealed class FakeInput : IInputSink

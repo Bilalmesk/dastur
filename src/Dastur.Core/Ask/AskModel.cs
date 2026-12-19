@@ -94,26 +94,31 @@ public sealed class AskModel
         if (!Ok(status))
             throw new InvalidOperationException($"the model endpoint answered {(int)status}: {Short(body)}");
 
-        var answer = AskProtocol.Parse(body);
+        var parsed = AskProtocol.ParseStrict(body);
 
-        // Small models answer with prose or with a broken object the first time. Ask once more, with what it said
-        // in the conversation, before deciding it cannot do this.
-        if (answer is null)
+        // Small models miss the shape the first time. Ask once more, with its own answer and exactly what was wrong
+        // with it in the conversation, before deciding it cannot do this.
+        if (parsed.Answer is null)
         {
-            var repair = AskProtocol.BuildRequest(_options.Model, context, offered, windowTitle, image, AskProtocol.Said(body) ?? "");
+            var repair = AskProtocol.BuildRequest(
+                _options.Model, context, offered, windowTitle, image, AskProtocol.Said(body) ?? "", parsed.Problem);
             var (retryStatus, retryBody) = Post(repair);
             if (Ok(retryStatus))
             {
-                answer = AskProtocol.Parse(retryBody);
+                var second = AskProtocol.ParseStrict(retryBody);
                 body = retryBody;
+                parsed = second.Answer is null && parsed.Problem is not null
+                    ? new AskProtocol.Parsed(null, parsed.Problem + "; and then: " + second.Problem)
+                    : second;
             }
         }
 
-        if (answer is null)
+        if (parsed.Answer is null)
             throw new InvalidOperationException(
-                "the model did not answer with an action; it said: " + (AskProtocol.Said(body) ?? Short(body)));
+                "the model did not answer with an action (" + (parsed.Problem ?? "no reason given") +
+                "); it said: " + (AskProtocol.Said(body) ?? Short(body)));
 
-        return AskProtocol.ToAction(answer, offered);
+        return AskProtocol.ToAction(parsed.Answer, offered);
     }
 
     private (HttpStatusCode Status, string Body) Post(string payload)

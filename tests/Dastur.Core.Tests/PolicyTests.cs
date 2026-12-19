@@ -97,6 +97,28 @@ public class PolicyTests
     }
 
     [Fact]
+    public void A_window_that_moved_still_lands_on_geometry_because_the_control_did_not_move_inside_it()
+    {
+        var rig = new Rig();
+        // Recorded with its window at 1100,0: the button sat 46,88 inside it.
+        var recorded = ButtonAt(1146, 88);
+        recorded.AnchorX = 46;
+        recorded.AnchorY = 88;
+
+        // Now the window is at 300,100 and the button is 46,88 inside it, which is 346,188 on screen.
+        rig.Resolver.WindowBounds = new Bounds { X = 300, Y = 100, Width = 560, Height = 320 };
+        rig.Resolver.Elements.Add(ButtonAt(346, 188));
+
+        var result = rig.Engine.Run(SkillWith(recorded, new ScreenInfo(1920, 1080, 1.0)));
+
+        Assert.True(result.Verified, result.Reason);
+        var decision = Assert.Single(result.Decisions);
+        Assert.Equal("geometry", decision.Rule);
+        Assert.True(decision.Confidence >= 0.95, $"confidence was {decision.Confidence}");
+        Assert.Contains("the window moved", decision.Reason);
+    }
+
+    [Fact]
     public void The_right_window_without_the_control_is_a_low_confidence_decision_not_a_match()
     {
         var rig = new Rig();

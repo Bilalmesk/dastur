@@ -35,6 +35,13 @@ public sealed class ElementTarget
     public List<Ancestor> Path { get; set; } = new();
     public Bounds? LastBounds { get; set; }
 
+    /// <summary>
+    /// Where the control sits relative to its window's top-left corner. This is what still holds when the window
+    /// has been moved or the screen has changed, and it is what lets a replay act without searching.
+    /// </summary>
+    public int? AnchorX { get; set; }
+    public int? AnchorY { get; set; }
+
     [JsonIgnore]
     public bool IsIdentifiable =>
         !string.IsNullOrEmpty(AutomationId) || !string.IsNullOrEmpty(Name) || !string.IsNullOrEmpty(ClassName);

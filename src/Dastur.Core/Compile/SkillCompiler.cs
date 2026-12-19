@@ -84,6 +84,18 @@ public sealed class SkillCompiler
         }
     }
 
+    /// <summary>
+    /// Turns a control's absolute position into a position inside its window, which is the part that survives the
+    /// window being moved. Without the window's rectangle there is nothing to subtract, so nothing is invented.
+    /// </summary>
+    private static ElementTarget? Anchored(ElementTarget? element, WindowInfo? window)
+    {
+        if (element?.LastBounds is not { } control || window?.Bounds is not { } frame) return element;
+        element.AnchorX = control.X - frame.X;
+        element.AnchorY = control.Y - frame.Y;
+        return element;
+    }
+
     private static bool SameControl(ElementTarget? a, ElementTarget? b)
     {
         if (a is null || b is null) return false;
@@ -148,7 +160,7 @@ public sealed class SkillCompiler
             steps.Add(new Step
             {
                 Kind = StepKind.SetText,
-                Target = pendingTarget,
+                Target = Anchored(pendingTarget, pendingWindow),
                 Text = text,
                 WindowTitle = pendingWindow?.Title,
             });
@@ -200,7 +212,7 @@ public sealed class SkillCompiler
                         {
                             Kind = StepKind.Keys,
                             Keys = new List<string>(e.Keys),
-                            Target = e.Element,
+                            Target = Anchored(e.Element, e.Window),
                             WindowTitle = e.Window?.Title,
                         });
                     }
@@ -213,7 +225,7 @@ public sealed class SkillCompiler
                     steps.Add(new Step
                     {
                         Kind = kind,
-                        Target = e.Element,
+                        Target = Anchored(e.Element, e.Window),
                         WindowTitle = e.Window?.Title,
                     });
                     break;
