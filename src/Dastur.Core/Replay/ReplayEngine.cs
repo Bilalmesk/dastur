@@ -1,5 +1,6 @@
 using Dastur.Core.Healing;
 using Dastur.Core.Model;
+using Dastur.Core.Policy;
 using Dastur.Core.Targeting;
 
 namespace Dastur.Core.Replay;
@@ -174,6 +175,8 @@ public sealed class ReplayEngine
             Assertions = assertions ?? new List<AssertionOutcome>(),
             Healing = ctx.Healing,
             SlotsFilled = ctx.SlotsFilled,
+            Decisions = ctx.Decisions,
+            Learned = ctx.Learned,
         };
         _recorder?.OnFinished(skill, result);
         return result;
@@ -203,7 +206,7 @@ public sealed class ReplayEngine
                 if (keys.Count == 0) return (StepStatus.Failed, "keys step has no keys");
                 if (step.Target is not null)
                 {
-                    var (found, detail, status) = ResolveOrHeal(skill, step, options, ctx);
+                    var (found, detail, status) = Resolve(skill, step, timeout, options, ctx);
                     if (found is null) return (status, detail);
                     _resolver.Focus(found, out _);
                 }
@@ -214,7 +217,7 @@ public sealed class ReplayEngine
             case StepKind.Focus:
             {
                 if (step.Target is null) return (StepStatus.Failed, "focus step has no target");
-                var (found, detail, status) = ResolveOrHeal(skill, step, options, ctx);
+                var (found, detail, status) = Resolve(skill, step, timeout, options, ctx);
                 if (found is null) return (status, detail);
                 return _resolver.Focus(found, out var why) ? (StepStatus.Ok, "focused") : (StepStatus.Failed, why);
             }
@@ -222,7 +225,7 @@ public sealed class ReplayEngine
             case StepKind.Invoke:
             {
                 if (step.Target is null) return (StepStatus.Failed, "invoke step has no target");
-                var (found, detail, status) = ResolveOrHeal(skill, step, options, ctx);
+                var (found, detail, status) = Resolve(skill, step, timeout, options, ctx);
                 if (found is null) return (status, detail);
                 return _resolver.Invoke(found, out var why) ? (StepStatus.Ok, "invoked") : (StepStatus.Failed, why);
             }
@@ -232,7 +235,7 @@ public sealed class ReplayEngine
                 var (text, missing) = ParamBinder.Bind(step.Text, values);
                 if (missing.Count > 0) return (StepStatus.Failed, $"no value given for parameter(s): {string.Join(", ", missing)}");
                 if (step.Target is null) return (StepStatus.Failed, "type step has no target");
-                var (found, detail, status) = ResolveOrHeal(skill, step, options, ctx);
+                var (found, detail, status) = Resolve(skill, step, timeout, options, ctx);
                 if (found is null) return (status, detail);
                 if (_resolver.SetValue(found, text!, out var why)) return (StepStatus.Ok, $"typed {text!.Length} chars");
                 if (!_resolver.Focus(found, out why)) return (StepStatus.Failed, why);
@@ -243,7 +246,7 @@ public sealed class ReplayEngine
             case StepKind.Click:
             {
                 if (step.Target is null) return (StepStatus.Failed, "click step has no target");
-                var (found, detail, status) = ResolveOrHeal(skill, step, options, ctx);
+                var (found, detail, status) = Resolve(skill, step, timeout, options, ctx);
                 if (found is null) return (status, detail);
                 if (found.Target.LastBounds is null) return (StepStatus.Failed, "target has no bounds to click");
                 _input.Click(found.Target.LastBounds.CenterX, found.Target.LastBounds.CenterY);
@@ -282,17 +285,129 @@ public sealed class ReplayEngine
         }
     }
 
-    /// <summary>Finds the step's control, and asks the healer only when it cannot.</summary>
-    private (FoundElement? Element, string Detail, StepStatus Status) ResolveOrHeal(
-        Skill skill, Step step, RunOptions options, Context ctx)
+    /// <summary>
+    /// Finds the step's control by asking the policy, which is the only thing that decides how. It acts when a rule
+    /// knows, asks a consultant when none does, and stops when there is nobody to ask. Every decision is kept with
+    /// its reason, so a run can explain itself afterwards in the same words.
+    /// </summary>
+    private (FoundElement? Element, string Detail, StepStatus Status) Resolve(
+        Skill skill, Step step, int timeout, RunOptions options, Context ctx)
     {
         var wanted = step.Target!;
-        var match = ElementMatcher.Choose(wanted, _resolver.Find(wanted));
-        if (match.Status == MatchStatus.Unique && match.Element is not null)
-            return (match.Element, match.Detail, StepStatus.Ok);
+        var candidates = _resolver.Find(wanted);
+        var match = ElementMatcher.Choose(wanted, candidates);
 
-        var why = match.Status == MatchStatus.Ambiguous ? $"ambiguous target: {match.Detail}" : $"could not find {wanted.Describe()}: {match.Detail}";
+        var decision = options.Policy.Decide(new PolicyContext
+        {
+            Skill = skill,
+            Step = step,
+            Wanted = wanted,
+            Match = match,
+            Candidates = candidates,
+            Screen = _desktop.Screen,
+            WindowTitles = _resolver.WindowTitles(),
+            HasConsultant = options.Consultant is not null || _healer is not null,
+        });
 
+        ctx.Decisions.Add(new StepDecision
+        {
+            StepIndex = step.Index,
+            Step = step.Describe(),
+            Rule = decision.Rule,
+            Confidence = decision.Confidence,
+            Reason = decision.Reason,
+        });
+
+        switch (decision.Outcome)
+        {
+            case PolicyOutcome.Act when decision.Element is not null:
+                return (decision.Element, decision.Reason, StepStatus.Ok);
+
+            case PolicyOutcome.Act:
+                // A rule that was not sure said to look again. Give it the step's own timeout, then carry on to
+                // asking rather than failing on a low-confidence rule.
+                if (WaitUntil(() => ElementMatcher.Choose(wanted, _resolver.Find(wanted)).Element is not null, timeout, options))
+                {
+                    var appeared = ElementMatcher.Choose(wanted, _resolver.Find(wanted)).Element!;
+                    return (appeared, decision.Reason + ", and it appeared", StepStatus.Ok);
+                }
+                break;
+
+            case PolicyOutcome.Stop when options.AllowCoordinateFallback && wanted.LastBounds is not null:
+                return (Synthetic(wanted), "coordinate fallback", StepStatus.Ok);
+
+            case PolicyOutcome.Stop:
+                return (null, decision.Reason, StepStatus.Failed);
+        }
+
+        // Nothing on this screen is known. Ask, and judge the answer before it is allowed to become an action.
+        if (options.Consultant is { } consultant && decision.Question is { } question)
+        {
+            PolicyAnswer? answer = null;
+            var failure = "";
+            try { answer = consultant.Ask(question); }
+            catch (Exception ex) { failure = "; the consultant failed: " + ex.Message; }
+
+            var (accept, confidence, reason) = ConsultantPolicy.Judge(question, answer);
+            if (accept && answer?.Target is not null)
+            {
+                var applied = ApplyLearned(skill, step, question, answer, confidence, reason, ctx);
+                if (applied is not null)
+                    return (applied, $"asked {answer.Consultant}: {reason}", StepStatus.Ok);
+                reason += ", but the control it named does not resolve on this screen";
+            }
+
+            var why = $"asked {consultant.Name} and the answer was not usable: {reason}{failure}";
+            if (_healer is null) return (null, why, StepStatus.Failed);
+            return HealOrFail(skill, step, wanted, options, ctx, why);
+        }
+
+        return HealOrFail(skill, step, wanted, options, ctx, decision.Reason);
+    }
+
+    /// <summary>
+    /// Writes an accepted answer into the skill, so this exact screen never has to be asked about again, and hands
+    /// back the control it named once that control is confirmed to be there.
+    /// </summary>
+    private FoundElement? ApplyLearned(
+        Skill skill, Step step, PolicyQuestion question, PolicyAnswer answer,
+        double confidence, string reason, Context ctx)
+    {
+        var retry = ElementMatcher.Choose(answer.Target!, _resolver.Find(answer.Target!));
+        if (retry.Status != MatchStatus.Unique || retry.Element is null) return null;
+
+        var learned = new LearnedTarget
+        {
+            ShapeKey = ShapeKey.Of(question.Screen, question.WindowTitle, question.Candidates.Select(c => c.Target)),
+            StepIndex = step.Index,
+            Target = retry.Element.Target,
+            Confidence = confidence,
+            Why = reason,
+            Consultant = answer.Consultant,
+            At = DateTimeOffset.UtcNow,
+        };
+
+        skill.Learned ??= new List<LearnedTarget>();
+        skill.Learned.Add(learned);
+        ctx.Learned.Add(learned);
+
+        // The decision the run keeps has to say what actually happened, not just that it was going to ask.
+        if (ctx.Decisions.Count > 0)
+        {
+            var entry = ctx.Decisions[^1];
+            entry.Learned = true;
+            entry.Confidence = confidence;
+            entry.Reason = $"{entry.Reason}; {answer.Consultant} chose {learned.Target.Describe()} " +
+                           $"({confidence:0.00}) and it was written into the skill";
+        }
+
+        return retry.Element;
+    }
+
+    /// <summary>The older path, kept whole: ask the healer, judge it by the healing policy, apply only what resolves.</summary>
+    private (FoundElement? Element, string Detail, StepStatus Status) HealOrFail(
+        Skill skill, Step step, ElementTarget wanted, RunOptions options, Context ctx, string why)
+    {
         if (_healer is null)
         {
             if (options.AllowCoordinateFallback && wanted.LastBounds is not null)
@@ -377,9 +492,6 @@ public sealed class ReplayEngine
             }
         }
 
-        if (options.AllowCoordinateFallback && wanted.LastBounds is not null)
-            return (Synthetic(wanted), "coordinate fallback", StepStatus.Ok);
-
         return (null, $"{why}. The healer proposed twice and neither was usable.", StepStatus.Failed);
     }
 
@@ -414,6 +526,8 @@ public sealed class ReplayEngine
     {
         public List<HealRecord> Healing { get; } = new();
         public List<string> SlotsFilled { get; } = new();
+        public List<StepDecision> Decisions { get; } = new();
+        public List<LearnedTarget> Learned { get; } = new();
         public bool Healed { get; set; }
     }
 }

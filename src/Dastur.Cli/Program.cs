@@ -202,6 +202,16 @@ public static partial class Program
 
         if (result is null) return 2;
 
+        // What the policy worked out from a consultant is written back at once, so the same screen never has to be
+        // asked about again. This is the difference between a tool that helps once and one that gets faster.
+        if (result.Learned.Count > 0)
+        {
+            foreach (var learned in result.Learned)
+                Console.WriteLine($"learned: step {learned.StepIndex + 1} is {learned.Target.Describe()} on this screen ({learned.Confidence:0.00}) - {learned.Why}");
+            SkillStore.Save(skill, PathFor(args, reference));
+            Console.WriteLine($"saved what it learned into {PathFor(args, reference)}");
+        }
+
         // A value a person typed for this run is remembered only when they say so, and once remembered the slot
         // needs no model at all.
         if (Has(args, "--remember"))
@@ -386,6 +396,8 @@ public static partial class Program
             Console.WriteLine($"{(s.Ok ? "ok  " : "FAIL")} {s.Index}. {s.Step}  {s.ElapsedMs} ms  {s.Detail}");
         foreach (var a in result.Assertions)
             Console.WriteLine($"{(a.Ok ? "ok  " : "FAIL")} assert {a.Assertion}  {a.Detail}");
+        foreach (var decision in result.Decisions)
+            Console.WriteLine($"decided {decision.StepIndex + 1}. {decision.Rule} ({decision.Confidence:0.00}): {decision.Reason}");
         foreach (var slot in result.SlotsFilled)
             Console.WriteLine($"slot {slot}");
         foreach (var h in result.Healing)

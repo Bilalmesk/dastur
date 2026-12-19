@@ -234,6 +234,8 @@ public sealed class SkillCompiler
                 Machine = recording.Machine,
                 Windows = recording.Windows,
                 Screen = recording.Screen,
+                ScreenWidth = recording.ScreenWidth,
+                ScreenHeight = recording.ScreenHeight,
                 DpiScale = recording.DpiScale,
             },
             Parameters = parameters.GroupBy(p => p.Name).Select(g => g.First()).ToList(),

@@ -5,6 +5,16 @@ namespace Dastur.Windows;
 
 public sealed class WinDesktop : IDesktop
 {
+    /// <summary>The screen the app is drawing on, read the same way a recording reads it.</summary>
+    public Dastur.Core.Policy.ScreenInfo Screen
+    {
+        get
+        {
+            var bounds = System.Windows.Forms.SystemInformation.VirtualScreen;
+            return new Dastur.Core.Policy.ScreenInfo(bounds.Width, bounds.Height, ScriptedRecorder.DpiOf());
+        }
+    }
+
     public void Launch(string process)
     {
         var psi = new ProcessStartInfo(process) { UseShellExecute = true };

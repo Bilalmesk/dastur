@@ -126,7 +126,26 @@ public sealed class RecordedOn
     public string Machine { get; set; } = "";
     public string Windows { get; set; } = "";
     public string? Screen { get; set; }
+    /// <summary>The screen size and scale the task was recorded at, which is what makes geometry trustworthy.</summary>
+    public int ScreenWidth { get; set; }
+    public int ScreenHeight { get; set; }
     public double DpiScale { get; set; }
+}
+
+/// <summary>
+/// One thing the policy worked out on a screen it did not know, kept so the same screen never has to be worked
+/// out twice. It is a proposal that was accepted, with the sentence that explained it.
+/// </summary>
+public sealed class LearnedTarget
+{
+    /// <summary>The situation on screen, from <see cref="Policy.ShapeKey"/>.</summary>
+    public string ShapeKey { get; set; } = "";
+    public int StepIndex { get; set; }
+    public ElementTarget Target { get; set; } = new();
+    public double Confidence { get; set; }
+    public string Why { get; set; } = "";
+    public string Consultant { get; set; } = "";
+    public DateTimeOffset At { get; set; }
 }
 
 public sealed class Skill
@@ -145,6 +164,9 @@ public sealed class Skill
 
     /// <summary>What the person asked for, in their words, when a model worked the task out.</summary>
     public string? Asked { get; set; }
+
+    /// <summary>What the policy learned on screens it did not recognise, so it never has to ask twice.</summary>
+    public List<LearnedTarget>? Learned { get; set; }
 }
 
 /// <summary>One rewrite of a step's target, kept so a person can see what changed and put it back.</summary>

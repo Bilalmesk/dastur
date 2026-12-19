@@ -24,9 +24,27 @@ public sealed class ScriptedRecorder : IDisposable
         _recording.Windows = Environment.OSVersion.VersionString;
         _recording.StartedAt = DateTimeOffset.UtcNow;
         _recording.Screen = label;
+        var bounds = System.Windows.Forms.SystemInformation.VirtualScreen;
+        _recording.ScreenWidth = bounds.Width;
+        _recording.ScreenHeight = bounds.Height;
+        _recording.DpiScale = DpiOf();
     }
 
     public Recording Recording => _recording;
+
+    /// <summary>The scale Windows is drawing at, which is what makes a recorded position mean something.</summary>
+    internal static double DpiOf()
+    {
+        try
+        {
+            using var graphics = System.Drawing.Graphics.FromHwnd(IntPtr.Zero);
+            return graphics.DpiX / 96.0;
+        }
+        catch
+        {
+            return 1.0;
+        }
+    }
 
     /// <summary>Starts a process, waits for its window, brings it forward and records that as the first event.</summary>
     public WindowInfo Launch(string exe, string windowTitleContains, int timeoutMs = 20000)

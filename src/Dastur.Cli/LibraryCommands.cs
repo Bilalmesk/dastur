@@ -58,6 +58,7 @@ public static partial class Program
             AllowCoordinateFallback = settings.AllowCoordinates,
             CaptureEvidence = settings.Evidence,
             SlotFiller = slotOptions.IsConfigured ? new ModelSlotFiller(slotOptions) : null,
+            Consultant = ModelPolicyConsultant.FromEnvironment(),
         };
 
         var history = new SkillHistory(Path.Combine(library.Root, "history"));

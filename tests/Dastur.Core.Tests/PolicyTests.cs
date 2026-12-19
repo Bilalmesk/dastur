@@ -1,0 +1,226 @@
+using Dastur.Core.Model;
+using Dastur.Core.Policy;
+using Dastur.Core.Replay;
+using Xunit;
+
+namespace Dastur.Core.Tests;
+
+/// <summary>
+/// The decision table, in order, with the confidence and the sentence each rule produces. These tests are the
+/// contract: geometry beats description, description beats asking, asking happens only when nothing is known, and
+/// what was learned from an answer is used the next time instead of asking again.
+/// </summary>
+public class PolicyTests
+{
+    private static ElementTarget ButtonAt(int x, int y, string name = "Save", string id = "save") => new()
+    {
+        Process = "app",
+        ControlType = "Button",
+        Name = name,
+        AutomationId = id,
+        LastBounds = new Bounds { X = x, Y = y, Width = 100, Height = 30 },
+    };
+
+    private static Skill SkillWith(ElementTarget target, ScreenInfo recorded, bool destructive = false) => new()
+    {
+        Name = "save a note",
+        RecordedOn = new RecordedOn { ScreenWidth = recorded.Width, ScreenHeight = recorded.Height, DpiScale = recorded.DpiScale },
+        Steps = { new Step { Index = 0, Kind = StepKind.Invoke, Target = target, Destructive = destructive, WindowTitle = "Note" } },
+        Assertions = { new Assertion { Kind = AssertionKind.WindowPresent, Value = "Note" } },
+    };
+
+    private sealed class Rig
+    {
+        public FakeResolver Resolver { get; } = new();
+        public FakeDesktop Desktop { get; } = new();
+        public FakeClock Clock { get; } = new();
+        public ReplayEngine Engine => new(Resolver, new FakeInput(), Desktop, Clock);
+
+        public Rig()
+        {
+            Resolver.Windows.Add("Note");
+        }
+    }
+
+    private sealed class Consultant : IPolicyConsultant
+    {
+        private readonly string? _name;
+        public int Asked { get; private set; }
+
+        public Consultant(string? name) => _name = name;
+
+        public string Name => "stub-consultant";
+
+        public PolicyAnswer Ask(PolicyQuestion question)
+        {
+            Asked++;
+            var pick = question.Candidates.FirstOrDefault(c => c.Target.Name == _name);
+            return new PolicyAnswer(
+                pick?.Target,
+                pick is null ? 0.2 : 0.9,
+                pick is null ? "nothing on this screen looks like it" : "the only button that saves",
+                "stub-consultant");
+        }
+    }
+
+    [Fact]
+    public void A_control_where_the_skill_left_it_is_acted_on_by_geometry_and_the_run_says_so()
+    {
+        var rig = new Rig();
+        rig.Resolver.Elements.Add(ButtonAt(1146, 88));
+        var skill = SkillWith(ButtonAt(1146, 88), new ScreenInfo(1920, 1080, 1.0));
+
+        var result = rig.Engine.Run(skill);
+
+        Assert.True(result.Verified, result.Reason);
+        var decision = Assert.Single(result.Decisions);
+        Assert.Equal("geometry", decision.Rule);
+        Assert.True(decision.Confidence >= 0.95, $"confidence was {decision.Confidence}");
+        Assert.Contains("1146,88", decision.Reason);
+        Assert.Contains("1920x1080", decision.Reason);
+    }
+
+    [Fact]
+    public void On_another_screen_the_control_is_found_by_what_it_is_and_the_confidence_drops()
+    {
+        var rig = new Rig();
+        rig.Resolver.Elements.Add(ButtonAt(400, 200));
+        var skill = SkillWith(ButtonAt(1146, 88), new ScreenInfo(1280, 720, 1.0));
+
+        var result = rig.Engine.Run(skill);
+
+        Assert.True(result.Verified, result.Reason);
+        var decision = Assert.Single(result.Decisions);
+        Assert.Equal("description", decision.Rule);
+        Assert.True(decision.Confidence < 0.99 && decision.Confidence >= 0.9, $"confidence was {decision.Confidence}");
+        Assert.Contains("automation id", decision.Reason);
+    }
+
+    [Fact]
+    public void The_right_window_without_the_control_is_a_low_confidence_decision_not_a_match()
+    {
+        var rig = new Rig();
+        rig.Resolver.Elements.Add(ButtonAt(1146, 88, "Cancel", "cancel"));
+        var skill = SkillWith(ButtonAt(1146, 88), new ScreenInfo(1920, 1080, 1.0));
+
+        var result = rig.Engine.Run(skill);
+
+        Assert.False(result.Verified);
+        var decision = Assert.Single(result.Decisions);
+        Assert.Equal("window", decision.Rule);
+        Assert.True(decision.Confidence <= 0.6);
+        Assert.Contains("on screen", decision.Reason);
+    }
+
+    [Fact]
+    public void With_nothing_known_and_no_model_the_run_stops_at_that_step_and_says_which()
+    {
+        var rig = new Rig();
+        rig.Resolver.Elements.Add(ButtonAt(1146, 88, "Cancel", "cancel"));
+        var skill = SkillWith(ButtonAt(1146, 88), new ScreenInfo(1920, 1080, 1.0));
+        skill.Steps[0].WindowTitle = null;
+
+        var result = rig.Engine.Run(skill);
+
+        Assert.False(result.Verified);
+        Assert.Equal(0, result.FailedStep);
+        var decision = Assert.Single(result.Decisions);
+        Assert.Equal("model", decision.Rule);
+        Assert.Contains("No model is configured", decision.Reason);
+        Assert.Contains("save", decision.Reason);
+    }
+
+    [Fact]
+    public void A_model_is_asked_only_when_nothing_is_known_and_what_it_says_is_written_into_the_skill()
+    {
+        var rig = new Rig();
+        rig.Resolver.Elements.Add(ButtonAt(1146, 88, "Save everything", "no-such-button"));
+        var skill = SkillWith(ButtonAt(1146, 88), new ScreenInfo(1920, 1080, 1.0));
+        skill.Steps[0].WindowTitle = null;
+
+        var consultant = new Consultant("Save everything");
+        var result = rig.Engine.Run(skill, null, new RunOptions { Consultant = consultant });
+
+        Assert.True(result.Verified, result.Reason);
+        Assert.Equal(1, consultant.Asked);
+
+        var decision = Assert.Single(result.Decisions);
+        Assert.Equal("model", decision.Rule);
+        Assert.True(decision.Learned, "an accepted answer has to be marked as learned");
+        Assert.Contains("stub-consultant", decision.Reason);
+
+        var learned = Assert.Single(result.Learned);
+        Assert.Equal(0, learned.StepIndex);
+        Assert.Equal("stub-consultant", learned.Consultant);
+        Assert.False(string.IsNullOrWhiteSpace(learned.ShapeKey));
+        Assert.Single(skill.Learned!);
+    }
+
+    [Fact]
+    public void The_second_run_uses_what_was_learned_and_asks_nothing()
+    {
+        var rig = new Rig();
+        rig.Resolver.Elements.Add(ButtonAt(1146, 88, "Save everything", "no-such-button"));
+        var skill = SkillWith(ButtonAt(1146, 88), new ScreenInfo(1920, 1080, 1.0));
+        skill.Steps[0].WindowTitle = null;
+
+        var first = rig.Engine.Run(skill, null, new RunOptions { Consultant = new Consultant("Save everything") });
+        Assert.True(first.Verified, first.Reason);
+
+        var second = rig.Engine.Run(skill, null, new RunOptions());
+        Assert.True(second.Verified, second.Reason);
+
+        var decision = Assert.Single(second.Decisions);
+        Assert.Equal("shape", decision.Rule);
+        Assert.False(decision.Learned);
+        Assert.Contains("worked out before", decision.Reason);
+    }
+
+    [Fact]
+    public void A_model_may_not_rewrite_a_destructive_step_even_when_it_is_sure()
+    {
+        var rig = new Rig();
+        rig.Resolver.Elements.Add(ButtonAt(1146, 88, "Save everything", "no-such-button"));
+        var skill = SkillWith(ButtonAt(1146, 88), new ScreenInfo(1920, 1080, 1.0), destructive: true);
+        skill.Steps[0].WindowTitle = null;
+
+        var consultant = new Consultant("Save everything");
+        var result = rig.Engine.Run(skill, null, new RunOptions { Consultant = consultant });
+
+        Assert.False(result.Verified);
+        Assert.Contains("destructive", result.Reason);
+        Assert.Empty(result.Learned);
+    }
+
+    [Fact]
+    public void A_model_that_names_something_that_is_not_on_screen_is_refused()
+    {
+        var rig = new Rig();
+        rig.Resolver.Elements.Add(ButtonAt(1146, 88, "Save everything", "no-such-button"));
+        var skill = SkillWith(ButtonAt(1146, 88), new ScreenInfo(1920, 1080, 1.0));
+        skill.Steps[0].WindowTitle = null;
+
+        var result = rig.Engine.Run(skill, null, new RunOptions { Consultant = new Consultant("a control that is not there") });
+
+        Assert.False(result.Verified);
+        Assert.Contains("not usable", result.Reason);
+        Assert.Empty(result.Learned);
+    }
+
+    [Fact]
+    public void Every_step_gets_a_decision_with_a_reason_in_plain_words()
+    {
+        var rig = new Rig();
+        rig.Resolver.Elements.Add(ButtonAt(1146, 88));
+        var skill = SkillWith(ButtonAt(1146, 88), new ScreenInfo(1920, 1080, 1.0));
+        skill.Steps.Insert(0, new Step { Index = 0, Kind = StepKind.Wait, Wait = new WaitFor { Kind = WaitKind.Delay, Value = "10" } });
+        skill.Steps[1].Index = 1;
+
+        var result = rig.Engine.Run(skill);
+
+        Assert.True(result.Verified, result.Reason);
+        var decision = Assert.Single(result.Decisions);
+        Assert.Equal(1, decision.StepIndex);
+        Assert.False(string.IsNullOrWhiteSpace(decision.Reason));
+    }
+}

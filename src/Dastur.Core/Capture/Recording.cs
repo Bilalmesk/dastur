@@ -29,6 +29,9 @@ public sealed class Recording
     public string Machine { get; set; } = "";
     public string Windows { get; set; } = "";
     public string? Screen { get; set; }
+    /// <summary>The screen the recording was made on, so a replay knows whether geometry can be trusted.</summary>
+    public int ScreenWidth { get; set; }
+    public int ScreenHeight { get; set; }
     public double DpiScale { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public List<RecordedEvent> Events { get; set; } = new();

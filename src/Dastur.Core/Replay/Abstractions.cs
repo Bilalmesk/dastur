@@ -52,6 +52,9 @@ public interface IDesktop
     bool ProcessRunning(string process);
     string MachineName { get; }
     string WindowsVersion { get; }
+
+    /// <summary>The screen as the app can see it. A test desktop may not know, and says so rather than guessing.</summary>
+    Policy.ScreenInfo Screen => Policy.ScreenInfo.Unknown;
 }
 
 /// <summary>Gives the engine a picture of the screen for a healing request and for run evidence.</summary>
@@ -108,6 +111,15 @@ public sealed class RunOptions
     /// touches anything and says exactly what it needs, instead of typing last week's words again.
     /// </summary>
     public ISlotFiller? SlotFiller { get; set; }
+
+    /// <summary>The decision table that decides how each step finds its control. The shipped table unless replaced.</summary>
+    public Dastur.Core.Policy.PolicyEngine Policy { get; set; } = Dastur.Core.Policy.PolicyEngine.Default;
+
+    /// <summary>
+    /// What the policy asks when nothing on the screen is known. It answers a question; the policy decides whether
+    /// to accept the answer, so a model never acts directly.
+    /// </summary>
+    public Dastur.Core.Policy.IPolicyConsultant? Consultant { get; set; }
 }
 
 public sealed class StepOutcome
@@ -136,6 +148,12 @@ public sealed class RunResult
     public List<AssertionOutcome> Assertions { get; init; } = new();
     /// <summary>Every value written for a slot during this run, so the history says what the model produced.</summary>
     public List<string> SlotsFilled { get; init; } = new();
+
+    /// <summary>How every step was decided, with the sentence that explains it. This is what lets a run say why.</summary>
+    public List<Dastur.Core.Policy.StepDecision> Decisions { get; init; } = new();
+
+    /// <summary>What the policy learned from a consultant during this run, ready to be written back into the skill.</summary>
+    public List<LearnedTarget> Learned { get; init; } = new();
 }
 
 public sealed class AssertionOutcome

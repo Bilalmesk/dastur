@@ -78,6 +78,7 @@ public sealed class FakeDesktop : IDesktop
     public HashSet<string> Processes { get; } = new(StringComparer.OrdinalIgnoreCase);
     public string MachineName => "test-machine";
     public string WindowsVersion => "test-windows";
+    public Dastur.Core.Policy.ScreenInfo Screen { get; set; } = new(1920, 1080, 1.0);
 
     public void Launch(string process)
     {
