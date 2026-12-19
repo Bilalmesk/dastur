@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دستور - المهارات</title>
+<style>
+  :root{
+    --paper:#F5F2EC; --surface:#FFFFFF;
+    --ink:#14171A; --muted:#6C7178; --faint:#9AA0A6;
+    --line:#E7E2D7; --line-strong:#D8D2C4;
+    --accent:#0E6A5B; --accent-soft:#E4F0EC;
+    --healed:#A66A1E; --healed-soft:#F7EBD9;
+    --failed:#A33A32; --failed-soft:#F7E4E2;
+    --idle:#767C83; --idle-soft:#EDEBE6;
+    --shadow:0 1px 2px rgba(20,23,26,.05), 0 8px 24px rgba(20,23,26,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"Noto Sans Arabic","Noto Sans",system-ui,sans-serif;
+    font-size:14px; line-height:1.55; -webkit-font-smoothing:antialiased;
+    display:flex; flex-direction:column;
+  }
+  .num{font-variant-numeric:tabular-nums; font-feature-settings:"tnum"}
+  .ltr{unicode-bidi:isolate; direction:ltr; font-family:"Noto Sans",system-ui,sans-serif}
+  .titlebar{height:46px;display:flex;align-items:center;gap:12px;padding-inline:16px 8px;border-bottom:1px solid var(--line);background:linear-gradient(#FBFAF7,#F7F5F0)}
+  .mark{width:24px;height:24px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;line-height:1}
+  .brand{font-weight:650;font-size:15px;letter-spacing:0}
+  .search{margin-inline-start:14px;flex:0 1 330px;height:29px;border:1px solid var(--line);border-radius:8px;background:#fff;display:flex;align-items:center;gap:8px;padding-inline:10px;color:var(--faint);font-size:12.5px}
+  .titlebar .spacer{flex:1}
+  .winbtns{display:flex;gap:2px;direction:ltr}
+  .winbtns i{width:34px;height:30px;display:grid;place-items:center;border-radius:6px;color:#5C6166}
+  .app{flex:1;display:flex;min-height:0}
+  .rail{width:222px;border-inline-end:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;background:#F8F6F1}
+  .nav{display:flex;align-items:center;gap:10px;height:34px;padding-inline:10px;border-radius:8px;color:#3D4247;font-size:13.5px}
+  .nav svg{opacity:.7}
+  .nav.active{background:#fff;box-shadow:0 1px 2px rgba(20,23,26,.06);color:var(--ink);font-weight:650}
+  .nav.active svg{opacity:1;color:var(--accent)}
+  .rail .gap{flex:1}
+  .observer{border:1px solid var(--line);border-radius:10px;padding:11px;background:#fff}
+  .observer .row{display:flex;align-items:center;justify-content:space-between}
+  .observer .t{font-size:12.5px;font-weight:650}
+  .observer .s{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .switch{width:30px;height:18px;border-radius:999px;background:#DCD8CF;position:relative;flex:none}
+  .switch::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .main{flex:1;min-width:0;padding:22px 26px;overflow:hidden}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+  h1{font-size:24px;font-weight:650;letter-spacing:0}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:4px}
+  .actions{display:flex;gap:8px}
+  .btn{height:34px;padding-inline:14px;border-radius:9px;border:1px solid var(--line-strong);background:#fff;font-size:13px;font-weight:650;display:flex;align-items:center;gap:8px;color:#2A2E33}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(14,106,91,.35)}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;box-shadow:var(--shadow)}
+  .card.sel{border-color:#BFD9D2;box-shadow:0 0 0 3px rgba(14,106,91,.08),var(--shadow)}
+  .card .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .card h3{font-size:14.5px;font-weight:650}
+  .meta{color:var(--muted);font-size:12px;margin-top:4px}
+  .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .pill.ok{color:var(--accent);background:var(--accent-soft)}
+  .pill.heal{color:var(--healed);background:var(--healed-soft)}
+  .pill.fail{color:var(--failed);background:var(--failed-soft)}
+  .pill.pause{color:#4A5057;background:var(--idle-soft)}
+  .strip{display:flex;gap:6px;margin:12px 0 10px;direction:rtl}
+  .thumb{flex:1;height:40px;border-radius:7px;border:1px solid var(--line);background:linear-gradient(180deg,#FCFBF8,#F4F1EA);position:relative;overflow:hidden}
+  .thumb::before{content:"";position:absolute;inset-inline:6px;top:7px;height:4px;border-radius:2px;background:#E2DDD1}
+  .thumb::after{content:"";position:absolute;inset-inline-start:6px;top:15px;width:46%;height:4px;border-radius:2px;background:#EAE6DC}
+  .thumb b{position:absolute;inset-inline-end:5px;bottom:3px;font-size:9.5px;color:#9AA0A6;font-weight:700;font-family:"Noto Sans",sans-serif}
+  .foot{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+  .key{font-family:"DejaVu Sans Mono",monospace;font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#3D4247;background:#FCFBF8;direction:ltr;unicode-bidi:isolate}
+  .bar{height:3px;border-radius:2px;background:#EDEAE2;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;background:var(--accent);width:22%}
+  .panel{width:396px;border-inline-start:1px solid var(--line);background:#FBFAF7;display:flex;flex-direction:column;min-height:0}
+  .panel .ph{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+  .panel h2{font-size:18px;font-weight:650}
+  .verdict{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12.5px;color:#3D4247}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+  .panel .body{padding:14px 20px;overflow:hidden}
+  .steplist{display:flex;flex-direction:column;gap:10px}
+  .step{display:flex;gap:10px;align-items:center}
+  .step .n{width:21px;height:21px;border-radius:6px;background:var(--idle-soft);color:#4A5057;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none;font-family:"Noto Sans",sans-serif}
+  .step .n.ok{background:var(--accent-soft);color:var(--accent)}
+  .step .n.heal{background:var(--healed-soft);color:var(--healed)}
+  .step .what{font-size:12.5px;color:#2A2E33}
+  .step .what small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+  .step .what small.ltr{text-align:right}
+  .step .ms{margin-inline-start:auto;font-size:11.5px;color:var(--faint)}
+  .healer{margin-top:14px;border:1px solid #EBD9BE;background:#FDF6EA;border-radius:11px;padding:11px 12px}
+  .healer .t{font-size:12.5px;font-weight:700;color:#7A4E12;display:flex;align-items:center;gap:7px}
+  .healer .b{font-size:12px;color:#6B4E24;margin-top:6px;line-height:1.6}
+  .healer .b s{color:#8A7350}
+  .healer .acts{display:flex;gap:8px;margin-top:10px}
+  .mini{height:27px;padding-inline:11px;border-radius:7px;border:1px solid #E2CBA6;background:#fff;font-size:11.5px;font-weight:650;color:#6B4E24}
+  .assert{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .assert .t{font-size:11px;font-weight:700;letter-spacing:0;color:var(--faint)}
+  .assert ul{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:7px}
+  .assert li{font-size:12.5px;color:#2A2E33;display:flex;gap:8px;align-items:center}
+  .tick{width:15px;height:15px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:9px;font-weight:800;flex:none}
+</style>
+</head>
+<body>
+  <div class="titlebar">
+    <div class="mark">د</div>
+    <div class="brand">دستور</div>
+    <div class="search">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+      ابحث عن مهارة
+    </div>
+    <div class="spacer"></div>
+    <div class="winbtns">
+      <i><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.3"><path d="M2 5h6"/></svg></i>
+      <i><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.3" fill="none"><rect x="2" y="2" width="6" height="6"/></svg></i>
+      <i><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.3"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg></i>
+    </div>
+  </div>
+
+  <div class="app">
+    <nav class="rail">
+      <div class="nav active">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>
+        المهارات
+      </div>
+      <div class="nav">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>
+        اسأل
+      </div>
+      <div class="nav">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12.5V8M6.5 12.5V4M11 12.5V6.5M14 12.5V3"/></svg>
+        السجل
+      </div>
+      <div class="nav">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.4"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
+        الإعدادات
+      </div>
+      <div class="gap"></div>
+      <div class="observer">
+        <div class="row">
+          <div class="t">المراقب</div>
+          <div class="switch"></div>
+        </div>
+        <div class="s">متوقف. لا شيء يُراقب حتى تشغّله.</div>
+      </div>
+    </nav>
+
+    <main class="main">
+      <div class="head">
+        <div>
+          <h1>المهارات</h1>
+          <div class="sub">ست مهام علّمتها مرة واحدة، وتعمل بالطريقة نفسها في كل مرة.</div>
+        </div>
+        <div class="actions">
+          <div class="btn">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M8 3v10"/></svg>
+            اسأل بكلماتك
+          </div>
+          <div class="btn primary">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="4.6"/><circle cx="8" cy="8" r="1.8" fill="currentColor" stroke="none"/></svg>
+            علّم مهمة
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card sel">
+          <div class="top">
+            <div>
+              <h3>حفظ ملاحظة</h3>
+              <div class="meta">منذ 4 دقائق · <span class="num ltr">438 ms</span></div>
+            </div>
+            <div class="pill ok">تم التحقق</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>4 خطوات · تحقّقان</span><span class="key">Ctrl Alt 1</span></div>
+          <div class="bar"><i style="width:22%"></i></div>
+        </div>
+
+        <div class="card">
+          <div class="top">
+            <div>
+              <h3>إعادة تسمية فواتير هذا الشهر</h3>
+              <div class="meta">أمس، <span class="num ltr">09:00</span> · <span class="num ltr">1.1 s</span></div>
+            </div>
+            <div class="pill heal">تم التحقق بعد إصلاح</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>7 خطوات · 3 تحقّقات</span><span class="key">Ctrl Alt 2</span></div>
+          <div class="bar"><i style="width:55%;background:var(--healed)"></i></div>
+        </div>
+
+        <div class="card">
+          <div class="top">
+            <div>
+              <h3>تصدير التقرير الأسبوعي</h3>
+              <div class="meta">توقفت أمس، <span class="num ltr">18:20</span></div>
+            </div>
+            <div class="pill pause">متوقفة بانتظارك</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>6 خطوات · تحقّق واحد</span><span class="key">Ctrl Alt 3</span></div>
+          <div class="bar"><i style="width:38%;background:var(--idle)"></i></div>
+        </div>
+
+        <div class="card">
+          <div class="top">
+            <div>
+              <h3>رفع إلى القرص المشترك</h3>
+              <div class="meta">الاثنين، <span class="num ltr">08:00</span> · فشل في الخطوة 5</div>
+            </div>
+            <div class="pill fail">فشل</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>9 خطوات · تحقّقان</span><span class="key">Ctrl Alt 4</span></div>
+          <div class="bar"><i style="width:72%;background:var(--failed)"></i></div>
+        </div>
+
+        <div class="card">
+          <div class="top">
+            <div>
+              <h3>أرشفة مجلد التنزيلات</h3>
+              <div class="meta">الثلاثاء، <span class="num ltr">07:30</span> · <span class="num ltr">612 ms</span></div>
+            </div>
+            <div class="pill ok">تم التحقق</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>5 خطوات · 3 تحقّقات</span><span class="key">Ctrl Alt 5</span></div>
+          <div class="bar"><i style="width:31%"></i></div>
+        </div>
+
+        <div class="card">
+          <div class="top">
+            <div>
+              <h3>إرسال الملخّص الأسبوعي</h3>
+              <div class="meta">علّمتها اليوم · لم تُشغَّل بعد</div>
+            </div>
+            <div class="pill pause">لم تُشغَّل بعد</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>8 خطوات · تحقّقان</span><span class="key">Ctrl Alt 6</span></div>
+          <div class="bar"><i style="width:0%"></i></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="panel">
+      <div class="ph">
+        <h2>حفظ ملاحظة</h2>
+        <div class="verdict"><span class="dot"></span>تم التحقق في <span class="num ltr">438</span> مللي ثانية · نجح التحقّقان</div>
+      </div>
+      <div class="body">
+        <div class="steplist">
+          <div class="step"><div class="n ok">1</div><div class="what">افتح Notepad<small><bdi dir="ltr">notepad.exe</bdi></small></div><div class="ms num ltr">91 ms</div></div>
+          <div class="step"><div class="n ok">2</div><div class="what">اكتب في «محرّر النص»<small>hello from Dastur</small></div><div class="ms num ltr">104 ms</div></div>
+          <div class="step"><div class="n heal">3</div><div class="what">انقر على «حفظ باسم»<small>كانت «حفظ» عندما علّمتها</small></div><div class="ms num ltr">132 ms</div></div>
+          <div class="step"><div class="n ok">4</div><div class="what">اضغط <span class="ltr">Ctrl+S</span><small>حُفظت دون نافذة</small></div><div class="ms num ltr">111 ms</div></div>
+        </div>
+
+        <div class="healer">
+          <div class="t">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 2.5v11M2.5 8h11"/></svg>
+            أُصلحت الخطوة 3
+          </div>
+          <div class="b">الزر يسمّى الآن «حفظ باسم». استخدمه التشغيل، وتحقّق من الملف، واحتفظ بالتغيير: <s>حفظ</s> ← حفظ باسم.</div>
+          <div class="acts"><div class="mini">احتفظ به</div><div class="mini">أرجِع الخطوة 3</div></div>
+        </div>
+
+        <div class="assert">
+          <div class="t">التحقّقات</div>
+          <ul>
+            <li><span class="tick">✓</span> نافذة «Untitled - Notepad» ظاهرة على الشاشة</li>
+            <li><span class="tick">✓</span> «محرّر النص» يحتوي «hello from Dastur»</li>
+          </ul>
+        </div>
+
+        <div class="assert" style="margin-top:16px">
+          <div class="t">آخر التشغيلات</div>
+          <ul>
+            <li><span class="tick">✓</span> اليوم، <span class="num ltr">18:41</span> · تم التحقق في <span class="num ltr">438 ms</span></li>
+            <li><span class="tick">✓</span> اليوم، <span class="num ltr">12:07</span> · تم التحقق في <span class="num ltr">512 ms</span></li>
+            <li><span class="tick" style="background:var(--healed-soft);color:var(--healed)">✓</span> أمس، <span class="num ltr">09:12</span> · تم التحقق بعد إصلاح الخطوة 3</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

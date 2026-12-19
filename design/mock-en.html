@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dastur - skills</title>
+<style>
+  :root{
+    --paper:#F5F2EC; --surface:#FFFFFF; --sunken:#FAF8F4;
+    --ink:#14171A; --muted:#6C7178; --faint:#9AA0A6;
+    --line:#E7E2D7; --line-strong:#D8D2C4;
+    --accent:#0E6A5B; --accent-soft:#E4F0EC;
+    --healed:#A66A1E; --healed-soft:#F7EBD9;
+    --failed:#A33A32; --failed-soft:#F7E4E2;
+    --idle:#767C83; --idle-soft:#EDEBE6;
+    --shadow:0 1px 2px rgba(20,23,26,.05), 0 8px 24px rgba(20,23,26,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"Noto Sans","DejaVu Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+    display:flex; flex-direction:column;
+  }
+  .num{font-variant-numeric:tabular-nums}
+  /* title bar */
+  .titlebar{height:44px;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;border-bottom:1px solid var(--line);background:linear-gradient(#FBFAF7,#F7F5F0)}
+  .mark{width:22px;height:22px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;letter-spacing:.02em}
+  .brand{font-weight:600;letter-spacing:.01em}
+  .search{margin-left:14px;flex:0 1 320px;height:28px;border:1px solid var(--line);border-radius:8px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--faint);font-size:12.5px}
+  .titlebar .spacer{flex:1}
+  .winbtns{display:flex;gap:2px}
+  .winbtns i{width:34px;height:30px;display:grid;place-items:center;border-radius:6px;color:#5C6166}
+  /* body */
+  .app{flex:1;display:flex;min-height:0}
+  /* rail */
+  .rail{width:216px;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;background:#F8F6F1}
+  .nav{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:#3D4247;font-size:13.5px}
+  .nav svg{opacity:.7}
+  .nav.active{background:#fff;box-shadow:0 1px 2px rgba(20,23,26,.06);color:var(--ink);font-weight:600}
+  .nav.active svg{opacity:1;color:var(--accent)}
+  .rail .gap{flex:1}
+  .observer{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+  .observer .row{display:flex;align-items:center;justify-content:space-between}
+  .observer .t{font-size:12.5px;font-weight:600}
+  .observer .s{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .switch{width:30px;height:18px;border-radius:999px;background:#DCD8CF;position:relative;flex:none}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  /* main */
+  .main{flex:1;min-width:0;padding:22px 26px;overflow:hidden}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+  h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .actions{display:flex;gap:8px}
+  .btn{height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--line-strong);background:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;color:#2A2E33}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(14,106,91,.35)}
+  /* cards */
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;box-shadow:var(--shadow)}
+  .card.sel{border-color:#BFD9D2;box-shadow:0 0 0 3px rgba(14,106,91,.08),var(--shadow)}
+  .card .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .card h3{font-size:14.5px;font-weight:600;letter-spacing:-.005em}
+  .meta{color:var(--muted);font-size:12px;margin-top:3px}
+  .pill{font-size:11px;font-weight:650;padding:3px 8px;border-radius:999px;white-space:nowrap;letter-spacing:.01em}
+  .pill.ok{color:var(--accent);background:var(--accent-soft)}
+  .pill.heal{color:var(--healed);background:var(--healed-soft)}
+  .pill.fail{color:var(--failed);background:var(--failed-soft)}
+  .pill.pause{color:#4A5057;background:var(--idle-soft)}
+  .strip{display:flex;gap:6px;margin:12px 0 10px}
+  .thumb{flex:1;height:40px;border-radius:7px;border:1px solid var(--line);background:
+     linear-gradient(180deg,#FCFBF8,#F4F1EA);position:relative;overflow:hidden}
+  .thumb::before{content:"";position:absolute;left:6px;right:6px;top:7px;height:4px;border-radius:2px;background:#E2DDD1}
+  .thumb::after{content:"";position:absolute;left:6px;top:15px;width:46%;height:4px;border-radius:2px;background:#EAE6DC}
+  .thumb b{position:absolute;right:5px;bottom:4px;font-size:9.5px;color:#9AA0A6;font-weight:600}
+  .foot{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+  .key{font-family:"DejaVu Sans Mono",monospace;font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#3D4247;background:#FCFBF8}
+  .bar{height:3px;border-radius:2px;background:#EDEAE2;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;background:var(--accent);width:22%}
+  /* right panel */
+  .panel{width:392px;border-left:1px solid var(--line);background:#FBFAF7;display:flex;flex-direction:column;min-height:0}
+  .panel .ph{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+  .panel h2{font-size:17px;font-weight:650;letter-spacing:-.01em}
+  .verdict{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#3D4247}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .panel .body{padding:14px 20px;overflow:hidden}
+  .steplist{display:flex;flex-direction:column;gap:9px}
+  .step{display:flex;gap:10px;align-items:center}
+  .step .n{width:20px;height:20px;border-radius:6px;background:var(--idle-soft);color:#4A5057;font-size:11px;font-weight:650;display:grid;place-items:center;flex:none}
+  .step .n.ok{background:var(--accent-soft);color:var(--accent)}
+  .step .n.heal{background:var(--healed-soft);color:var(--healed)}
+  .step .what{font-size:12.5px;color:#2A2E33}
+  .step .what small{display:block;color:var(--muted);font-size:11.5px}
+  .step .ms{margin-left:auto;font-size:11.5px;color:var(--faint)}
+  .healer{margin-top:14px;border:1px solid #EBD9BE;background:#FDF6EA;border-radius:11px;padding:11px 12px}
+  .healer .t{font-size:12.5px;font-weight:650;color:#7A4E12;display:flex;align-items:center;gap:7px}
+  .healer .b{font-size:12px;color:#6B4E24;margin-top:5px;line-height:1.45}
+  .healer .b s{color:#8A7350}
+  .healer .acts{display:flex;gap:8px;margin-top:9px}
+  .mini{height:26px;padding:0 10px;border-radius:7px;border:1px solid #E2CBA6;background:#fff;font-size:11.5px;font-weight:600;color:#6B4E24}
+  .assert{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .assert .t{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--faint);text-transform:uppercase}
+  .assert ul{list-style:none;margin-top:7px;display:flex;flex-direction:column;gap:6px}
+  .assert li{font-size:12.5px;color:#2A2E33;display:flex;gap:8px;align-items:center}
+  .tick{width:14px;height:14px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:9px;font-weight:800;flex:none}
+</style>
+</head>
+<body>
+  <div class="titlebar">
+    <div class="mark">د</div>
+    <div class="brand">Dastur</div>
+    <div class="search">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+      Find a skill
+    </div>
+    <div class="spacer"></div>
+    <div class="winbtns">
+      <i><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.3"><path d="M2 5h6"/></svg></i>
+      <i><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.3" fill="none"><rect x="2" y="2" width="6" height="6"/></svg></i>
+      <i><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.3"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg></i>
+    </div>
+  </div>
+
+  <div class="app">
+    <nav class="rail">
+      <div class="nav active">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>
+        Skills
+      </div>
+      <div class="nav">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>
+        Ask
+      </div>
+      <div class="nav">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12.5V8M6.5 12.5V4M11 12.5V6.5M14 12.5V3"/></svg>
+        Activity
+      </div>
+      <div class="nav">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.4"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
+        Settings
+      </div>
+      <div class="gap"></div>
+      <div class="observer">
+        <div class="row">
+          <div class="t">Observer</div>
+          <div class="switch"></div>
+        </div>
+        <div class="s">Off. Nothing is watched until you turn this on.</div>
+      </div>
+    </nav>
+
+    <main class="main">
+      <div class="head">
+        <div>
+          <h1>Skills</h1>
+          <div class="sub">Six tasks you taught once. They run the same way every time.</div>
+        </div>
+        <div class="actions">
+          <div class="btn">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M8 3v10"/></svg>
+            Ask in words
+          </div>
+          <div class="btn primary">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="4.6"/><circle cx="8" cy="8" r="1.8" fill="currentColor" stroke="none"/></svg>
+            Teach a task
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card sel">
+          <div class="top">
+            <div>
+              <h3>Save a note</h3>
+              <div class="meta">4 minutes ago · <span class="num">438 ms</span></div>
+            </div>
+            <div class="pill ok">Verified</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>4 steps · 2 assertions</span><span class="key">Ctrl Alt 1</span></div>
+          <div class="bar"><i style="width:22%"></i></div>
+        </div>
+
+        <div class="card">
+          <div class="top">
+            <div>
+              <h3>Rename this month's invoices</h3>
+              <div class="meta">Yesterday, 09:00 · <span class="num">1.1 s</span></div>
+            </div>
+            <div class="pill heal">Verified, healed</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>7 steps · 3 assertions</span><span class="key">Ctrl Alt 2</span></div>
+          <div class="bar"><i style="width:55%;background:var(--healed)"></i></div>
+        </div>
+
+        <div class="card">
+          <div class="top">
+            <div>
+              <h3>Export the weekly report</h3>
+              <div class="meta">Stopped yesterday, 18:20</div>
+            </div>
+            <div class="pill pause">Paused for you</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>6 steps · 1 assertion</span><span class="key">Ctrl Alt 3</span></div>
+          <div class="bar"><i style="width:38%;background:var(--idle)"></i></div>
+        </div>
+
+        <div class="card">
+          <div class="top">
+            <div>
+              <h3>Upload to the shared drive</h3>
+              <div class="meta">Monday, 08:00 · <span class="num">Failed at step 5</span></div>
+            </div>
+            <div class="pill fail">Failed</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>9 steps · 2 assertions</span><span class="key">Ctrl Alt 4</span></div>
+          <div class="bar"><i style="width:72%;background:var(--failed)"></i></div>
+        </div>
+
+        <div class="card">
+          <div class="top">
+            <div>
+              <h3>Archive the downloads folder</h3>
+              <div class="meta">Tuesday, 07:30 · <span class="num">612 ms</span></div>
+            </div>
+            <div class="pill ok">Verified</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>5 steps · 3 assertions</span><span class="key">Ctrl Alt 5</span></div>
+          <div class="bar"><i style="width:31%"></i></div>
+        </div>
+
+        <div class="card">
+          <div class="top">
+            <div>
+              <h3>Send the weekly summary</h3>
+              <div class="meta">Taught today · not run yet</div>
+            </div>
+            <div class="pill pause">Not run yet</div>
+          </div>
+          <div class="strip"><div class="thumb"><b>1</b></div><div class="thumb"><b>2</b></div><div class="thumb"><b>3</b></div><div class="thumb"><b>4</b></div></div>
+          <div class="foot"><span>8 steps · 2 assertions</span><span class="key">Ctrl Alt 6</span></div>
+          <div class="bar"><i style="width:0%"></i></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="panel">
+      <div class="ph">
+        <h2>Save a note</h2>
+        <div class="verdict"><span class="dot"></span>Verified in <span class="num">438 ms</span> · 2 assertions held</div>
+      </div>
+      <div class="body">
+        <div class="steplist">
+          <div class="step"><div class="n ok">1</div><div class="what">Open Notepad<small>notepad.exe</small></div><div class="ms num">91 ms</div></div>
+          <div class="step"><div class="n ok">2</div><div class="what">Type into “Text editor”<small>hello from Dastur</small></div><div class="ms num">104 ms</div></div>
+          <div class="step"><div class="n heal">3</div><div class="what">Click “Save as”<small>was “Save” when you taught it</small></div><div class="ms num">132 ms</div></div>
+          <div class="step"><div class="n ok">4</div><div class="what">Press Ctrl+S<small>saved without a dialog</small></div><div class="ms num">111 ms</div></div>
+        </div>
+
+        <div class="healer">
+          <div class="t">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 2.5v11M2.5 8h11"/></svg>
+            Step 3 was healed
+          </div>
+          <div class="b">The button is called “Save as” now. The run used it, checked the file, and kept the change. It was <s>Save</s> → Save as.</div>
+          <div class="acts"><div class="mini">Keep it</div><div class="mini">Revert step 3</div></div>
+        </div>
+
+        <div class="assert">
+          <div class="t">Assertions</div>
+          <ul>
+            <li><span class="tick">✓</span> window “Untitled - Notepad” is on screen</li>
+            <li><span class="tick">✓</span> “Text editor” reads “hello from Dastur”</li>
+          </ul>
+        </div>
+
+        <div class="assert" style="margin-top:16px">
+          <div class="t">Last runs</div>
+          <ul>
+            <li><span class="tick">✓</span> today, 18:41 · verified in 438 ms</li>
+            <li><span class="tick">✓</span> today, 12:07 · verified in 512 ms</li>
+            <li><span class="tick" style="background:var(--healed-soft);color:var(--healed)">✓</span> yesterday, 09:12 · verified, healed at step 3</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>
