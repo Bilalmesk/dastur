@@ -11,7 +11,7 @@ using Dastur.Windows;
 
 namespace Dastur.Cli;
 
-public static class Program
+public static partial class Program
 {
     public static int Main(string[] args)
     {
@@ -29,6 +29,9 @@ public static class Program
                 "hotkey" => Hotkey(args.Skip(1).ToArray()),
                 "history" => History(args.Skip(1).ToArray()),
                 "revert" => Revert(args.Skip(1).ToArray()),
+                "listen" => Listen(args.Skip(1).ToArray()),
+                "schedule" => Schedule(args.Skip(1).ToArray()),
+                "schedules" => Schedules(args.Skip(1).ToArray()),
                 "--help" or "-h" or "help" => Usage(),
                 _ => Unknown(args[0]),
             };
@@ -138,6 +141,7 @@ public static class Program
     private static int Run(string[] args)
     {
         var reference = Positional(args) ?? throw new ArgumentException("give the skill to run");
+        var library = Library(args);
         var skill = ResolveSkill(args, reference);
         var problems = SkillStore.Validate(skill);
         if (problems.Count > 0)
@@ -147,36 +151,17 @@ public static class Program
             return 1;
         }
 
-        var values = Values(args, skill);
-        var library = Library(args);
-        var options = new RunOptions
+        var result = RunSkill(library, skill, Values(args, skill), new RunSettings
         {
-            AllowCoordinateFallback = Has(args, "--allow-coordinates"),
-            CaptureEvidence = Has(args, "--evidence"),
-        };
+            Heal = Has(args, "--heal"),
+            Model = Arg(args, "--model"),
+            HealUrl = Arg(args, "--heal-url"),
+            Evidence = Has(args, "--evidence"),
+            AllowCoordinates = Has(args, "--allow-coordinates"),
+            Trigger = Arg(args, "--trigger") ?? "manual",
+        });
 
-        IHealer? healer = null;
-        if (Has(args, "--heal"))
-        {
-            var healOptions = HealOptions.FromEnvironment();
-            // The model can be named on the command line, so an endpoint and a key are all a person has to set.
-            if (Arg(args, "--model") is { } model) healOptions.Model = model;
-            if (Arg(args, "--heal-url") is { } url) healOptions.BaseUrl = url;
-            if (!healOptions.IsConfigured)
-            {
-                Console.Error.WriteLine("--heal was asked for but no model was named: pass --model <name> or set DASTUR_HEAL_MODEL.");
-                return 2;
-            }
-            healer = new ModelHealer(healOptions);
-        }
-
-        var history = new SkillHistory(Path.Combine(library.Root, "history"));
-        using var runRecorder = new LibraryRecorder(history, Path.Combine(library.Root, "runs"));
-        using var resolver = new UiaResolver();
-        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer,
-            options.CaptureEvidence || healer is not null ? new ScreenCapture() : null, runRecorder);
-
-        var result = engine.Run(skill, values, options);
+        if (result is null) return 2;
 
         if (result.Healed)
         {

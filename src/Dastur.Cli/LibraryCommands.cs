@@ -1,0 +1,169 @@
+using Dastur.Core.Healing;
+using Dastur.Core.History;
+using Dastur.Core.Input;
+using Dastur.Core.Library;
+using Dastur.Core.Model;
+using Dastur.Core.Replay;
+using Dastur.Core.Store;
+using Dastur.Windows;
+
+namespace Dastur.Cli;
+
+/// <summary>
+/// The parts of the command line that are about running a skill the same way whatever started it: a person,
+/// a hotkey, or Windows' own scheduler. One code path, so a scheduled run is as honest as a manual one.
+/// </summary>
+public static partial class Program
+{
+    internal sealed class RunSettings
+    {
+        public bool Heal { get; init; }
+        public string? Model { get; init; }
+        public string? HealUrl { get; init; }
+        public bool Evidence { get; init; }
+        public bool AllowCoordinates { get; init; }
+        /// <summary>manual, hotkey or schedule. Written into the history, so a run never pretends to be a person.</summary>
+        public string Trigger { get; init; } = "manual";
+        public bool Quiet { get; init; }
+    }
+
+    private static RunResult? RunSkill(SkillLibrary library, Skill skill, Dictionary<string, string> values, RunSettings settings)
+    {
+        IHealer? healer = null;
+        if (settings.Heal)
+        {
+            var healOptions = HealOptions.FromEnvironment();
+            if (settings.Model is { } model) healOptions.Model = model;
+            if (settings.HealUrl is { } url) healOptions.BaseUrl = url;
+            if (!healOptions.IsConfigured)
+            {
+                Console.Error.WriteLine("healing was asked for but no model was named: pass --model <name> or set DASTUR_HEAL_MODEL.");
+                return null;
+            }
+            healer = new ModelHealer(healOptions);
+        }
+
+        var options = new RunOptions
+        {
+            AllowCoordinateFallback = settings.AllowCoordinates,
+            CaptureEvidence = settings.Evidence,
+        };
+
+        var history = new SkillHistory(Path.Combine(library.Root, "history"));
+        using var recorder = new LibraryRecorder(history, Path.Combine(library.Root, "runs"), null, settings.Trigger);
+        using var resolver = new UiaResolver();
+        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer,
+            options.CaptureEvidence || healer is not null ? new ScreenCapture() : null, recorder);
+
+        var result = engine.Run(skill, values, options);
+        if (settings.Quiet)
+            Console.WriteLine($"{DateTimeOffset.Now:HH:mm:ss} {skill.Name} ({settings.Trigger}): {result.Status} in {result.TotalMs} ms" +
+                              (result.Verified ? "" : $" - {result.Reason}"));
+        return result;
+    }
+
+    private static int Listen(string[] args)
+    {
+        var library = Library(args);
+        var settings = new RunSettings
+        {
+            Heal = Has(args, "--heal"),
+            Model = Arg(args, "--model"),
+            HealUrl = Arg(args, "--heal-url"),
+            Trigger = "hotkey",
+            Quiet = true,
+        };
+
+        using var hotkeys = new GlobalHotkeys();
+        if (!hotkeys.IsPrimary)
+        {
+            Console.Error.WriteLine("another Dastur is already listening, so this one will not register the hotkeys.");
+            return 1;
+        }
+
+        var index = library.ReadIndex();
+        if (index.Hotkeys.Count == 0)
+        {
+            Console.WriteLine($"no hotkeys in {Path.GetFullPath(library.IndexPath)}; set one with: dastur hotkey <id> ctrl+alt+1");
+            return 0;
+        }
+
+        var registered = 0;
+        foreach (var (chord, skillId) in index.Hotkeys)
+        {
+            Skill skill;
+            try { skill = library.Load(skillId); }
+            catch (FileNotFoundException)
+            {
+                Console.WriteLine($"{chord}: no skill \"{skillId}\"");
+                continue;
+            }
+
+            var ok = hotkeys.Register(chord, () =>
+            {
+                // Loaded again at press time, so editing a skill does not need a restart.
+                var live = library.Load(skillId);
+                RunSkill(library, live, ReplayEngine.DefaultValues(live), settings);
+            });
+
+            Console.WriteLine(ok ? $"{chord} -> {skill.Name}" : $"{chord}: Windows refused it, another program owns that chord");
+            if (ok) registered++;
+        }
+
+        if (registered == 0) return 1;
+
+        Console.WriteLine("listening; Ctrl+C to stop");
+        var quit = new ManualResetEventSlim();
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; quit.Set(); };
+        quit.Wait();
+        return 0;
+    }
+
+    private static int Schedule(string[] args)
+    {
+        var id = Positional(args) ?? throw new ArgumentException("give the skill id");
+        var when = args.SkipWhile(a => a != id).Skip(1).FirstOrDefault(a => !a.StartsWith("--"))
+                   ?? throw new ArgumentException("give \"daily 09:00\", \"every 60\" or \"off\"");
+
+        var library = Library(args);
+        var index = library.ReadIndex();
+        var scheduler = new WindowsScheduler();
+
+        if (when.Equals("off", StringComparison.OrdinalIgnoreCase))
+        {
+            scheduler.Delete(id, out var removed);
+            index.Schedules.Remove(id);
+            library.WriteIndex(index);
+            Console.WriteLine($"{id}: {removed}");
+            return 0;
+        }
+
+        var spec = ScheduleSpec.Parse(when);
+        var exe = Environment.ProcessPath ?? throw new InvalidOperationException("cannot tell what executable to schedule");
+        if (!scheduler.Create(id, spec, exe, Path.GetFullPath(library.Root), out var detail))
+        {
+            Console.Error.WriteLine($"could not schedule: {detail}");
+            return 1;
+        }
+
+        index.Schedules[id] = spec.Describe();
+        library.WriteIndex(index);
+        Console.WriteLine($"{id}: {detail}");
+        return 0;
+    }
+
+    private static int Schedules(string[] args)
+    {
+        var library = Library(args);
+        var index = library.ReadIndex();
+        if (index.Schedules.Count == 0)
+        {
+            Console.WriteLine("nothing is scheduled");
+            return 0;
+        }
+
+        foreach (var (id, when) in index.Schedules.OrderBy(kv => kv.Key))
+            Console.WriteLine($"{id,-32} {when}");
+        return 0;
+    }
+}

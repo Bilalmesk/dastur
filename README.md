@@ -57,6 +57,8 @@ This is the part that decides whether you can trust the rest of the page.
 | A renamed button is healed on a real window and the run reports `verified-healed` | CI job `record`, `windows-latest` | runs in CI, needs a green run before it counts |
 | A destructive step is never healed silently | CI job `record`, `windows-latest` | runs in CI, needs a green run before it counts |
 | The library lists, renames, hotkeys, reverts, and records history honestly | `tests/Dastur.Core.Tests/LibraryTests.cs` and `HistoryTests.cs`, 12 tests | proven in the unit suite |
+| A registered chord really fires, a suspended listener stays quiet, and a second listener does not take the chords | `tests/Dastur.Windows.Tests/HotkeyTests.cs` | runs in CI on a Windows runner, needs a green run before it counts |
+| A scheduled task runs the real command with the trigger recorded | `WindowsScheduler.CommandLine` and the same test file | the command line is tested; the scheduled task itself has not been created on a real machine |
 | The healer against a real model endpoint | nowhere | the prompt, the parsing and the policy are tested; the model call itself has not been run |
 | The recorder that watches a person work | nowhere yet on a real desktop | the least proven part of the repository. Everything above uses the same observation code, driven by a script instead of a hand. |
 
@@ -118,10 +120,24 @@ skill                            hotkey          steps  last run
 save a note                      ctrl+alt+1          5  verified-healed 907 ms 2026-12-19 16:02
 ```
 
+## Run it without opening anything
+
+```
+dastur hotkey "save-a-note-1" ctrl+alt+1    # put a skill on a chord
+dastur listen                                # and leave it listening
+dastur schedule "save-a-note-1" "daily 09:00"
+dastur schedules
+```
+
+`listen` takes a named mutex, so a second copy registers nothing instead of fighting for the chords, and it
+is suspended while a chord is being captured. A scheduled skill runs through Windows' own scheduler as the
+real executable with `--trigger schedule`, so the history says it ran on a schedule rather than looking like
+a person did it. See `docs/HOTKEYS-AND-SCHEDULES.md`.
+
 ## What is deliberately not here yet
 
-The right-to-left UI, the installer, a hotkey listener that runs in the background, and schedules. This is
-the engine and the library behind it, not the app.
+The right-to-left UI and the installer. This is the engine, the healer and the library behind it, not the
+app.
 
 ## Layout
 
