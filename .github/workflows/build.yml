@@ -15,6 +15,7 @@ jobs:
   logic:
     name: engine logic (linux)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -26,8 +27,9 @@ jobs:
         run: dotnet test tests/Dastur.Core.Tests/Dastur.Core.Tests.csproj --logger "console;verbosity=normal"
 
   record:
-    name: teach and replay on a real window
+    name: teach and replay on a real window, and prove a failure fails
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -35,12 +37,12 @@ jobs:
           dotnet-version: "9.0.x"
       - name: Build
         run: dotnet build Dastur.sln -v minimal
-      - name: Teach a task, replay it, measure it
+      - name: Teach a task, replay it, measure it, and require the broken copy to fail
         shell: pwsh
         run: |
           $env:DASTUR_SKILL_PATH = ""
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
-            --filter "FullyQualifiedName~EndToEndTests" `
+            --filter "FullyQualifiedName~A_taught_task_replays_and_verifies_in_under_two_seconds|FullyQualifiedName~A_skill_that_cannot_find_its_control_fails_instead_of_pretending" `
             --logger "console;verbosity=detailed"
       - name: Publish the skill that was recorded here
         uses: actions/upload-artifact@v4
@@ -53,6 +55,7 @@ jobs:
     name: replay that skill on a different machine
     runs-on: windows-latest
     needs: record
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

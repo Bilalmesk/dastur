@@ -42,6 +42,19 @@ run record, `--allow-coordinates` permits the coordinate fallback that is off by
 
 Ready-made demo scripts for Notepad, Explorer and a third-party app are in `scripts/`.
 
+## What is proven where
+
+This is the part that decides whether you can trust the rest of the page.
+
+| Claim | Where it is proven | Status |
+| --- | --- | --- |
+| The compiler, matcher, replay engine and assertions behave as described | `tests/Dastur.Core.Tests`, 46 tests, any OS | proven, runs on every push |
+| A taught task replays on a real Windows window, verifies, and takes under 2000 ms | CI job `record`, `windows-latest` | runs in CI, needs a green run before it counts |
+| A skill that cannot find its control fails and writes nothing | CI job `record`, `windows-latest` | runs in CI, needs a green run before it counts |
+| A skill recorded on one machine replays on another | CI job `replay-elsewhere`, a second `windows-latest` runner | runs in CI, needs a green run before it counts |
+| A Notepad task and an Explorer task | `scripts/demo-notepad.ps1`, `scripts/demo-explorer.ps1` on a real Windows machine | **not proven by CI.** A server runner does not reliably have Notepad or a shell window, so these are proven on a desktop by running the script and reading the output. Until someone has, they are unproven. |
+| The recorder and the UI Automation resolver | nowhere yet on a real desktop outside CI | the least proven part of the repository |
+
 ## What is deliberately not here yet
 
 The library, the healer, the right-to-left UI and the installer. This is the engine and the proof that it

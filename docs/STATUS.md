@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 32 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 46 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -16,7 +16,9 @@ This file exists so nobody has to guess which claims are measured and which are 
   a window wait timing out with the right message, no sleeping when everything is already present, and
   per-step timings;
 - the skill file: JSON round-trip, stable output, and the validation that refuses a skill which cannot
-  verify itself.
+  verify itself;
+- key chord parsing: `ctrl+s`, modifiers in order, every named key and `f1`-`f24`, and a refusal for an
+  unknown key rather than silently dropping it.
 
 The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
 same build, but nothing in them has executed here: there is no Windows desktop in this environment.
