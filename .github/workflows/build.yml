@@ -51,7 +51,7 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP "timings.txt"
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
             --no-build `
-            --filter "(FullyQualifiedName~EndToEndTests|FullyQualifiedName~HotkeyTests)&FullyQualifiedName!~A_skill_recorded_in_another_run" `
+            --filter "(FullyQualifiedName~EndToEndTests|FullyQualifiedName~HotkeyTests|FullyQualifiedName~ScheduledRunTests)&FullyQualifiedName!~A_skill_recorded_in_another_run" `
             --blame-hang-timeout 5m `
             --logger "console;verbosity=detailed" 2>&1 | Tee-Object -FilePath $log
           $code = $LASTEXITCODE
