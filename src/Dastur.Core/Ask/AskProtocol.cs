@@ -28,13 +28,17 @@ public static class AskProtocol
         "object. You never invent a control: you pick one by its number from the list you were given. " +
         "If the screen does not contain what the next step needs, you answer lost.";
 
-    /// <summary>The answer shape, kept out of the interpolated text so its braces stay literal.</summary>
+    /// <summary>
+    /// The answer shape, kept out of the interpolated text so its braces stay literal. Every field shows one concrete
+    /// value: a schema that offers a menu ("click|setText|...") gets copied verbatim by a literal-minded model.
+    /// </summary>
     public const string Schema = """
-        {"action": "click|setText|keys|launch|wait|done|lost", "target": <number from the list or null>,
-         "text": "<what to type, or null>", "keys": ["ctrl","s"] | null, "process": "<exe to launch, or null>",
-         "destructive": <true if this changes, deletes, sends, pays or commits something>,
-         "confidence": <0 to 1>, "why": "<one short sentence>"}
+        {"action": "setText", "target": 0, "text": "a note", "keys": ["ctrl","s"], "process": "notepad.exe",
+         "destructive": false, "confidence": 0.9, "why": "one short sentence"}
         """;
+
+    /// <summary>The values "action" may take, written as a sentence because that is how a model reads them.</summary>
+    public const string Actions = "click, setText, keys, launch, wait, done, lost";
 
     /// <summary>One answer, in the shape asked for, so a small model has something to copy rather than to infer.</summary>
     public const string ExampleAnswer =
@@ -65,10 +69,12 @@ public static class AskProtocol
             Answer with the single next action, as JSON:
             {Schema}
 
+            The value of "action" must be exactly one of: {Actions}. Use null for a field that does not apply.
+
             Rules:
             - "target" is the number in front of a control in the list above, and nothing else.
             - Use "setText" to type into a field, "click" to press a button, "keys" for a shortcut.
-            - Answer "done" only when the goal has been reached and the screen shows it.
+            - If the screen already shows the goal is done, answer "done" instead of doing it again.
             - Answer "lost" when you cannot see what the next step needs.
             - Never answer with more than one action.
 

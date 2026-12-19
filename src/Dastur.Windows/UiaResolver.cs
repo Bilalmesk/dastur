@@ -76,6 +76,33 @@ public sealed class UiaResolver : IElementResolver, IDisposable
         return null;
     }
 
+    /// <summary>
+    /// Brings the window matching a title or a process to the front. Rule 3 of the policy means this: the window is
+    /// there, so make it the one in front and look again, rather than waiting for a control nobody can see.
+    /// </summary>
+    public bool FocusWindow(string titleOrProcess)
+    {
+        AutomationElement[] windows;
+        try { windows = _automation.GetDesktop().FindAllChildren(); }
+        catch { return false; }
+
+        foreach (var window in windows)
+        {
+            if (Uia.Safe(() => window.Properties.ControlType.ValueOrDefault) != ControlType.Window) continue;
+
+            var title = Uia.Safe(() => window.Properties.Name.ValueOrDefault) ?? "";
+            var process = Uia.ProcessName(Uia.Safe(() => window.Properties.ProcessId.ValueOrDefault));
+            var matches = title.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase) ||
+                          string.Equals(process, titleOrProcess, StringComparison.OrdinalIgnoreCase);
+            if (!matches) continue;
+
+            try { window.Focus(); return true; } catch { }
+            try { window.SetForeground(); return true; } catch { }
+        }
+
+        return false;
+    }
+
     public bool Invoke(FoundElement element, out string detail)
     {
         if (element.Handle is not AutomationElement el) { detail = "no live element"; return false; }

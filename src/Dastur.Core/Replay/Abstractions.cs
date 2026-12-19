@@ -18,6 +18,9 @@ public interface IElementResolver
 
     /// <summary>The rectangle of the window a control lives in, or null when this resolver cannot see it.</summary>
     Model.Bounds? WindowBoundsOf(FoundElement element) => null;
+
+    /// <summary>Brings the window matching this title or process to the front, so its controls are there to act on.</summary>
+    bool FocusWindow(string titleOrProcess) => false;
 }
 
 /// <summary>What a slot needs to be filled: the step it belongs to, what it must say, and what the run knows.</summary>

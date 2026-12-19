@@ -63,6 +63,15 @@ public sealed class FakeResolver : IElementResolver
     public Bounds? WindowBounds { get; set; }
 
     public Bounds? WindowBoundsOf(FoundElement element) => WindowBounds;
+
+    /// <summary>Windows this fake has been asked to bring forward.</summary>
+    public List<string> FocusedWindows { get; } = new();
+
+    public bool FocusWindow(string titleOrProcess)
+    {
+        FocusedWindows.Add(titleOrProcess);
+        return Windows.Any(w => w.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase));
+    }
 }
 
 public sealed class FakeInput : IInputSink

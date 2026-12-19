@@ -59,7 +59,8 @@ The Windows suite on `d3acb57` passed 11 of 11, and one of them is the whole loo
 The consultant in that test is a stand-in, because CI has no model in the `record` job. The same test uses the
 real model when `DASTUR_MODEL` is set, which is what the `model` workflow does.
 
-A taught task still replays in **980 ms** on the runner, under the 2000 ms bar.
+A taught task still replays in **980 ms** on the runner, under the 2000 ms bar. The same suite passed again on
+`36d401a`, which added the anchor and the model contract.
 
 ## The policy: a decision table, with a reason for every step
 
@@ -117,18 +118,25 @@ that is not an action at all.
 runner itself - no key, no vendor - and asks it to drive a real window. On the run for `2a09c43`, both models
 were asked and neither produced a usable action:
 
+The first run (`2a09c43`) was a failure on both legs: neither model produced a usable action, one answered with
+prose and the other with a broken object.
+
+The second run (`18eef69`) added one repair turn and a parse that names what was wrong, and it changed the picture:
+
 | Model | What it did |
 | --- | --- |
-| `qwen2.5:3b` (text only) | answered, but not with the JSON object it was asked for, so there was no action to read |
-| `qwen2.5vl:3b` (can see pictures) | answered with a broken object that could not be read as JSON at all |
+| `qwen2.5:3b`, text only | **produced valid actions** for the first time, eight of them, 17-20 s each - then looped: save, type, type, save, type, save, save, save, never answering "done", and stopped when the step budget ran out. The file was written, and nothing was kept, because the run did not finish. |
+| `qwen2.5vl:3b`, with a picture | the picture was accepted this time and it acted twice - but its first answer after the repair was the schema copied back verbatim, pipes and all: `"action": "click|setText|keys|launch|wait|done|lost"`. |
 
-Both runs failed honestly - no run claimed a save that did not happen, and nothing was kept on the shelf - but
-neither is a working ask mode. What was wrong was in this repository as much as in the models: a malformed answer
-threw an exception that ended the run, the error reported the response envelope rather than what the model said,
-and there was only one attempt. That is fixed: an unreadable answer is now an unusable answer rather than a
-crash, the model is asked once more with its own words in the conversation, the answer is given more room, and a
-run that still gets nothing reports the model's own words. The next run of the `model` workflow says whether that
-is enough.
+So the small model can act, and it cannot stop, and the vision model copied our schema. Both are the contract's
+fault rather than the models' ceiling, and both are now fixed: the schema shows one concrete value in every field
+and the allowed actions are given as a sentence instead of a menu, a model that takes the same step three times
+without anything changing is stopped as `stuck` instead of spending the budget, and the prompt says to answer
+"done" when the screen already shows the goal. Whether that is enough is what the next run of the `model` workflow
+measures - with a 3b, a quantized 8b, and the vision model, each on its own runner.
+
+Timings worth knowing: a 3b on a CPU takes 17-20 s per turn, and a 3b vision model 75-85 s per turn with a
+screenshot. That is the cost of the front door, and it is why the second run of any task must not need it.
 
 The endpoint, the model name and the key come from `DASTUR_MODEL_BASE_URL`, `DASTUR_MODEL` and
 `DASTUR_MODEL_KEY` (falling back to the healer's names), or `--base-url`, `--model`, `--key`; no vendor is baked

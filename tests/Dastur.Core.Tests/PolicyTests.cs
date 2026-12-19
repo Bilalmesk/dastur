@@ -1,6 +1,7 @@
 using Dastur.Core.Model;
 using Dastur.Core.Policy;
 using Dastur.Core.Replay;
+using Dastur.Core.Targeting;
 using Xunit;
 
 namespace Dastur.Core.Tests;
@@ -132,6 +133,45 @@ public class PolicyTests
         Assert.Equal("window", decision.Rule);
         Assert.True(decision.Confidence <= 0.6);
         Assert.Contains("on screen", decision.Reason);
+    }
+
+    [Fact]
+    public void The_window_rule_brings_the_window_forward_and_then_acts_when_the_control_appears()
+    {
+        var rig = new Rig();
+        var skill = SkillWith(ButtonAt(1146, 88), new ScreenInfo(1920, 1080, 1.0));
+        rig.Resolver.Elements.Add(ButtonAt(1146, 88));
+        var clock = rig.Clock;
+        var resolver = rig.Resolver;
+        var engine = new ReplayEngine(new LateResolver(resolver), new FakeInput(), rig.Desktop, clock);
+
+        var result = engine.Run(skill);
+
+        Assert.True(result.Verified, result.Reason);
+        Assert.Contains("Note", resolver.FocusedWindows);
+        Assert.Contains("appeared", Assert.Single(result.Decisions).Reason);
+    }
+
+    /// <summary>A resolver where the control only shows up once the window has been brought forward.</summary>
+    private sealed class LateResolver : IElementResolver
+    {
+        private readonly FakeResolver _inner;
+        public LateResolver(FakeResolver inner) => _inner = inner;
+
+        public bool WindowPresent(string titleOrProcess) => _inner.WindowPresent(titleOrProcess);
+        public IReadOnlyList<string> WindowTitles() => _inner.WindowTitles();
+        public Bounds? WindowBoundsOf(FoundElement element) => _inner.WindowBoundsOf(element);
+        public bool FocusWindow(string titleOrProcess) => _inner.FocusWindow(titleOrProcess);
+
+        public IReadOnlyList<FoundElement> Find(ElementTarget want) =>
+            _inner.FocusedWindows.Count == 0 ? new List<FoundElement>() : _inner.Find(want);
+
+        public bool Invoke(FoundElement element, out string detail) => _inner.Invoke(element, out detail);
+        public bool SetValue(FoundElement element, string text, out string detail) => _inner.SetValue(element, text, out detail);
+        public bool Focus(FoundElement element, out string detail) => _inner.Focus(element, out detail);
+        public bool IsPresent(ElementTarget target) => _inner.IsPresent(target);
+        public string? ValueOf(FoundElement element) => _inner.ValueOf(element);
+        public string? TextOf(FoundElement element) => _inner.TextOf(element);
     }
 
     [Fact]

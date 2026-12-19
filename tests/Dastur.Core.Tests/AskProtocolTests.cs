@@ -101,7 +101,9 @@ public class AskProtocolTests
     {
         var prompt = AskProtocol.Instructions(new AskContext { Goal = "save it" }, new[] { Body(), Save() }, "w");
 
-        Assert.Contains("\"action\": \"click|setText|keys|launch|wait|done|lost\"", prompt);
+        Assert.Contains(AskProtocol.Schema, prompt);
+        Assert.Contains("exactly one of: click, setText, keys, launch, wait, done, lost", prompt);
+        Assert.DoesNotContain("click|setText", prompt);
         Assert.Contains("Worked example", prompt);
         Assert.Contains(AskProtocol.ExampleAnswer, prompt);
         Assert.Contains("Rules:", prompt);

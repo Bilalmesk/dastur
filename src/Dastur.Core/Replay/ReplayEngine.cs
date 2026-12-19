@@ -325,12 +325,17 @@ public sealed class ReplayEngine
                 return (decision.Element, decision.Reason, StepStatus.Ok);
 
             case PolicyOutcome.Act:
-                // A rule that was not sure said to look again. Give it the step's own timeout, then carry on to
-                // asking rather than failing on a low-confidence rule.
+                // A rule that was not sure said to look again. Bring the window forward first - that is what the
+                // rule meant - then give it the step's own timeout, then carry on to asking rather than failing.
+                if (step.WindowTitle is { Length: > 0 } windowTitle)
+                    _resolver.FocusWindow(windowTitle);
+
                 if (WaitUntil(() => ElementMatcher.Choose(wanted, _resolver.Find(wanted)).Element is not null, timeout, options))
                 {
                     var appeared = ElementMatcher.Choose(wanted, _resolver.Find(wanted)).Element!;
-                    return (appeared, decision.Reason + ", and it appeared", StepStatus.Ok);
+                    var itAppeared = decision.Reason + ", and it appeared";
+                    if (ctx.Decisions.Count > 0) ctx.Decisions[^1].Reason = itAppeared;
+                    return (appeared, itAppeared, StepStatus.Ok);
                 }
 
                 // The window was right and the control never turned up, so the reason has to say what was actually

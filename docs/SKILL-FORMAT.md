@@ -88,6 +88,30 @@ Scored against what is on screen, with two rules that are not negotiable:
 The last known bounds are carried in the file as evidence and for the opt-in coordinate fallback. They are
 never the way a step identifies its control.
 
+`anchorX` and `anchorY` are the control's position inside its own window, recorded when the recording knows the
+window's rectangle. They are what makes a replay survive the window being moved: the policy acts on the anchor at
+0.97 when the window has moved and the control has not.
+
+```json
+"target": { "controlType": "Button", "name": "Save note", "automationId": "save", "process": "app",
+            "lastBounds": { "x": 1146, "y": 128, "width": 140, "height": 32 }, "anchorX": 46, "anchorY": 88 }
+```
+
+## What the policy learned
+
+A skill also holds what the policy worked out on a screen it did not recognise, so the same screen never has to
+be worked out twice. Each entry is keyed by the shape of that screen and the step it belongs to.
+
+```json
+"learned": [
+  { "shapeKey": "4b1f9c02", "stepIndex": 3, "target": { "controlType": "Button", "name": "Save everything" },
+    "confidence": 0.75, "why": "the only button that saves", "consultant": "qwen2.5vl:3b",
+    "at": "2026-12-19T20:02:11+00:00" }
+]
+```
+
+Deleting an entry is how a person makes the app ask again.
+
 ## Why a run cannot lie
 
 `RunResult.Verified` is only true when every step ran and every assertion passed. There is no code path

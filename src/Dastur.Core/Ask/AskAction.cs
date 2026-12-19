@@ -49,6 +49,8 @@ public enum AskStatus
     Lost,
     /// <summary>Stopped because the step budget ran out.</summary>
     GaveUp,
+    /// <summary>Stopped because the same action was taken again and again without anything changing.</summary>
+    Stuck,
     Failed,
 }
 

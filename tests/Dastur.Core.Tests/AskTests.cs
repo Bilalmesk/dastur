@@ -161,11 +161,29 @@ public class AskTests
     }
 
     [Fact]
-    public void It_gives_up_rather_than_looping_forever()
+    public void It_stops_when_the_same_step_is_taken_again_and_again()
+    {
+        var (session, _, _) = Make(new AskOptions { MaxSteps = 6 });
+
+        var result = session.Run("wander", Script(new AskAction { Kind = AskActionKind.Wait, WaitMs = 0 }));
+
+        Assert.Equal(AskStatus.Stuck, result.Status);
+        Assert.Equal(3, result.Steps.Count);
+        Assert.Contains("without anything changing", result.Message);
+    }
+
+    [Fact]
+    public void It_gives_up_when_the_steps_keep_changing_but_never_finish()
     {
         var (session, _, _) = Make(new AskOptions { MaxSteps = 3 });
 
-        var result = session.Run("wander", Script(new AskAction { Kind = AskActionKind.Wait, WaitMs = 0 }));
+        // Different text each time, so nothing is repeated, and the goal is never reached.
+        var i = 0;
+        var result = session.Run("wander", _ => new AskAction
+        {
+            Kind = AskActionKind.Wait,
+            WaitMs = ++i,
+        });
 
         Assert.Equal(AskStatus.GaveUp, result.Status);
         Assert.Equal(3, result.Steps.Count);

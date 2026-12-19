@@ -62,6 +62,8 @@ public sealed class AskSession
     public AskResult Run(string goal, Func<AskContext, AskAction> next)
     {
         var done = new List<string>();
+        var lastSignature = "";
+        var repeats = 0;
 
         for (var i = 0; i < _options.MaxSteps; i++)
         {
@@ -104,6 +106,16 @@ public sealed class AskSession
             _steps.Add(new AskStep { Index = i, Action = action, Executed = ok, Detail = detail });
             if (!ok)
                 return Finish(AskStatus.Lost, detail);
+
+            // A model that does the same thing again and again is not making progress, and letting it spend the whole
+            // step budget is how a loop looks like work. Three of the same action, and it stops and says so.
+            var signature = Signature(action);
+            repeats = signature == lastSignature ? repeats + 1 : 0;
+            lastSignature = signature;
+            if (repeats >= 2)
+                return Finish(AskStatus.Stuck,
+                    $"the same step was taken three times without anything changing: {Describe(action)}. " +
+                    "The screen is not moving towards the goal, so I stopped.");
 
             done.Add(Describe(action));
         }
@@ -245,6 +257,11 @@ public sealed class AskSession
                 return (false, "the model asked for something this app does not do: " + action.Kind);
         }
     }
+
+    /// <summary>What an action is, for spotting the same one coming back: kind, control and words.</summary>
+    private static string Signature(AskAction action) =>
+        $"{action.Kind}|{action.Target?.AutomationId}|{action.Target?.Name}|{action.Text}|{action.Process}|" +
+        $"{action.WaitMs}|{string.Join("+", action.Keys ?? new List<string>())}";
 
     private static string Describe(AskAction action) => action.Kind switch
     {

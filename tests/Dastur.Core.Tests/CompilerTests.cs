@@ -7,6 +7,32 @@ namespace Dastur.Core.Tests;
 
 public class CompilerTests
 {
+    [Fact]
+    public void A_recorded_control_keeps_its_place_inside_its_window_so_a_moved_window_still_lands()
+    {
+        var window = new WindowInfo { Process = "app", Title = "Note", Bounds = new Bounds { X = 1100, Y = 40, Width = 560, Height = 320 } };
+        var button = Build.Button("Save", "save");
+        button.LastBounds = new Bounds { X = 1146, Y = 128, Width = 140, Height = 32 };
+
+        var recording = new Recording
+        {
+            Machine = "test",
+            StartedAt = DateTimeOffset.UtcNow,
+            Events =
+            {
+                new RecordedEvent { TsMs = 0, Kind = EventKind.WindowFocus, Window = window },
+                new RecordedEvent { TsMs = 10, Kind = EventKind.Click, Element = button, Window = window },
+            },
+        };
+
+        var skill = new SkillCompiler().Compile(recording, new CompileOptions { Name = "save a note" });
+        var step = skill.Steps.First(s => s.Kind == StepKind.Invoke);
+
+        Assert.Equal(46, step.Target!.AnchorX);
+        Assert.Equal(88, step.Target.AnchorY);
+        Assert.Equal(1146, step.Target.LastBounds!.X);
+    }
+
     private static Recording Rec(params RecordedEvent[] events) => new()
     {
         Machine = "m",
