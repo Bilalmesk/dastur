@@ -19,7 +19,7 @@ public sealed class GlobalHotkeys : IDisposable
 
     private readonly Dictionary<int, (HotkeyChord Chord, Action OnPress)> _handlers = new();
     private readonly object _gate = new();
-    private readonly Mutex _mutex;
+    private readonly Semaphore _instance;
     private Thread? _thread;
     private HotkeyWindow? _window;
     private readonly ManualResetEventSlim _ready = new(false);
@@ -27,21 +27,20 @@ public sealed class GlobalHotkeys : IDisposable
     private volatile bool _suspended;
     private volatile bool _disposed;
 
-    public GlobalHotkeys(string mutexName = @"Global\Dastur.Hotkeys")
+    public GlobalHotkeys(string name = @"Global\Dastur.Hotkeys")
     {
-        _mutex = new Mutex(false, mutexName);
-        try
-        {
-            IsPrimary = _mutex.WaitOne(0);
-        }
-        catch (AbandonedMutexException)
-        {
-            IsPrimary = true;
-        }
+        // A named semaphore rather than a mutex: ownership of a mutex belongs to the thread that took it, so
+        // releasing it from another thread throws, and a second copy in the same process could take it again.
+        // A semaphore is just a count, and the kernel drops it when the last handle closes.
+        _instance = new Semaphore(1, 1, name, out var createdNew);
+        IsPrimary = createdNew;
     }
 
     /// <summary>False when another copy of Dastur already owns the hotkeys.</summary>
     public bool IsPrimary { get; }
+
+    /// <summary>Why the last Register failed, as Windows reported it.</summary>
+    public string? LastError { get; private set; }
 
     public IReadOnlyList<string> Registered
     {
@@ -64,7 +63,8 @@ public sealed class GlobalHotkeys : IDisposable
         _thread = new Thread(Loop) { IsBackground = true, Name = "dastur-hotkeys" };
         _thread.SetApartmentState(ApartmentState.STA);
         _thread.Start();
-        _ready.Wait(TimeSpan.FromSeconds(5));
+        if (!_ready.Wait(TimeSpan.FromSeconds(5)))
+            throw new InvalidOperationException("the hotkey listener thread did not start");
     }
 
     /// <summary>Adds a chord. Returns false when Windows refused it because another program already owns it.</summary>
@@ -77,8 +77,19 @@ public sealed class GlobalHotkeys : IDisposable
         lock (_gate)
         {
             var id = _nextId++;
-            var ok = RegisterHotKey(_window!.Handle, id, (uint)(parsed.Modifiers | (HotkeyModifiers)MOD_NOREPEAT), parsed.VirtualKey);
-            if (!ok) return false;
+            if (_window is null)
+            {
+                LastError = "the listener has no window to receive the chord";
+                return false;
+            }
+
+            var ok = RegisterHotKey(_window.Handle, id, (uint)(parsed.Modifiers | (HotkeyModifiers)MOD_NOREPEAT), parsed.VirtualKey);
+            if (!ok)
+            {
+                var code = Marshal.GetLastWin32Error();
+                LastError = $"RegisterHotKey failed with {code} ({Marshal.GetPInvokeErrorMessage(code)})";
+                return false;
+            }
             _handlers[id] = (parsed, onPress);
             return true;
         }
@@ -125,8 +136,8 @@ public sealed class GlobalHotkeys : IDisposable
             PostMessage(handle, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
 
         _thread?.Join(TimeSpan.FromSeconds(2));
-        if (IsPrimary) { try { _mutex.ReleaseMutex(); } catch { } }
-        _mutex.Dispose();
+        if (IsPrimary) { try { _instance.Release(); } catch { } }
+        _instance.Dispose();
     }
 
     private sealed class HotkeyWindow : NativeWindow

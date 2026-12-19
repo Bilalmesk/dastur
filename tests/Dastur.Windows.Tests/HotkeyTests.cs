@@ -23,7 +23,8 @@ public class HotkeyTests
         Assert.True(hotkeys.IsPrimary);
 
         var fired = new ManualResetEventSlim();
-        Assert.True(hotkeys.Register("ctrl+alt+9", () => fired.Set()), "Windows refused to register ctrl+alt+9");
+        Assert.True(hotkeys.Register("ctrl+alt+9", () => fired.Set()),
+            $"Windows refused to register ctrl+alt+9: {hotkeys.LastError}");
 
         new WinInput().PressKeys(new[] { "ctrl", "alt", "9" });
 
@@ -36,7 +37,7 @@ public class HotkeyTests
     {
         using var hotkeys = new GlobalHotkeys(@"Global\Dastur.Test.Hotkeys." + Guid.NewGuid().ToString("N")[..8]);
         var fired = new ManualResetEventSlim();
-        Assert.True(hotkeys.Register("ctrl+alt+8", () => fired.Set()));
+        Assert.True(hotkeys.Register("ctrl+alt+8", () => fired.Set()), $"Windows refused ctrl+alt+8: {hotkeys.LastError}");
 
         hotkeys.Suspended = true;
         new WinInput().PressKeys(new[] { "ctrl", "alt", "8" });
