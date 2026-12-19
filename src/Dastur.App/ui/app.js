@@ -1,0 +1,273 @@
+// The window talks to the engine over postMessage. Everything drawn here comes from the library on disk:
+// this page decides nothing about a skill, it only shows what is there.
+const strings = {
+  en: {
+    dir: "ltr",
+    brand: "Dastur",
+    find: "Find a skill",
+    skills: "Skills",
+    ask: "Ask",
+    activity: "Activity",
+    settings: "Settings",
+    observer: "Observer",
+    observerOff: "Off. Nothing is watched until you turn this on.",
+    openLibrary: "Open the folder",
+    verified: "Verified",
+    healed: "Verified, healed",
+    paused: "Paused for you",
+    failed: "Failed",
+    never: "Not run yet",
+    steps: (n) => `${n} steps`,
+    assertions: (n) => (n === 1 ? "1 assertion" : `${n} assertions`),
+    verdict: (status, ms) => status === "never" ? "Not run yet" : `${strings.en[status]} in ${ms} ms`,
+    stepsTitle: "Steps",
+    assertionsTitle: "Assertions",
+    historyTitle: "Last runs",
+    none: "No skills yet. Teach one with: dastur record --name \"Save a note\"",
+    empty: "Select a skill",
+    changes: "changes something",
+    repaired: "repaired by the healer",
+    notRun: "Not run yet",
+    justNow: "just now",
+    minutesAgo: (n) => `${n} minutes ago`,
+    today: "today",
+    yesterday: "yesterday",
+  },
+  ar: {
+    dir: "rtl",
+    brand: "دستور",
+    find: "ابحث عن مهارة",
+    skills: "المهارات",
+    ask: "اسأل",
+    activity: "السجل",
+    settings: "الإعدادات",
+    observer: "المراقب",
+    observerOff: "متوقف. لا شيء يُراقب حتى تشغّله.",
+    openLibrary: "افتح المجلد",
+    verified: "تم التحقق",
+    healed: "تم التحقق بعد إصلاح",
+    paused: "متوقفة بانتظارك",
+    failed: "فشل",
+    never: "لم تُشغَّل بعد",
+    steps: (n) => `${n} خطوات`,
+    assertions: (n) => (n === 1 ? "تحقّق واحد" : n === 2 ? "تحقّقان" : `${n} تحقّقات`),
+    verdict: (status, ms) => status === "never" ? "لم تُشغَّل بعد" : `${strings.ar[status]} في ${ms} مللي ثانية`,
+    stepsTitle: "الخطوات",
+    assertionsTitle: "التحقّقات",
+    historyTitle: "آخر التشغيلات",
+    none: "لا توجد مهارات بعد. علّم واحدة بالأمر: dastur record --name \"حفظ ملاحظة\"",
+    empty: "اختر مهارة",
+    changes: "يغيّر شيئًا",
+    repaired: "أصلحها المُصلح",
+    notRun: "لم تُشغَّل بعد",
+    justNow: "الآن",
+    minutesAgo: (n) => (n === 1 ? "منذ دقيقة" : n === 2 ? "منذ دقيقتين" : n <= 10 ? `منذ ${n} دقائق` : `منذ ${n} دقيقة`),
+    today: "اليوم",
+    yesterday: "أمس",
+  },
+};
+
+let lang = "en";
+let state = { skills: [] };
+let selected = null;
+
+const t = () => strings[lang];
+// Times are formatted here rather than in the engine, so the words around a number are in the same language as
+// the screen and the number keeps its own direction.
+function when(iso) {
+  if (!iso) return t().notRun;
+  const then = new Date(iso);
+  const now = new Date();
+  const mins = Math.round((now - then) / 60000);
+  if (mins < 1) return t().justNow;
+  if (mins < 60) return t().minutesAgo(mins);
+  const clock = then.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const day = (d) => d.toDateString();
+  if (day(then) === day(now)) return `${t().today}، ${clock}`;
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (day(then) === day(yesterday)) return `${t().yesterday}، ${clock}`;
+  if (lang === "ar") {
+    const days = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    return `${days[then.getDay()]}، ${clock}`;
+  }
+  return `${then.toLocaleDateString("en-GB", { weekday: "short" })}, ${clock}`;
+}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = t().dir;
+  document.getElementById("brand").textContent = t().brand;
+  document.getElementById("lang").textContent = lang === "en" ? "العربية" : "English";
+  document.querySelectorAll("[data-t]").forEach((el) => {
+    const key = el.dataset.t;
+    el.textContent = t()[key] ?? key;
+  });
+  render();
+}
+
+function statusPill(skill) {
+  return `<div class="pill ${skill.status}">${esc(t()[skill.status])}</div>`;
+}
+
+function card(skill, index) {
+  const thumbs = Array.from({ length: Math.min(skill.steps, 4) }, (_, i) => `<div class="thumb"><b>${i + 1}</b></div>`).join("");
+  // A run that stopped has no time to show; printing 0 ms would read as "instant" instead of "did not finish".
+  const meta = skill.status === "never"
+    ? esc(t().notRun)
+    : skill.ms > 0
+      ? `${esc(when(skill.lastRunAt))} · <span class="num ltr">${skill.ms} ms</span>`
+      : esc(when(skill.lastRunAt));
+  return `<div class="card ${index === selected ? "sel" : ""}" data-i="${index}">
+    <div class="top">
+      <div><h3>${esc(skill.name)}</h3><div class="meta">${meta}</div></div>
+      ${statusPill(skill)}
+    </div>
+    <div class="strip">${thumbs}</div>
+    <div class="foot">
+      <span>${esc(t().steps(skill.steps))} · ${esc(t().assertions(skill.assertions))}</span>
+      ${skill.hotkey ? `<span class="key">${esc(skill.hotkey)}</span>` : ""}
+    </div>
+    <div class="bar"><i style="width:${Math.min(100, (skill.ms / 2000) * 100)}%"></i></div>
+  </div>`;
+}
+
+function panel(skill) {
+  const title = document.getElementById("panelTitle");
+  const verdict = document.getElementById("panelVerdict");
+  const body = document.getElementById("panelBody");
+
+  if (!skill) {
+    title.textContent = "";
+    verdict.innerHTML = "";
+    body.innerHTML = `<div class="empty">${esc(t().empty)}</div>`;
+    return;
+  }
+
+  title.textContent = skill.name;
+  verdict.innerHTML = `<span class="dot ${skill.status}"></span>${
+    skill.status === "never" ? esc(t().notRun) : `${esc(t().verdict(skill.status, skill.ms))} · ${esc(t().assertions(skill.assertions))}`
+  }`;
+
+  const steps = skill.stepDetail.map((s) => `<div class="step">
+      <div class="n ${s.state}">${s.index}</div>
+      <div class="what">${esc(s.text)}${s.note ? `<small>${esc(s.note)}</small>` : ""}</div>
+    </div>`).join("");
+
+  const assertions = skill.assertionText.map((a) => `<li><span class="tick">✓</span>${esc(a)}</li>`).join("");
+  const history = skill.history.map((h) => `<li><span class="tick ${h.status === "healed" ? "heal" : ""}">✓</span>${esc(when(h.atIso))} · ${esc(t()[h.status])}${h.ms > 0 ? ` · <span class="num ltr">${h.ms} ms</span>` : ""}</li>`).join("");
+
+  body.innerHTML = `
+    <div class="assert" style="margin-top:0;border-top:0;padding-top:0">
+      <div class="t">${esc(t().stepsTitle)}</div>
+      <div class="steplist" style="margin-top:8px">${steps}</div>
+    </div>
+    <div class="assert">
+      <div class="t">${esc(t().assertionsTitle)}</div>
+      <ul>${assertions || `<li>${esc(t().none)}</li>`}</ul>
+    </div>
+    <div class="assert">
+      <div class="t">${esc(t().historyTitle)}</div>
+      <ul>${history || `<li>${esc(t().notRun)}</li>`}</ul>
+    </div>`;
+}
+
+function render() {
+  const grid = document.getElementById("grid");
+  const sub = document.getElementById("sub");
+
+  if (!state.skills.length) {
+    sub.textContent = "";
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(t().none)}</div>`;
+    panel(null);
+    return;
+  }
+
+  sub.textContent = lang === "en"
+    ? `${state.skills.length} skills in ${state.library}`
+    : `${state.skills.length} مهارات في ${state.library}`;
+  grid.innerHTML = state.skills.map(card).join("");
+  grid.querySelectorAll(".card").forEach((el) => {
+    el.addEventListener("click", () => {
+      selected = Number(el.dataset.i);
+      render();
+    });
+  });
+  panel(state.skills[selected]);
+}
+
+// Only used when this page is opened outside the app, which is how the design is previewed in a browser.
+const demo = {
+  library: "C:\\Users\\you\\skills",
+  skills: [
+    { id: "save-a-note", name: "Save a note", steps: 4, assertions: 2, hotkey: "Ctrl Alt 1", status: "verified",
+      statusText: "Verified", lastRunAt: new Date(Date.now() - 4 * 60000).toISOString(), ms: 438, stepDetail: [
+        { index: 1, text: "Open Notepad", note: "", state: "ok" },
+        { index: 2, text: "Type into Text editor", note: "", state: "ok" },
+        { index: 3, text: "Click Save", note: "", state: "ok" },
+        { index: 4, text: "Press Ctrl+S", note: "", state: "ok" }],
+      assertionText: ["window \"Untitled - Notepad\" is on screen", "\"Text editor\" reads \"hello from Dastur\""],
+      history: [{ atIso: new Date(Date.now() - 50 * 60000).toISOString(), status: "verified", ms: 438 }] },
+    { id: "rename-invoices", name: "Rename this month's invoices", steps: 7, assertions: 3, hotkey: "Ctrl Alt 2", status: "healed",
+      statusText: "Verified, healed", lastRunAt: new Date(Date.now() - 30 * 3600000).toISOString(), ms: 1100, stepDetail: [
+        { index: 1, text: "Open Explorer", note: "", state: "ok" },
+        { index: 2, text: "Click Invoices", note: "repaired by the healer", state: "heal" },
+        { index: 3, text: "Press F2", note: "", state: "ok" }],
+      assertionText: ["3 files renamed", "window \"Invoices\" is on screen", "the folder reads 2026-12"],
+      history: [{ atIso: new Date(Date.now() - 31 * 3600000).toISOString(), status: "healed", ms: 1100 }] },
+    { id: "export-report", name: "Export the weekly report", steps: 6, assertions: 1, hotkey: "Ctrl Alt 3", status: "paused",
+      statusText: "Paused for you", lastRunAt: new Date(Date.now() - 26 * 3600000).toISOString(), ms: 0, stepDetail: [
+        { index: 1, text: "Open the report", note: "", state: "ok" },
+        { index: 2, text: "Click Delete row", note: "changes something", state: "ok" }],
+      assertionText: ["the report window is on screen"], history: [] },
+    { id: "upload-drive", name: "Upload to the shared drive", steps: 9, assertions: 2, hotkey: "Ctrl Alt 4", status: "failed",
+      statusText: "Failed at step 5", lastRunAt: new Date(Date.now() - 3 * 86400000).toISOString(), ms: 0, stepDetail: [
+        { index: 1, text: "Open the folder", note: "", state: "ok" }],
+      assertionText: ["the upload finished"], history: [{ atIso: new Date(Date.now() - 3 * 86400000).toISOString(), status: "failed", ms: 0 }] },
+    { id: "archive-downloads", name: "Archive the downloads folder", steps: 5, assertions: 3, hotkey: "Ctrl Alt 5", status: "verified",
+      statusText: "Verified", lastRunAt: new Date(Date.now() - 2 * 86400000).toISOString(), ms: 612, stepDetail: [
+        { index: 1, text: "Open Downloads", note: "", state: "ok" }],
+      assertionText: ["12 files moved"], history: [] },
+    { id: "weekly-summary", name: "Send the weekly summary", steps: 8, assertions: 2, hotkey: "Ctrl Alt 6", status: "never",
+      statusText: "Not run yet", lastRunAt: "", ms: 0, stepDetail: [
+        { index: 1, text: "Open the draft", note: "", state: "ok" }],
+      assertionText: ["the mail is in Sent"], history: [] },
+  ],
+};
+
+function ask() {
+  if (window.chrome?.webview) {
+    window.chrome.webview.postMessage({ type: "state" });
+    return;
+  }
+  state = demo;
+  selected = 0;
+  render();
+}
+
+window.chrome?.webview?.addEventListener("message", (event) => {
+  const message = event.data;
+  if (message?.type === "state") {
+    state = message.state;
+    if (selected === null && state.skills.length) selected = 0;
+    render();
+  }
+});
+
+document.getElementById("lang").addEventListener("click", () => {
+  lang = lang === "en" ? "ar" : "en";
+  applyLanguage();
+});
+
+document.getElementById("openLibrary").addEventListener("click", () => {
+  window.chrome?.webview?.postMessage({ type: "open-library" });
+});
+
+// A language can be forced in the address bar, which is how the Arabic layout is previewed in a browser.
+const forced = new URLSearchParams(location.search).get("lang");
+if (forced === "ar" || forced === "en") lang = forced;
+
+applyLanguage();
+ask();

@@ -45,6 +45,21 @@ This file exists so nobody has to guess which claims are measured and which are 
 The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
 same build, but nothing in them has executed here: there is no Windows desktop in this environment.
 
+## The window: it renders, it has not been opened on Windows yet
+
+`src/Dastur.App` is the desktop window: one WebView2 filling the frame, drawing the interface from
+`src/Dastur.App/ui`, reading the real library and history through one bridge class and talking to it over
+postMessage. It builds here as part of the solution, and the two screens in `design/ui-en.png` and
+`design/ui-ar.png` were rendered by Chrome from those same ui files, so the layout and the Arabic right-to-left
+one are real rather than drawings of what the layout might be.
+
+What is not proven: the window itself has never been opened on Windows. WebView2 loading the page from disk,
+the postMessage bridge, the language switch inside the app, and the folder button are all unexercised. The next
+Windows run has to open it and show a screenshot before any of that counts.
+
+It also has no Run button yet: the app shows what is on disk, and running a skill from the window is the next
+piece of work.
+
 ## Ask mode: the adapter is proven, the model is not
 
 The rules around ask mode are tested, and the model adapter is proven against a stub endpoint that speaks the

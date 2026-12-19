@@ -1,0 +1,111 @@
+using Dastur.Core.History;
+using Dastur.Core.Library;
+using Dastur.Core.Model;
+
+namespace Dastur.App;
+
+/// <summary>
+/// The one place the window and the engine meet. The page asks for the state; this reads the library and the
+/// history and answers with plain JSON. Nothing here decides anything about a skill: it reports what is on disk.
+/// </summary>
+public sealed class UiBridge
+{
+    private readonly SkillLibrary _library;
+    private readonly SkillHistory _history;
+
+    public UiBridge(SkillLibrary library)
+    {
+        _library = library;
+        _history = new SkillHistory(Path.Combine(library.Root, "history"));
+    }
+
+    public string State()
+    {
+        var index = _library.ReadIndex();
+        var skills = new List<object>();
+
+        foreach (var skill in _library.List())
+        {
+            var runs = _history.Read(skill.Id);
+            var last = runs.LastOrDefault();
+            index.Hotkeys.TryGetValue(skill.Id, out var hotkey);
+            index.Schedules.TryGetValue(skill.Id, out var schedule);
+
+            skills.Add(new
+            {
+                id = skill.Id,
+                name = skill.Name,
+                steps = skill.Steps.Count,
+                assertions = skill.Assertions.Count,
+                hotkey,
+                schedule,
+                status = StatusOf(last),
+                statusText = StatusText(last),
+                lastRun = last is null ? "" : When(last.StartedAt),
+                lastRunAt = last?.StartedAt.ToString("o") ?? "",
+                ms = last?.TotalMs ?? 0,
+                trigger = last?.Trigger ?? "",
+                reason = last?.Reason ?? "",
+                failedAt = last?.FailedAt ?? "",
+                stepDetail = skill.Steps.Select(s => new
+                {
+                    index = s.Index + 1,
+                    text = s.Describe(),
+                    note = s.Destructive ? "changes something" : s.Healed is { Count: > 0 } ? "repaired by the healer" : "",
+                    state = s.Healed is { Count: > 0 } ? "heal" : "ok",
+                }),
+                healedSteps = skill.Steps.Where(s => s.Healed is { Count: > 0 }).Select(s => s.Index + 1),
+                assertionText = skill.Assertions.Select(a => a.Describe()),
+                history = runs.TakeLast(3).Reverse().Select(r => new
+                {
+                    at = When(r.StartedAt),
+                    atIso = r.StartedAt.ToString("o"),
+                    status = StatusOf(r),
+                    text = StatusText(r),
+                    ms = r.TotalMs,
+                }),
+            });
+        }
+
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            library = Path.GetFullPath(_library.Root),
+            skills,
+        });
+    }
+
+    private static string StatusOf(RunRecord? run)
+    {
+        if (run is null) return "never";
+        if (run.Healed || string.Equals(run.Status, "verified-healed", StringComparison.OrdinalIgnoreCase)) return "healed";
+        return run.Status.ToLowerInvariant() switch
+        {
+            "verified" => "verified",
+            "paused" => "paused",
+            _ => "failed",
+        };
+    }
+
+    private static string StatusText(RunRecord? run)
+    {
+        if (run is null) return "Not run yet";
+        return StatusOf(run) switch
+        {
+            "healed" => "Verified, healed",
+            "verified" => "Verified",
+            "paused" => "Paused for you",
+            _ => string.IsNullOrEmpty(run.FailedAt) ? "Failed" : "Failed at " + run.FailedAt,
+        };
+    }
+
+    private static string When(DateTimeOffset at)
+    {
+        var local = at.ToLocalTime();
+        var age = DateTimeOffset.Now - local;
+        if (age.TotalMinutes < 1) return "just now";
+        if (age.TotalMinutes < 60) return $"{Math.Round(age.TotalMinutes)} minutes ago";
+        if (local.Date == DateTimeOffset.Now.Date) return "today, " + local.ToString("HH:mm");
+        if (local.Date == DateTimeOffset.Now.Date.AddDays(-1)) return "yesterday, " + local.ToString("HH:mm");
+        return local.ToString("ddd, HH:mm");
+    }
+}

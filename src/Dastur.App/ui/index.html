@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dastur</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="titlebar">
+    <div class="mark" id="mark">د</div>
+    <div class="brand" id="brand">Dastur</div>
+    <div class="search" id="search">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+      <span data-t="find">Find a skill</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="lang" id="lang">العربية</button>
+  </div>
+
+  <div class="app">
+    <nav class="rail">
+      <div class="nav active">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>
+        <span data-t="skills">Skills</span>
+      </div>
+      <div class="nav">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>
+        <span data-t="ask">Ask</span>
+      </div>
+      <div class="nav">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12.5V8M6.5 12.5V4M11 12.5V6.5M14 12.5V3"/></svg>
+        <span data-t="activity">Activity</span>
+      </div>
+      <div class="nav">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.4"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
+        <span data-t="settings">Settings</span>
+      </div>
+      <div class="gap"></div>
+      <div class="observer">
+        <div class="row">
+          <div class="t" data-t="observer">Observer</div>
+          <div class="switch"></div>
+        </div>
+        <div class="s" data-t="observerOff">Off. Nothing is watched until you turn this on.</div>
+      </div>
+    </nav>
+
+    <main class="main">
+      <div class="head">
+        <div>
+          <h1 data-t="skills">Skills</h1>
+          <div class="sub" id="sub"></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="openLibrary" data-t="openLibrary">Open the folder</button>
+        </div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </main>
+
+    <aside class="panel">
+      <div class="ph">
+        <h2 id="panelTitle"></h2>
+        <div class="verdict" id="panelVerdict"></div>
+      </div>
+      <div class="body" id="panelBody"></div>
+    </aside>
+  </div>
+
+<script src="app.js"></script>
+</body>
+</html>
