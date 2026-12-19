@@ -59,7 +59,7 @@ public sealed class AskSession
     public IReadOnlyList<AskStep> Steps => _steps;
 
     /// <summary>Runs until it finishes, loses its place, or stops on a step that needs the person.</summary>
-    public AskResult Run(string goal, Func<AskContext, AskAction> next)
+    public AskResult Run(string goal, Func<AskContext, AskAction> next, Func<AskContext, bool>? isDone = null)
     {
         var done = new List<string>();
         var lastSignature = "";
@@ -118,13 +118,27 @@ public sealed class AskSession
                     "The screen is not moving towards the goal, so I stopped.");
 
             done.Add(Describe(action));
+
+            // Asking for the next action and asking whether the task is finished are different questions. A model
+            // that is only asked the first one keeps choosing actions, so the second one is asked explicitly.
+            if (isDone is not null)
+            {
+                var context2 = new AskContext { Goal = goal, AlreadyDone = done, Step = i };
+                bool finished;
+                try { finished = isDone(context2); }
+                catch { finished = false; }
+
+                if (finished)
+                    return Finish(AskStatus.Done, "the screen shows the task is finished", recording: true);
+            }
         }
 
         return Finish(AskStatus.GaveUp, $"stopped after {_options.MaxSteps} steps without finishing");
     }
 
     /// <summary>Takes the step that was waiting for the person, then carries on.</summary>
-    public AskResult Approve(AskResult stopped, Func<AskContext, AskAction> next, string goal)
+    public AskResult Approve(AskResult stopped, Func<AskContext, AskAction> next, string goal,
+        Func<AskContext, bool>? isDone = null)
     {
         if (stopped.Status != AskStatus.NeedsApproval || stopped.Pending is null)
             throw new InvalidOperationException("nothing is waiting for approval");
@@ -160,6 +174,19 @@ public sealed class AskSession
             _steps.Add(new AskStep { Index = i, Action = action, Executed = ok2, Detail = detail2 });
             if (!ok2) return Finish(AskStatus.Lost, detail2);
             done.Add(Describe(action));
+
+            // Asking for the next action and asking whether the task is finished are different questions. A model
+            // that is only asked the first one keeps choosing actions, so the second one is asked explicitly.
+            if (isDone is not null)
+            {
+                var context2 = new AskContext { Goal = goal, AlreadyDone = done, Step = i };
+                bool finished;
+                try { finished = isDone(context2); }
+                catch { finished = false; }
+
+                if (finished)
+                    return Finish(AskStatus.Done, "the screen shows the task is finished", recording: true);
+            }
         }
 
         return Finish(AskStatus.GaveUp, $"stopped after {_options.MaxSteps} steps without finishing");

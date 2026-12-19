@@ -35,7 +35,30 @@ public class WindowTests
             },
         };
 
-        library.Save(new SkillCompiler().Compile(recording, new CompileOptions { Name = "Save a note" }));
+        var skill = new SkillCompiler().Compile(recording, new CompileOptions { Name = "Save a note" });
+        library.Save(skill);
+
+        // One run in the history, with the decision that explains it, so the picture shows what a person would
+        // actually read rather than an empty state.
+        new Dastur.Core.History.SkillHistory(Path.Combine(root, "history")).Append(skill, new Dastur.Core.Replay.RunResult
+        {
+            Verified = true,
+            TotalMs = 438,
+            Decisions =
+            {
+                new Dastur.Core.Policy.StepDecision
+                {
+                    StepIndex = 3,
+                    Step = "invoke Button \"Save\"",
+                    Rule = "geometry",
+                    Confidence = 0.99,
+                    Reason = "the Save button is at 1146,88 on 1920x1080, exactly where the skill put it",
+                },
+            },
+            Steps = { new Dastur.Core.Replay.StepOutcome { Index = 0, Step = "launch notepad.exe", Ok = true, ElapsedMs = 40 } },
+            Assertions = { new Dastur.Core.Replay.AssertionOutcome { Assertion = "WindowPresent(\"Untitled - Notepad\")", Ok = true } },
+        }, DateTimeOffset.UtcNow.AddMinutes(-4), "a Windows PC");
+
         return library;
     }
 

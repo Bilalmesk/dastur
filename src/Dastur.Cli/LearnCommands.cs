@@ -58,7 +58,13 @@ public static partial class Program
             return model2.Next(context, controls, window?.Title ?? "", null);
         };
 
-        var result = session.Run(goal, next);
+        Func<AskContext, bool> isDone = context =>
+        {
+            var window = observer.ForegroundWindow();
+            return model2.IsDone(context, observer.Controls(), window?.Title ?? "");
+        };
+
+        var result = session.Run(goal, next, isDone);
 
         // A step that changes something waits here until the person says yes in this window.
         while (result.Status == AskStatus.NeedsApproval && result.Pending is not null)

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 using Dastur.Core.Model;
 
 namespace Dastur.Core.Ask;
@@ -119,6 +120,34 @@ public sealed class AskModel
                 "); it said: " + (AskProtocol.Said(body) ?? Short(body)));
 
         return AskProtocol.ToAction(parsed.Answer, offered);
+    }
+
+    /// <summary>
+    /// Asks whether the screen shows the finished task. One word back, and anything that is not a clear yes counts
+    /// as no: a run may only end when the answer is unambiguous.
+    /// </summary>
+    public bool IsDone(AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle)
+    {
+        if (!_options.IsConfigured) return false;
+
+        var offered = candidates.Take(_options.MaxControls).ToList();
+        var payload = JsonSerializer.Serialize(new
+        {
+            model = _options.Model,
+            temperature = 0,
+            max_tokens = 8,
+            messages = new object[]
+            {
+                new { role = "system", content = "You check whether a Windows task has finished. You answer with one word: done or no." },
+                new { role = "user", content = AskProtocol.DoneInstructions(context, offered, windowTitle) },
+            },
+        });
+
+        var (status, body) = Post(payload);
+        if (!Ok(status)) return false;
+
+        var said = (AskProtocol.Said(body) ?? "").Trim().Trim('.').ToLowerInvariant();
+        return said.StartsWith("done") || said == "yes";
     }
 
     private (HttpStatusCode Status, string Body) Post(string payload)

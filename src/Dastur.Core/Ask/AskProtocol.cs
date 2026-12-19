@@ -92,6 +92,35 @@ public static class AskProtocol
             """;
     }
 
+    /// <summary>
+    /// The one question that ends a run: is this screen the finished state? It is separate from "what next" on
+    /// purpose - a model that is asked to choose an action keeps choosing one, while a model asked whether the work
+    /// is done will say so.
+    /// </summary>
+    public static string DoneInstructions(AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle)
+    {
+        var list = new StringBuilder();
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var t = candidates[i];
+            var holds = string.IsNullOrWhiteSpace(t.Value) ? "" : $" value=\"{t.Value}\"";
+            list.AppendLine($"{i}. {t.ControlType ?? "control"} name=\"{t.Name ?? ""}\"{holds}");
+        }
+
+        return $"""
+            The person wants: {context.Goal}
+            Window on screen: {windowTitle}
+
+            What has been done so far:
+            {(context.AlreadyDone.Count == 0 ? "(nothing yet)" : string.Join("\n", context.AlreadyDone))}
+
+            The screen right now:
+            {list}
+
+            Has the goal been reached, looking at this screen? Answer with one word: done or no.
+            """;
+    }
+
     /// <summary>The request body, in the shape an OpenAI-compatible chat endpoint expects.</summary>
     /// <param name="repair">What the model said last time, when it did not say it as JSON. Asking again with its own
     /// words in the conversation is what turns a small model's prose into an answer.</param>

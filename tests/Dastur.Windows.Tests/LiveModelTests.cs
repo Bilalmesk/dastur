@@ -120,7 +120,8 @@ public class LiveModelTests
             return action;
         };
 
-        var result = session.Run(Goal, next);
+        var result = session.Run(Goal, next, context =>
+            model.IsDone(context, observer.Controls(), observer.ForegroundWindow()?.Title ?? ""));
         clock.Stop();
 
         foreach (var step in result.Steps)
