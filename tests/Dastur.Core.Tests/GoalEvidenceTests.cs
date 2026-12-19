@@ -100,4 +100,39 @@ public class GoalEvidenceTests
         Assert.Null(GoalEvidence.FilePathIn("type hello there"));
         Assert.Equal(@"C:\notes\today.txt", GoalEvidence.FilePathIn(@"Put it in C:\notes\today.txt, then stop."));
     }
+    [Fact]
+    public void A_word_behind_a_negation_is_not_evidence_that_it_worked()
+    {
+        var evidence = GoalEvidence.From(RealGoal);
+
+        Assert.False(evidence.Holds(new[] { Status("not saved yet") }, out _));
+        Assert.False(evidence.Holds(new[] { Status("no changes saved") }, out _));
+        Assert.True(evidence.Holds(new[] { Status("saved 2 files") }, out _));
+    }
+
+    [Fact]
+    public void The_run_says_in_one_line_which_of_the_four_it_decided_the_ask_was()
+    {
+        Assert.StartsWith("on screen: the ask says to look for", GoalEvidence.From(RealGoal).Summary);
+
+        var path = Path.Combine(Path.GetTempPath(), "dastur-line.txt");
+        Assert.StartsWith("a file: the ask names the file", GoalEvidence.From($"Save it to {path}").Summary);
+
+        var state = GoalEvidence.From("Send the message and make sure the button is disabled afterwards");
+        Assert.Equal(GoalEvidence.Kind.State, state.Of);
+        Assert.StartsWith("a state: the ask describes a state", state.Summary);
+        Assert.Contains("cannot check a state yet", state.Summary);
+
+        Assert.StartsWith("nothing the app can check:", GoalEvidence.From("Save the note").Summary);
+    }
+
+    [Fact]
+    public void A_state_the_app_cannot_check_never_ends_a_run()
+    {
+        var state = GoalEvidence.From("Type the note and the button becomes disabled when it has been sent");
+
+        Assert.False(state.Named);
+        Assert.False(state.Holds(new[] { Status("disabled") }, out _));
+        Assert.False(state.HoldsOnDisk(out _));
+    }
 }

@@ -393,7 +393,7 @@ public sealed class AskSession
         Status = status,
         Message = message,
         Steps = _steps,
-        Evidence = _evidence?.Why ?? "",
+        Evidence = _evidence?.Summary ?? "",
         Disagreements = _disagreements,
         Recording = recording ? _recording : null,
     };

@@ -88,7 +88,8 @@ public static partial class Program
             Console.WriteLine($"  {step.Index + 1}. {(step.Executed ? "did" : "stopped")}: {Describe(step.Action)}{(step.Detail is null ? "" : " - " + step.Detail)}" +
                               (step.FinishSaid is null ? "" : $" | asked if finished, it said: \"{step.FinishSaid}\""));
 
-        Console.WriteLine("what success was supposed to look like: " + (string.IsNullOrEmpty(result.Evidence) ? "(the ask did not say)" : result.Evidence));
+        Console.WriteLine("how this run could tell it worked - " +
+                          (string.IsNullOrEmpty(result.Evidence) ? "the ask was not read for evidence" : result.Evidence));
         foreach (var d in result.Disagreements)
             Console.WriteLine("  disagreement: " + d);
 

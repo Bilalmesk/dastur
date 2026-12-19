@@ -28,6 +28,18 @@ public sealed class GoalEvidence
         "it should say", "it will say", "the proof is", "success looks like", "success is",
     };
 
+    /// <summary>
+    /// Words that say the ask is about a state rather than a word on screen or a file. Only used to say honestly what
+    /// the app cannot check; none of them becomes a check.
+    /// </summary>
+    private static readonly string[] StateWords =
+    {
+        "has been sent", "is sent", "was sent", "delivered", "has gone", "is gone", "disappeared",
+        "is disabled", "now disabled", "greyed out", "grayed out", "is greyed", "is grayed",
+        "is empty", "is closed", "has closed", "no longer", "is highlighted", "is selected", "is checked",
+        "is unread", "is read", "is online", "is offline", "is connected", "is signed in", "is logged in",
+    };
+
     /// <summary>Words too common in a description of a screen to be evidence of anything.</summary>
     private static readonly string[] Noise =
     {
@@ -42,9 +54,12 @@ public sealed class GoalEvidence
     /// <summary>Where the person said success would show: on the screen, or on disk.</summary>
     public enum Kind
     {
+        /// <summary>The ask never says how to tell it worked.</summary>
         None,
         ScreenText,
         File,
+        /// <summary>The ask describes a state - something sent, a button now disabled - which this app cannot check.</summary>
+        State,
     }
 
     public Kind Of { get; init; } = Kind.None;
@@ -52,7 +67,19 @@ public sealed class GoalEvidence
     /// <summary>For a file, the path the person named.</summary>
     public string Path { get; init; } = "";
 
-    public bool Named => Of != Kind.None;
+    public bool Named => Of is Kind.ScreenText or Kind.File;
+
+    /// <summary>
+    /// One line a person can read: which of the four the app decided the ask was asking for, and why. When the app
+    /// guesses wrong, this line is what says how to fix it, so it is written to be read on its own.
+    /// </summary>
+    public string Summary => Of switch
+    {
+        Kind.ScreenText => "on screen: " + Why,
+        Kind.File => "a file: " + Why,
+        Kind.State => "a state: " + Why,
+        _ => "nothing the app can check: " + Why,
+    };
 
     /// <summary>The sentence the person used, verbatim, so a person reading the run sees what was read.</summary>
     public string Clause { get; init; } = "";
@@ -93,10 +120,24 @@ public sealed class GoalEvidence
         }
 
         if (at < 0)
-            return new GoalEvidence
-            {
-                Why = "the ask does not say how to tell it worked, so the app cannot check it by itself",
-            };
+        {
+            // Some asks describe a state instead of a word: "the message has been sent", "the button is greyed out".
+            // The app does not invent a check for those. It names the state it heard, so a person can see that the app
+            // understood the ask and still could not verify it.
+            var state = StateWords.FirstOrDefault(w => lower.Contains(w, StringComparison.Ordinal));
+            return state is null
+                ? new GoalEvidence
+                {
+                    Why = "the ask does not say how to tell it worked, so the app cannot check it by itself",
+                }
+                : new GoalEvidence
+                {
+                    Of = Kind.State,
+                    Clause = state,
+                    Why = $"the ask describes a state (\"{state}\") rather than a word on screen or a file, " +
+                          "and the app cannot check a state yet",
+                };
+        }
 
         // The clause runs from the marker to the end of that sentence: the person described one screen, not a story.
         var rest = text[(at + marker.Length)..].TrimStart(' ', ',', ':', '-', '=');
@@ -170,8 +211,13 @@ public sealed class GoalEvidence
 
             foreach (var word in Words)
             {
-                if (!Regex.IsMatch(holds, @"(?<![a-z0-9])" + Regex.Escape(word) + @"(?![a-z0-9])", RegexOptions.IgnoreCase))
-                    continue;
+                var found = Regex.Match(holds, @"(?<![a-z0-9])" + Regex.Escape(word) + @"(?![a-z0-9])",
+                    RegexOptions.IgnoreCase);
+                if (!found.Success) continue;
+
+                // "not saved" and "no changes saved" are a screen saying the opposite of success, so a word that
+                // would otherwise count does not count when a negation sits just before it.
+                if (IsNegated(holds, found.Index)) continue;
 
                 matched = $"\"{word}\" in {control.Describe()}, which holds \"{Trim(holds)}\"";
                 return true;
@@ -179,6 +225,24 @@ public sealed class GoalEvidence
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Words that turn the evidence next to them into the opposite of success. English only for now: the Arabic
+    /// equivalents belong to the Arabic table, which waits for Bilal's correction before it ships.
+    /// </summary>
+    private static readonly string[] Negations = { "not", "no", "never", "without", "neither", "nor" };
+
+    /// <summary>Whether a negation sits within the two words before this one: "not saved", "no changes saved".</summary>
+    private static bool IsNegated(string holds, int at)
+    {
+        var before = holds[..at].TrimEnd();
+        var words = Regex.Split(before, @"[^\p{L}\p{N}']+")
+            .Where(w => w.Length > 0)
+            .TakeLast(2)
+            .ToList();
+
+        return words.Any(w => Negations.Contains(w, StringComparer.OrdinalIgnoreCase));
     }
 
     private static string Trim(string value) => value.Length <= 80 ? value : value[..80] + "...";
