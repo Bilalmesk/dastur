@@ -39,6 +39,26 @@ computer-use agent stores what it learned (it does not).
 `text` and assertion `value` may contain `{{parameter}}` placeholders. A run with a placeholder that has no
 value fails before it types anything.
 
+## Parameters, and the ones a model writes
+
+A parameter is a `{{name}}` placeholder in a step or an assertion. Most are values a person supplies for a run:
+a path, a file name, a number.
+
+```json
+{ "name": "body", "kind": "slot", "sample": "the first note I wrote",
+  "prompt": "Write what goes in \"Body\" for the task \"write a note\", which the person described as: write a short note about the day.",
+  "shape": "plain text, ready to type",
+  "inputs": [ "path = C:\\notes.txt" ],
+  "pinned": false }
+```
+
+`kind` is `fixed` (the default) or `slot`. A slot is a value that has to be written fresh on every run. It carries
+the prompt, the shape of the answer, the facts the run already knows, and a sample of what it was the first time.
+`pinned` is set when a person chose the value; from then on the slot is answered by its sample and needs no model.
+
+Slots are found by recording the same task twice: a typed value that came out different the second time, and is
+not a path or a number, becomes a slot. See `docs/ALGORITHM.md`.
+
 ## How the compiler turns a recording into steps
 
 Deterministic, no model:
