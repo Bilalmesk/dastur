@@ -1,0 +1,191 @@
+name: model
+
+# A real model, on a real window, with no key and no vendor: the model runs on the runner itself, at the endpoint
+# Dastur already defaults to. This job proves the expensive half of the loop - a model working a task out from a
+# sentence - and that what it worked out lands on the shelf by itself and then replays with no model at all.
+#
+# The fast half needs no model and runs in build.yml. Keep it that way: a push that changes nothing about the
+# model should not pay for a model.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/Dastur.Core/Ask/**'
+      - 'src/Dastur.Core/Learning/Promotion.cs'
+      - 'tests/Dastur.Windows.Tests/LiveModelTests.cs'
+      - '.github/workflows/model.yml'
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+  OLLAMA_VERSION: "v0.40.24"
+
+jobs:
+  real-model:
+    name: a real model, one task, kept and replayed
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # One model that reads text only, and one that can see the screen. The first proves the control list is
+        # enough; the second proves the picture helps.
+        model: [ "qwen2.5:3b", "qwen2.5vl:3b" ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Build
+        run: dotnet build Dastur.sln -v minimal
+
+      - name: Can a window exist on this runner
+        shell: pwsh
+        timeout-minutes: 3
+        run: ./scripts/ci-desktop-check.ps1
+
+      - name: Put a model runtime on the runner
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = "Stop"
+          $zip = Join-Path $env:RUNNER_TEMP "ollama.zip"
+          $url = "https://github.com/ollama/ollama/releases/download/$env:OLLAMA_VERSION/ollama-windows-amd64.zip"
+          Write-Host "downloading $url"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          $root = Join-Path $env:RUNNER_TEMP "ollama"
+          Expand-Archive -Path $zip -DestinationPath $root -Force
+          $exe = Get-ChildItem -Path $root -Filter ollama.exe -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "the archive contained no ollama.exe" }
+          $exe.FullName | Out-File -FilePath (Join-Path $env:RUNNER_TEMP "ollama-path.txt") -Encoding utf8
+          Write-Host "runtime at $($exe.FullName)"
+          & $exe.FullName --version
+
+      - name: Start it, pull the model, and prove it answers
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = (Get-Content (Join-Path $env:RUNNER_TEMP "ollama-path.txt")).Trim()
+          Start-Process -FilePath $exe -ArgumentList "serve" -WindowStyle Hidden
+
+          $ready = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            try {
+              $r = Invoke-WebRequest "http://127.0.0.1:11434/api/tags" -UseBasicParsing -TimeoutSec 2
+              if ($r.StatusCode -eq 200) { $ready = $true; break }
+            } catch { }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $ready) { throw "the model server never answered on 127.0.0.1:11434" }
+
+          & $exe pull "${{ matrix.model }}"
+          if ($LASTEXITCODE -ne 0) { throw "the model could not be pulled" }
+
+          $body = @{
+            model = "${{ matrix.model }}"
+            messages = @(@{ role = "user"; content = "Answer with the single word ready." })
+            max_tokens = 8
+          } | ConvertTo-Json -Depth 6
+          $answer = Invoke-RestMethod -Uri "http://127.0.0.1:11434/v1/chat/completions" -Method Post `
+            -ContentType "application/json" -Body $body -TimeoutSec 300
+          "the model answered: $($answer.choices[0].message.content)" |
+            Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "model-smoke.txt")
+
+      - name: Honesty first - a run may not claim what did not happen
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $env:DASTUR_MODEL = "${{ matrix.model }}"
+          $env:DASTUR_MODEL_BASE_URL = "http://127.0.0.1:11434/v1"
+          $env:DASTUR_TARGET_OUT = Join-Path $env:RUNNER_TEMP "dastur-model-note.txt"
+          $log = Join-Path $env:RUNNER_TEMP "model-honesty.txt"
+          dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
+            --no-build `
+            --filter "FullyQualifiedName~A_real_model_is_never_allowed_to_claim_a_save_that_did_not_happen" `
+            --blame-hang-timeout 10m `
+            --logger "console;verbosity=detailed" 2>&1 | Tee-Object -FilePath $log
+          $code = $LASTEXITCODE
+          "exit code: $code" | Add-Content -Path $log
+          exit $code
+
+      - name: The whole loop - worked out once, kept, then replayed with no model
+        shell: pwsh
+        timeout-minutes: 15
+        continue-on-error: true
+        run: |
+          $env:DASTUR_MODEL = "${{ matrix.model }}"
+          $env:DASTUR_MODEL_BASE_URL = "http://127.0.0.1:11434/v1"
+          $env:DASTUR_TARGET_OUT = Join-Path $env:RUNNER_TEMP "dastur-model-note.txt"
+          $log = Join-Path $env:RUNNER_TEMP "model-loop.txt"
+          dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
+            --no-build `
+            --filter "FullyQualifiedName~A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model" `
+            --blame-hang-timeout 10m `
+            --logger "console;verbosity=detailed" 2>&1 | Tee-Object -FilePath $log
+          $code = $LASTEXITCODE
+          "exit code: $code" | Add-Content -Path $log
+          exit $code
+
+      - name: Publish what the model did
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-evidence-${{ strategy.job-index }}
+          path: |
+            ${{ runner.temp }}/dastur-model-report.md
+            ${{ runner.temp }}/model-honesty.txt
+            ${{ runner.temp }}/model-loop.txt
+            ${{ runner.temp }}/model-smoke.txt
+          if-no-files-found: warn
+
+  evidence:
+    name: publish what the model did into the repo
+    runs-on: ubuntu-latest
+    needs: [ real-model ]
+    if: always()
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Collect what the jobs produced
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+        continue-on-error: true
+
+      - name: Compose the evidence file
+        run: |
+          mkdir -p out
+          {
+            echo "{"
+            echo "  \"sha\": \"${GITHUB_SHA}\","
+            echo "  \"at\": \"$(date -u +%FT%TZ)\","
+            echo "  \"realModel\": \"${{ needs.real-model.result }}\""
+            echo "}"
+          } > out/summary.json
+          find artifacts -type f 2>/dev/null | while read -r f; do cp "$f" "out/$(echo "$f" | tr '/' '_')"; done
+          ls -la out
+
+      - name: Push it to the ci-model-evidence branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          git init -q -b ci-model-evidence
+          git config user.name "Bilal Meskine"
+          git config user.email "Bilalmesk@users.noreply.github.com"
+          git add -A
+          git commit -qm "ci: what a real model did for ${GITHUB_SHA}"
+          git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-model-evidence:ci-model-evidence --force

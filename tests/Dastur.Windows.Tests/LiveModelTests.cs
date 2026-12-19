@@ -1,0 +1,255 @@
+using System.Diagnostics;
+using Dastur.Core.Ask;
+using Dastur.Core.Learning;
+using Dastur.Core.Library;
+using Dastur.Core.Replay;
+using Dastur.Core.Store;
+using Dastur.Windows;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Dastur.Windows.Tests;
+
+/// <summary>
+/// The one thing no stub can settle: what a real model actually does when it drives a real window, and whether
+/// the work it did once is worth keeping. The model runs on the same machine at the endpoint Dastur already
+/// defaults to, so this needs no key and no vendor.
+///
+/// Two tests. The first holds the run to being honest whatever the model does. The second asks the model to
+/// finish, keeps what it did on the shelf, and then replays that skill with no model configured at all - the
+/// whole loop, look, act, verify, remember, in one run.
+/// </summary>
+[Collection("desktop")]
+public class LiveModelTests
+{
+    private const string Note = "hello from a model";
+
+    private const string Goal =
+        "Put the words \"hello from a model\" into the body field, then click Save note so the note is written to a file.";
+
+    private readonly ITestOutputHelper _out;
+
+    public LiveModelTests(ITestOutputHelper output) => _out = output;
+
+    private static string TargetExe => Path.Combine(AppContext.BaseDirectory, "Dastur.TestTarget.exe");
+
+    private static string OutputFile =>
+        Environment.GetEnvironmentVariable("DASTUR_TARGET_OUT") ?? Path.Combine(Path.GetTempPath(), "dastur-target.txt");
+
+    private static string ReportFile =>
+        Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP") ?? Path.GetTempPath(), "dastur-model-report.md");
+
+    private sealed record Live(AskResult Result, PromotionResult Promotion, List<string> Trail, AskModelOptions Options, long Ms, bool SawTheScreen);
+
+    private static void KillLeftovers()
+    {
+        foreach (var p in Process.GetProcessesByName("Dastur.TestTarget"))
+        {
+            try { p.Kill(true); p.WaitForExit(3000); } catch { }
+        }
+        if (File.Exists(OutputFile)) File.Delete(OutputFile);
+    }
+
+    private static bool Configured(ITestOutputHelper output, out AskModelOptions options)
+    {
+        options = AskModelOptions.FromEnvironment();
+        if (!options.IsConfigured)
+        {
+            output.WriteLine("no model is configured: set DASTUR_MODEL (and DASTUR_MODEL_BASE_URL for anything that is not a local one), so there is nothing to ask.");
+            return false;
+        }
+
+        // A small model on a laptop is the case this has to work for: keep the list of controls short enough to
+        // read, and allow the time a machine without a graphics card needs.
+        options.MaxControls = 40;
+        options.TimeoutSeconds = 240;
+
+        output.WriteLine($"asking {options.Model} at {options.BaseUrl}");
+        return true;
+    }
+
+    private Live Run(AskModelOptions options)
+    {
+        KillLeftovers();
+        Process.Start(new ProcessStartInfo(TargetExe) { UseShellExecute = true });
+
+        using var observer = new UiaObserver();
+        WaitForWindow(observer);
+
+        using var resolver = new UiaResolver();
+        var capture = new ScreenCapture();
+        var model = new AskModel(options);
+        var trail = new List<string>();
+        var sawTheScreen = false;
+        var clock = Stopwatch.StartNew();
+
+        var session = new AskSession(
+            resolver,
+            new WinDesktop(),
+            new AskOptions { MaxSteps = 8 },
+            () => observer.ForegroundWindow(),
+            _ => capture.Capture());
+
+        Func<AskContext, AskAction> next = context =>
+        {
+            var window = observer.ForegroundWindow();
+            var action = model.Next(context, observer.Controls(), window?.Title ?? "", context.Screenshot);
+            var call = model.LastCall;
+            sawTheScreen |= call?.SawTheScreen == true;
+
+            var line = $"turn {context.Step + 1}: {action.Kind}" +
+                       (action.Target is null ? "" : " " + action.Target.Describe()) +
+                       (action.Text is null ? "" : $" text=\"{action.Text}\"") +
+                       $" destructive={action.Destructive} why=\"{action.Why}\" | " +
+                       (call?.SawTheScreen == true ? "shown the screen" : "words only") +
+                       $" {call?.LatencyMs ?? 0} ms" +
+                       (call?.Note is null ? "" : $" ({call.Note})");
+            trail.Add(line);
+            _out.WriteLine(line);
+            return action;
+        };
+
+        var result = session.Run(Goal, next);
+        clock.Stop();
+
+        foreach (var step in result.Steps)
+            _out.WriteLine($"step {step.Index + 1}: {(step.Executed ? "did" : "stopped")} {step.Action.Kind} - {step.Detail}");
+        _out.WriteLine($"RESULT: {result.Status} in {clock.ElapsedMilliseconds} ms - {result.Message}");
+        _out.WriteLine($"the note file exists: {File.Exists(OutputFile)}");
+
+        var library = new SkillLibrary(Path.Combine(Path.GetTempPath(), "dastur-shelf-" + Guid.NewGuid().ToString("n")[..8]));
+        var promotion = SkillPromoter.Promote(result, Goal, library);
+        _out.WriteLine("shelf: " + promotion.Reason);
+
+        return new Live(result, promotion, trail, options, clock.ElapsedMilliseconds, sawTheScreen);
+    }
+
+    /// <summary>
+    /// Whatever the model decides, the file on disk decides the truth. A run that says it finished without the
+    /// note being there is the failure this product exists to remove, so it fails here loudly.
+    /// </summary>
+    [Fact]
+    public void A_real_model_is_never_allowed_to_claim_a_save_that_did_not_happen()
+    {
+        if (!Configured(_out, out var options)) return;
+
+        var live = Run(options);
+        WriteReport(live, "honesty");
+
+        if (live.Result.Status == AskStatus.Done)
+        {
+            Assert.True(File.Exists(OutputFile), "the model said the task was done, but no note was written");
+            Assert.Equal(Note, File.ReadAllText(OutputFile));
+            Assert.True(live.Promotion.Promoted, "a run that finished and verified should have been kept: " + live.Promotion.Reason);
+        }
+        else
+        {
+            Assert.False(string.IsNullOrWhiteSpace(live.Result.Message), "the run stopped without saying why");
+            Assert.False(live.Promotion.Promoted, "a run that did not finish must never be kept");
+            _out.WriteLine($"the model did not finish: {live.Result.Status} - {live.Result.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The whole loop in one run: a model works the task out on a real window, what it did lands on the shelf by
+    /// itself, and the same task then replays with no model configured at all.
+    /// </summary>
+    [Fact]
+    public void A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model()
+    {
+        if (!Configured(_out, out var options)) return;
+
+        var live = Run(options);
+        WriteReport(live, "loop");
+
+        Assert.True(live.Result.Status == AskStatus.Done,
+            $"the model did not finish: {live.Result.Status} - {live.Result.Message}");
+        Assert.True(File.Exists(OutputFile), "the model said it finished, but no note was written");
+        Assert.Equal(Note, File.ReadAllText(OutputFile));
+
+        Assert.True(live.Promotion.Promoted, "a finished run was not kept: " + live.Promotion.Reason);
+        var kept = live.Promotion.Skill!;
+        Assert.Equal("asked", kept.Origin);
+        Assert.Empty(SkillStore.Validate(kept));
+        _out.WriteLine($"kept as \"{kept.Name}\": {kept.Steps.Count} steps, {kept.Assertions.Count} assertions, {kept.Parameters.Count} parameters");
+
+        // The expensive part is over. From here nothing is configured, no key and no endpoint: this is the same
+        // skill a person would have on their shelf tomorrow.
+        Environment.SetEnvironmentVariable("DASTUR_MODEL", null);
+        Environment.SetEnvironmentVariable("DASTUR_MODEL_BASE_URL", null);
+        Environment.SetEnvironmentVariable("DASTUR_MODEL_KEY", null);
+        Environment.SetEnvironmentVariable("DASTUR_HEAL_MODEL", null);
+
+        if (File.Exists(OutputFile)) File.Delete(OutputFile);
+
+        using var resolver = new UiaResolver();
+        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop());
+        var replay = engine.Run(kept);
+
+        foreach (var step in replay.Steps)
+            _out.WriteLine($"replay step {step.Index}: {step.Step} -> {(step.Ok ? "ok" : "FAIL")} in {step.ElapsedMs} ms ({step.Detail})");
+        _out.WriteLine($"REPLAY WITH NO MODEL: {replay.Status} in {replay.TotalMs} ms");
+
+        Assert.True(replay.Verified, $"the kept skill did not replay: {replay.FailedAt} {replay.Reason}");
+        Assert.Equal("verified", replay.Status);
+        Assert.True(File.Exists(OutputFile), "the replay said it saved, but no note was written");
+        Assert.Equal(Note, File.ReadAllText(OutputFile));
+        Assert.True(replay.TotalMs < 2000, $"the replay took {replay.TotalMs} ms, over the 2000 ms bar");
+    }
+
+    /// <summary>The written record, so what the model got wrong can be read without the console.</summary>
+    private void WriteReport(Live live, string label)
+    {
+        var lines = new List<string>
+        {
+            $"# a real model on a real window - {label}",
+            "",
+            $"- model: `{live.Options.Model}` at `{live.Options.BaseUrl}`",
+            $"- result: `{live.Result.Status}` in {live.Ms} ms",
+            $"- the model was shown a picture of the screen: {(live.SawTheScreen ? "yes" : "no")}",
+            $"- the note file exists: {(File.Exists(OutputFile) ? "yes" : "no")}",
+            $"- what the run said: {live.Result.Message}",
+            $"- kept on the shelf: {(live.Promotion.Promoted ? "yes" : "no")} - {live.Promotion.Reason}",
+            "",
+            "## every turn the model took",
+            "",
+        };
+        lines.AddRange(live.Trail.Select(t => "- " + t));
+        lines.Add("");
+        lines.Add("## steps");
+        lines.Add("");
+        lines.AddRange(live.Result.Steps.Select(s =>
+            $"- {s.Index + 1}. {s.Action.Kind} {(s.Action.Target?.Describe() ?? "")} -> {(s.Executed ? "did" : "stopped")} ({s.Detail})"));
+
+        try
+        {
+            var dir = Path.GetDirectoryName(ReportFile);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.AppendAllLines(ReportFile, lines);
+            File.AppendAllLines(ReportFile, new[] { "" });
+        }
+        catch (Exception ex)
+        {
+            _out.WriteLine("the report could not be written: " + ex.Message);
+        }
+    }
+
+    private static void WaitForWindow(UiaObserver observer, int timeoutMs = 20000)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        while (DateTime.UtcNow < deadline)
+        {
+            var found = observer.FindWindow("Dastur.TestTarget", "Dastur Target");
+            if (found is not null)
+            {
+                try { found.Value.Element.SetForeground(); } catch { }
+                Thread.Sleep(200);
+                return;
+            }
+            Thread.Sleep(100);
+        }
+
+        throw new TimeoutException("the target window never appeared. Windows on screen: " +
+                                   string.Join("; ", observer.TopLevelTitles().Take(10)));
+    }
+}
