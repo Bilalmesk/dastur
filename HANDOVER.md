@@ -30,7 +30,7 @@ between runs and the bar is 2000 ms.
 - A skill whose control disappeared fails at that step and writes no output file.
 - The same skill file replays on a second, different machine: 881 ms.
 - A task created in Windows' own scheduler runs the real executable and the history says it was scheduled,
-  with the machine name: 116 ms on `runnervm8z2it`.
+  with the machine name: 116 ms.
 - A second copy of the app does not take the hotkeys, and a suspended listener stays quiet.
 
 ## What is stubbed or unproven

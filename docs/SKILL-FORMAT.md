@@ -9,7 +9,7 @@ computer-use agent stores what it learned (it does not).
   "id": "save-a-note-1766150000",
   "name": "save a note",
   "recordedAt": "2026-12-19T13:00:00+00:00",
-  "recordedOn": { "machine": "BILAL-PC", "windows": "Microsoft Windows NT 10.0.26100.0" },
+  "recordedOn": { "machine": "a Windows PC", "windows": "Microsoft Windows NT 10.0.26100.0" },
   "parameters": [ { "name": "path", "sample": "C:\\notes.txt", "description": "a path that changes between runs" } ],
   "steps": [
     { "index": 0, "kind": "launch", "text": "notepad.exe", "timeoutMs": 15000 },
