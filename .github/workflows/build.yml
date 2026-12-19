@@ -48,17 +48,24 @@ jobs:
         timeout-minutes: 10
         run: |
           $env:DASTUR_SKILL_PATH = ""
+          $log = Join-Path $env:RUNNER_TEMP "timings.txt"
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
             --no-build `
             --filter "FullyQualifiedName~A_taught_task_replays_and_verifies_in_under_two_seconds|FullyQualifiedName~A_skill_that_cannot_find_its_control_fails_instead_of_pretending" `
             --blame-hang-timeout 5m `
-            --logger "console;verbosity=detailed"
-      - name: Publish the skill that was recorded here
+            --logger "console;verbosity=detailed" 2>&1 | Tee-Object -FilePath $log
+          $code = $LASTEXITCODE
+          "exit code: $code" | Add-Content -Path $log
+          exit $code
+      - name: Publish the skill and the timing lines
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: skill-from-this-machine
-          path: ${{ runner.temp }}/dastur-e2e-skill.json
-          if-no-files-found: error
+          name: record-evidence
+          path: |
+            ${{ runner.temp }}/dastur-e2e-skill.json
+            ${{ runner.temp }}/timings.txt
+          if-no-files-found: warn
 
   replay-elsewhere:
     name: replay that skill on a different machine
@@ -75,7 +82,7 @@ jobs:
       - name: Fetch the skill recorded on the other runner
         uses: actions/download-artifact@v4
         with:
-          name: skill-from-this-machine
+          name: record-evidence
           path: ${{ runner.temp }}
       - name: Can a window exist on this runner
         shell: pwsh
@@ -87,8 +94,61 @@ jobs:
         run: |
           $env:DASTUR_SKILL_PATH = Join-Path $env:RUNNER_TEMP "dastur-e2e-skill.json"
           Write-Host "replaying $env:DASTUR_SKILL_PATH"
+          $log = Join-Path $env:RUNNER_TEMP "timings-fresh.txt"
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
             --no-build `
             --filter "FullyQualifiedName~A_skill_recorded_in_another_run_replays_here" `
             --blame-hang-timeout 5m `
-            --logger "console;verbosity=detailed"
+            --logger "console;verbosity=detailed" 2>&1 | Tee-Object -FilePath $log
+          $code = $LASTEXITCODE
+          "exit code: $code" | Add-Content -Path $log
+          exit $code
+      - name: Publish the fresh-machine timing lines
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: replay-evidence
+          path: ${{ runner.temp }}/timings-fresh.txt
+          if-no-files-found: warn
+
+  evidence:
+    name: publish the numbers into the repo
+    runs-on: ubuntu-latest
+    needs: [ logic, record, replay-elsewhere ]
+    if: always()
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Collect what the jobs produced
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+        continue-on-error: true
+      - name: Compose the evidence file
+        run: |
+          mkdir -p out
+          {
+            echo "{"
+            echo "  \"sha\": \"${GITHUB_SHA}\","
+            echo "  \"at\": \"$(date -u +%FT%TZ)\","
+            echo "  \"jobs\": {"
+            echo "    \"logic\": \"${{ needs.logic.result }}\","
+            echo "    \"record\": \"${{ needs.record.result }}\","
+            echo "    \"replayElsewhere\": \"${{ needs.replay-elsewhere.result }}\""
+            echo "  }"
+            echo "}"
+          } > out/summary.json
+          find artifacts -type f 2>/dev/null | while read -r f; do cp "$f" "out/$(echo "$f" | tr '/' '_')"; done
+          ls -la out
+      - name: Push it to the ci-evidence branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          git init -q -b ci-evidence
+          git config user.name "Bilal Meskine"
+          git config user.email "Bilalmesk@users.noreply.github.com"
+          git add -A
+          git commit -qm "ci: evidence for ${GITHUB_SHA}"
+          git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-evidence:ci-evidence --force
