@@ -94,6 +94,17 @@ function when(iso) {
   return `${then.toLocaleDateString("en-GB", { weekday: "short" })}, ${clock}`;
 }
 
+// A path in a sentence is isolated and set in its own direction, or a right-to-left line pulls the separators
+// out of it and it reads as one word.
+const looksLikePath = (s) => /(^[A-Za-z]:[\\/])|(^\\\\[^\\s]+)|(\/[^\s]+\/[^\s]+)/.test(String(s ?? ""));
+
+// Text that may carry a path is escaped first, then the path inside it is isolated.
+const text = (s) => {
+  const whole = String(s ?? "");
+  if (looksLikePath(whole)) return `<span class="ltr">${esc(whole)}</span>`;
+  return esc(whole).replace(/([A-Za-z]:\\\\[^\s,;]+|\\\\[^\s,;]+)/g, '<span class="ltr">$1</span>');
+};
+
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function applyLanguage() {
@@ -153,10 +164,10 @@ function panel(skill) {
 
   const steps = skill.stepDetail.map((s) => `<div class="step">
       <div class="n ${s.state}">${s.index}</div>
-      <div class="what">${esc(s.text)}${s.note ? `<small>${esc(s.note)}</small>` : ""}</div>
+      <div class="what">${text(s.text)}${s.note ? `<small>${esc(s.note)}</small>` : ""}</div>
     </div>`).join("");
 
-  const assertions = skill.assertionText.map((a) => `<li><span class="tick">✓</span>${esc(a)}</li>`).join("");
+  const assertions = skill.assertionText.map((a) => `<li><span class="tick">✓</span>${text(a)}</li>`).join("");
   const history = skill.history.map((h) => `<li><span class="tick ${h.status === "healed" ? "heal" : ""}">✓</span>${esc(when(h.atIso))} · ${esc(t()[h.status])}${h.ms > 0 ? ` · <span class="num ltr">${h.ms} ms</span>` : ""}</li>`).join("");
 
   body.innerHTML = `
@@ -185,9 +196,15 @@ function render() {
     return;
   }
 
-  sub.textContent = lang === "en"
-    ? `${state.skills.length} skills in ${state.library}`
-    : `${state.skills.length} مهارات في ${state.library}`;
+  sub.textContent = "";
+  const count = document.createElement("span");
+  count.textContent = lang === "en"
+    ? `${state.skills.length} skills in `
+    : `${state.skills.length} مهارات في `;
+  const where = document.createElement("span");
+  where.className = "ltr path";
+  where.textContent = state.library;
+  sub.append(count, where);
   grid.innerHTML = state.skills.map(card).join("");
   grid.querySelectorAll(".card").forEach((el) => {
     el.addEventListener("click", () => {
@@ -200,7 +217,7 @@ function render() {
 
 // Only used when this page is opened outside the app, which is how the design is previewed in a browser.
 const demo = {
-  library: "C:\\Users\\you\\skills",
+  library: String.raw`C:\Users\you\skills`,
   skills: [
     { id: "save-a-note", name: "Save a note", steps: 4, assertions: 2, hotkey: "Ctrl Alt 1", status: "verified",
       statusText: "Verified", lastRunAt: new Date(Date.now() - 4 * 60000).toISOString(), ms: 438, stepDetail: [

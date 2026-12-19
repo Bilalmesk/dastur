@@ -16,4 +16,8 @@
     <ProjectReference Include="..\..\src\Dastur.Windows\Dastur.Windows.csproj" />
     <ProjectReference Include="..\Dastur.TestTarget\Dastur.TestTarget.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Dastur.App\Dastur.App.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,97 @@
+using System.Diagnostics;
+using System.Drawing;
+using Dastur.App;
+using Dastur.Core.Capture;
+using Dastur.Core.Compile;
+using Dastur.Core.Library;
+using Dastur.Core.Model;
+using Xunit;
+
+namespace Dastur.Windows.Tests;
+
+/// <summary>
+/// Opens the real window on a real Windows desktop, waits for the page to draw the library, and writes a picture
+/// of it. The screenshot is the evidence; the card count is read out of the page so a blank window cannot pass.
+/// </summary>
+public class WindowTests
+{
+    private static SkillLibrary Seeded()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-window-" + Guid.NewGuid().ToString("n")[..8]);
+        var library = new SkillLibrary(root);
+        var window = new WindowInfo { Process = "notepad", Title = "Untitled - Notepad" };
+        var body = new ElementTarget { Process = "notepad", ControlType = "Edit", Name = "Text editor", AutomationId = "15" };
+        var save = new ElementTarget { Process = "notepad", ControlType = "Button", Name = "Save", AutomationId = "save" };
+
+        var recording = new Recording
+        {
+            Machine = "test",
+            StartedAt = DateTimeOffset.UtcNow,
+            Events =
+            {
+                new RecordedEvent { TsMs = 0, Kind = EventKind.Launch, Process = "notepad.exe" },
+                new RecordedEvent { TsMs = 10, Kind = EventKind.KeyText, Element = body, Text = "hello from Dastur", Window = window },
+                new RecordedEvent { TsMs = 20, Kind = EventKind.Click, Element = save, Window = window },
+            },
+        };
+
+        library.Save(new SkillCompiler().Compile(recording, new CompileOptions { Name = "Save a note" }));
+        return library;
+    }
+
+    [Fact]
+    public void The_window_opens_and_draws_the_library()
+    {
+        var shot = Environment.GetEnvironmentVariable("DASTUR_WINDOW_SHOT")
+                   ?? Path.Combine(Path.GetTempPath(), "dastur-window.png");
+        var library = Seeded();
+
+        string? written = null;
+        int? cards = null;
+        Exception? failure = null;
+        var finished = new ManualResetEventSlim();
+
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                ApplicationConfiguration.Initialize();
+                using var form = new MainForm(library, shot);
+                form.Captured += path =>
+                {
+                    written = path;
+                    cards = form.CardCount;
+                    form.BeginInvoke(new Action(() => form.Close()));
+                };
+                var timeout = new System.Windows.Forms.Timer { Interval = 45_000 };
+                timeout.Tick += (_, _) => { timeout.Stop(); form.Close(); };
+                timeout.Start();
+                Application.Run(form);
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+            finally
+            {
+                finished.Set();
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.IsBackground = true;
+        thread.Start();
+
+        Assert.True(finished.Wait(TimeSpan.FromSeconds(60)), "the window never closed; WebView2 may not have started");
+        Assert.Null(failure);
+        Assert.NotNull(written);
+
+        if (written!.EndsWith(".error.txt", StringComparison.Ordinal))
+            Assert.Fail("the window could not be captured: " + File.ReadAllText(written));
+
+        var bytes = File.ReadAllBytes(written);
+        Assert.True(bytes.Length > 20_000, $"the picture is only {bytes.Length} bytes, which is a blank window");
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, bytes.Take(4).ToArray());
+        Assert.Equal(1, cards);
+    }
+}

@@ -48,10 +48,11 @@ jobs:
         timeout-minutes: 10
         run: |
           $env:DASTUR_SKILL_PATH = ""
+          $env:DASTUR_WINDOW_SHOT = Join-Path $env:RUNNER_TEMP "dastur-window.png"
           $log = Join-Path $env:RUNNER_TEMP "timings.txt"
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
             --no-build `
-            --filter "(FullyQualifiedName~EndToEndTests|FullyQualifiedName~HotkeyTests|FullyQualifiedName~ScheduledRunTests)&FullyQualifiedName!~A_skill_recorded_in_another_run" `
+            --filter "(FullyQualifiedName~EndToEndTests|FullyQualifiedName~HotkeyTests|FullyQualifiedName~ScheduledRunTests|FullyQualifiedName~WindowTests)&FullyQualifiedName!~A_skill_recorded_in_another_run" `
             --blame-hang-timeout 5m `
             --logger "console;verbosity=detailed" 2>&1 | Tee-Object -FilePath $log
           $code = $LASTEXITCODE
@@ -65,6 +66,8 @@ jobs:
           path: |
             ${{ runner.temp }}/dastur-e2e-skill.json
             ${{ runner.temp }}/timings.txt
+            ${{ runner.temp }}/dastur-window.png
+            ${{ runner.temp }}/dastur-window.png.error.txt
           if-no-files-found: warn
 
   replay-elsewhere:

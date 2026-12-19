@@ -14,11 +14,20 @@ public sealed class MainForm : Form
     private readonly WebView2 _web = new();
     private readonly UiBridge _bridge;
     private readonly SkillLibrary _library;
+    private readonly string? _captureTo;
+    private bool _captured;
 
-    public MainForm(SkillLibrary library)
+    /// <summary>Raised once the page has drawn and its picture has been written, for the Windows run that proves it.</summary>
+    public event Action<string>? Captured;
+
+    /// <summary>How many cards the page drew, read from the page itself rather than assumed.</summary>
+    public int? CardCount { get; private set; }
+
+    public MainForm(SkillLibrary library, string? captureTo = null)
     {
         _library = library;
         _bridge = new UiBridge(library);
+        _captureTo = captureTo;
 
         Text = "Dastur";
         Width = 1440;
@@ -69,6 +78,19 @@ public sealed class MainForm : Form
         {
             case "state":
                 Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                if (_captureTo is not null && !_captured)
+                {
+                    _captured = true;
+                    // The page has just been handed its data; give it a frame to draw before taking the picture.
+                    var timer = new System.Windows.Forms.Timer { Interval = 800 };
+                    timer.Tick += async (_, _) =>
+                    {
+                        timer.Stop();
+                        timer.Dispose();
+                        await CaptureAsync(_captureTo);
+                    };
+                    timer.Start();
+                }
                 break;
 
             case "open-library":
@@ -78,6 +100,27 @@ public sealed class MainForm : Form
                     UseShellExecute = true,
                 });
                 break;
+        }
+    }
+
+    private async Task CaptureAsync(string path)
+    {
+        try
+        {
+            var count = await _web.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('.card').length");
+            if (int.TryParse(count, out var cards)) CardCount = cards;
+
+            using var stream = new MemoryStream();
+            await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllBytes(path, stream.ToArray());
+            Captured?.Invoke(path);
+        }
+        catch (Exception ex)
+        {
+            File.WriteAllText(path + ".error.txt", ex.ToString());
+            Captured?.Invoke(path + ".error.txt");
         }
     }
 
