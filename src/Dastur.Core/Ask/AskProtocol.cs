@@ -1,0 +1,197 @@
+using System.Text;
+using System.Text.Json;
+using Dastur.Core.Model;
+
+namespace Dastur.Core.Ask;
+
+/// <summary>
+/// Everything about talking to a model that does not need a network: the request it is sent and the answer it
+/// has to give. Kept in one place so a different provider is a different adapter, not a rewrite, and so the
+/// whole exchange can be tested without an endpoint.
+/// </summary>
+public static class AskProtocol
+{
+    /// <summary>The answer a model is asked to give, before it is matched to anything on screen.</summary>
+    public sealed record AskAnswer(
+        AskActionKind? Kind,
+        int? Index,
+        string? Text,
+        List<string>? Keys,
+        string? Process,
+        bool Destructive,
+        double Confidence,
+        string Why);
+
+    public static string SystemPrompt =>
+        "You operate a Windows desktop one step at a time for a person. " +
+        "You answer with one JSON object and nothing else. You never invent a control: you pick one by its number " +
+        "from the list you were given. If the screen does not contain what the next step needs, you answer lost.";
+
+    /// <summary>The answer shape, kept out of the interpolated text so its braces stay literal.</summary>
+    public const string Schema = """
+        {"action": "click|setText|keys|launch|wait|done|lost", "target": <number from the list or null>,
+         "text": "<what to type, or null>", "keys": ["ctrl","s"] | null, "process": "<exe to launch, or null>",
+         "destructive": <true if this changes, deletes, sends, pays or commits something>,
+         "confidence": <0 to 1>, "why": "<one short sentence>"}
+        """;
+
+    public static string Instructions(AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle)
+    {
+        var list = new StringBuilder();
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var t = candidates[i];
+            list.AppendLine($"{i}. {t.ControlType ?? "control"} name=\"{t.Name ?? ""}\" id=\"{t.AutomationId ?? ""}\" class=\"{t.ClassName ?? ""}\" at={(t.LastBounds is null ? "?" : $"{t.LastBounds.X},{t.LastBounds.Y} {t.LastBounds.Width}x{t.LastBounds.Height}")}");
+        }
+
+        var done = context.AlreadyDone.Count == 0 ? "(nothing yet)" : string.Join("\n", context.AlreadyDone.Select((d, i) => $"{i + 1}. {d}"));
+
+        return $"""
+            The person wants: {context.Goal}
+            Window on screen: {windowTitle}
+            Step number: {context.Step + 1}
+
+            Already done:
+            {done}
+
+            Controls on this screen:
+            {list}
+
+            Answer with the single next action, as JSON:
+            {Schema}
+
+            Answer "done" only when the goal has been reached and the screen shows it. Answer "lost" when you cannot
+            see what the next step needs. Never answer with more than one action.
+            """;
+    }
+
+    /// <summary>The request body, in the shape an OpenAI-compatible chat endpoint expects.</summary>
+    public static string BuildRequest(string model, AskContext context, IReadOnlyList<ElementTarget> candidates, string windowTitle, string? imageDataUrl = null)
+    {
+        var text = Instructions(context, candidates, windowTitle);
+        var messages = new List<object>
+        {
+            new { role = "system", content = SystemPrompt },
+        };
+
+        if (imageDataUrl is { Length: > 0 })
+        {
+            messages.Add(new
+            {
+                role = "user",
+                content = new object[]
+                {
+                    new { type = "text", text },
+                    new { type = "image_url", image_url = new { url = imageDataUrl } },
+                },
+            });
+        }
+        else
+        {
+            messages.Add(new { role = "user", content = text });
+        }
+
+        return JsonSerializer.Serialize(new
+        {
+            model,
+            temperature = 0,
+            max_tokens = 400,
+            messages,
+        });
+    }
+
+    /// <summary>Tolerant of a model that wraps its JSON in prose or fences, strict about what the JSON says.</summary>
+    public static AskAnswer? Parse(string body)
+    {
+        var content = ContentOf(body);
+        if (content is null) return null;
+
+        var start = content.IndexOf('{');
+        var end = content.LastIndexOf('}');
+        if (start < 0 || end <= start) return null;
+
+        using var doc = JsonDocument.Parse(content[start..(end + 1)]);
+        var root = doc.RootElement;
+
+        var kind = ParseKind(root.TryGetProperty("action", out var a) ? a.GetString() : null);
+        if (kind is null) return null;
+
+        int? index = null;
+        if (root.TryGetProperty("target", out var target))
+        {
+            if (target.ValueKind == JsonValueKind.Number) index = target.GetInt32();
+            else if (target.ValueKind == JsonValueKind.String && int.TryParse(target.GetString(), out var parsed)) index = parsed;
+        }
+
+        var text = root.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+        var process = root.TryGetProperty("process", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+        var why = root.TryGetProperty("why", out var w) && w.ValueKind == JsonValueKind.String ? w.GetString() ?? "" : "";
+
+        List<string>? keys = null;
+        if (root.TryGetProperty("keys", out var k) && k.ValueKind == JsonValueKind.Array)
+            keys = k.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).ToList();
+
+        var destructive = root.TryGetProperty("destructive", out var d) &&
+                          (d.ValueKind == JsonValueKind.True || (d.ValueKind == JsonValueKind.String && bool.TryParse(d.GetString(), out var b) && b));
+
+        var confidence = root.TryGetProperty("confidence", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetDouble() : 0;
+
+        return new AskAnswer(kind, index, text, keys, process, destructive, Math.Clamp(confidence, 0, 1), why);
+    }
+
+    /// <summary>Matches the chosen number back to the control that was offered, and refuses anything else.</summary>
+    public static AskAction ToAction(AskAnswer answer, IReadOnlyList<ElementTarget> candidates)
+    {
+        ElementTarget? target = null;
+        if (answer.Index is { } index)
+        {
+            if (index < 0 || index >= candidates.Count)
+                throw new InvalidOperationException($"the model chose control {index}, which was not on the list it was given");
+            target = candidates[index];
+        }
+
+        if (answer.Kind is AskActionKind.Click or AskActionKind.SetText or AskActionKind.Keys && target is null)
+            throw new InvalidOperationException($"the model answered {answer.Kind} without naming a control");
+
+        return new AskAction
+        {
+            Kind = answer.Kind!.Value,
+            Target = target,
+            Text = answer.Text,
+            Keys = answer.Keys,
+            Process = answer.Process,
+            Destructive = answer.Destructive,
+            Why = answer.Why,
+        };
+    }
+
+    private static AskActionKind? ParseKind(string? action) => action?.Trim().ToLowerInvariant() switch
+    {
+        "click" or "invoke" or "press" => AskActionKind.Click,
+        "settext" or "type" or "set_text" => AskActionKind.SetText,
+        "keys" or "hotkey" or "shortcut" => AskActionKind.Keys,
+        "launch" or "open" or "start" => AskActionKind.Launch,
+        "wait" or "sleep" => AskActionKind.Wait,
+        "done" or "finished" or "complete" => AskActionKind.Done,
+        "lost" or "cannot_see" or "stuck" => AskActionKind.Lost,
+        _ => null,
+    };
+
+    /// <summary>Pulls the assistant's text out of a chat completion, or the whole body if it is already the answer.</summary>
+    private static string? ContentOf(string body)
+    {
+        using var doc = JsonDocument.Parse(body);
+        var root = doc.RootElement;
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0)
+        {
+            var first = choices[0];
+            if (first.TryGetProperty("message", out var message) && message.TryGetProperty("content", out var content) &&
+                content.ValueKind == JsonValueKind.String)
+                return content.GetString();
+            if (first.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String)
+                return text.GetString();
+            return null;
+        }
+        return body;
+    }
+}

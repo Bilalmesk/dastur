@@ -32,6 +32,9 @@ public static partial class Program
                 "listen" => Listen(args.Skip(1).ToArray()),
                 "schedule" => Schedule(args.Skip(1).ToArray()),
                 "schedules" => Schedules(args.Skip(1).ToArray()),
+                "ask" => Ask(args.Skip(1).ToArray()),
+                "suggestions" => Suggestions(args.Skip(1).ToArray()),
+                "observe" => Observe(args.Skip(1).ToArray()),
                 "--help" or "-h" or "help" => Usage(),
                 _ => Unknown(args[0]),
             };
@@ -57,6 +60,15 @@ public static partial class Program
                   Check the assertions only, without touching anything.
               dastur inspect <skill-file-or-id>
                   Print the steps, parameters and assertions.
+
+            LEARNING
+              dastur ask "save this note" [--save "Save a note"] [--model NAME] [--base-url URL] [--key K]
+                  Say what you want in words. It takes one action at a time, stops before anything that changes
+                  something, and stops and tells you when it loses its place. --save keeps what it did as a skill.
+              dastur suggestions
+                  Tasks it has seen you repeat, offered once each. accept <id> or dismiss <id>.
+              dastur observe --on
+                  Watch for a task you repeat three times and offer to make it a skill. Off unless you ask.
 
             THE LIBRARY  (--library <dir>, default "skills")
               dastur list

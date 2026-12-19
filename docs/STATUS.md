@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 108 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 124 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -45,11 +45,22 @@ This file exists so nobody has to guess which claims are measured and which are 
 The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
 same build, but nothing in them has executed here: there is no Windows desktop in this environment.
 
-## Not run yet: ask mode against a real model
+## Ask mode: the adapter is proven, the model is not
 
-The rules around ask mode are tested, but the model that proposes the actions is not wired to anything: no
-command line verb, no request, no screenshot. What the person will actually experience depends on how well a
-model reads a screenshot, and nothing here has measured that.
+The rules around ask mode are tested, and the model adapter is proven against a stub endpoint that speaks the
+same shape a real one does: it sends the goal, the numbered controls on screen and a picture when there is
+one, sends the key as a bearer token when a key is set and nothing when it is not, reports an HTTP error
+instead of swallowing it, refuses an answer that names a control it was never offered, and refuses an answer
+that is not an action at all.
+
+**The model call itself is stubbed.** No real endpoint has been called, because there is no key yet. What a
+person will actually experience depends on how well a model reads a screenshot, and nothing here has measured
+that. The endpoint, the model name and the key come from `DASTUR_MODEL_BASE_URL`, `DASTUR_MODEL` and
+`DASTUR_MODEL_KEY` (falling back to the healer's names), or `--base-url`, `--model`, `--key`; no vendor is
+baked in, and the request and response shape lives in one file so another provider is one adapter.
+
+`dastur ask`, `dastur suggestions` and `dastur observe` exist and compile. None of them has been run on a real
+desktop, so none of them is proven yet.
 
 ## Not run yet: the healer against a real model
 

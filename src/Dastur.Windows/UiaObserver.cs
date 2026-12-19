@@ -40,6 +40,34 @@ public sealed class UiaObserver : IDisposable
         };
     }
 
+    /// <summary>
+    /// The controls in the window in front, as a list a model can choose from by number. Only things a person
+    /// could name are offered: a control with no name and no automation id is not something a model should pick.
+    /// </summary>
+    public IReadOnlyList<ElementTarget> Controls(int max = 400)
+    {
+        var list = new List<ElementTarget>();
+        var hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero) return list;
+
+        var root = Uia.Safe(() => _automation.FromHandle(hwnd));
+        if (root is null) return list;
+
+        var all = Uia.Safe(() => root.FindAllDescendants());
+        if (all is null) return list;
+
+        foreach (var element in all)
+        {
+            var target = Uia.Safe(() => Uia.ToTarget(element));
+            if (target is null) continue;
+            if (string.IsNullOrEmpty(target.Name) && string.IsNullOrEmpty(target.AutomationId)) continue;
+            if (target.ControlType is "Pane" or "Group" or "Custom" or "Document") continue;
+            list.Add(target);
+            if (list.Count >= max) break;
+        }
+        return list;
+    }
+
     public IReadOnlyList<string> TopLevelTitles()
     {
         var titles = new List<string>();

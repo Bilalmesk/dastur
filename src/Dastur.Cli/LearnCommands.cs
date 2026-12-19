@@ -1,0 +1,218 @@
+using Dastur.Core.Ask;
+using Dastur.Core.Compile;
+using Dastur.Core.Learning;
+using Dastur.Core.Library;
+using Dastur.Core.Model;
+using Dastur.Core.Store;
+using Dastur.Windows;
+
+namespace Dastur.Cli;
+
+/// <summary>The parts of the command line that learn: asking for a task in words, and being offered one back.</summary>
+public static partial class Program
+{
+    private static ProposalStore SuggestionsStore(SkillLibrary library) =>
+        new(Path.Combine(library.Root, "suggestions"));
+
+    private static int Ask(string[] args)
+    {
+        var goal = args.FirstOrDefault(a => !a.StartsWith("--"));
+        if (string.IsNullOrWhiteSpace(goal))
+        {
+            Console.Error.WriteLine("ask expects what you want done, in words: dastur ask \"save a note\" [--save \"Save a note\"]");
+            return 2;
+        }
+
+        var library = Library(args);
+        var options = AskModelOptions.FromEnvironment();
+        if (Arg(args, "--model") is { } model) options.Model = model;
+        if (Arg(args, "--base-url") is { } url) options.BaseUrl = url;
+        if (Arg(args, "--key") is { } key) options.ApiKey = key;
+
+        if (!options.IsConfigured)
+        {
+            Console.Error.WriteLine("no model is configured. Set DASTUR_MODEL and DASTUR_MODEL_BASE_URL (DASTUR_MODEL_KEY for a hosted one), or pass --model.");
+            return 2;
+        }
+
+        var askOptions = new AskOptions();
+        if (Arg(args, "--max-steps") is { } max && int.TryParse(max, out var steps)) askOptions.MaxSteps = steps;
+
+        using var observer = new UiaObserver();
+        using var resolver = new UiaResolver();
+        var desktop = new WinDesktop();
+        var model2 = new AskModel(options);
+
+        var session = new AskSession(resolver, desktop, askOptions, () => observer.ForegroundWindow());
+        Func<AskContext, AskAction> next = context =>
+        {
+            var window = observer.ForegroundWindow();
+            return model2.Next(context, observer.Controls(), window?.Title ?? "", null);
+        };
+
+        var result = session.Run(goal, next);
+
+        // A step that changes something waits here until the person says yes in this window.
+        while (result.Status == AskStatus.NeedsApproval && result.Pending is not null)
+        {
+            Console.WriteLine();
+            Console.WriteLine($"next: {result.Pending.Action.Kind} {(result.Pending.Action.Target?.Describe() ?? "")}");
+            Console.WriteLine($"why:  {result.Pending.Action.Why}");
+            Console.Write("this changes something. type yes to do it, anything else to stop: ");
+            var answer = Console.ReadLine();
+            if (!string.Equals(answer?.Trim(), "yes", StringComparison.OrdinalIgnoreCase))
+            {
+                Console.WriteLine("stopped.");
+                return 1;
+            }
+            result = session.Approve(result, next, goal);
+        }
+
+        foreach (var step in result.Steps)
+            Console.WriteLine($"  {step.Index + 1}. {(step.Executed ? "did" : "stopped")}: {Describe(step.Action)}{(step.Detail is null ? "" : " - " + step.Detail)}");
+
+        if (result.Status != AskStatus.Done)
+        {
+            Console.WriteLine($"{result.Status}: {result.Message}");
+            return 1;
+        }
+
+        Console.WriteLine($"done in {result.Steps.Count} steps: {result.Message}");
+
+        var name = Arg(args, "--save");
+        if (string.IsNullOrWhiteSpace(name)) return 0;
+
+        var skill = new SkillCompiler().Compile(session.Recording, new CompileOptions { Name = name });
+        var problems = SkillStore.Validate(skill);
+        if (problems.Count > 0)
+        {
+            Console.Error.WriteLine("what I did cannot be saved as a skill that checks itself: " + string.Join("; ", problems));
+            return 1;
+        }
+
+        library.Save(skill);
+        Console.WriteLine($"saved as a skill: {skill.Name} ({skill.Id})");
+        return 0;
+    }
+
+    private static string Describe(AskAction action) => action.Kind switch
+    {
+        AskActionKind.Launch => "open " + (action.Process ?? action.Text ?? "?"),
+        AskActionKind.Click => "click " + (action.Target?.Describe() ?? "?"),
+        AskActionKind.SetText => $"type into {action.Target?.Describe() ?? "?"}",
+        AskActionKind.Keys => "press " + string.Join("+", action.Keys ?? new List<string>()),
+        AskActionKind.Wait => $"wait {action.WaitMs} ms",
+        AskActionKind.Done => "finished",
+        AskActionKind.Lost => "lost the thread",
+        _ => action.Kind.ToString(),
+    };
+
+    private static int Suggestions(string[] args)
+    {
+        var library = Library(args);
+        var store = SuggestionsStore(library);
+        var verb = args.FirstOrDefault(a => !a.StartsWith("--"));
+        var id = args.Skip(1).FirstOrDefault(a => !a.StartsWith("--"));
+
+        switch (verb)
+        {
+            case "accept":
+            {
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    Console.Error.WriteLine("suggestions accept needs an id, as printed by dastur suggestions");
+                    return 2;
+                }
+                var skill = store.Accept(id, library);
+                Console.WriteLine($"accepted: {skill.Name} ({skill.Id})");
+                return 0;
+            }
+
+            case "dismiss":
+            {
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    Console.Error.WriteLine("suggestions dismiss needs an id, as printed by dastur suggestions");
+                    return 2;
+                }
+                store.Dismiss(id);
+                Console.WriteLine($"dismissed {id}; it will not be suggested again");
+                return 0;
+            }
+        }
+
+        var pending = store.Pending();
+        if (pending.Count == 0)
+        {
+            Console.WriteLine("no suggestions. Nothing has been repeated enough times yet, or the observer is off.");
+            return 0;
+        }
+
+        foreach (var suggestion in pending)
+        {
+            Console.WriteLine($"{suggestion.Id}");
+            Console.WriteLine($"  {suggestion.Skill.Name} - {suggestion.Why}");
+            foreach (var step in suggestion.Skill.Steps)
+                Console.WriteLine($"    {step.Index + 1}. {step.Describe()}");
+            Console.WriteLine($"  accept:  dastur suggestions accept {suggestion.Id}");
+            Console.WriteLine($"  dismiss: dastur suggestions dismiss {suggestion.Id}");
+        }
+        return 0;
+    }
+
+    /// <summary>
+    /// Watches what the person does, if and only if they asked for it. Nothing here runs unless --on is passed,
+    /// and what it writes is the suggestion, not a record of the day.
+    /// </summary>
+    private static int Observe(string[] args)
+    {
+        var library = Library(args);
+        var store = SuggestionsStore(library);
+
+        if (!Has(args, "--on"))
+        {
+            Console.WriteLine("the observer is off. Run: dastur observe --on");
+            Console.WriteLine("It watches for the same task repeated three times and offers to make it a skill.");
+            return 0;
+        }
+
+        var options = new ObserverOptions { Enabled = true };
+        if (Arg(args, "--after") is { } after && int.TryParse(after, out var repeats)) options.MinimumRepeats = Math.Max(2, repeats);
+
+        var observer = new Observer(options, store, () => library.List());
+        var segmenter = observer.NewSession();
+
+        Console.WriteLine($"watching. It will offer a skill the third time you do the same task. Ctrl+Alt+Q stops it.");
+        using var recorder = new HookRecorder();
+        recorder.Start();
+
+        var seen = 0;
+        while (recorder.IsRecording)
+        {
+            System.Windows.Forms.Application.DoEvents();
+            var events = recorder.Events;
+            while (seen < events.Count)
+            {
+                var finished = segmenter.Accept(events[seen++]);
+                if (finished is null) continue;
+                Offer(observer, finished);
+            }
+            Thread.Sleep(50);
+        }
+
+        recorder.Stop();
+        if (segmenter.Flush() is { } last) Offer(observer, last);
+        Console.WriteLine("stopped watching.");
+        return 0;
+    }
+
+    private static void Offer(Observer observer, Dastur.Core.Capture.Recording task)
+    {
+        var outcome = observer.Observe(task);
+        if (!outcome.Proposed || outcome.Proposal is null) return;
+
+        Console.WriteLine();
+        Console.WriteLine($"you have done this before: {outcome.Proposal.Why}");
+        Console.WriteLine($"make it a skill?  dastur suggestions accept {outcome.Proposal.Id}");
+    }
+}

@@ -1,0 +1,113 @@
+using Dastur.Core.Ask;
+using Dastur.Core.Model;
+using Xunit;
+
+namespace Dastur.Core.Tests;
+
+/// <summary>The wire format of ask mode, tested without a network: what is sent, what is accepted back.</summary>
+public class AskProtocolTests
+{
+    private static ElementTarget Body() => Build.Edit("Text editor", "15", "notepad");
+    private static ElementTarget Save() => Build.Button("Save", "save", "notepad");
+
+    private static string Completion(string content) =>
+        "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":" +
+        System.Text.Json.JsonSerializer.Serialize(content) + "}}]}";
+
+    [Fact]
+    public void The_request_carries_the_goal_the_history_and_every_control_by_number()
+    {
+        var context = new AskContext { Goal = "save the note", Step = 1, AlreadyDone = { "open notepad" } };
+
+        var json = AskProtocol.BuildRequest("some-vision-model", context, new[] { Body(), Save() }, "Untitled - Notepad");
+
+        Assert.Contains("save the note", json);
+        Assert.Contains("open notepad", json);
+        // The JSON encoder escapes the quotes inside the control list, so match the parts that matter.
+        Assert.Contains("0. Edit name=", json);
+        Assert.Contains("Text editor", json);
+        Assert.Contains("1. Button name=", json);
+        Assert.Contains("Save", json);
+        Assert.Contains("some-vision-model", json);
+        Assert.DoesNotContain("image_url", json);
+    }
+
+    [Fact]
+    public void A_picture_is_attached_when_there_is_one()
+    {
+        var json = AskProtocol.BuildRequest("m", new AskContext { Goal = "g" }, Array.Empty<ElementTarget>(),
+            "w", "data:image/png;base64,AAAA");
+
+        Assert.Contains("image_url", json);
+        Assert.Contains("data:image/png;base64,AAAA", json);
+    }
+
+    [Fact]
+    public void The_answer_is_read_out_of_the_chat_envelope_even_with_fences_around_it()
+    {
+        var body = Completion("```json\n{\"action\":\"click\",\"target\":1,\"destructive\":false,\"confidence\":0.9,\"why\":\"the Save button\"}\n```");
+
+        var answer = AskProtocol.Parse(body);
+
+        Assert.NotNull(answer);
+        Assert.Equal(AskActionKind.Click, answer!.Kind);
+        Assert.Equal(1, answer.Index);
+        Assert.Equal(0.9, answer.Confidence);
+        Assert.Equal("the Save button", answer.Why);
+    }
+
+    [Fact]
+    public void A_number_is_matched_back_to_the_control_it_was_offered()
+    {
+        var candidates = new[] { Body(), Save() };
+        var answer = AskProtocol.Parse(Completion("{\"action\":\"setText\",\"target\":0,\"text\":\"hello\",\"why\":\"type the note\"}"))!;
+
+        var action = AskProtocol.ToAction(answer, candidates);
+
+        Assert.Equal(AskActionKind.SetText, action.Kind);
+        Assert.Same(candidates[0], action.Target);
+        Assert.Equal("hello", action.Text);
+    }
+
+    [Fact]
+    public void A_control_that_was_never_offered_is_refused_rather_than_invented()
+    {
+        var answer = AskProtocol.Parse(Completion("{\"action\":\"click\",\"target\":7,\"why\":\"x\"}"))!;
+
+        var refused = Assert.Throws<InvalidOperationException>(() => AskProtocol.ToAction(answer, new[] { Body() }));
+        Assert.Contains("not on the list", refused.Message);
+    }
+
+    [Fact]
+    public void Clicking_without_naming_a_control_is_refused()
+    {
+        var answer = AskProtocol.Parse(Completion("{\"action\":\"click\",\"why\":\"somewhere\"}"))!;
+
+        Assert.Throws<InvalidOperationException>(() => AskProtocol.ToAction(answer, new[] { Body() }));
+    }
+
+    [Fact]
+    public void Done_and_lost_are_recognised_in_the_words_a_model_actually_uses()
+    {
+        Assert.Equal(AskActionKind.Done, AskProtocol.Parse(Completion("{\"action\":\"done\",\"why\":\"saved\"}"))!.Kind);
+        Assert.Equal(AskActionKind.Lost, AskProtocol.Parse(Completion("{\"action\":\"stuck\",\"why\":\"no dialog\"}"))!.Kind);
+        Assert.Equal(AskActionKind.Keys, AskProtocol.Parse(Completion("{\"action\":\"shortcut\",\"keys\":[\"ctrl\",\"s\"]}"))!.Kind);
+    }
+
+    [Fact]
+    public void An_answer_that_is_not_an_action_is_reported_as_nothing_rather_than_guessed()
+    {
+        Assert.Null(AskProtocol.Parse(Completion("I would click the Save button.")));
+        Assert.Null(AskProtocol.Parse(Completion("{\"action\":\"teleport\"}")));
+    }
+
+    [Fact]
+    public void A_destructive_flag_from_the_model_survives_into_the_action()
+    {
+        var answer = AskProtocol.Parse(Completion("{\"action\":\"click\",\"target\":0,\"destructive\":true,\"why\":\"delete it\"}"))!;
+
+        var action = AskProtocol.ToAction(answer, new[] { Body() });
+
+        Assert.True(action.Destructive);
+    }
+}
