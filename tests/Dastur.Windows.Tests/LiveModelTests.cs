@@ -92,7 +92,8 @@ public class LiveModelTests
             new WinDesktop(),
             new AskOptions { MaxSteps = 6 },
             () => observer.ForegroundWindow(),
-            _ => capture.Capture());
+            _ => capture.Capture(),
+            () => observer.Controls());
 
         IReadOnlyList<ElementTarget>? seen = null;
         Func<AskContext, AskAction> next = context =>
@@ -312,7 +313,16 @@ public class LiveModelTests
         lines.Add("");
         lines.AddRange(live.Result.Steps.Select(s =>
             $"- {s.Index + 1}. {s.Action.Kind} {(s.Action.Target?.Describe() ?? "")} -> {(s.Executed ? "did" : "stopped")} ({s.Detail})" +
+            (s.EvidenceSaid is null ? "" : $" | the app checked: {s.EvidenceSaid}") +
             (s.FinishSaid is null ? "" : $" | asked if finished, it said: \"{s.FinishSaid}\"")));
+
+        lines.Add("");
+        lines.Add("## how the run knew it was finished");
+        lines.Add("");
+        lines.Add("- " + (string.IsNullOrEmpty(live.Result.Evidence) ? "the ask was not read for evidence" : live.Result.Evidence));
+        lines.Add("- the app and the model disagreed: " +
+                  (live.Result.Disagreements.Count == 0 ? "nowhere" : live.Result.Disagreements.Count + " time(s)"));
+        lines.AddRange(live.Result.Disagreements.Select(d => "- disagreement: " + d));
 
         try
         {

@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 173 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 182 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -259,6 +259,21 @@ reached?" after every single step, including after the step that saved the file.
 of controls, a 3b or an 8b cannot tell that "Status" holding "Saved to ..." means the task is over. That is the
 honest reading of two runs and it points at the next change: the app, not the model, should decide when the task is
 finished.
+
+### The app decides when it is finished
+
+The seventh run showed the model cannot answer "is it finished?" below vision, so the app answers it instead. The
+ask usually says how a person will know it worked, and that clause is now the app's finish line: it reads the words
+a screen could show out of it, and after every step looks for one of them in what a control holds. A control's name
+is not evidence, only what it says.
+
+- the app's check runs first, and a check that passes ends the run - the model cannot overrule it;
+- a model's yes only counts when it was shown the screen; a yes from a list of control names does not end a run;
+- every disagreement is recorded on the step and in the report;
+- an ask that never says how to tell gets no invented check, and the run says so.
+
+All of that is unit-tested here (182 tests). What is not yet measured is whether it makes a words-only model
+finish: the next run on the runner says, and until then this is a rule with tests, not a result.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 

@@ -43,7 +43,9 @@ public static partial class Program
         var desktop = new WinDesktop();
         var model2 = new AskModel(options);
 
-        var session = new AskSession(resolver, desktop, askOptions, () => observer.ForegroundWindow());
+        var capture = new ScreenCapture();
+        var session = new AskSession(resolver, desktop, askOptions, () => observer.ForegroundWindow(),
+            _ => capture.Capture(), () => observer.Controls());
         IReadOnlyList<Dastur.Core.Model.ElementTarget>? seen = null;
         Func<AskContext, AskAction> next = context =>
         {
@@ -85,6 +87,10 @@ public static partial class Program
         foreach (var step in result.Steps)
             Console.WriteLine($"  {step.Index + 1}. {(step.Executed ? "did" : "stopped")}: {Describe(step.Action)}{(step.Detail is null ? "" : " - " + step.Detail)}" +
                               (step.FinishSaid is null ? "" : $" | asked if finished, it said: \"{step.FinishSaid}\""));
+
+        Console.WriteLine("what success was supposed to look like: " + (string.IsNullOrEmpty(result.Evidence) ? "(the ask did not say)" : result.Evidence));
+        foreach (var d in result.Disagreements)
+            Console.WriteLine("  disagreement: " + d);
 
         if (result.Status != AskStatus.Done)
         {

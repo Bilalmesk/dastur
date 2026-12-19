@@ -131,25 +131,69 @@ public sealed class AskModel
         if (!_options.IsConfigured) return new FinishAnswer { Said = "no model is configured to ask" };
 
         var offered = candidates.Take(_options.MaxControls).ToList();
-        var payload = JsonSerializer.Serialize(new
-        {
-            model = _options.Model,
-            temperature = 0,
-            max_tokens = 8,
-            messages = new object[]
-            {
-                new { role = "system", content = "You check whether a Windows task has finished. You answer with one word: done or no." },
-                new { role = "user", content = AskProtocol.DoneInstructions(context, offered, windowTitle) },
-            },
-        });
+        var words = AskProtocol.DoneInstructions(context, offered, windowTitle);
 
-        var (status, body) = Post(payload);
-        if (!Ok(status)) return new FinishAnswer { Said = $"the endpoint refused the question ({(int)status})" };
+        // The same rule as the action question: the picture is help, and a model that cannot take one is asked
+        // without it. Whether it actually saw the screen is recorded, because a yes from a model that only read a
+        // list of control names is a guess and must not end a run.
+        var image = context.Screenshot is { Length: > 0 }
+            ? "data:image/png;base64," + Convert.ToBase64String(context.Screenshot)
+            : null;
+
+        var (status, body) = Post(DoneRequest(words, image));
+        var sawTheScreen = image is not null;
+
+        if (!Ok(status) && image is not null && RefusesPictures(status))
+        {
+            (status, body) = Post(DoneRequest(words, null));
+            sawTheScreen = false;
+        }
+
+        if (!Ok(status))
+            return new FinishAnswer { Said = $"the endpoint refused the question ({(int)status})" };
 
         var raw = (AskProtocol.Said(body) ?? "").Trim();
         var said = raw.Trim('.').ToLowerInvariant();
         var done = said.StartsWith("done") || said == "yes" || said.StartsWith("yes,");
-        return new FinishAnswer { Done = done, Said = raw.Length == 0 ? "it answered with nothing" : raw };
+        return new FinishAnswer
+        {
+            Done = done,
+            SawTheScreen = sawTheScreen,
+            Said = raw.Length == 0 ? "it answered with nothing" : raw,
+        };
+    }
+
+    private string DoneRequest(string words, string? image)
+    {
+        var messages = new List<object>
+        {
+            new { role = "system", content = "You check whether a Windows task has finished. You answer with one word: done or no." },
+        };
+
+        if (image is not null)
+        {
+            messages.Add(new
+            {
+                role = "user",
+                content = new object[]
+                {
+                    new { type = "text", text = words },
+                    new { type = "image_url", image_url = new { url = image } },
+                },
+            });
+        }
+        else
+        {
+            messages.Add(new { role = "user", content = words });
+        }
+
+        return JsonSerializer.Serialize(new
+        {
+            model = _options.Model,
+            temperature = 0,
+            max_tokens = 8,
+            messages,
+        });
     }
 
     private (HttpStatusCode Status, string Body) Post(string payload)

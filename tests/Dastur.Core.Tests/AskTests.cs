@@ -24,6 +24,16 @@ public class AskTests
         return (session, resolver, desktop);
     }
 
+    /// <summary>A session that can list the controls, which is what the app's own finish check needs.</summary>
+    private static (AskSession Session, FakeResolver Resolver) MakeWithScreen(AskOptions? options = null)
+    {
+        var resolver = new FakeResolver { Windows = { "Untitled - Notepad" } };
+        resolver.Elements.Add(Body());
+        resolver.Elements.Add(Save());
+        var session = new AskSession(resolver, new FakeDesktop(), options, () => Window, null, () => Snapshot(resolver));
+        return (session, resolver);
+    }
+
     private static Func<AskContext, AskAction> Script(params AskAction[] actions)
     {
         var i = 0;
@@ -211,7 +221,7 @@ public class AskTests
 
         var result = session.Run("save a note",
             Script(new AskAction { Kind = AskActionKind.Click, Target = Save() }),
-            _ => new FinishAnswer { Done = true, Said = "done" });
+            _ => new FinishAnswer { Done = true, Said = "done", SawTheScreen = true });
 
         Assert.Equal(AskStatus.Done, result.Status);
         Assert.Equal(1, result.Steps.Count);
@@ -230,5 +240,117 @@ public class AskTests
 
         Assert.Equal(AskStatus.GaveUp, result.Status);
         Assert.All(result.Steps, step => Assert.Contains("the question failed", step.FinishSaid));
+    }
+
+    /// <summary>The controls as the screen shows them now, with what each holds taken from the fake's state.</summary>
+    private static IReadOnlyList<ElementTarget> Snapshot(FakeResolver resolver) =>
+        resolver.Elements.Select(e => new ElementTarget
+        {
+            Name = e.Name,
+            AutomationId = e.AutomationId,
+            ControlType = e.ControlType,
+            ClassName = e.ClassName,
+            LastBounds = e.LastBounds,
+            Value = resolver.Texts.TryGetValue(e.Name ?? "", out var shows) ? shows : e.Value,
+        }).ToList();
+
+    private static ElementTarget StatusLine() => new()
+    {
+        Name = "Status", AutomationId = "status", ControlType = "Text",
+    };
+
+    private const string GoalThatSaysHowToTell =
+        "Put the words \"hello\" into the body, then click Save. " +
+        "When it has worked, the status line says saved.";
+
+    [Fact]
+    public void The_app_finishes_on_the_asks_own_evidence_without_asking_a_model_anything()
+    {
+        var (session, resolver) = MakeWithScreen();
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var asked = 0;
+        var result = session.Run(GoalThatSaysHowToTell,
+            context =>
+            {
+                asked++;
+                return new AskAction { Kind = AskActionKind.Click, Target = Save() };
+            },
+            isDone: null);
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        Assert.Contains("the screen shows what the ask said would mean it worked", result.Message);
+        Assert.Contains("\"saved\"", result.Steps[^1].EvidenceSaid);
+        Assert.Contains("the status line says saved", result.Evidence);
+        Assert.NotNull(result.Recording);
+        Assert.Equal(1, asked);
+    }
+
+    [Fact]
+    public void An_ask_that_does_not_say_how_to_tell_cannot_be_finished_by_the_app()
+    {
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 2 });
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var i = 0;
+        var result = session.Run("save the note",
+            _ => new AskAction { Kind = AskActionKind.Wait, WaitMs = ++i });
+
+        Assert.Equal(AskStatus.GaveUp, result.Status);
+        Assert.Contains("does not say how to tell it worked", result.Evidence);
+    }
+
+    [Fact]
+    public void A_yes_from_a_model_that_was_not_shown_the_screen_does_not_end_the_run()
+    {
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 3 });
+        resolver.Elements.Add(StatusLine());
+
+        var i = 0;
+        var result = session.Run("save the note",
+            _ => new AskAction { Kind = AskActionKind.Wait, WaitMs = ++i },
+            _ => new FinishAnswer { Done = true, Said = "yes", SawTheScreen = false });
+
+        Assert.Equal(AskStatus.GaveUp, result.Status);
+        Assert.Equal(result.Steps.Count, result.Disagreements.Count);
+        Assert.All(result.Disagreements, d => Assert.Contains("without being shown", d));
+        Assert.All(result.Steps, step => Assert.NotNull(step.Disagreement));
+    }
+
+    [Fact]
+    public void A_yes_from_a_model_that_looked_at_the_screen_ends_the_run()
+    {
+        var (session, resolver) = MakeWithScreen();
+        resolver.Elements.Add(StatusLine());
+
+        var result = session.Run("save the note",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() },
+            _ => new FinishAnswer { Done = true, Said = "done", SawTheScreen = true });
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        Assert.Contains("looked at the screen", result.Message);
+        Assert.Empty(result.Disagreements);
+    }
+
+    [Fact]
+    public void The_apps_check_ends_the_run_before_the_model_is_asked_and_is_never_overruled()
+    {
+        var (session, resolver) = MakeWithScreen();
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var asked = 0;
+        var result = session.Run(GoalThatSaysHowToTell,
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() },
+            _ =>
+            {
+                asked++;
+                return new FinishAnswer { Done = false, Said = "no", SawTheScreen = true };
+            });
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        Assert.Equal(0, asked);
     }
 }

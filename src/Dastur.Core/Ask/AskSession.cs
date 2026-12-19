@@ -32,22 +32,29 @@ public sealed class AskSession
     private readonly AskOptions _options;
     private readonly Func<WindowInfo?> _foreground;
     private readonly Func<string, byte[]?> _screenshot;
+    private readonly Func<IReadOnlyList<ElementTarget>>? _controls;
     private readonly Recording _recording;
 
+    /// <summary>What the ask said success would look like, once it has been read out of the person's words.</summary>
+    private GoalEvidence? _evidence;
+
     private readonly List<AskStep> _steps = new();
+    private readonly List<string> _disagreements = new();
 
     public AskSession(
         IElementResolver resolver,
         IDesktop desktop,
         AskOptions? options = null,
         Func<WindowInfo?>? foreground = null,
-        Func<string, byte[]?>? screenshot = null)
+        Func<string, byte[]?>? screenshot = null,
+        Func<IReadOnlyList<ElementTarget>>? controls = null)
     {
         _resolver = resolver;
         _desktop = desktop;
         _options = options ?? new AskOptions();
         _foreground = foreground ?? (() => null);
         _screenshot = screenshot ?? (_ => null);
+        _controls = controls;
         _recording = new Recording
         {
             Machine = desktop.MachineName,
@@ -61,6 +68,7 @@ public sealed class AskSession
     /// <summary>Runs until it finishes, loses its place, or stops on a step that needs the person.</summary>
     public AskResult Run(string goal, Func<AskContext, AskAction> next, Func<AskContext, FinishAnswer>? isDone = null)
     {
+        _evidence = GoalEvidence.From(goal);
         var done = new List<string>();
         var lastSignature = "";
         var repeats = 0;
@@ -119,18 +127,54 @@ public sealed class AskSession
 
             done.Add(Describe(action));
 
+            // The app checks the ask's own evidence before anything else. The person said what success would look
+            // like on this screen, so the app can look for it without asking a model that has never been able to
+            // answer the question at 3b or 8b. A check that passes ends the run; the model is not a veto over it.
+            if (_evidence is { Named: true } && _controls is not null)
+            {
+                if (_evidence.Holds(_controls(), out var matched))
+                {
+                    _steps[^1].EvidenceSaid = matched;
+                    return Finish(AskStatus.Done,
+                        $"the screen shows what the ask said would mean it worked: {matched}", recording: true);
+                }
+
+                _steps[^1].EvidenceSaid = "not on screen yet: " + string.Join(", ", _evidence.Words);
+            }
+
             // Asking for the next action and asking whether the task is finished are different questions. A model
             // that is only asked the first one keeps choosing actions, so the second one is asked explicitly.
             if (isDone is not null)
             {
-                var context2 = new AskContext { Goal = goal, AlreadyDone = done, Step = i };
+                var context2 = new AskContext { Goal = goal, AlreadyDone = done, Step = i, Screenshot = _screenshot(goal) };
                 var answer = new FinishAnswer { Said = "the question was not answered" };
                 try { answer = isDone(context2); }
                 catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + ex.Message }; }
 
                 _steps[^1].FinishSaid = answer.Said;
                 if (answer.Done)
-                    return Finish(AskStatus.Done, "the screen shows the task is finished", recording: true);
+                {
+                    // A yes only counts when the model was looking at the screen. From a list of control names it is
+                    // a guess, and a guess does not end a run that the app's own check has not confirmed.
+                    if (answer.SawTheScreen)
+                        return Finish(AskStatus.Done,
+                            $"the model looked at the screen and said the task is finished: \"{answer.Said}\"",
+                            recording: true);
+
+                    var disagreement =
+                        $"after step {i + 1} the model said the task was finished (\"{answer.Said}\") without being shown " +
+                        "the screen, and the app's own check did not confirm it, so the run went on";
+                    _steps[^1].Disagreement = disagreement;
+                    _disagreements.Add(disagreement);
+                }
+                else if (_evidence is { Named: false })
+                {
+                    var disagreement =
+                        $"after step {i + 1} the model said it was not finished (\"{answer.Said}\") and the ask named no " +
+                        "evidence the app could check, so nothing could end this run";
+                    _steps[^1].Disagreement = disagreement;
+                    _disagreements.Add(disagreement);
+                }
             }
         }
 
@@ -140,6 +184,13 @@ public sealed class AskSession
     /// <summary>Takes the step that was waiting for the person, then carries on.</summary>
     public AskResult Approve(AskResult stopped, Func<AskContext, AskAction> next, string goal,
         Func<AskContext, FinishAnswer>? isDone = null)
+    {
+        _evidence ??= GoalEvidence.From(goal);
+        return ApproveStep(stopped, next, goal, isDone);
+    }
+
+    private AskResult ApproveStep(AskResult stopped, Func<AskContext, AskAction> next, string goal,
+        Func<AskContext, FinishAnswer>? isDone)
     {
         if (stopped.Status != AskStatus.NeedsApproval || stopped.Pending is null)
             throw new InvalidOperationException("nothing is waiting for approval");
@@ -178,16 +229,34 @@ public sealed class AskSession
 
             // Asking for the next action and asking whether the task is finished are different questions. A model
             // that is only asked the first one keeps choosing actions, so the second one is asked explicitly.
+            if (_evidence is { Named: true } && _controls is not null && _evidence.Holds(_controls(), out var matched2))
+            {
+                _steps[^1].EvidenceSaid = matched2;
+                return Finish(AskStatus.Done,
+                    $"the screen shows what the ask said would mean it worked: {matched2}", recording: true);
+            }
+
             if (isDone is not null)
             {
-                var context2 = new AskContext { Goal = goal, AlreadyDone = done, Step = i };
+                var context2 = new AskContext { Goal = goal, AlreadyDone = done, Step = i, Screenshot = _screenshot(goal) };
                 var answer = new FinishAnswer { Said = "the question was not answered" };
                 try { answer = isDone(context2); }
                 catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + ex.Message }; }
 
                 _steps[^1].FinishSaid = answer.Said;
+                if (answer.Done && answer.SawTheScreen)
+                    return Finish(AskStatus.Done,
+                        $"the model looked at the screen and said the task is finished: \"{answer.Said}\"",
+                        recording: true);
+
                 if (answer.Done)
-                    return Finish(AskStatus.Done, "the screen shows the task is finished", recording: true);
+                {
+                    var disagreement =
+                        $"after step {i + 1} the model said the task was finished (\"{answer.Said}\") without being shown " +
+                        "the screen, and the app's own check did not confirm it, so the run went on";
+                    _steps[^1].Disagreement = disagreement;
+                    _disagreements.Add(disagreement);
+                }
             }
         }
 
@@ -307,6 +376,8 @@ public sealed class AskSession
         Status = status,
         Message = message,
         Steps = _steps,
+        Evidence = _evidence?.Why ?? "",
+        Disagreements = _disagreements,
         Recording = recording ? _recording : null,
     };
 

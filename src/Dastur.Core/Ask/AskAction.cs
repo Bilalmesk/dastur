@@ -47,6 +47,12 @@ public sealed class FinishAnswer
 {
     public bool Done { get; set; }
     public string Said { get; set; } = "";
+
+    /// <summary>
+    /// Whether the model was shown the screen when it answered. A yes from a model that only read a list of control
+    /// names is not evidence the task is finished; a yes from one that looked at the screen is a second opinion.
+    /// </summary>
+    public bool SawTheScreen { get; set; }
 }
 
 public enum AskStatus
@@ -75,6 +81,12 @@ public sealed class AskStep
     /// stops has to say whether the model thought it was done and was ignored, or said it was not done and meant it.
     /// </summary>
     public string? FinishSaid { get; set; }
+
+    /// <summary>What the app's own check saw after this step: the word it found and where, or that it was not there.</summary>
+    public string? EvidenceSaid { get; set; }
+
+    /// <summary>Set when the app and the model did not agree about whether the task was finished.</summary>
+    public string? Disagreement { get; set; }
 }
 
 public sealed class AskResult
@@ -85,4 +97,10 @@ public sealed class AskResult
     /// <summary>What was actually done, ready to be compiled into a skill. Only present when the task finished.</summary>
     public Recording? Recording { get; set; }
     public AskStep? Pending { get; set; }
+
+    /// <summary>What the ask said success would look like, and what the app therefore looked for.</summary>
+    public string Evidence { get; set; } = "";
+
+    /// <summary>Every place the app's own check and the model disagreed, in the order they happened.</summary>
+    public List<string> Disagreements { get; set; } = new();
 }

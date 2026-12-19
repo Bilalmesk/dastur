@@ -62,6 +62,28 @@ a file exists. A run reports `verified` only when every step ran and every asser
 **5. Learn.** Two things are learned, and both are written into the skill: the answer to a screen the policy did
 not recognise, and the shape of a task that was worked out from a sentence.
 
+## How a run knows it is finished
+
+Asking a model "is this task finished?" does not work below vision. Measured on the Windows runner: a 3b and an
+8b both answered "no" after every step, including after the step that saved the file they were told to save, while
+a 3b vision model said "no" after typing and "yes" after saving. So the app decides, and the model is a second
+opinion.
+
+**The person's own words are the finish line.** An ask usually says how a person will know it worked - "When it has
+worked, the status line under the button says it saved." The app reads that clause, takes the words in it that a
+screen could show (`status`, `saved`), and after every step looks for one of them in what a control *holds*. A
+control's name is never evidence: a control called "Status" is on screen before it has said anything.
+
+**What that rule will not do.** If the ask never says how to tell, the app says so - "the ask does not say how to
+tell it worked, so the app cannot check it by itself" - and invents no check. A guess about what success looks like
+is worse than a run that admits it cannot tell.
+
+**Who ends the run.** The app's check runs after every step, before the model is asked, and a check that passes ends
+the run: the model cannot overrule it. A model's yes counts only when it was shown the screen; a yes from a model
+that read a list of control names is a guess, and it does not end a run. Every disagreement between the two is
+recorded on the step it happened and in the run's evidence report, because that is how we find out which one is
+wrong.
+
 ## Two kinds of step
 
 A skill is one list of steps, and every step is one of two kinds.

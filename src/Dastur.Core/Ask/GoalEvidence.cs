@@ -1,0 +1,133 @@
+using System.Text.RegularExpressions;
+using Dastur.Core.Model;
+
+namespace Dastur.Core.Ask;
+
+/// <summary>
+/// The part of an ask that says how a person would know it worked, read out of the words they used.
+///
+/// "Put the words ... into the body field, then click Save note. When it has worked, the status line under the
+/// button says it saved." The last sentence is not decoration: it is the person telling the app what success looks
+/// like on this screen. A model asked "is the goal reached?" answers "no" to that at 3b and 8b, every time, even
+/// after the file it was told to save exists. The app does not have to guess: it can look for the words the person
+/// said it would see.
+///
+/// Two rules keep this honest. The check is only as good as the clause, so when the ask names no evidence the app
+/// says so and does not invent one. And a match is always reported with the word and the control it was found in, so
+/// a person reading the run can see what the app actually looked at.
+/// </summary>
+public sealed class GoalEvidence
+{
+    /// <summary>Phrases a person uses to introduce the evidence, longest first so "when it has worked" wins.</summary>
+    private static readonly string[] Markers =
+    {
+        "when it has worked", "when it works", "when it has finished", "when it finished",
+        "when it is done", "when it's done", "when done", "once it has worked", "once it is done",
+        "once it's done", "once done", "when it has saved", "once it has saved",
+        "you will know it worked", "you'll know it worked", "you will know", "you'll know",
+        "it should say", "it will say", "the proof is", "success looks like", "success is",
+    };
+
+    /// <summary>Words too common in a description of a screen to be evidence of anything.</summary>
+    private static readonly string[] Noise =
+    {
+        "the", "this", "that", "with", "from", "when", "then", "have", "will", "would", "should", "must",
+        "there", "their", "they", "them", "your", "you", "and", "but", "for", "under", "over", "into",
+        "says", "said", "say", "shows", "show", "shown", "appears", "appear", "reads", "read", "looks",
+        "line", "button", "field", "box", "area", "window", "screen", "text", "word", "words",
+        "worked", "works", "work", "done", "finish", "finished", "ready", "able", "again", "now",
+        "some", "something", "anything", "thing", "which", "what", "where", "about", "after", "before",
+    };
+
+    public bool Named { get; init; }
+
+    /// <summary>The sentence the person used, verbatim, so a person reading the run sees what was read.</summary>
+    public string Clause { get; init; } = "";
+
+    /// <summary>The words the app will look for on screen.</summary>
+    public List<string> Words { get; init; } = new();
+
+    /// <summary>What the app decided and why, in one sentence, for the run's record.</summary>
+    public string Why { get; init; } = "";
+
+    public static GoalEvidence From(string goal)
+    {
+        var text = (goal ?? "").Trim();
+        if (text.Length == 0)
+            return new GoalEvidence { Why = "the ask was empty, so there is nothing to check" };
+
+        var lower = text.ToLowerInvariant();
+        var at = -1;
+        var marker = "";
+        foreach (var m in Markers)
+        {
+            var found = lower.IndexOf(m, StringComparison.Ordinal);
+            if (found >= 0 && (at < 0 || found < at))
+            {
+                at = found;
+                marker = m;
+            }
+        }
+
+        if (at < 0)
+            return new GoalEvidence
+            {
+                Why = "the ask does not say how to tell it worked, so the app cannot check it by itself",
+            };
+
+        // The clause runs from the marker to the end of that sentence: the person described one screen, not a story.
+        var rest = text[(at + marker.Length)..].TrimStart(' ', ',', ':', '-', '=');
+        var end = Regex.Match(rest, @"(?<=[^\s])\.(?:\s|$)");
+        var clause = (end.Success ? rest[..end.Index] : rest).Trim().TrimEnd('.', ';', ',');
+
+        var words = Regex.Split(clause.ToLowerInvariant(), "[^a-z0-9]+")
+            .Where(w => w.Length >= 4)
+            .Where(w => !Noise.Contains(w))
+            .Distinct()
+            .ToList();
+
+        if (words.Count == 0)
+            return new GoalEvidence
+            {
+                Clause = clause,
+                Why = $"the ask says to look for \"{clause}\", which holds no word a screen could show",
+            };
+
+        return new GoalEvidence
+        {
+            Named = true,
+            Clause = clause,
+            Words = words,
+            Why = $"the ask says to look for \"{clause}\", so the app looks for: {string.Join(", ", words)}",
+        };
+    }
+
+    /// <summary>
+    /// Whether the screen now shows what the person said it would. Only what a control holds counts - its value or
+    /// the text it shows - never its name, because a control called "Status" is on screen before it has said anything.
+    /// </summary>
+    public bool Holds(IEnumerable<ElementTarget> controls, out string matched)
+    {
+        matched = "";
+        if (!Named) return false;
+
+        foreach (var control in controls)
+        {
+            var holds = control.Value;
+            if (string.IsNullOrWhiteSpace(holds)) continue;
+
+            foreach (var word in Words)
+            {
+                if (!Regex.IsMatch(holds, @"(?<![a-z0-9])" + Regex.Escape(word) + @"(?![a-z0-9])", RegexOptions.IgnoreCase))
+                    continue;
+
+                matched = $"\"{word}\" in {control.Describe()}, which holds \"{Trim(holds)}\"";
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string Trim(string value) => value.Length <= 80 ? value : value[..80] + "...";
+}
