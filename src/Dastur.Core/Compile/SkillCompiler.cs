@@ -140,6 +140,7 @@ public sealed class SkillCompiler
             Parameters = parameters.GroupBy(p => p.Name).Select(g => g.First()).ToList(),
             Steps = steps,
             Assertions = assertions,
+            Origin = "taught",
         };
     }
 

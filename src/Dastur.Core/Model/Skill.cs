@@ -112,6 +112,12 @@ public sealed class Skill
     public List<Parameter> Parameters { get; set; } = new();
     public List<Step> Steps { get; set; } = new();
     public List<Assertion> Assertions { get; set; } = new();
+
+    /// <summary>How this skill came to exist: "taught" when a person did the task once, "asked" when a model worked it out.</summary>
+    public string? Origin { get; set; }
+
+    /// <summary>What the person asked for, in their words, when a model worked the task out.</summary>
+    public string? Asked { get; set; }
 }
 
 /// <summary>One rewrite of a step's target, kept so a person can see what changed and put it back.</summary>

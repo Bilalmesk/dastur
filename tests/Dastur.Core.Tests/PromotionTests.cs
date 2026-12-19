@@ -1,0 +1,145 @@
+using Dastur.Core.Ask;
+using Dastur.Core.Capture;
+using Dastur.Core.Learning;
+using Dastur.Core.Library;
+using Dastur.Core.Model;
+using Xunit;
+
+namespace Dastur.Core.Tests;
+
+/// <summary>
+/// The last step of the loop: work a model figured out once becomes a skill by itself. These tests hold the rule
+/// that promotion is not a reward for trying - only a finished run whose skill can check itself is kept.
+/// </summary>
+public class PromotionTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "dastur-promotion-" + Guid.NewGuid().ToString("n")[..8]);
+
+    private SkillLibrary Library() => new(_root);
+
+    public void Dispose()
+    {
+        try { if (Directory.Exists(_root)) Directory.Delete(_root, true); } catch { /* a leftover temp directory is not a test failure */ }
+    }
+
+    private static WindowInfo Window() => new() { Process = "app", Title = "Note" };
+
+    private static Recording Worked(string text = "hello from a model") => new()
+    {
+        Machine = "test-machine",
+        Windows = "test",
+        StartedAt = DateTimeOffset.UtcNow,
+        Events =
+        {
+            new RecordedEvent { TsMs = 0, Kind = EventKind.WindowFocus, Window = Window() },
+            new RecordedEvent { TsMs = 10, Kind = EventKind.KeyText, Element = Build.Edit("Body"), Text = text, Window = Window() },
+            new RecordedEvent { TsMs = 20, Kind = EventKind.Click, Element = Build.Button("Save note"), Window = Window() },
+        },
+    };
+
+    private static AskResult Finished(Recording recording) => new()
+    {
+        Status = AskStatus.Done,
+        Recording = recording,
+        Message = "the note is saved",
+    };
+
+    private const string Goal = "Put the words \"hello from a model\" into the body field and save it";
+
+    [Fact]
+    public void A_finished_run_is_kept_on_the_shelf_by_itself()
+    {
+        var library = Library();
+
+        var promotion = SkillPromoter.Promote(Finished(Worked()), Goal, library);
+
+        Assert.True(promotion.Promoted, promotion.Reason);
+        var kept = Assert.Single(library.List());
+        Assert.Equal("asked", kept.Origin);
+        Assert.Equal(Goal, kept.Asked);
+        Assert.StartsWith("Put the words hello from a model", kept.Name);
+        Assert.NotEmpty(kept.Steps);
+        Assert.NotEmpty(kept.Assertions);
+        Assert.Contains("hello from a model", kept.Steps.Where(s => s.Kind == StepKind.SetText).Select(s => s.Text));
+    }
+
+    [Fact]
+    public void A_run_that_did_not_finish_is_never_kept()
+    {
+        var library = Library();
+        var lost = new AskResult { Status = AskStatus.Lost, Recording = Worked(), Message = "I could not find the field" };
+
+        var promotion = SkillPromoter.Promote(lost, Goal, library);
+
+        Assert.False(promotion.Promoted);
+        Assert.Contains("did not finish", promotion.Reason);
+        Assert.Empty(library.List());
+    }
+
+    [Fact]
+    public void A_run_that_waits_for_the_person_is_not_kept_yet()
+    {
+        var library = Library();
+        var waiting = new AskResult { Status = AskStatus.NeedsApproval, Recording = Worked(), Message = "this needs you" };
+
+        var promotion = SkillPromoter.Promote(waiting, Goal, library);
+
+        Assert.False(promotion.Promoted);
+        Assert.Empty(library.List());
+    }
+
+    [Fact]
+    public void What_cannot_check_itself_is_refused_with_the_reason()
+    {
+        var library = Library();
+
+        // A run that only clicked something, with no window recorded and nothing typed, compiles to a skill with
+        // no assertion at all: replaying it could not tell success from a blank screen.
+        var blind = new Recording
+        {
+            Machine = "test-machine",
+            StartedAt = DateTimeOffset.UtcNow,
+            Events = { new RecordedEvent { TsMs = 0, Kind = EventKind.Click, Element = Build.Button("Save note") } },
+        };
+
+        var promotion = SkillPromoter.Promote(Finished(blind), Goal, library);
+
+        Assert.False(promotion.Promoted);
+        Assert.Contains("cannot check itself", promotion.Reason);
+        Assert.Empty(library.List());
+    }
+
+    [Fact]
+    public void Two_tasks_that_start_the_same_way_get_their_own_slots()
+    {
+        var library = Library();
+
+        var first = SkillPromoter.Promote(Finished(Worked("one")), Goal, library);
+        var second = SkillPromoter.Promote(Finished(Worked("two")), Goal, library);
+
+        Assert.True(first.Promoted, first.Reason);
+        Assert.True(second.Promoted, second.Reason);
+        Assert.NotEqual(first.Skill!.Name, second.Skill!.Name);
+        Assert.Equal(2, library.List().Count);
+    }
+
+    [Fact]
+    public void A_name_given_by_the_person_wins_over_the_goal()
+    {
+        var library = Library();
+
+        var promotion = SkillPromoter.Promote(Finished(Worked()), Goal, library, "Save the weekly note");
+
+        Assert.True(promotion.Promoted, promotion.Reason);
+        Assert.Equal("Save the weekly note", Assert.Single(library.List()).Name);
+    }
+
+    [Fact]
+    public void A_name_from_a_goal_is_short_readable_and_never_empty()
+    {
+        Assert.Equal("Save a note", SkillPromoter.NameFor("save a note", Array.Empty<Skill>()));
+        Assert.Equal("Open a tab click Brave", SkillPromoter.NameFor("open a tab, click \"Brave\"!", Array.Empty<Skill>()));
+        Assert.Equal("A task I asked for", SkillPromoter.NameFor("   ", Array.Empty<Skill>()));
+        Assert.True(SkillPromoter.NameFor(new string('a', 200), Array.Empty<Skill>()).Length <= SkillPromoter.MaxNameLength);
+    }
+}

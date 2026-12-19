@@ -19,7 +19,7 @@ public static partial class Program
         var goal = args.FirstOrDefault(a => !a.StartsWith("--"));
         if (string.IsNullOrWhiteSpace(goal))
         {
-            Console.Error.WriteLine("ask expects what you want done, in words: dastur ask \"save a note\" [--save \"Save a note\"]");
+            Console.Error.WriteLine("ask expects what you want done, in words: dastur ask \"save a note\" [--save \"a name\"] [--no-save]");
             return 2;
         }
 
@@ -79,19 +79,25 @@ public static partial class Program
 
         Console.WriteLine($"done in {result.Steps.Count} steps: {result.Message}");
 
-        var name = Arg(args, "--save");
-        if (string.IsNullOrWhiteSpace(name)) return 0;
-
-        var skill = new SkillCompiler().Compile(session.Recording, new CompileOptions { Name = name });
-        var problems = SkillStore.Validate(skill);
-        if (problems.Count > 0)
+        // A run that worked is kept by itself. Working the task out is the expensive part, and being asked to do
+        // the same thing twice is what this product exists to remove. --no-save is for when it was a one-off.
+        if (Has(args, "--no-save"))
         {
-            Console.Error.WriteLine("what I did cannot be saved as a skill that checks itself: " + string.Join("; ", problems));
+            Console.WriteLine("done once, and not kept: --no-save");
+            return 0;
+        }
+
+        var promotion = SkillPromoter.Promote(result, goal, library, Arg(args, "--save"));
+        if (!promotion.Promoted)
+        {
+            Console.Error.WriteLine("not kept: " + promotion.Reason);
             return 1;
         }
 
-        library.Save(skill);
-        Console.WriteLine($"saved as a skill: {skill.Name} ({skill.Id})");
+        Console.WriteLine($"kept on the shelf: {promotion.Reason}");
+        if (promotion.Skill!.Parameters.Count > 0)
+            Console.WriteLine("  with parameters: " + string.Join(", ", promotion.Skill.Parameters.Select(p => $"{p.Name} = {p.Sample}")));
+        Console.WriteLine($"  run it again with: dastur run {promotion.Skill.Id}");
         return 0;
     }
 
