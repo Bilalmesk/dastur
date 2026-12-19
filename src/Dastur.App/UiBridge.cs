@@ -55,6 +55,26 @@ public sealed class UiBridge
                     state = s.Healed is { Count: > 0 } ? "heal" : "ok",
                 }),
                 healedSteps = skill.Steps.Where(s => s.Healed is { Count: > 0 }).Select(s => s.Index + 1),
+
+                // How the last run decided each step, with the sentence that explains it. This is the one thing no
+                // other automation tool can show a person afterwards.
+                decisions = (last?.Decisions ?? new List<Dastur.Core.Policy.StepDecision>()).Select(d => new
+                {
+                    step = d.StepIndex + 1,
+                    rule = d.Rule,
+                    confidence = d.Confidence,
+                    reason = d.Reason,
+                    learned = d.Learned,
+                }),
+
+                // What the policy worked out on a screen it did not recognise, so the same screen is never asked twice.
+                learned = (skill.Learned ?? new List<LearnedTarget>()).Select(l => new
+                {
+                    step = l.StepIndex + 1,
+                    why = l.Why,
+                    consultant = l.Consultant,
+                    confidence = l.Confidence,
+                }),
                 assertionText = skill.Assertions.Select(a => a.Describe()),
                 history = runs.TakeLast(3).Reverse().Select(r => new
                 {
