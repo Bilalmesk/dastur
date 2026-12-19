@@ -1,0 +1,162 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Dastur.Core.Model;
+using Dastur.Core.Store;
+
+namespace Dastur.Core.Library;
+
+/// <summary>The small amount of state that is about the collection rather than about one skill.</summary>
+public sealed class LibraryIndex
+{
+    /// <summary>key chord (lower case, "+"-joined) to skill id.</summary>
+    public Dictionary<string, string> Hotkeys { get; set; } = new();
+    public Dictionary<string, string> Schedules { get; set; } = new();
+}
+
+/// <summary>
+/// A folder of skills, plus the hotkeys and schedules that point at them. Everything here is a file the
+/// person can read, edit and put in git; nothing is a database.
+/// </summary>
+public sealed class SkillLibrary
+{
+    private readonly string _root;
+
+    public SkillLibrary(string root) => _root = root;
+
+    public string Root => _root;
+    public string IndexPath => Path.Combine(_root, "library.json");
+
+    public IReadOnlyList<Skill> List()
+    {
+        if (!Directory.Exists(_root)) return Array.Empty<Skill>();
+        return Directory.GetFiles(_root, "*.json")
+            .Where(f => !string.Equals(Path.GetFileName(f), "library.json", StringComparison.OrdinalIgnoreCase))
+            .Select(f =>
+            {
+                try { return SkillStore.Load(f); }
+                catch { return null; }
+            })
+            .Where(s => s is not null)
+            .Select(s => s!)
+            .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    public Skill Load(string id)
+    {
+        var path = PathFor(id);
+        if (!File.Exists(path)) throw new FileNotFoundException($"no skill \"{id}\" in {_root}", path);
+        return SkillStore.Load(path);
+    }
+
+    public string Save(Skill skill)
+    {
+        Directory.CreateDirectory(_root);
+        var path = PathFor(skill.Id);
+        SkillStore.Save(skill, path);
+        return path;
+    }
+
+    public Skill Rename(string id, string newName)
+    {
+        var skill = Load(id);
+        skill.Name = newName;
+        Save(skill);
+        return skill;
+    }
+
+    public LibraryIndex ReadIndex()
+    {
+        if (!File.Exists(IndexPath)) return new LibraryIndex();
+        try
+        {
+            return JsonSerializer.Deserialize<LibraryIndex>(File.ReadAllText(IndexPath), Json) ?? new LibraryIndex();
+        }
+        catch
+        {
+            return new LibraryIndex();
+        }
+    }
+
+    public void WriteIndex(LibraryIndex index)
+    {
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(IndexPath, JsonSerializer.Serialize(index, Json));
+    }
+
+    public void SetHotkey(string skillId, string chord)
+    {
+        var index = ReadIndex();
+        foreach (var existing in index.Hotkeys.Where(kv => kv.Value == skillId).Select(kv => kv.Key).ToList())
+            index.Hotkeys.Remove(existing);
+        index.Hotkeys[Normalise(chord)] = skillId;
+        WriteIndex(index);
+    }
+
+    public void ClearHotkey(string skillId)
+    {
+        var index = ReadIndex();
+        foreach (var existing in index.Hotkeys.Where(kv => kv.Value == skillId).Select(kv => kv.Key).ToList())
+            index.Hotkeys.Remove(existing);
+        WriteIndex(index);
+    }
+
+    public string? HotkeyFor(string skillId) =>
+        ReadIndex().Hotkeys.FirstOrDefault(kv => kv.Value == skillId).Key;
+
+    public string? SkillForHotkey(string chord)
+    {
+        var index = ReadIndex();
+        return index.Hotkeys.TryGetValue(Normalise(chord), out var id) ? id : null;
+    }
+
+    /// <summary>Puts a step's target back the way it was before the last time a healer rewrote it.</summary>
+    public bool Revert(Skill skill, int stepIndex)
+    {
+        var step = skill.Steps.FirstOrDefault(s => s.Index == stepIndex);
+        if (step?.Healed is not { Count: > 0 }) return false;
+        var last = step.Healed[^1];
+        step.Target = last.Before;
+        step.Healed.RemoveAt(step.Healed.Count - 1);
+        if (step.Healed.Count == 0) step.Healed = null;
+        return true;
+    }
+
+    public bool RevertAll(Skill skill)
+    {
+        var any = false;
+        foreach (var step in skill.Steps) any |= Revert(skill, step.Index);
+        return any;
+    }
+
+    private string PathFor(string id)
+    {
+        var safe = new string(id.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '-').ToArray());
+        return Path.Combine(_root, safe + ".json");
+    }
+
+    private static readonly string[] ModifierOrder = { "ctrl", "control", "alt", "shift", "win", "windows", "meta" };
+
+    /// <summary>"Ctrl+Alt+1" and "alt+ctrl+1" are the same chord, and it is stored in one order.</summary>
+    private static string Normalise(string chord)
+    {
+        var parts = chord.ToLowerInvariant()
+            .Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
+        var mods = parts.Where(p => ModifierOrder.Contains(p))
+            .Distinct()
+            .OrderBy(p => Array.IndexOf(ModifierOrder, p))
+            .ToList();
+        var keys = parts.Where(p => !ModifierOrder.Contains(p)).ToList();
+        return string.Join("+", mods.Concat(keys));
+    }
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+}

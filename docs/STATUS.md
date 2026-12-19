@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 46 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 68 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -18,17 +18,34 @@ This file exists so nobody has to guess which claims are measured and which are 
 - the skill file: JSON round-trip, stable output, and the validation that refuses a skill which cannot
   verify itself;
 - key chord parsing: `ctrl+s`, modifiers in order, every named key and `f1`-`f24`, and a refusal for an
-  unknown key rather than silently dropping it.
+  unknown key rather than silently dropping it;
+- healing: a rewrite that resolves makes the run `verified-healed` and is kept on the step; a rewrite into a
+  different control type pauses the run; a destructive step is never rewritten without the person; low
+  confidence is refused twice and then fails; a healer that throws fails the run with its reason; a clean
+  run never asks the healer; ambiguity is offered to the healer; and the healer is given the intent, the
+  candidates and a picture;
+- the library: listing, renaming, hotkeys that move rather than duplicate, reverting a healed step, and an
+  index file a person can read;
+- history: a healed run is recorded as healed, evidence paths are kept per step, and the history is
+  append-only.
 
 The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
 same build, but nothing in them has executed here: there is no Windows desktop in this environment.
+
+## Not run yet: the healer against a real model
+
+The prompt, the JSON parsing and the policy are tested, and the end-to-end suite heals a real window with a
+stand-in healer that picks a control. Nothing here has called a real model endpoint yet, so the quality of
+the answers is unknown. The first real run will say.
 
 ## Not run yet: the Windows end-to-end
 
 `tests/Dastur.Windows.Tests` launches a real WinForms window (`tests/Dastur.TestTarget`), teaches a task by
 performing it with real `SendInput` while observing through UI Automation, compiles it, replays it through
 UI Automation, and asserts the output file plus a replay time under 2000 ms. It also has a failure case
-that renames a control so the replay cannot find it, and requires the run to fail and write nothing.
+that renames a control so the replay cannot find it and requires the run to fail and write nothing, a case
+that heals that renamed button and requires `verified-healed`, and a case that marks the step destructive
+and requires the run to pause instead.
 
 That suite is what the CI jobs `record` and `replay-elsewhere` run on `windows-latest`: the first records a
 skill and uploads it, the second replays the same file on a different machine. The numbers those jobs print

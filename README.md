@@ -53,12 +53,41 @@ This is the part that decides whether you can trust the rest of the page.
 | A skill that cannot find its control fails and writes nothing | CI job `record`, `windows-latest` | proven: failed at the renamed step, no file written |
 | A skill recorded on one machine replays on another | CI job `replay-elsewhere`, a second `windows-latest` runner | proven: **907 ms** on a fresh runner |
 | A Notepad task and an Explorer task | `scripts/demo-notepad.ps1`, `scripts/demo-explorer.ps1` on a real Windows machine | **not proven by CI.** A server runner does not reliably have Notepad or a shell window, so these are proven on a desktop by running the script and reading the output. Until someone has, they are unproven. |
+| The healing policy refuses destructive, type-changing and low-confidence rewrites | `tests/Dastur.Core.Tests/HealingTests.cs`, 10 tests | proven in the unit suite |
+| A renamed button is healed on a real window and the run reports `verified-healed` | CI job `record`, `windows-latest` | runs in CI, needs a green run before it counts |
+| A destructive step is never healed silently | CI job `record`, `windows-latest` | runs in CI, needs a green run before it counts |
+| The library lists, renames, hotkeys, reverts, and records history honestly | `tests/Dastur.Core.Tests/LibraryTests.cs` and `HistoryTests.cs`, 12 tests | proven in the unit suite |
+| The healer against a real model endpoint | nowhere | the prompt, the parsing and the policy are tested; the model call itself has not been run |
 | The recorder that watches a person work | nowhere yet on a real desktop | the least proven part of the repository. Everything above uses the same observation code, driven by a script instead of a hand. |
+
+## The healer
+
+When a step cannot find its control, one screenshot goes to the configured vision model with what the step
+meant and the list of controls that are actually on screen. It answers with one of them and a confidence.
+The engine applies that only if it is safe: never on a step marked destructive, never when the control type
+or the application changed, never below 0.60 confidence. Otherwise the run stops and the window is yours.
+
+Every healing event is recorded as data - what was looked for, why it failed, what was proposed, what was
+decided, and whether the rewrite actually resolved - because that record is how we find out whether the
+healer is right or merely plausible. A run that was healed is `verified-healed`, never `verified`.
+See `docs/HEALING.md`.
+
+## The library
+
+`dastur list` shows every skill with its hotkey and how its last run went. `rename`, `hotkey`, `history` and
+`revert` work on the same folder. A run keeps a screenshot per step under `skills/runs/<run>/step-00.png`
+and one line in `skills/history/<skill>.jsonl`, so a person can see what happened without watching it.
+
+```
+$ dastur list
+skill                            hotkey          steps  last run
+save a note                      ctrl+alt+1          5  verified-healed 907 ms 2026-12-19 16:02
+```
 
 ## What is deliberately not here yet
 
-The library, the healer, the right-to-left UI and the installer. This is the engine and the proof that it
-works, not the app.
+The right-to-left UI, the installer, a hotkey listener that runs in the background, and schedules. This is
+the engine and the library behind it, not the app.
 
 ## Layout
 

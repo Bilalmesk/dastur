@@ -153,4 +153,83 @@ public class EndToEndTests
         Assert.True(result.TotalMs < 2000, $"replay took {result.TotalMs} ms, over the 2000 ms bar");
         Assert.Equal("hello from dastur", File.ReadAllText(OutputFile));
     }
+
+    [Fact]
+    public void A_renamed_button_is_healed_on_a_real_window_and_the_run_says_so()
+    {
+        KillLeftovers();
+        var skill = Teach();
+        KillLeftovers();
+
+        var save = skill.Steps.First(s => s.Kind == StepKind.Invoke);
+        save.Target!.Name = "Save everything";
+        save.Target.AutomationId = "no-such-button";
+
+        var healer = new PickingHealer("Save note");
+        using var resolver = new UiaResolver();
+        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer, new ScreenCapture());
+        var result = engine.Run(skill);
+
+        foreach (var heal in result.Healing)
+            _out.WriteLine($"heal step {heal.StepIndex}: {heal.Decision} {heal.Confidence:0.00} " +
+                           $"{heal.Wanted} -> {heal.Proposed ?? "nothing"} ({heal.Candidates} candidates) {heal.Reason}");
+        _out.WriteLine($"result: {result.Status} in {result.TotalMs} ms");
+
+        Assert.True(healer.SawScreenshot, "the healer was given no picture of the screen");
+        Assert.True(result.Verified, $"run failed at {result.FailedAt}: {result.Reason}");
+        Assert.True(result.Healed);
+        Assert.Equal("verified-healed", result.Status);
+        Assert.True(File.Exists(OutputFile), "the healed run said it saved, but the file is not there");
+        Assert.Equal("hello from dastur", File.ReadAllText(OutputFile));
+    }
+
+    [Fact]
+    public void A_destructive_step_is_never_healed_without_the_person()
+    {
+        KillLeftovers();
+        var skill = Teach();
+        KillLeftovers();
+
+        var save = skill.Steps.First(s => s.Kind == StepKind.Invoke);
+        save.Target!.Name = "Save everything";
+        save.Target.AutomationId = "no-such-button";
+        save.Destructive = true;
+
+        var healer = new PickingHealer("Save note");
+        using var resolver = new UiaResolver();
+        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer, new ScreenCapture());
+        var result = engine.Run(skill);
+
+        _out.WriteLine($"result: {result.Status} at {result.FailedAt}: {result.Reason}");
+
+        Assert.False(result.Verified);
+        Assert.True(result.Paused);
+        Assert.Equal("paused", result.Status);
+        Assert.Contains("destructive", result.Reason);
+        Assert.False(File.Exists(OutputFile), "a paused run must not have saved anything");
+    }
+}
+
+/// <summary>Picks the control whose name contains the given text, and remembers whether it was shown a picture.</summary>
+internal sealed class PickingHealer : Dastur.Core.Healing.IHealer
+{
+    private readonly string _nameContains;
+    public bool SawScreenshot { get; private set; }
+
+    public PickingHealer(string nameContains) => _nameContains = nameContains;
+
+    public Dastur.Core.Healing.HealProposal? Propose(Dastur.Core.Healing.HealRequest request)
+    {
+        SawScreenshot = request.ScreenshotPng is { Length: > 0 };
+        var pick = request.Candidates.FirstOrDefault(c =>
+            c.Target.Name?.Contains(_nameContains, StringComparison.OrdinalIgnoreCase) == true &&
+            c.Target.ControlType == "Button");
+        return new Dastur.Core.Healing.HealProposal
+        {
+            Target = pick?.Target,
+            Confidence = pick is null ? 0.2 : 0.95,
+            Rationale = pick is null ? "nothing on screen looks like it" : "the only button that saves",
+            Model = "picking-healer",
+        };
+    }
 }

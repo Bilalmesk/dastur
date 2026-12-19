@@ -1,0 +1,112 @@
+using Dastur.Core.Library;
+using Dastur.Core.Model;
+using Xunit;
+
+namespace Dastur.Core.Tests;
+
+public class LibraryTests
+{
+    private static string TempRoot() => Path.Combine(Path.GetTempPath(), "dastur-lib-" + Guid.NewGuid().ToString("N"));
+
+    private static Skill Skill(string id, string name) => new()
+    {
+        Id = id,
+        Name = name,
+        Steps = { new Step { Index = 0, Kind = StepKind.Invoke, Target = new ElementTarget { ControlType = "Button", Name = "Save", AutomationId = "save" } } },
+        Assertions = { new Assertion { Kind = AssertionKind.WindowPresent, Value = "Notepad" } },
+    };
+
+    [Fact]
+    public void Skills_are_listed_by_name_from_their_files()
+    {
+        var library = new SkillLibrary(TempRoot());
+        library.Save(Skill("b-1", "second"));
+        library.Save(Skill("a-1", "first"));
+
+        var names = library.List().Select(s => s.Name).ToList();
+        Assert.Equal(new[] { "first", "second" }, names);
+    }
+
+    [Fact]
+    public void Renaming_changes_the_name_and_keeps_the_id()
+    {
+        var library = new SkillLibrary(TempRoot());
+        library.Save(Skill("a-1", "first"));
+
+        var renamed = library.Rename("a-1", "save the note");
+
+        Assert.Equal("save the note", renamed.Name);
+        Assert.Equal("a-1", renamed.Id);
+        Assert.Equal("save the note", library.Load("a-1").Name);
+    }
+
+    [Fact]
+    public void A_hotkey_belongs_to_one_skill_and_moves_when_reassigned()
+    {
+        var library = new SkillLibrary(TempRoot());
+        library.Save(Skill("a-1", "first"));
+        library.Save(Skill("b-1", "second"));
+
+        library.SetHotkey("a-1", "Ctrl+Alt+1");
+        Assert.Equal("ctrl+alt+1", library.HotkeyFor("a-1"));
+        Assert.Equal("a-1", library.SkillForHotkey("ctrl+alt+1"));
+
+        library.SetHotkey("b-1", "ctrl+alt+1");
+        Assert.Null(library.HotkeyFor("a-1"));
+        Assert.Equal("b-1", library.SkillForHotkey("ctrl+alt+1"));
+    }
+
+    [Fact]
+    public void Clearing_a_hotkey_removes_it()
+    {
+        var library = new SkillLibrary(TempRoot());
+        library.Save(Skill("a-1", "first"));
+        library.SetHotkey("a-1", "ctrl+alt+1");
+
+        library.ClearHotkey("a-1");
+
+        Assert.Null(library.HotkeyFor("a-1"));
+        Assert.Null(library.SkillForHotkey("ctrl+alt+1"));
+    }
+
+    [Fact]
+    public void A_healed_step_can_be_put_back()
+    {
+        var library = new SkillLibrary(TempRoot());
+        var skill = Skill("a-1", "first");
+        var step = skill.Steps[0];
+        var before = step.Target;
+        step.Target = new ElementTarget { ControlType = "Button", Name = "Save", AutomationId = "save-v2" };
+        step.Healed = new List<HealEntry>
+        {
+            new() { Before = before, After = step.Target, Confidence = 0.9, Model = "m" },
+        };
+
+        Assert.True(library.Revert(skill, 0));
+
+        Assert.Equal("save", skill.Steps[0].Target!.AutomationId);
+        Assert.Null(skill.Steps[0].Healed);
+        Assert.False(library.Revert(skill, 0));
+    }
+
+    [Fact]
+    public void A_step_that_was_never_healed_cannot_be_reverted()
+    {
+        var library = new SkillLibrary(TempRoot());
+        var skill = Skill("a-1", "first");
+        Assert.False(library.Revert(skill, 0));
+    }
+
+    [Fact]
+    public void The_index_is_a_file_a_person_can_read()
+    {
+        var root = TempRoot();
+        var library = new SkillLibrary(root);
+        library.Save(Skill("a-1", "first"));
+        library.SetHotkey("a-1", "ctrl+alt+1");
+
+        var text = File.ReadAllText(Path.Combine(root, "library.json"));
+        Assert.Contains("ctrl+alt+1", text);
+        Assert.Contains("a-1", text);
+    }
+}

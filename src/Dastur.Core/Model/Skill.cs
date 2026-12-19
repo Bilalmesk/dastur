@@ -40,6 +40,18 @@ public sealed class Step
     public int TimeoutMs { get; set; } = 5000;
     public string? Note { get; set; }
 
+    /// <summary>
+    /// Set by the person. A healer may propose a new target for this step but must not act on it, because a
+    /// rewrite that lands on the wrong control here is the one mistake that cannot be undone.
+    /// </summary>
+    public bool Destructive { get; set; }
+
+    /// <summary>What the person meant, in their words. Falls back to the step's own description.</summary>
+    public string? Intent { get; set; }
+
+    /// <summary>Every rewrite a healer made to this step, newest last, so it can be reverted.</summary>
+    public List<HealEntry>? Healed { get; set; }
+
     public string Describe()
     {
         return Kind switch
@@ -100,4 +112,15 @@ public sealed class Skill
     public List<Parameter> Parameters { get; set; } = new();
     public List<Step> Steps { get; set; } = new();
     public List<Assertion> Assertions { get; set; } = new();
+}
+
+/// <summary>One rewrite of a step's target, kept so a person can see what changed and put it back.</summary>
+public sealed class HealEntry
+{
+    public DateTimeOffset At { get; set; }
+    public string Reason { get; set; } = "";
+    public ElementTarget? Before { get; set; }
+    public ElementTarget? After { get; set; }
+    public double Confidence { get; set; }
+    public string Model { get; set; } = "";
 }

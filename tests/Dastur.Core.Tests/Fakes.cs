@@ -123,3 +123,32 @@ public static class Build
     public static Step Invoke(ElementTarget target) => new() { Kind = StepKind.Invoke, Target = target };
     public static Step Type(ElementTarget target, string text) => new() { Kind = StepKind.SetText, Target = target, Text = text };
 }
+
+/// <summary>A healer that answers from a queue of proposals, so the policy and the engine can be tested.</summary>
+public sealed class FakeHealer : Dastur.Core.Healing.IHealer
+{
+    public Queue<Dastur.Core.Healing.HealProposal?> Answers { get; } = new();
+    public List<Dastur.Core.Healing.HealRequest> Requests { get; } = new();
+    public Exception? Throws { get; set; }
+
+    public Dastur.Core.Healing.HealProposal? Propose(Dastur.Core.Healing.HealRequest request)
+    {
+        Requests.Add(request);
+        if (Throws is not null) throw Throws;
+        return Answers.Count > 0 ? Answers.Dequeue() : null;
+    }
+
+    public static Dastur.Core.Healing.HealProposal Propose(ElementTarget target, double confidence = 0.9) =>
+        new() { Target = target, Confidence = confidence, Rationale = "looks like the same control", Model = "fake-model" };
+}
+
+/// <summary>Counts captures and hands back a tiny PNG-shaped blob.</summary>
+public sealed class FakeScreen : Dastur.Core.Replay.IScreenSource
+{
+    public int Captures { get; private set; }
+    public byte[]? Capture()
+    {
+        Captures++;
+        return new byte[] { 0x89, 0x50, 0x4E, 0x47 };
+    }
+}

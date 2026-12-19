@@ -43,7 +43,7 @@ jobs:
         shell: pwsh
         timeout-minutes: 3
         run: ./scripts/ci-desktop-check.ps1
-      - name: Teach a task, replay it, measure it, and require the broken copy to fail
+      - name: Teach, replay, measure, heal, and require the broken copy to fail
         shell: pwsh
         timeout-minutes: 10
         run: |
@@ -51,7 +51,7 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP "timings.txt"
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
             --no-build `
-            --filter "FullyQualifiedName~A_taught_task_replays_and_verifies_in_under_two_seconds|FullyQualifiedName~A_skill_that_cannot_find_its_control_fails_instead_of_pretending" `
+            --filter "FullyQualifiedName~EndToEndTests&FullyQualifiedName!~A_skill_recorded_in_another_run" `
             --blame-hang-timeout 5m `
             --logger "console;verbosity=detailed" 2>&1 | Tee-Object -FilePath $log
           $code = $LASTEXITCODE

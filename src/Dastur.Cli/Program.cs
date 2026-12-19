@@ -1,6 +1,9 @@
 using System.Text.Json;
 using Dastur.Core.Capture;
 using Dastur.Core.Compile;
+using Dastur.Core.Healing;
+using Dastur.Core.History;
+using Dastur.Core.Library;
 using Dastur.Core.Model;
 using Dastur.Core.Replay;
 using Dastur.Core.Store;
@@ -21,6 +24,11 @@ public static class Program
                 "run" => Run(args.Skip(1).ToArray()),
                 "verify" => Verify(args.Skip(1).ToArray()),
                 "inspect" => Inspect(args.Skip(1).ToArray()),
+                "list" => List(args.Skip(1).ToArray()),
+                "rename" => Rename(args.Skip(1).ToArray()),
+                "hotkey" => Hotkey(args.Skip(1).ToArray()),
+                "history" => History(args.Skip(1).ToArray()),
+                "revert" => Revert(args.Skip(1).ToArray()),
                 "--help" or "-h" or "help" => Usage(),
                 _ => Unknown(args[0]),
             };
@@ -37,17 +45,30 @@ public static class Program
         Console.WriteLine("""
             dastur - teach a Windows task once, replay it forever
 
+            THE SKILL
               dastur record --name "Save a note" --out skills/save-a-note.json [--param path=C:\notes.txt] [--assert-file path]
                   Do the task once. Ctrl+Alt+Q ends the recording and compiles it into a skill.
-
-              dastur run skills/save-a-note.json [--set path=D:\other.txt] [--json] [--allow-coordinates]
-                  Replay the skill. Exit code 0 only when every step ran and every assertion held.
-
-              dastur verify skills/save-a-note.json [--set k=v]
+              dastur run <skill-file-or-id> [--set path=D:\other.txt] [--heal] [--evidence] [--json]
+                  Replay it. Exit code 0 only when every step ran and every assertion held.
+              dastur verify <skill-file-or-id> [--set k=v]
                   Check the assertions only, without touching anything.
-
-              dastur inspect skills/save-a-note.json
+              dastur inspect <skill-file-or-id>
                   Print the steps, parameters and assertions.
+
+            THE LIBRARY  (--library <dir>, default "skills")
+              dastur list
+                  Every skill with its hotkey and how its last run went.
+              dastur rename <id> "a better name"
+              dastur hotkey <id> ctrl+alt+1        (or "none" to clear it)
+              dastur history <id> [--limit 10]
+                  What happened last time, including every healing event.
+              dastur revert <id> [--step 2]
+                  Put back the target a healer rewrote.
+
+            HEALING
+              Set DASTUR_HEAL_MODEL to a vision model, and DASTUR_HEAL_BASE_URL if it is not a local Ollama.
+              A healed step is never applied silently when it is destructive or lands on a different kind of
+              control: the run pauses and the window is yours.
             """);
         return 0;
     }
@@ -57,6 +78,8 @@ public static class Program
         Console.Error.WriteLine($"dastur: unknown command \"{cmd}\"");
         return Usage();
     }
+
+    private static SkillLibrary Library(string[] args) => new(Arg(args, "--library") ?? "skills");
 
     private static int Record(string[] args)
     {
@@ -111,8 +134,8 @@ public static class Program
 
     private static int Run(string[] args)
     {
-        var path = Positional(args) ?? throw new ArgumentException("give the skill file to run");
-        var skill = SkillStore.Load(path);
+        var reference = Positional(args) ?? throw new ArgumentException("give the skill to run");
+        var skill = ResolveSkill(args, reference);
         var problems = SkillStore.Validate(skill);
         if (problems.Count > 0)
         {
@@ -122,24 +145,52 @@ public static class Program
         }
 
         var values = Values(args, skill);
-        var options = new RunOptions { AllowCoordinateFallback = Has(args, "--allow-coordinates") };
+        var library = Library(args);
+        var options = new RunOptions
+        {
+            AllowCoordinateFallback = Has(args, "--allow-coordinates"),
+            CaptureEvidence = Has(args, "--evidence"),
+        };
 
+        IHealer? healer = null;
+        if (Has(args, "--heal"))
+        {
+            var healOptions = HealOptions.FromEnvironment();
+            if (!healOptions.IsConfigured)
+            {
+                Console.Error.WriteLine("--heal was asked for but DASTUR_HEAL_MODEL is not set, so the run cannot heal.");
+                return 2;
+            }
+            healer = new ModelHealer(healOptions);
+        }
+
+        var history = new SkillHistory(Path.Combine(library.Root, "history"));
+        using var runRecorder = new LibraryRecorder(history, Path.Combine(library.Root, "runs"));
         using var resolver = new UiaResolver();
-        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop());
+        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer,
+            options.CaptureEvidence || healer is not null ? new ScreenCapture() : null, runRecorder);
+
         var result = engine.Run(skill, values, options);
+
+        if (result.Healed)
+        {
+            // A healed skill is written back only when the person asked for it, so a rewrite can be reviewed.
+            if (Has(args, "--write-heal")) SkillStore.Save(skill, PathFor(args, reference));
+            else Console.WriteLine("(healed in this run; pass --write-heal to save the rewrite into the skill)");
+        }
 
         if (Has(args, "--json"))
             Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
         else
             PrintResult(result);
 
-        return result.Verified ? 0 : 1;
+        return result.Verified ? 0 : result.Paused ? 3 : 1;
     }
 
     private static int Verify(string[] args)
     {
-        var path = Positional(args) ?? throw new ArgumentException("give the skill file to verify");
-        var skill = SkillStore.Load(path);
+        var reference = Positional(args) ?? throw new ArgumentException("give the skill to verify");
+        var skill = ResolveSkill(args, reference);
         var values = Values(args, skill);
 
         using var resolver = new UiaResolver();
@@ -152,20 +203,134 @@ public static class Program
 
     private static int Inspect(string[] args)
     {
-        var path = Positional(args) ?? throw new ArgumentException("give the skill file to inspect");
-        var skill = SkillStore.Load(path);
+        var reference = Positional(args) ?? throw new ArgumentException("give the skill to inspect");
+        var skill = ResolveSkill(args, reference);
         Print(skill);
         var problems = SkillStore.Validate(skill);
         foreach (var p in problems) Console.WriteLine($"problem: {p}");
         return problems.Count == 0 ? 0 : 1;
     }
 
+    private static int List(string[] args)
+    {
+        var library = Library(args);
+        var skills = library.List();
+        if (skills.Count == 0)
+        {
+            Console.WriteLine($"no skills in {Path.GetFullPath(library.Root)}");
+            return 0;
+        }
+
+        var history = new SkillHistory(Path.Combine(library.Root, "history"));
+        Console.WriteLine($"{"skill",-32} {"hotkey",-14} {"steps",5}  last run");
+        foreach (var skill in skills)
+        {
+            var last = history.Read(skill.Id).LastOrDefault();
+            var lastRun = last is null ? "never run" : $"{last.Status} {last.TotalMs} ms {last.StartedAt:yyyy-MM-dd HH:mm}";
+            Console.WriteLine($"{Truncate(skill.Name, 32),-32} {library.HotkeyFor(skill.Id) ?? "",-14} {skill.Steps.Count,5}  {lastRun}");
+        }
+        return 0;
+    }
+
+    private static int Rename(string[] args)
+    {
+        var id = Positional(args) ?? throw new ArgumentException("give the skill id");
+        var newName = args.SkipWhile(a => a != id).Skip(1).FirstOrDefault(a => !a.StartsWith("--"))
+                      ?? throw new ArgumentException("give the new name");
+        var skill = Library(args).Rename(id, newName);
+        Console.WriteLine($"{skill.Id} is now \"{skill.Name}\"");
+        return 0;
+    }
+
+    private static int Hotkey(string[] args)
+    {
+        var id = Positional(args) ?? throw new ArgumentException("give the skill id");
+        var chord = args.SkipWhile(a => a != id).Skip(1).FirstOrDefault(a => !a.StartsWith("--"))
+                    ?? throw new ArgumentException("give a chord such as ctrl+alt+1, or \"none\"");
+        var library = Library(args);
+        if (chord.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            library.ClearHotkey(id);
+            Console.WriteLine($"{id} has no hotkey");
+        }
+        else
+        {
+            library.SetHotkey(id, chord);
+            Console.WriteLine($"{id} is on {library.HotkeyFor(id)}");
+        }
+        return 0;
+    }
+
+    private static int History(string[] args)
+    {
+        var id = Positional(args) ?? throw new ArgumentException("give the skill id");
+        var library = Library(args);
+        var history = new SkillHistory(Path.Combine(library.Root, "history"));
+        var limit = int.TryParse(Arg(args, "--limit"), out var n) ? n : 10;
+        var runs = history.Read(id).TakeLast(limit).Reverse().ToList();
+        if (runs.Count == 0)
+        {
+            Console.WriteLine("no runs recorded");
+            return 0;
+        }
+
+        foreach (var run in runs)
+        {
+            Console.WriteLine($"{run.StartedAt:yyyy-MM-dd HH:mm}  {run.Status,-16} {run.TotalMs,6} ms  {run.Machine}");
+            foreach (var step in run.Steps)
+                Console.WriteLine($"    {(step.Ok ? "ok  " : "FAIL")} {step.Index}. {step.Step} {step.ElapsedMs} ms" +
+                                  (step.Evidence is null ? "" : $"  [{step.Evidence}]"));
+            foreach (var heal in run.Healing)
+                Console.WriteLine($"    heal step {heal.StepIndex}: {heal.Decision} {heal.Confidence:0.00} " +
+                                  $"{heal.Wanted} -> {heal.Proposed ?? "nothing"}{(heal.Applied ? " (applied)" : "")}");
+            if (run.Reason is not null) Console.WriteLine($"    reason: {run.Reason}");
+        }
+        return 0;
+    }
+
+    private static int Revert(string[] args)
+    {
+        var id = Positional(args) ?? throw new ArgumentException("give the skill id");
+        var library = Library(args);
+        var skill = library.Load(id);
+        var stepArg = Arg(args, "--step");
+
+        var changed = stepArg is not null
+            ? library.Revert(skill, int.Parse(stepArg))
+            : library.RevertAll(skill);
+
+        if (!changed)
+        {
+            Console.WriteLine("nothing to revert: no step in this skill was rewritten by a healer");
+            return 0;
+        }
+
+        library.Save(skill);
+        Console.WriteLine("reverted; the skill is back to the targets it was recorded with");
+        Print(skill);
+        return 0;
+    }
+
+    private static Skill ResolveSkill(string[] args, string reference)
+    {
+        if (File.Exists(reference)) return SkillStore.Load(reference);
+        return Library(args).Load(reference);
+    }
+
+    private static string PathFor(string[] args, string reference) =>
+        File.Exists(reference) ? reference : Path.Combine(Library(args).Root, reference + ".json");
+
     private static void Print(Skill skill)
     {
         Console.WriteLine($"{skill.Name}  (recorded on {skill.RecordedOn.Machine}, {skill.RecordedOn.Windows})");
         Console.WriteLine($"{skill.Steps.Count} steps, {skill.Parameters.Count} parameters, {skill.Assertions.Count} assertions");
         foreach (var p in skill.Parameters) Console.WriteLine($"  parameter {{{{{p.Name}}}}} = \"{p.Sample}\"");
-        foreach (var s in skill.Steps) Console.WriteLine($"  {s.Index}. {s.Describe()}{(s.Text is not null && s.Kind == StepKind.SetText ? $" \"{s.Text}\"" : "")}");
+        foreach (var s in skill.Steps)
+        {
+            var healed = s.Healed is { Count: > 0 } ? $"  (healed {s.Healed.Count}x)" : "";
+            var destructive = s.Destructive ? "  [destructive]" : "";
+            Console.WriteLine($"  {s.Index}. {s.Describe()}{(s.Text is not null && s.Kind == StepKind.SetText ? $" \"{s.Text}\"" : "")}{healed}{destructive}");
+        }
         foreach (var a in skill.Assertions) Console.WriteLine($"  assert {a.Describe()}");
     }
 
@@ -175,10 +340,12 @@ public static class Program
             Console.WriteLine($"{(s.Ok ? "ok  " : "FAIL")} {s.Index}. {s.Step}  {s.ElapsedMs} ms  {s.Detail}");
         foreach (var a in result.Assertions)
             Console.WriteLine($"{(a.Ok ? "ok  " : "FAIL")} assert {a.Assertion}  {a.Detail}");
+        foreach (var h in result.Healing)
+            Console.WriteLine($"heal {h.StepIndex}: {h.Decision} {h.Confidence:0.00} {h.Wanted} -> {h.Proposed ?? "nothing"}{(h.Applied ? " (applied)" : "")}  {h.Reason}");
         Console.WriteLine($"{result.Status.ToUpperInvariant()} in {result.TotalMs} ms");
         if (!result.Verified)
         {
-            Console.WriteLine($"failed at: {result.FailedAt}");
+            Console.WriteLine($"stopped at: {result.FailedAt}");
             Console.WriteLine($"reason: {result.Reason}");
         }
     }
@@ -209,7 +376,10 @@ public static class Program
             if (args[i] == flag && i + 1 < args.Length) yield return args[++i];
     }
 
-    private static readonly HashSet<string> ValueFlags = new() { "--set", "--name", "--out", "--param", "--assert-file" };
+    private static readonly HashSet<string> ValueFlags = new()
+    {
+        "--set", "--name", "--out", "--param", "--assert-file", "--library", "--limit", "--step",
+    };
 
     private static string? Positional(string[] args)
     {
@@ -221,4 +391,6 @@ public static class Program
         }
         return null;
     }
+
+    private static string Truncate(string s, int width) => s.Length <= width ? s : s[..(width - 1)] + "…";
 }

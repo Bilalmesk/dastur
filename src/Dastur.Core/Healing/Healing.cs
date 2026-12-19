@@ -1,0 +1,127 @@
+using Dastur.Core.Model;
+using Dastur.Core.Targeting;
+
+namespace Dastur.Core.Healing;
+
+/// <summary>What the engine asks when a step cannot find its control.</summary>
+public sealed class HealRequest
+{
+    public Skill Skill { get; init; } = new();
+    public Step Step { get; init; } = new();
+    public ElementTarget Wanted { get; init; } = new();
+    /// <summary>What the person meant, in words a model can read.</summary>
+    public string Intent { get; init; } = "";
+    /// <summary>What is actually on screen, so the healer chooses rather than invents.</summary>
+    public IReadOnlyList<FoundElement> Candidates { get; init; } = Array.Empty<FoundElement>();
+    public string? WindowTitle { get; init; }
+    public byte[]? ScreenshotPng { get; init; }
+    public string? WhyItFailed { get; init; }
+}
+
+public sealed class HealProposal
+{
+    public ElementTarget? Target { get; init; }
+    public double Confidence { get; init; }
+    public string Rationale { get; init; } = "";
+    public string Model { get; init; } = "";
+    public long LatencyMs { get; init; }
+}
+
+/// <summary>The only thing the engine knows about a model: it turns a failed step into a proposal.</summary>
+public interface IHealer
+{
+    HealProposal? Propose(HealRequest request);
+}
+
+public enum HealDecision
+{
+    /// <summary>The proposal may be applied to this step.</summary>
+    Act,
+    /// <summary>Too close to something that matters. Show the person and stop.</summary>
+    AskThePerson,
+    /// <summary>No usable proposal. Try once more or fail.</summary>
+    Refuse,
+}
+
+/// <summary>
+/// The rules that decide whether a proposal may be applied without a person looking at it. They are
+/// deliberately stricter than the healer's own confidence: a confident model rewriting a destructive step
+/// into a different kind of control is exactly the failure this product exists to prevent.
+/// </summary>
+public static class HealPolicy
+{
+    public const double MinimumConfidence = 0.6;
+
+    public static (HealDecision Decision, string Reason) Judge(Step step, ElementTarget wanted, HealProposal? proposal)
+    {
+        if (proposal?.Target is null)
+            return (HealDecision.Refuse, "the healer proposed nothing");
+
+        if (proposal.Confidence < MinimumConfidence)
+            return (HealDecision.Refuse, $"confidence {proposal.Confidence:0.00} is below {MinimumConfidence:0.00}");
+
+        if (step.Destructive)
+            return (HealDecision.AskThePerson, "the step is marked destructive, so a rewrite needs you");
+
+        var proposed = proposal.Target;
+
+        if (!string.IsNullOrEmpty(wanted.ControlType) && !string.IsNullOrEmpty(proposed.ControlType) &&
+            !string.Equals(wanted.ControlType, proposed.ControlType, StringComparison.OrdinalIgnoreCase))
+            return (HealDecision.AskThePerson,
+                $"a different kind of control: {wanted.ControlType} became {proposed.ControlType}");
+
+        if (!string.IsNullOrEmpty(wanted.Process) && !string.IsNullOrEmpty(proposed.Process) &&
+            !string.Equals(wanted.Process, proposed.Process, StringComparison.OrdinalIgnoreCase))
+            return (HealDecision.AskThePerson,
+                $"a different application: {wanted.Process} became {proposed.Process}");
+
+        if (wanted.IsIdentifiable && !proposed.IsIdentifiable)
+            return (HealDecision.AskThePerson, "the proposal has no name, automation id or class to find it by again");
+
+        return (HealDecision.Act, $"confidence {proposal.Confidence:0.00}");
+    }
+}
+
+/// <summary>One healing event, recorded as data rather than described in a log line.</summary>
+public sealed class HealRecord
+{
+    public int StepIndex { get; set; }
+    public string Step { get; set; } = "";
+    public string Intent { get; set; } = "";
+    /// <summary>What the step was looking for.</summary>
+    public string Wanted { get; set; } = "";
+    /// <summary>Why the lookup failed in the first place.</summary>
+    public string? Why { get; set; }
+    /// <summary>What the healer proposed, whether or not it was applied.</summary>
+    public string? Proposed { get; set; }
+    public double Confidence { get; set; }
+    public string Decision { get; set; } = "";
+    public string Reason { get; set; } = "";
+    public bool Applied { get; set; }
+    public int Candidates { get; set; }
+    public string Model { get; set; } = "";
+    public long LatencyMs { get; set; }
+    public string? Rationale { get; set; }
+    public DateTimeOffset At { get; set; }
+}
+
+public static class Intent
+{
+    /// <summary>What a step is trying to do, in a sentence, for the healer to read.</summary>
+    public static string For(Skill skill, Step step)
+    {
+        if (!string.IsNullOrWhiteSpace(step.Intent)) return step.Intent!;
+        var what = step.Kind switch
+        {
+            StepKind.Invoke => "press",
+            StepKind.SetText => "type into",
+            StepKind.Focus => "put the cursor in",
+            StepKind.Keys => "use the keyboard on",
+            StepKind.Click => "click",
+            StepKind.Launch => "start",
+            _ => "wait for",
+        };
+        var target = step.Target?.Describe() ?? step.Text ?? step.Wait?.Value ?? "the next thing";
+        return $"{what} {target}, as part of the skill \"{skill.Name}\"";
+    }
+}

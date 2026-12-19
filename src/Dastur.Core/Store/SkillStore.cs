@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Dastur.Core.Model;
@@ -10,6 +11,8 @@ public static class SkillStore
     public static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
+        // A skill file is meant to be read and edited by a person, including in Arabic.
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
