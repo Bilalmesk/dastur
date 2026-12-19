@@ -77,71 +77,94 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP "installer-proof.txt"
           function Say($m) { $m | Tee-Object -FilePath $log -Append | Write-Host }
 
-          $setup = Get-ChildItem dist -Filter "Dastur-Setup-*.exe" | Select-Object -First 1
-          if (-not $setup) { throw "no installer was produced" }
-          Say "installer: $($setup.FullName) ($([math]::Round($setup.Length / 1MB, 1)) MB)"
-
-          $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
-          $exe = Join-Path $target "Dastur.exe"
-
-          Say "installing silently"
-          Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$env:RUNNER_TEMP\setup.log" -Wait
-          if (-not (Test-Path $exe)) { throw "the installer finished but $exe is not there" }
-          Say "installed: $exe"
-
-          $shortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Dastur.lnk"
-          Say "desktop shortcut present: $(Test-Path $shortcut)"
-          if (-not (Test-Path $shortcut)) { throw "the desktop shortcut was asked for and is not there" }
-
-          Say "launching the installed app"
-          $proc = Start-Process -FilePath $exe -PassThru
-          $deadline = (Get-Date).AddSeconds(60)
-          while ((Get-Date) -lt $deadline) {
-            Start-Sleep -Milliseconds 500
-            $proc.Refresh()
-            if ($proc.HasExited) { throw "the installed app exited with code $($proc.ExitCode)" }
-            if (-not [string]::IsNullOrEmpty($proc.MainWindowTitle)) { break }
-          }
-          if ([string]::IsNullOrEmpty($proc.MainWindowTitle)) { throw "the installed app never showed a window" }
-          Say "window title: $($proc.MainWindowTitle)"
-
-          Start-Sleep -Seconds 4
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-          $g = [System.Drawing.Graphics]::FromImage($bmp)
-          $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          $shot = Join-Path $env:RUNNER_TEMP "dastur-installed.png"
-          $bmp.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
-          $g.Dispose(); $bmp.Dispose()
-          $size = (Get-Item $shot).Length
-          Say "screenshot: $shot ($size bytes)"
-          if ($size -lt 20000) { throw "the screenshot is only $size bytes, which is a blank window" }
-
-          # A window that draws nothing still screenshots: count how much of the screen differs from its corner.
-          # A blank window is one flat colour; a drawn interface is not.
-          $corner = $bmp.GetPixel(2, 2)
-          $different = 0; $total = 0
-          for ($y = 0; $y -lt $bounds.Height; $y += 8) {
-            for ($x = 0; $x -lt $bounds.Width; $x += 8) {
-              $p = $bmp.GetPixel($x, $y); $total++
-              if ([math]::Abs($p.R - $corner.R) + [math]::Abs($p.G - $corner.G) + [math]::Abs($p.B - $corner.B) -gt 24) { $different++ }
+          # How much of the screen is not one flat colour. A window that draws nothing measures zero.
+          function Drawn($shot) {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $bmp.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
+            $corner = $bmp.GetPixel(2, 2)
+            $different = 0; $total = 0
+            for ($y = 0; $y -lt $bounds.Height; $y += 8) {
+              for ($x = 0; $x -lt $bounds.Width; $x += 8) {
+                $p = $bmp.GetPixel($x, $y); $total++
+                if ([math]::Abs($p.R - $corner.R) + [math]::Abs($p.G - $corner.G) + [math]::Abs($p.B - $corner.B) -gt 24) { $different++ }
+              }
             }
+            $g.Dispose(); $bmp.Dispose()
+            if ($total -eq 0) { return 0 }
+            return [math]::Round(100 * $different / $total, 1)
           }
-          $drawn = [math]::Round(100 * $different / $total, 1)
-          Say "screen drawn, not blank: $drawn% differs from one flat colour"
-          if ($drawn -lt 5) { throw "the window drew nothing: only $drawn% of the screen is not one flat colour" }
 
-          Say "closing it and uninstalling"
-          if (-not $proc.HasExited) { $proc.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 3 }
-          if (-not $proc.HasExited) { $proc.Kill() }
+          try {
+            $setup = Get-ChildItem dist -Filter "Dastur-Setup-*.exe" | Select-Object -First 1
+            if (-not $setup) { throw "no installer was produced" }
+            Say "installer: $($setup.FullName) ($([math]::Round($setup.Length / 1MB, 1)) MB)"
 
-          $uninstaller = Join-Path $target "unins000.exe"
-          if (-not (Test-Path $uninstaller)) { throw "no uninstaller was installed" }
-          Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
-          Start-Sleep -Seconds 2
-          if (Test-Path $exe) { throw "the uninstaller left $exe behind" }
-          Say "uninstalled cleanly"
+            $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
+            $exe = Join-Path $target "Dastur.exe"
+
+            Say "installing silently"
+            Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$env:RUNNER_TEMP\setup.log" -Wait
+            if (-not (Test-Path $exe)) { throw "the installer finished but $exe is not there" }
+            Say "installed: $exe"
+
+            # The interface is files on disk. If they are not in the installed copy the window is blank, so say so
+            # here rather than letting a screenshot guess.
+            foreach ($needed in @("Dastur.exe", "ui\index.html", "ui\app.js", "ui\app.css", "cli\dastur.exe")) {
+              $path = Join-Path $target $needed
+              Say "  $needed present: $(Test-Path $path)"
+              if (-not (Test-Path $path)) { throw "the installer did not put $needed where it belongs" }
+            }
+
+            $shortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Dastur.lnk"
+            Say "desktop shortcut present: $(Test-Path $shortcut)"
+            if (-not (Test-Path $shortcut)) { throw "the desktop shortcut was asked for and is not there" }
+
+            Say "launching the installed app"
+            $proc = Start-Process -FilePath $exe -PassThru
+            $deadline = (Get-Date).AddSeconds(60)
+            while ((Get-Date) -lt $deadline) {
+              Start-Sleep -Milliseconds 500
+              $proc.Refresh()
+              if ($proc.HasExited) { throw "the installed app exited with code $($proc.ExitCode)" }
+              if (-not [string]::IsNullOrEmpty($proc.MainWindowTitle)) { break }
+            }
+            if ([string]::IsNullOrEmpty($proc.MainWindowTitle)) { throw "the installed app never showed a window" }
+            Say "window title: $($proc.MainWindowTitle)"
+
+            # The window appears before the page draws: a first run has to start WebView2 and load the page from
+            # disk. Give it up to 40 seconds and take the picture once it has actually drawn something.
+            $shot = Join-Path $env:RUNNER_TEMP "dastur-installed.png"
+            $drawn = 0
+            for ($i = 0; $i -lt 20; $i++) {
+              Start-Sleep -Seconds 2
+              $drawn = Drawn $shot
+              Say "screen drawn: $drawn% not one flat colour"
+              if ($drawn -ge 5) { break }
+            }
+            $size = (Get-Item $shot).Length
+            Say "screenshot: $shot ($size bytes)"
+            if ($drawn -lt 5) { throw "the installed window drew nothing: $drawn% of the screen is not one flat colour" }
+
+            Say "closing it and uninstalling"
+            if (-not $proc.HasExited) { $proc.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 3 }
+            if (-not $proc.HasExited) { $proc.Kill() }
+
+            $uninstaller = Join-Path $target "unins000.exe"
+            if (-not (Test-Path $uninstaller)) { throw "no uninstaller was installed" }
+            Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+            Start-Sleep -Seconds 2
+            if (Test-Path $exe) { throw "the uninstaller left $exe behind" }
+            Say "uninstalled cleanly"
+          }
+          catch {
+            Say "FAILED: $($_.Exception.Message)"
+            Say $_.ScriptStackTrace
+            throw
+          }
 
       - name: Publish the installer and what it did
         if: always()
