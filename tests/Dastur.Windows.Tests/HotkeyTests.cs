@@ -89,8 +89,13 @@ public class HotkeyTests
         _out.WriteLine($"second registration of ctrl+alt+8: {second}, reason: {other.LastError ?? "(none)"}");
         if (second) return; // a machine where the two listeners do not compete proves nothing either way
 
+        // The reason has to name something a person can act on: either the chord itself, or the other Dastur that owns
+        // the listener. Silence, or "failed", is what leaves someone pressing a key that never fires.
         Assert.False(string.IsNullOrWhiteSpace(other.LastError), "a refused chord has to say why it was refused");
-        Assert.Contains("ctrl+alt+8", other.LastError!, StringComparison.OrdinalIgnoreCase);
+        Assert.True(
+            other.LastError!.Contains("ctrl+alt+8", StringComparison.OrdinalIgnoreCase) ||
+            other.LastError.Contains("Dastur", StringComparison.OrdinalIgnoreCase),
+            "the refusal has to name the chord or what is holding it, and it said: " + other.LastError);
         Assert.False(fired);
     }
 }
