@@ -214,6 +214,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: ask-window-evidence
@@ -225,6 +227,7 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          mkdir -p out
           {
             echo "commit: ${{ github.sha }}"
             echo "at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -235,8 +238,7 @@ jobs:
               head -c 4000 "$f" || true
               echo
             done
-          } > artifacts_summary.txt
-          git init -q -b ci-ask-evidence
-          git add -A
-          git -c user.name="dastur evidence" -c user.email="evidence@users.noreply.github.com" commit -qm "ask in the window: what the runner saw"
-          git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-ask-evidence:ci-ask-evidence --force
+          } > out/artifacts_summary.txt
+          cp -a artifacts out/ 2>/dev/null || true
+          cd out
+          bash "$GITHUB_WORKSPACE/scripts/publish-evidence.sh" ci-ask-evidence 5

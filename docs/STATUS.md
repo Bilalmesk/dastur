@@ -1,6 +1,8 @@
 # What has actually been run
 
-This file exists so nobody has to guess which claims are measured and which are not. The short version is at the top;
+This file exists so nobody has to guess which claims are measured and which are not. Every number below came from a
+run whose output is still on an evidence branch: the newest run sits at the root of `ci-*` branches, and the last five
+are kept under `runs/<commit>/` so a claim can still be checked after the next run has landed. The short version is at the top;
 everything under it is the record, newest last, with the numbers each claim was measured at.
 
 ## Where this stands

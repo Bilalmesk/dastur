@@ -403,14 +403,11 @@ jobs:
           find artifacts -type f 2>/dev/null | while read -r f; do cp "$f" "out/$(echo "$f" | tr '/' '_')"; done
           ls -la out
 
+      - uses: actions/checkout@v4
+
       - name: Push it to the ci-installer-evidence branch
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd out
-          git init -q -b ci-installer-evidence
-          git config user.name "Bilal Meskine"
-          git config user.email "Bilalmesk@users.noreply.github.com"
-          git add -A
-          git commit -qm "ci: what the installer did for ${GITHUB_SHA}"
-          git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-installer-evidence:ci-installer-evidence --force
+          bash "$GITHUB_WORKSPACE/scripts/publish-evidence.sh" ci-installer-evidence 5
