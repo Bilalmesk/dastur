@@ -17,6 +17,9 @@ on:
       - 'src/Dastur.Core/**'
       - 'src/Dastur.Windows/**'
       - 'src/Dastur.Cli/**'
+      # The installer seeds a shelf with the sample skill, so a change to it is a change to what a new install
+      # shows and runs.
+      - 'samples/**'
       - '.github/workflows/installer.yml'
 
 permissions:
