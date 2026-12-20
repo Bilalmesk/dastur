@@ -43,11 +43,14 @@ internal static class Program
 
         if (backgroundTo is not null)
         {
-            var backgroundTimeout = new System.Windows.Forms.Timer { Interval = 120_000 };
+            // The check drives four runs now: the key, the command line, the card refreshing itself, and one run cut
+            // off by its ceiling. Its budget is the sum of those waits with room to spare, and it stays under the
+            // installer's own deadline so a check that hangs reports itself rather than being killed by the job.
+            var backgroundTimeout = new System.Windows.Forms.Timer { Interval = 240_000 };
             backgroundTimeout.Tick += (_, _) =>
             {
                 backgroundTimeout.Stop();
-                File.WriteAllText(backgroundTo + ".json", "{\"ok\":false,\"error\":\"the background check did not finish within 120 seconds\"}");
+                File.WriteAllText(backgroundTo + ".json", "{\"ok\":false,\"error\":\"the background check did not finish within 240 seconds\"}");
                 form.Quit();
             };
             backgroundTimeout.Start();
@@ -73,7 +76,7 @@ internal static class Program
             askTimeout.Tick += (_, _) =>
             {
                 askTimeout.Stop();
-                File.WriteAllText(askTo + ".json", "{\"ok\":false,\"error\":\"the ask check did not finish within 90 seconds\"}");
+                File.WriteAllText(askTo + ".json", "{\"ok\":false,\"error\":\"the ask check did not finish within 240 seconds\"}");
                 form.Quit();
             };
             askTimeout.Start();
