@@ -151,7 +151,9 @@ jobs:
 
           # The words are in quotes because that is how a person says which words they mean, and it is the only way
           # the app can know them: "the words it put in quotes" is the rule the ask's evidence works from.
-          $goal = 'put the words "hello from the window" into the body field and press Save note'
+          # Quoted words, and how the person would know it worked: those two things are what the app can act on and
+          # check without a model. A goal with neither leaves the app with nothing to type and nothing to verify.
+          $goal = 'put the words "hello from the window" into the body field and press Save note - you will know it worked when the status line says it saved'
           $report = Join-Path $env:RUNNER_TEMP "selftest-ask-model"
           Remove-Item "$report.json" -ErrorAction SilentlyContinue
           Start-Process -FilePath $exe -ArgumentList "--selfask", $report, "--goal", $goal | Out-Null
