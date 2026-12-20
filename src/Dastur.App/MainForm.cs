@@ -37,6 +37,9 @@ public sealed class MainForm : Form
     /// <summary>How many cards the page drew, read from the page itself rather than assumed.</summary>
     public int? CardCount { get; private set; }
 
+    /// <summary>How many events the last recording caught: the number that says whether a hand was seen at all.</summary>
+    public int? LastRecordedEvents { get; private set; }
+
     private readonly string? _editTo;
     private readonly string? _askTo;
     private readonly string? _askGoal;
@@ -649,6 +652,7 @@ public sealed class MainForm : Form
         var recorder = _teaching;
         if (recorder is null) return;
         _teaching = null;
+        LastRecordedEvents = recorder.Recording.Events.Count;
 
         try { recorder.Stop(); } catch { }
 
@@ -725,6 +729,14 @@ public sealed class MainForm : Form
                 "((document.getElementById('teaching')||{}).hidden === false) ? 'recording' : 'not-recording'");
             report["teachingBar"] = Trim(recording, 20);
 
+            // The other window comes to the front first, the way a person switches to it. Without this the click and
+            // the keys land on Dastur's own window, which is in front of it, and the recording catches almost nothing.
+            if (target is not null && target.MainWindowHandle != IntPtr.Zero)
+            {
+                SetForegroundWindow(target.MainWindowHandle);
+                await Task.Delay(700);
+            }
+
             // The task itself, in the other window: focus it, type the words, press Save.
             using (var resolver = new UiaResolver())
             {
@@ -779,6 +791,7 @@ public sealed class MainForm : Form
             var said = await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.getElementById('lastResult')||{}).innerText || ''");
             report["windowSaid"] = Trim(said, 300);
+            report["recordedEvents"] = LastRecordedEvents ?? -1;
             report["skillsAfter"] = string.Join(" | ", _library.List().Select(x => x.Name + " (" + x.Steps.Count + " steps)"));
 
             var taught = _library.List().FirstOrDefault(s => s.Name == "Save a note from a taught hand");
@@ -786,6 +799,7 @@ public sealed class MainForm : Form
             report["taughtId"] = taught?.Id ?? "";
             report["taughtSteps"] = taught?.Steps.Count ?? 0;
             report["taughtWaitMs"] = waited;
+            report["stepsText"] = taught is null ? "" : string.Join(" | ", taught.Steps.Select(x => x.Describe()));
 
             // And it has to run: what was recorded is only a skill if replaying it works.
             if (taught is not null)
@@ -1151,6 +1165,9 @@ public sealed class MainForm : Form
     /// window. A task pointed at the window would open the window on a bogus library and never run anything, and the
     /// shelf would go on saying the skill had never run.
     /// </summary>
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
     private static string ScheduledExecutable()
     {
         var beside = Path.Combine(AppContext.BaseDirectory, "cli", "dastur.exe");
