@@ -774,6 +774,13 @@ public sealed class MainForm : Form
                 }
             }
 
+            // What the window itself said about the recording, and what is on the shelf afterwards: "not kept" alone
+            // does not say whether the recording was empty, the compile refused it, or the name did not match.
+            var said = await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('lastResult')||{}).innerText || ''");
+            report["windowSaid"] = Trim(said, 300);
+            report["skillsAfter"] = string.Join(" | ", _library.List().Select(x => x.Name + " (" + x.Steps.Count + " steps)"));
+
             var taught = _library.List().FirstOrDefault(s => s.Name == "Save a note from a taught hand");
             report["kept"] = kept;
             report["taughtId"] = taught?.Id ?? "";
