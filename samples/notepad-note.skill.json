@@ -38,8 +38,8 @@
       "kind": "setText",
       "target": {
         "process": "notepad",
-        "controlType": "Edit",
-        "name": "Text editor",
+        "controlType": "Document",
+        "name": "Text Editor",
         "automationId": "15",
         "path": []
       },
@@ -52,8 +52,8 @@
       "kind": "keys",
       "target": {
         "process": "notepad",
-        "controlType": "Edit",
-        "name": "Text editor",
+        "controlType": "Document",
+        "name": "Text Editor",
         "automationId": "15",
         "path": []
       },
@@ -75,8 +75,8 @@
       "value": "Note for {{today}}",
       "target": {
         "process": "notepad",
-        "controlType": "Edit",
-        "name": "Text editor",
+        "controlType": "Document",
+        "name": "Text Editor",
         "automationId": "15",
         "path": []
       }
