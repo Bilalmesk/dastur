@@ -1110,27 +1110,43 @@ public sealed class MainForm : Form
                 }
                 await Task.Delay(1000);
 
-                await _web.CoreWebView2.ExecuteScriptAsync(
-                    "window.chrome.webview.postMessage({type:'run',id:" + idJson + "})");
-                await Task.Delay(250);
-                var stopVisible = await _web.CoreWebView2.ExecuteScriptAsync(
-                    "((document.getElementById('stopRun')||{}).hidden === false) ? 'shown' : 'hidden'");
-                await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('stopRun').click()");
-
+                // The sample finishes in about two seconds, so the press has to come early and may need a second
+                // try: what is being proved is that a press while the run is going pauses it, and a press that lands
+                // after the run has finished proves nothing either way.
+                var stopVisible = "";
                 var stopWaited = 0;
                 Dastur.Core.History.RunRecord? stopped = null;
-                while (stopWaited < 30_000)
+                var attempts = 0;
+
+                while (attempts < 3 && stopped is null)
                 {
-                    await Task.Delay(1000);
-                    stopWaited += 1000;
-                    stopped = history.Read(id).LastOrDefault(r => r.Status == "paused");
-                    if (stopped is not null) break;
+                    attempts++;
+                    await _web.CoreWebView2.ExecuteScriptAsync(
+                        "window.chrome.webview.postMessage({type:'run',id:" + idJson + "})");
+                    await Task.Delay(150);
+                    stopVisible = await _web.CoreWebView2.ExecuteScriptAsync(
+                        "((document.getElementById('stopRun')||{}).hidden === false) ? 'shown' : 'hidden'");
+                    await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('stopRun').click()");
+
+                    var waited = 0;
+                    while (waited < 8000)
+                    {
+                        await Task.Delay(500);
+                        waited += 500;
+                        stopped = history.Read(id).LastOrDefault(r => r.Status == "paused");
+                        if (stopped is not null) break;
+                    }
+
+                    stopWaited += waited;
+                    if (stopped is null) await Task.Delay(2500);
                 }
 
                 report["stopButtonWhileRunning"] = Trim(stopVisible, 20);
+                report["stopAttempts"] = attempts;
                 report["stopStatus"] = stopped?.Status ?? "";
                 report["stopReason"] = stopped?.Reason ?? "";
                 report["stopWaitedMs"] = stopWaited;
+                report["stopLastStatus"] = history.Read(id).LastOrDefault()?.Status ?? "";
 
                 // The shelf was drawn before that run happened. Hand the page the new state and read back what it says
                 // about a skill that has now run: the sentence under "why it went there" is the one worth checking.
