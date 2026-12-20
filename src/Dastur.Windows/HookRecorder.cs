@@ -149,6 +149,25 @@ public sealed class HookRecorder : IDisposable
     {
         if (info.vkCode is 0x10 or 0x11 or 0x12 or 0x5B or 0x5C or 0xA0 or 0xA1 or 0xA2 or 0xA3 or 0xA4 or 0xA5) return;
 
+        // A character that arrives without a virtual key carries itself in the scan code: that is how injected
+        // Unicode input arrives, and how an input method hands over Arabic. Without this branch a person typing
+        // Arabic would be recorded as typing nothing at all.
+        if (info.vkCode is 0 or 0xE7 && info.scanCode is > 0 and <= 0xFFFF)
+        {
+            var typed = (char)info.scanCode;
+            if (!char.IsControl(typed))
+            {
+                Add(new RecordedEvent
+                {
+                    Kind = EventKind.KeyText,
+                    Text = typed.ToString(),
+                    Element = _observer.FocusedElement(),
+                    Window = _observer.ForegroundWindow(),
+                });
+            }
+            return;
+        }
+
         // Ctrl+Alt+Q ends the recording and is not itself recorded.
         if (_mods.Contains(0x11) && _mods.Contains(0x12) && info.vkCode == 0x51)
         {
