@@ -318,6 +318,26 @@ or nothing - in one line a person can read, so a run that reads an ask wrongly s
 nobody can see. An ask about a state ("the button is disabled once it has been sent") is named as a state and gets no
 invented check. A word behind a negation is not evidence either: "not saved" is a screen saying the opposite.
 
+### The eighth run: all three models finish, because the app ends the run
+
+`d621a00`, on the runner, all three models, and every one of them `Done`:
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` | four steps - it repeated itself once and the app typed the words the ask quoted - `Done in 86,450 ms`, the note file written |
+| `llama3.1:8b-instruct-q4_K_M` | two steps, typed and saved, `Done in 125,274 ms`, the note file written |
+| `qwen2.5vl:3b` (shown the picture) | four steps with the same repetition, `Done in 366,066 ms`, the note file written |
+
+Each run ended on the same line, and it is the app's own reading of the screen rather than the model's word:
+`the screen shows what the ask said would mean it worked: "saved" in Text "Saved to ..." #status ..., which shows
+"Saved to ..."`. The vision model took 6.1 minutes; the words-only models 1.4 and 2.1 minutes. The skill kept from
+the 3b run is `Put your text into the body field`, and the vision run kept `put-your-text-into-the-body-field-1797800107`.
+
+So the honest state of ask mode is now: a 3b without a picture finishes, a quantized 8b finishes, and the vision
+model finishes - because the finish line is the ask's own words found on the screen, not a question the model
+answers about itself. What is still not proven is a model that reads a screen it has never seen before: every run
+here is against the same small target app.
+
 All of that is unit-tested here (187 tests). What is not yet measured is whether it makes a words-only model
 finish: the next run on the runner says, and until then this is a rule with tests, not a result.
 
