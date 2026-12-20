@@ -647,6 +647,12 @@ A scheduled skill shows when it next runs, read from Windows' own scheduler, on 
 The search box at the top of the window was a decoration. It is now a field that filters the shelf by name, and the
 shelf says "No skill matches that." rather than going blank.
 
+The installer job now puts one skill on the shelf before it photographs the window - the sample skill, with a hotkey
+and a schedule in the library's index - because an empty shelf proves the empty state and nothing else. That picture
+found two more defects the code did not show: the hotkey never appeared on the row, because the index was read the
+wrong way round (it maps a chord to a skill, not a skill to a chord), and a card's foot wrapped one word at a time
+until "every day at 09:00" was four lines. Both fixed; the picture now shows a row with "Ctrl Alt 9" and its next run.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
