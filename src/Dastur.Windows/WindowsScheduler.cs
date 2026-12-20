@@ -63,6 +63,14 @@ public sealed class WindowsScheduler
         return ok ? output : null;
     }
 
+    /// <summary>The same query, with what schtasks said either way: a failed query is a fact worth reporting.</summary>
+    public (bool Ok, string Output) QueryVerboseRaw(string skillId) =>
+        Run(new List<string> { "/Query", "/TN", TaskName(skillId), "/FO", "LIST", "/V" });
+
+    /// <summary>Asks Windows to run the task now, as the scheduler would, and returns what it said.</summary>
+    public (bool Ok, string Output) RunNow(string skillId, bool fullName = false) =>
+        Run(new List<string> { "/Run", "/TN", fullName ? "\\" + TaskName(skillId) : TaskName(skillId) });
+
     private static (bool Ok, string Output) Run(IEnumerable<string> arguments)
     {
         var start = new ProcessStartInfo("schtasks.exe")

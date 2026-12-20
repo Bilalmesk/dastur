@@ -658,9 +658,35 @@ public sealed class MainForm : Form
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "window.chrome.webview.postMessage({type:'schedule',id:" + idJson + ",when:'daily 09:15'})");
                 await Task.Delay(1500);
+
                 var scheduler = new WindowsScheduler();
                 var scheduled = _library.ReadIndex().Schedules.TryGetValue(id, out var when) ? when : "";
                 var nextRun = scheduler.Query(id) ?? "";
+
+                // The task in full, before anything is deleted: what it would actually run, and what Windows says
+                // when asked to run it now. "Created" is not the same as "points at something that runs".
+                var (verboseOk, verboseText) = scheduler.QueryVerboseRaw(id);
+                var (ranOk, ranSaid) = scheduler.RunNow(id);
+                if (!ranOk)
+                {
+                    var (ranFullOk, ranFullSaid) = scheduler.RunNow(id, fullName: true);
+                    report["taskRunFullName"] = ranFullOk;
+                    ranOk = ranFullOk;
+                    ranSaid += " | " + ranFullSaid;
+                }
+
+                // A scheduled run has to write the same record a run from the window writes, or the shelf never
+                // learns that the skill ran. Waiting for it here is the only way to tell the two apart.
+                var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+                var waited = 0;
+                while (waited < 60_000 && !history.Read(id).Any(r => r.Trigger == "schedule"))
+                {
+                    await Task.Delay(2000);
+                    waited += 2000;
+                }
+
+                var all = history.Read(id);
+                var scheduledRuns = all.Where(r => r.Trigger == "schedule").ToList();
 
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "window.chrome.webview.postMessage({type:'delete',id:" + idJson + "})");
@@ -679,49 +705,13 @@ public sealed class MainForm : Form
                 report["scheduleFromWindow"] = scheduled == "every day at 09:15";
                 report["taskNextRun"] = NextRunLine(nextRun);
                 report["taskCreated"] = !string.IsNullOrWhiteSpace(NextRunLine(nextRun));
-                var verbose = scheduler.QueryVerbose(id) ?? "";
-                report["taskQuery"] = verbose.Length > 600 ? verbose[..600] : verbose;
-                report["taskCommand"] = TaskToRun(verbose);
-                report["taskRunsTheCommandLine"] = TaskToRun(verbose).Contains("cli\\dastur.exe", StringComparison.OrdinalIgnoreCase);
-
-                // Ask Windows to run the task now, and wait for the history to show it: a scheduled run has to write
-                // the same record a run from the window does, or the shelf never learns the skill ran.
-                try
-                {
-                    var run = new System.Diagnostics.ProcessStartInfo("schtasks.exe")
-                    {
-                        ArgumentList = { "/Run", "/TN", "Dastur\\" + id },
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        RedirectStandardOutput = true,
-                        RedirectStandardError = true,
-                    };
-                    using (var process = System.Diagnostics.Process.Start(run))
-                    {
-                        if (process is not null)
-                        {
-                            var said = (process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd()).Trim();
-                            process.WaitForExit(20000);
-                            report["taskRunExit"] = process.ExitCode;
-                            report["taskRunSaid"] = said.Length > 300 ? said[..300] : said;
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    report["taskRunSaid"] = "could not ask Windows to run it: " + ex.Message;
-                }
-
-                var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
-                var waited = 0;
-                while (waited < 60_000 && !history.Read(id).Any(r => r.Trigger == "schedule"))
-                {
-                    await Task.Delay(2000);
-                    waited += 2000;
-                }
-
-                var all = history.Read(id);
-                var scheduledRuns = all.Where(r => r.Trigger == "schedule").ToList();
+                report["taskQueryOk"] = verboseOk;
+                report["taskQuery"] = verboseText.Length > 700 ? verboseText[..700] : verboseText;
+                report["taskCommand"] = TaskToRun(verboseOk ? verboseText : "");
+                report["taskRunsTheCommandLine"] = TaskToRun(verboseOk ? verboseText : "")
+                    .Contains("cli\\dastur.exe", StringComparison.OrdinalIgnoreCase);
+                report["taskRunExit"] = ranOk ? 0 : 1;
+                report["taskRunSaid"] = ranSaid.Length > 400 ? ranSaid[..400] : ranSaid;
                 report["scheduledRunRecorded"] = scheduledRuns.Count > 0;
                 report["scheduledRunWaitedMs"] = waited;
                 report["scheduledRunStatus"] = scheduledRuns.LastOrDefault()?.Status.ToString() ?? "";
