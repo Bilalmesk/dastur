@@ -975,6 +975,25 @@ The first attempt at that check waited 250 ms before pressing and the sample had
 `verified` and nothing was proved either way. It presses at 150 ms and tries up to three times, and it writes down the
 last run's status so a press that lands too late can be told apart from a stop that does not work.
 
+## The window is not the program
+
+A hotkey belongs to the process, so closing the window took the keys with it: a person teaches a skill, sets a key,
+closes the window, presses the key, and nothing happens. The close button now hides Dastur to a tray icon and says once
+that it is still running; the tray opens it again or quits it. Schedules were never affected - they are Windows tasks
+running the command line, with the window closed.
+
+Proven in the installed app on the runner (`4ecbf82`): the window closes, `ctrl+alt+9` still runs the skill on the
+shelf, `verified`, with the record's trigger `hotkey`:
+
+```
+{"windowVisibleAfterClose": false, "hotkeysRegistered": 1, "chord": "ctrl+alt+9",
+ "hotkeyRunStatus": "verified", "hotkeyRunTrigger": "hotkey", "hotkeyRunWaitedMs": 1000}
+```
+
+That change broke a Windows test the same day, which is the useful part: `WindowTests` closed the window and waited for
+the program to exit, and now the program stays running on purpose. The test quits properly. A red build on main for
+twenty minutes, fixed on top, no rewrite.
+
 ## Known limits of week one
 
 - The keyboard hook has recorded synthesised input in the installed app - thirty-two events, two steps, replayed in

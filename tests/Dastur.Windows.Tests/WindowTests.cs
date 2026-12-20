@@ -80,14 +80,17 @@ public class WindowTests
             {
                 ApplicationConfiguration.Initialize();
                 using var form = new MainForm(library, shot);
+                // Quit, not Close: closing the window hides it to the tray now, on purpose, so that a hotkey keeps
+                // working after a person closes the window. A test that closed the window would wait for a program
+                // that is still running.
                 form.Captured += path =>
                 {
                     written = path;
                     cards = form.CardCount;
-                    form.BeginInvoke(new Action(() => form.Close()));
+                    form.BeginInvoke(new Action(() => form.Quit()));
                 };
                 var timeout = new System.Windows.Forms.Timer { Interval = 45_000 };
-                timeout.Tick += (_, _) => { timeout.Stop(); form.Close(); };
+                timeout.Tick += (_, _) => { timeout.Stop(); form.Quit(); };
                 timeout.Start();
                 Application.Run(form);
             }
