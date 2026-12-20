@@ -388,13 +388,15 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Before anything is downloaded: this action cleans the workspace, and the artifacts it would delete are
+      # the whole point of the job.
+      - uses: actions/checkout@v4
+
       - name: Collect what the job produced
         uses: actions/download-artifact@v4
         with:
           path: artifacts
         continue-on-error: true
-
-      - uses: actions/checkout@v4
 
       - name: Compose the evidence
         run: |
@@ -414,4 +416,10 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd out
+          # A build that produced no installer must not replace the last one a person can actually download: the run
+          # is still published under its commit, but the root keeps the last run that had something to put there.
+          if [ -z "$(find . -name '*.exe' -print -quit)" ]; then
+            echo "this run produced no installer; keeping the last one at the root"
+            export KEEP_ROOT=1
+          fi
           bash "$GITHUB_WORKSPACE/scripts/publish-evidence.sh" ci-installer-evidence 5

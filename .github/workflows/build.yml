@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "9.0.x"
@@ -128,8 +130,6 @@ jobs:
         with:
           path: artifacts
         continue-on-error: true
-      - uses: actions/checkout@v4
-
       - name: Compose the evidence file
         run: |
           mkdir -p out

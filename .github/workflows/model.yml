@@ -171,8 +171,6 @@ jobs:
           path: artifacts
         continue-on-error: true
 
-      - uses: actions/checkout@v4
-
       - name: Compose the evidence file
         run: |
           mkdir -p out
