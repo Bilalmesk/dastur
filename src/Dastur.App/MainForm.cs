@@ -724,10 +724,15 @@ public sealed class MainForm : Form
             // is its own business; this check only holds the window to answering.
             var goal = (_askGoal ?? "put the words hello into the note and save it").Replace("'", "\\'");
             report["goal"] = goal;
+            // Typed the way a person types it: setting the value alone fires no input event, so the window never had a
+            // chance to say what it needs and the check was reading a hint that could not have appeared.
             clock.Restart();
             await _web.CoreWebView2.ExecuteScriptAsync(
-                "document.getElementById('askGoal').value = '" + goal + "';" +
-                "document.getElementById('askGo').click();");
+                "const box = document.getElementById('askGoal');" +
+                "box.value = '" + goal + "';" +
+                "box.dispatchEvent(new Event('input', { bubbles: true }));");
+            await Task.Delay(700);
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('askGo').click();");
 
             // A model working out a screen takes tens of seconds; the no-model answer is immediate.
             // With a model, the window says "working it out" at once and the answer comes much later. The check waits
