@@ -715,6 +715,7 @@ public sealed class MainForm : Form
                 report["scheduledRunRecorded"] = scheduledRuns.Count > 0;
                 report["scheduledRunWaitedMs"] = waited;
                 report["scheduledRunStatus"] = scheduledRuns.LastOrDefault()?.Status.ToString() ?? "";
+                report["scheduledRunReason"] = scheduledRuns.LastOrDefault()?.Reason ?? "";
                 report["historyFile"] = history.FileFor(id);
                 report["historyRecords"] = all.Count;
                 report["historyTriggers"] = string.Join(",", all.Select(r => r.Trigger));

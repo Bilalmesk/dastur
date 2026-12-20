@@ -687,6 +687,40 @@ cards now fill the width they are given, so one skill does not sit in a half-wid
 The new strings are English and Arabic like the rest of the window; the Arabic is machine-written and is waiting for
 Bilal to correct it before it counts as shipped.
 
+## A scheduled run is a real run, and the shelf knows it
+
+A time set in the window pointed the Windows task at the window itself, so the task opened a second Dastur on a library
+called "run" and did nothing; the shelf would have gone on saying the skill had never run. The task now runs
+`cli\dastur.exe run <id> --library <root> --trigger schedule`, and the installed app's check proves the whole path on
+the runner rather than trusting the task's existence:
+
+```
+"taskCommand": "\"C:\Users\runneradmin\AppData\Local\Programs\Dastur\cli\dastur.exe\" run \"notepad-note-1797685854\"
+                 --library \"D:\a\_temp\edit-skills\" --trigger schedule",
+"taskRunSaid": "SUCCESS: Attempted to run the scheduled task \"Dastur\notepad-note-1797685854\".",
+"scheduledRunRecorded": true, "scheduledRunWaitedMs": 6000, "historyTriggers": "schedule", "scheduledRunStatus": "failed"
+```
+
+The record is there six seconds after Windows was asked to run the task, and the shelf reads that record, so a
+scheduled run is not invisible. That particular run ended `failed`: the sample skill drives Notepad, and Notepad on
+that runner did not give it the window it expects. The scheduling path is what this proves; the sample's fidelity to
+a real Notepad is a separate question and is not claimed here.
+
+Getting that line took four runs, and every failure was a defect in the check or the product, never in the schedule:
+
+- the check read the task after deleting it, so both answers were "not found";
+- "Task To Run" is only in the verbose listing, so the check was reading an empty line and could not tell a task
+  pointed at the window from one pointed at the command line;
+- the task really was pointed at the window, which is the defect above.
+
+## What the shelf says now
+
+The line under the heading reads "1 skill" and no longer prints the folder it lives in; the folder is behind "Open the
+folder", where a person would look for it. A card fills the width it is given, so one skill is not a half-width column
+with a wrapped name. A skill that has run and needed no decisions says "Nothing had to be decided: every step did what
+the skill says" instead of "No run yet, so nothing has been decided" - the wrong one of those makes a person think the
+run was lost.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
