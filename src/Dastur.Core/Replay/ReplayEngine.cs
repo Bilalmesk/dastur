@@ -54,6 +54,13 @@ public sealed class ReplayEngine
 
         values = prepared;
 
+        // A skill with no steps is not a run that succeeds instantly. Saying "verified" in one millisecond is a green
+        // with no work behind it, which is the one thing this app must never produce: a card with no name and no
+        // steps is exactly what a stray file in the library folder produced, and it read as a working skill.
+        if (skill.Steps.Count == 0)
+            return Finish(skill, outcomes, null, start, ctx, paused: false,
+                detail: "there is nothing to run: this skill has no steps, so it was not run", failed: true);
+
         foreach (var step in skill.Steps)
         {
             if (options.ShouldStop?.Invoke() == true)
@@ -164,11 +171,12 @@ public sealed class ReplayEngine
         string? detail,
         Step? failedStep = null,
         AssertionOutcome? failedAssertion = null,
-        string? failedAt = null)
+        string? failedAt = null,
+        bool failed = false)
     {
         // A run that never started, because a value could not be written, is not a success just because no step
         // failed: it did nothing, and it says so.
-        var verified = !paused && failedStep is null && failedAssertion is null && failedAt is null;
+        var verified = !failed && !paused && failedStep is null && failedAssertion is null && failedAt is null;
         var result = new RunResult
         {
             Verified = verified,

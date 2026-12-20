@@ -253,4 +253,18 @@ public class EngineTests
         Assert.Contains("you stopped it before step 1", result.Reason);
         Assert.Empty(result.Steps);
     }
+
+    [Fact]
+    public void A_skill_with_no_steps_fails_instead_of_verifying_in_a_millisecond()
+    {
+        var skill = new Skill { Id = "empty-1", Name = "an empty skill" };
+        var engine = new ReplayEngine(new FakeResolver(), new FakeInput(), new FakeDesktop());
+
+        var result = engine.Run(skill);
+
+        Assert.False(result.Verified);
+        Assert.Equal("failed", result.Status);
+        Assert.Contains("no steps", result.Reason);
+        Assert.Empty(result.Steps);
+    }
 }

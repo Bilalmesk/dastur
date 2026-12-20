@@ -2,7 +2,10 @@
 
 This file exists so nobody has to guess which claims are measured and which are not. Every number below came from a
 run whose output is still on an evidence branch: the newest run sits at the root of `ci-*` branches, and the last five
-are kept under `runs/<commit>/` so a claim can still be checked after the next run has landed. The short version is at the top;
+are kept under `runs/<commit>/` so a claim can still be checked after the next run has landed. The first version of
+that publishing step deleted the directory it was about to publish - the checkout that brings the script in also
+cleans the workspace, and it ran after the files were composed - which failed loudly as a red build rather than
+publishing nothing quietly. The short version is at the top;
 everything under it is the record, newest last, with the numbers each claim was measured at.
 
 ## Where this stands
@@ -31,13 +34,14 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 222 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 223 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
 - the matcher: automation id over name, ambiguity, process and control-type rejection, ancestor tie-breaks,
   refusal to accept a control with nothing to identify it;
-- the replay engine against an in-memory desktop: verified runs, a missing control failing at its step and
+- the replay engine against an in-memory desktop: verified runs, a skill with no steps failing with "there is
+  nothing to run" rather than verifying in a millisecond, a missing control failing at its step and
   stopping, an ambiguous control never being clicked, a failed assertion failing a run whose steps all ran,
   missing parameters failing before anything is typed, the coordinate fallback being off unless asked for,
   a window wait timing out with the right message, no sleeping when everything is already present, and
