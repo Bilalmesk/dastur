@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Dastur.Core.Compile;
 using Dastur.Core.Library;
+using Dastur.Core.Store;
 using Dastur.Windows;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -18,6 +20,7 @@ public sealed class MainForm : Form
     private readonly string? _captureTo;
     private readonly bool _liveDemo;
     private bool _captured;
+    private HookRecorder? _teaching;
 
     /// <summary>Raised once the page has drawn and its picture has been written, for the Windows run that proves it.</summary>
     public event Action<string>? Captured;
@@ -132,6 +135,10 @@ public sealed class MainForm : Form
                                 new { type = "step", index = 4, text = "press ctrl+s", ok = true, ms = 12 },
                             };
                             foreach (var step in steps) Post(step);
+
+                            // And the teaching bar, so the picture shows what a person sees when they press
+                            // "Teach a skill": what is happening, a place to name it, and a way to stop.
+                            Post(new { type = "teaching", on = true });
                             await Task.Delay(400);
                         }
 
@@ -148,6 +155,14 @@ public sealed class MainForm : Form
                 _ = Task.Run(() => RunSkill(id));
                 break;
             }
+
+            case "teach":
+                StartTeaching();
+                break;
+
+            case "teach-stop":
+                StopTeaching(Field(e.WebMessageAsJson, "name"));
+                break;
 
             case "open-library":
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
@@ -193,6 +208,71 @@ public sealed class MainForm : Form
         {
             BeginInvoke(new Action(() => Post(new { type = "ran", id, status = "failed", verified = false, ms = 0, reason = ex.Message })));
         }
+    }
+
+    /// <summary>
+    /// Teaching, from the window rather than a terminal. The app watches what the person does, and when they press
+    /// Stop it compiles what it saw into a skill and says whether it could be kept and why. Nothing here needs a
+    /// command, a flag or a path: that is the whole point of a desktop app.
+    /// </summary>
+    private void StartTeaching()
+    {
+        if (_teaching is not null) return;
+        try
+        {
+            _teaching = new HookRecorder();
+            _teaching.Start();
+            Post(new { type = "teaching", on = true });
+        }
+        catch (Exception ex)
+        {
+            _teaching = null;
+            Post(new { type = "taught", kept = false, reason = "recording could not start: " + ex.Message });
+        }
+    }
+
+    private void StopTeaching(string? name)
+    {
+        var recorder = _teaching;
+        if (recorder is null) return;
+        _teaching = null;
+
+        try { recorder.Stop(); } catch { }
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var skill = new SkillCompiler().Compile(recorder.Recording, new CompileOptions
+                {
+                    Name = string.IsNullOrWhiteSpace(name) ? "A task I taught" : name!.Trim(),
+                });
+
+                var problems = SkillStore.Validate(skill);
+                if (problems.Count > 0)
+                {
+                    BeginInvoke(new Action(() => Post(new
+                    {
+                        type = "taught", kept = false, reason = string.Join("; ", problems),
+                    })));
+                    return;
+                }
+
+                _library.Save(skill);
+                BeginInvoke(new Action(() => Post(new
+                {
+                    type = "taught", kept = true, name = skill.Name, steps = skill.Steps.Count,
+                })));
+            }
+            catch (Exception ex)
+            {
+                BeginInvoke(new Action(() => Post(new { type = "taught", kept = false, reason = ex.Message })));
+            }
+            finally
+            {
+                try { recorder.Dispose(); } catch { }
+            }
+        });
     }
 
     private static string? Field(string json, string name)

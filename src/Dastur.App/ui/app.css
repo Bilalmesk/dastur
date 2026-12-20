@@ -105,3 +105,10 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .live .n.bad{background:var(--failed-soft,#FDECEC);color:var(--failed)}
 .live .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .live .ms{margin-inline-start:auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+
+/* Teaching: the bar says what is happening and gives the two things a person needs, a name and a way to stop. */
+.teaching{display:flex;align-items:center;gap:10px;margin:0 32px 18px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.teaching .what{font-size:12.5px;color:#2A2E33}
+.teaching .name{margin-inline-start:auto;font:inherit;font-size:12.5px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;min-width:200px}
+.empty .hint{color:var(--muted);font-size:12.5px;margin-top:6px}
+.empty .btn{margin-top:14px}

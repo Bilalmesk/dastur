@@ -26,8 +26,15 @@ const strings = {
     whyTitle: "Why it went there",
     learnedTitle: "Learned on this screen",
     noDecisions: "No run yet, so nothing has been decided.",
-    none: "No skills yet. Teach one with: dastur record --name \"Save a note\"",
-    empty: "Select a skill",
+    none: "Nothing on the shelf yet.",
+    teachHint: "Show me a task once and it becomes a skill you can run, hotkey or schedule.",
+    teach: "Teach a skill",
+    teaching: "Recording. Do the task in the other window, then press Stop.",
+    stop: "Stop",
+    nameLabel: "Name this skill",
+    keptAs: (name) => `Kept as "${name}"`,
+    notKept: "It was not kept",
+    empty: "",
     changes: "changes something",
     repaired: "repaired by the healer",
     run: "Run",
@@ -64,8 +71,15 @@ const strings = {
     whyTitle: "لماذا ذهب إلى هناك",
     learnedTitle: "تعلّمه على هذه الشاشة",
     noDecisions: "لا تشغيل بعد، فلم يُقرَّر شيء.",
-    none: "لا توجد مهارات بعد. علّم واحدة بالأمر: dastur record --name \"حفظ ملاحظة\"",
-    empty: "اختر مهارة",
+    none: "لا توجد مهارات بعد.",
+    teachHint: "أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.",
+    teach: "علّم مهارة",
+    teaching: "يُسجَّل الآن. نفّذ المهمة في النافذة الأخرى ثم اضغط إيقاف.",
+    stop: "إيقاف",
+    nameLabel: "اسم المهارة",
+    keptAs: (name) => `حُفظت باسم "${name}"`,
+    notKept: "لم تُحفظ",
+    empty: "",
     changes: "يغيّر شيئًا",
     repaired: "أصلحها المُصلح",
     run: "شغّل",
@@ -124,6 +138,9 @@ function applyLanguage() {
   document.documentElement.dir = t().dir;
   document.getElementById("brand").textContent = t().brand;
   document.getElementById("lang").textContent = lang === "en" ? "العربية" : "English";
+  document.querySelectorAll("input[data-t]").forEach((el) => {
+    el.placeholder = t()[el.dataset.t];
+  });
   document.querySelectorAll("[data-t]").forEach((el) => {
     const key = el.dataset.t;
     el.textContent = t()[key] ?? key;
@@ -217,7 +234,14 @@ function render() {
 
   if (!state.skills.length) {
     sub.textContent = "";
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(t().none)}</div>`;
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
+      <p>${esc(t().none)}</p>
+      <p class="hint">${esc(t().teachHint)}</p>
+      <button class="btn primary" id="teach">${esc(t().teach)}</button>
+    </div>`;
+    document.getElementById("teach").addEventListener("click", () => {
+      if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "teach" });
+    });
     panel(null);
     return;
   }
@@ -305,6 +329,23 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     if (selected === null && state.skills.length) selected = 0;
     render();
   }
+  if (message?.type === "teaching") {
+    const bar = document.getElementById("teaching");
+    bar.hidden = !message.on;
+    if (message.on) document.getElementById("teachName").focus();
+  }
+
+  if (message?.type === "taught") {
+    const bar = document.getElementById("teaching");
+    bar.hidden = true;
+    const line = document.getElementById("lastResult");
+    line.className = "lastresult " + (message.kept ? "good" : "bad");
+    line.textContent = message.kept
+      ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
+      : `${t().notKept}: ${message.reason ?? ""}`;
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
+  }
+
   if (message?.type === "step") {
     // One line per step, added while the run is going. The list is cleared when a run starts, never when it ends:
     // the last thing a person watched should still be there when they look back at it.
@@ -339,6 +380,11 @@ document.getElementById("run").addEventListener("click", () => {
   live.innerHTML = "";
   live.hidden = true;
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "run", id: skill.id });
+});
+
+document.getElementById("teachStop").addEventListener("click", () => {
+  const name = document.getElementById("teachName").value || "";
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "teach-stop", name });
 });
 
 document.getElementById("lang").addEventListener("click", () => {

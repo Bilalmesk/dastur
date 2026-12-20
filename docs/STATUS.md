@@ -571,6 +571,22 @@ Without that run the listener would have shipped as a feature that silently regi
 reporting that it was listening. That is the failure this product exists to remove, and it is worth recording
 that it nearly happened in its own hotkey code.
 
+## The window speaks to the person, not the developer
+
+The empty state used to say `Teach one with: dastur record --name "Save a note"` - a command line, in a desktop app,
+on the first screen a person sees. It now says "Nothing on the shelf yet", one sentence about what teaching does, and
+a **Teach a skill** button. The button starts recording what the person does, shows a bar with a name field and a
+Stop, and on Stop compiles what it saw into a skill and says whether it could be kept and why.
+
+The rest of the interface was read for the same leak - a flag, a command, a path, a port, an address - and there are
+none left in what a person reads. The folder path is still shown where it belongs, next to the skills, because that
+is a real place on their disk rather than an instruction.
+
+Teaching by doing uses the same compile-and-validate path the Windows end-to-end test already proves with a scripted
+recorder; what is new is the window calling it. The global hook that watches a person's own typing is still the least
+proven part of the repository - it is listed under the limits below and has not been exercised by a hand on a real
+desktop.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
