@@ -926,6 +926,25 @@ Getting there found one defect in the product and one in the check:
   caught one step and the replay failed. The check brings the other window forward first, the way a person switches to
   it.
 
+## A run that is going can be stopped
+
+While a run is going, the Run button is a Stop button, and pressing it stops the run between steps. The record says
+`paused` with the sentence rather than `failed`: a person stopping a run is not the skill going wrong, and the history
+should not blame it.
+
+```
+"stopButtonWhileRunning": "shown", "stopAttempts": 1,
+"stopStatus": "paused", "stopReason": "you stopped it before step 4", "stopWaitedMs": 500
+```
+
+The stop is checked before each step and never in the middle of one, because a half-done click is worse than a step that
+finishes and then stops. A unit test pins the pause without a desktop, and the installed app's check presses the button
+during a real run and requires the record.
+
+The first attempt at that check waited 250 ms before pressing and the sample had already finished, so the record said
+`verified` and nothing was proved either way. It presses at 150 ms and tries up to three times, and it writes down the
+last run's status so a press that lands too late can be told apart from a stop that does not work.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
