@@ -123,6 +123,16 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .askstate{font-size:12.5px;color:var(--muted)}
 .askstate.good{color:var(--accent)}
 .askstate.bad{color:var(--failed)}
+/* Ask is the only thing that needs a model, so naming one belongs under the box rather than in a settings screen. */
+.modelbox{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);max-width:640px}
+.mlabel{display:block;font-size:12px;font-weight:650;color:#4A5057;margin-bottom:6px}
+.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.minput{height:34px;padding-inline:10px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:13px;min-width:190px;flex:1 1 190px}
+.minput:focus{outline:none;border-color:#BFD9D2;box-shadow:0 0 0 3px rgba(14,106,91,.08)}
+.mstate{font-size:12px;color:var(--muted)}
+.mstate.ok{color:var(--accent)}
+.mstate.bad{color:var(--failed)}
+.msub{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.45}
 
 /* The hidden attribute has to win over a display rule, or a view stays on screen behind the one that was opened. */
 [hidden]{display:none !important}

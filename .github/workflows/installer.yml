@@ -223,6 +223,14 @@ jobs:
             $askJson = $askSaid | ConvertFrom-Json
             if (-not $askJson.ok) { throw "the ask check failed: $($askJson.error)" }
             if ($askJson.viewShown -ne "ask") { throw "the Ask view did not open: $askSaid" }
+            if (-not $askJson.modelSavedToDisk) {
+              throw "a model typed into the window was not saved: name '$($askJson.modelSavedName)' address '$($askJson.modelSavedUrl)'"
+            }
+            if (-not $askJson.modelSaveShown) {
+              throw "saving a model said nothing back to the person: '$($askJson.modelSavedLine)'"
+            }
+            if (-not $askJson.modelClearedToDisk) { throw "clearing the model did not clear it: $askSaid" }
+            Say "a model typed into the window was saved as $($askJson.modelSavedName) at $($askJson.modelSavedUrl), the window said '$($askJson.modelSavedLine)', and clearing it cleared it"
             if ([string]::IsNullOrWhiteSpace($askJson.askSaid)) { throw "the window said nothing after Do it: $askSaid" }
             if (-not $askJson.modelConfigured -and $askJson.askSaid -notmatch "no model") {
               throw "with no model set up the window has to say so, and it said: $($askJson.askSaid)"

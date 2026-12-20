@@ -1,0 +1,67 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Dastur.Core.Store;
+
+/// <summary>
+/// The model a person typed into the window, kept next to their skills.
+///
+/// It lives in the library rather than in the environment because a person who installed an .exe cannot set an
+/// environment variable, and it holds an address and a name and nothing else: a key belongs in the environment, where
+/// it can be kept out of a file that gets backed up and mailed around.
+/// </summary>
+public sealed class ModelSettings
+{
+    public static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        WriteIndented = true,
+    };
+
+    /// <summary>The address of a server that speaks the OpenAI chat shape, such as Ollama's own.</summary>
+    public string Endpoint { get; set; } = "";
+
+    /// <summary>The name of the model on that server.</summary>
+    public string Model { get; set; } = "";
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(Model);
+
+    public static string PathFor(string libraryRoot) => Path.Combine(libraryRoot, "settings.json");
+
+    public static ModelSettings Load(string? libraryRoot)
+    {
+        if (string.IsNullOrWhiteSpace(libraryRoot)) return new ModelSettings();
+        try
+        {
+            var path = PathFor(libraryRoot);
+            if (!File.Exists(path)) return new ModelSettings();
+            return JsonSerializer.Deserialize<ModelSettings>(File.ReadAllText(path), Options) ?? new ModelSettings();
+        }
+        catch
+        {
+            // A settings file that cannot be read is not a reason to refuse to start: it is a reason to ask again.
+            return new ModelSettings();
+        }
+    }
+
+    public void Save(string libraryRoot)
+    {
+        Directory.CreateDirectory(libraryRoot);
+        Endpoint = Normalize(Endpoint);
+        Model = Model.Trim();
+        File.WriteAllText(PathFor(libraryRoot), JsonSerializer.Serialize(this, Options));
+    }
+
+    /// <summary>
+    /// "localhost:11434" is what a person types for Ollama, and an address without a scheme is not a guess about the
+    /// path: it is the same address with the one part that was left out put back.
+    /// </summary>
+    public static string Normalize(string endpoint)
+    {
+        var trimmed = (endpoint ?? "").Trim();
+        if (trimmed.Length == 0) return "";
+        if (trimmed.Contains("://", StringComparison.Ordinal)) return trimmed.TrimEnd('/');
+        return "http://" + trimmed.TrimEnd('/');
+    }
+}

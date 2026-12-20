@@ -81,7 +81,7 @@ number that was measured. Anything not proven says so.
 
 | Claim | Where it is proven | Status |
 | --- | --- | --- |
-| The compiler, matcher, replay engine, assertions, healer policy, library, repetition detector, ask loop and goal evidence behave as described | `tests/Dastur.Core.Tests`, **214 tests**, any OS | proven, green on every push |
+| The compiler, matcher, replay engine, assertions, healer policy, library, repetition detector, ask loop and goal evidence behave as described | `tests/Dastur.Core.Tests`, **220 tests**, any OS | proven, green on every push |
 | A hand teaches a skill in the **installed** app and it runs | CI job `installer`, `windows-latest`, the installed `Dastur.exe` | proven: **32 recorded events became 2 steps**, replayed `verified` in **245 ms** (commit `d648bb7`) |
 | A skill can be started three ways - the window's Run button, a global key, a Windows scheduled task - and the record says which | CI job `installer`, the installed app presses Run, sends the chord with `SendInput`, and asks Windows to run the task | proven: window **1658 ms**, key **1567 ms**, scheduled run recorded **4000 ms** after Windows fired the task, all `verified`; history triggers `schedule,app,hotkey` (`4ca25f5`) |
 | Deleting a skill takes its file, its hotkey and its Windows task with it; renaming writes back to the skill's own file | CI job `installer`, through the page's own messages | proven: `fileGone`, `hotkeyGone`, `scheduleGone`, `taskGone`, `cardsAfter 0` (`13d35e0`) |

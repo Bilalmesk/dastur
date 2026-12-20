@@ -124,9 +124,13 @@ public sealed class UiBridge
             })
             .ToList();
 
+        // The model a person typed into the window, so the fields can show it back and Ask can say whether it is set up.
+        var model = Dastur.Core.Store.ModelSettings.Load(_library.Root);
+
         return System.Text.Json.JsonSerializer.Serialize(new
         {
             library = Path.GetFullPath(_library.Root),
+            model = new { url = model.Endpoint, name = model.Model, configured = model.IsConfigured },
             skills,
             runs = allRuns,
         });

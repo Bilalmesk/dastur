@@ -29,7 +29,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 214 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 220 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -53,6 +53,10 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
   index file a person can read;
 - history: a healed run is recorded as healed, evidence paths are kept per step, and the history is
   append-only;
+- the model a person types into the window: it survives a restart, an address typed without a scheme gets one,
+  no name means no model, the saved one is what Ask uses when the environment says nothing, the environment still
+  wins for a single run, a settings file that makes no sense is an empty setting rather than a crash, and a key is
+  never written next to the skills;
 - the ceiling: a run that finishes comes back untouched; a run that never finishes is ended at the ceiling,
   asked to stop at its next step, and reported as a failure whose reason names the step it last finished and
   the windows that were open; a run that never finished its first step says that instead; a run that throws

@@ -38,6 +38,13 @@ const strings = {
     noRuns: "Nothing has run yet.",
     askTitle: "What do you want done?",
     askHint: "Say it in your own words. I will work it out on the screen once and keep what worked as a skill you can run again.",
+    modelTitle: "Model",
+    modelSave: "Save",
+    modelSaved: "Saved",
+    modelSavedEmpty: "Cleared",
+    modelSet: "Ask will use",
+    modelUnset: "No model yet",
+    modelHint: "Skills run without one. Ask needs a model that speaks the OpenAI chat shape, on this PC or one you point it at.",
     askPlaceholder: "Put the words hello into the note and save it",
     askGo: "Do it",
     asking: "Working it out on the screen…",
@@ -117,6 +124,13 @@ const strings = {
     noRuns: "لم يُشغَّل شيء بعد.",
     askTitle: "ماذا تريد أن يُنجَز؟",
     askHint: "قلها بكلماتك. سأنجزها على الشاشة مرة واحدة وأحفظ ما نجح كمهارة تشغّلها متى شئت.",
+    modelTitle: "النموذج",
+    modelSave: "حفظ",
+    modelSaved: "تم الحفظ",
+    modelSavedEmpty: "تم المسح",
+    modelSet: "سيستخدم Ask",
+    modelUnset: "لا يوجد نموذج بعد",
+    modelHint: "المهارات تعمل بلا نموذج. أما Ask فيحتاج نموذجاً يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
     askPlaceholder: "اكتب الكلمة في الملاحظة ثم احفظها",
     askGo: "نفّذ",
     asking: "يُنجَز على الشاشة…",
@@ -498,6 +512,23 @@ function show(next) {
   if (!skills) document.getElementById("askGoal").focus();
 }
 
+// The model fields show what is saved and say, in the language being read, whether Ask has a model at all. A person
+// who installed the .exe cannot set an environment variable, so this is the only place they can name one.
+let modelNote = "";
+
+function renderModel() {
+  const url = document.getElementById("modelUrl");
+  const name = document.getElementById("modelName");
+  const line = document.getElementById("modelState");
+  if (!url || !name || !line) return;
+  const model = state.model || { url: "", name: "", configured: false };
+  if (document.activeElement !== url) url.value = model.url || "";
+  if (document.activeElement !== name) name.value = model.name || "";
+  const status = model.configured ? `${t().modelSet} ${model.name}` : t().modelUnset;
+  line.className = "mstate" + (model.configured ? " ok" : "");
+  line.textContent = modelNote ? `${modelNote} · ${status}` : status;
+}
+
 function renderRuns() {
   const list = document.getElementById("runs");
   const runs = state.runs || [];
@@ -520,6 +551,7 @@ function renderRuns() {
 function render() {
   const grid = document.getElementById("grid");
   const sub = document.getElementById("sub");
+  renderModel();
 
   if (!state.skills.length) {
     sub.textContent = "";
@@ -681,6 +713,19 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     }
   }
 
+  if (message?.type === "model-saved") {
+    const line = document.getElementById("modelState");
+    if (message.ok === false) {
+      line.className = "mstate bad";
+      line.textContent = message.reason ?? "";
+    } else {
+      // The state message that follows this one fills the fields with the address as it will actually be used, and
+      // the note stays on the line until the person types again, so the save is not a flash they might miss.
+      modelNote = message.configured ? t().modelSaved : t().modelSavedEmpty;
+      renderModel();
+    }
+  }
+
   if (message?.type === "renamed") {
     if (message.ok === false) {
       const line = document.getElementById("lastResult");
@@ -778,6 +823,20 @@ document.getElementById("run").addEventListener("click", () => {
 document.getElementById("teachStop").addEventListener("click", () => {
   const name = document.getElementById("teachName").value || "";
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "teach-stop", name });
+});
+
+["modelUrl", "modelName"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", () => {
+    if (!modelNote) return;
+    modelNote = "";
+    renderModel();
+  });
+});
+
+document.getElementById("modelSave").addEventListener("click", () => {
+  const url = document.getElementById("modelUrl").value;
+  const name = document.getElementById("modelName").value;
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "model-save", url, name });
 });
 
 document.getElementById("find").addEventListener("input", () => {

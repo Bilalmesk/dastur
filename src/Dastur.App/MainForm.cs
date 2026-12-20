@@ -325,6 +325,29 @@ public sealed class MainForm : Form
                 Ask(Field(e.WebMessageAsJson, "goal"));
                 break;
 
+            case "model-save":
+            {
+                // The address and the name a person typed. Saved next to their skills, never in the repository, and
+                // the state goes back so the field shows the address the way it will actually be used.
+                var settings = new Dastur.Core.Store.ModelSettings
+                {
+                    Endpoint = Field(e.WebMessageAsJson, "url") ?? "",
+                    Model = Field(e.WebMessageAsJson, "name") ?? "",
+                };
+                try
+                {
+                    settings.Save(_library.Root);
+                    Post(new { type = "model-saved", ok = true, configured = settings.IsConfigured });
+                }
+                catch (Exception ex)
+                {
+                    Post(new { type = "model-saved", ok = false, reason = ex.Message });
+                }
+
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                break;
+            }
+
             case "goal-check":
             {
                 // What the app will be able to do with this ask, said while the person is typing it: the words to put
@@ -530,13 +553,14 @@ public sealed class MainForm : Form
             return;
         }
 
-        var options = AskModelOptions.FromEnvironment();
+        var options = AskModelOptions.Load(_library.Root);
         if (!options.IsConfigured)
         {
             Post(new
             {
                 type = "asked", kept = false,
-                reason = "no model is set up yet, so there is nothing to ask",
+                reason = "no model is set up yet, so there is nothing to ask. Put an address and a name in the two fields "
+                         + "under the box, or teach this one by hand instead",
             });
             return;
         }
@@ -1128,7 +1152,7 @@ public sealed class MainForm : Form
         var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            var configured = AskModelOptions.FromEnvironment().IsConfigured;
+            var configured = AskModelOptions.Load(_library.Root).IsConfigured;
             report["modelConfigured"] = configured;
 
             // The rail is pressed, not the app told to switch: the point is that the button a person presses opens the
@@ -1140,6 +1164,39 @@ public sealed class MainForm : Form
             var shown = await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.getElementById('askview')||{}).offsetHeight > 0 ? 'ask' : 'not-ask'");
             report["viewShown"] = Trim(shown, 20);
+
+            // Naming a model is the one thing Ask needs that a person could not do before: an .exe cannot set an
+            // environment variable. The two fields are typed into and saved the way a person does it, and what is on
+            // disk afterwards is what the next Ask will use.
+            const string typedUrl = "127.0.0.1:9/v1";
+            const string typedName = "self-test-model";
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => {" +
+                "const u = document.getElementById('modelUrl'), n = document.getElementById('modelName');" +
+                "u.value = '" + typedUrl + "'; n.value = '" + typedName + "';" +
+                "n.dispatchEvent(new Event('input', { bubbles: true }));" +
+                "document.getElementById('modelSave').click();" +
+                "})()");
+            await Task.Delay(1500);
+
+            var savedModel = Dastur.Core.Store.ModelSettings.Load(_library.Root);
+            var savedLine = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('modelState')||{}).innerText || ''"), 90);
+            report["modelSavedName"] = savedModel.Model;
+            report["modelSavedUrl"] = savedModel.Endpoint;
+            report["modelSavedLine"] = savedLine;
+            report["modelSavedToDisk"] = savedModel.Model == typedName && savedModel.Endpoint.EndsWith("/v1", StringComparison.Ordinal);
+            report["modelSaveShown"] = savedLine.Contains(typedName, StringComparison.Ordinal);
+
+            // Cleared again, because the rest of this check is about what the window does with no model at all.
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => {" +
+                "document.getElementById('modelUrl').value = '';" +
+                "document.getElementById('modelName').value = '';" +
+                "document.getElementById('modelSave').click();" +
+                "})()");
+            await Task.Delay(1500);
+            report["modelClearedToDisk"] = !Dastur.Core.Store.ModelSettings.Load(_library.Root).IsConfigured;
 
             // The goal is typed into the box the way a person types it, and Do it is pressed. What the model then does
             // is its own business; this check only holds the window to answering.

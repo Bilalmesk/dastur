@@ -72,6 +72,19 @@
         <span class="askstate" id="askState"></span>
       </div>
       <ol class="live" id="askSteps" hidden></ol>
+
+      <!-- Ask is the one thing that needs a model, so the place to name one is here rather than in a settings screen
+           a person has to go looking for. Skills run without it. -->
+      <div class="modelbox" id="modelBox">
+        <label class="mlabel" for="modelName" data-t="modelTitle">Model</label>
+        <div class="mrow">
+          <input id="modelUrl" class="minput ltr" spellcheck="false" placeholder="http://localhost:11434/v1" aria-label="model address" />
+          <input id="modelName" class="minput ltr" spellcheck="false" placeholder="qwen2.5:3b" aria-label="model name" />
+          <button class="btn quiet" id="modelSave" data-t="modelSave">Save</button>
+          <span class="mstate" id="modelState"></span>
+        </div>
+        <p class="msub" data-t="modelHint">Skills run without one. Ask needs a model that speaks the OpenAI chat shape, on this PC or one you point it at.</p>
+      </div>
     </section>
 
     <aside class="panel">

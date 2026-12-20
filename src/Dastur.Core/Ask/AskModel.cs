@@ -21,16 +21,24 @@ public sealed class AskModelOptions
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Model);
 
-    public static AskModelOptions FromEnvironment()
+    public static AskModelOptions FromEnvironment() => Load(null);
+
+    /// <summary>
+    /// The model to use, in the order a person would expect: what the environment says for this run, then what they
+    /// typed into the window, then nothing. The key is only ever read from the environment.
+    /// </summary>
+    public static AskModelOptions Load(string? libraryRoot)
     {
+        var saved = Dastur.Core.Store.ModelSettings.Load(libraryRoot);
+        var endpoint = Environment.GetEnvironmentVariable("DASTUR_MODEL_BASE_URL")
+                       ?? Environment.GetEnvironmentVariable("DASTUR_HEAL_BASE_URL")
+                       ?? (string.IsNullOrWhiteSpace(saved.Endpoint) ? "http://localhost:11434/v1" : saved.Endpoint);
         return new AskModelOptions
         {
-            BaseUrl = Environment.GetEnvironmentVariable("DASTUR_MODEL_BASE_URL")
-                      ?? Environment.GetEnvironmentVariable("DASTUR_HEAL_BASE_URL")
-                      ?? "http://localhost:11434/v1",
+            BaseUrl = endpoint,
             Model = Environment.GetEnvironmentVariable("DASTUR_MODEL")
                     ?? Environment.GetEnvironmentVariable("DASTUR_HEAL_MODEL")
-                    ?? "",
+                    ?? saved.Model,
             ApiKey = Environment.GetEnvironmentVariable("DASTUR_MODEL_KEY")
                      ?? Environment.GetEnvironmentVariable("DASTUR_HEAL_KEY"),
         };
