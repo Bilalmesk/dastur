@@ -45,14 +45,20 @@ public sealed class MainForm : Form
     private readonly string? _askGoal;
     private readonly string? _teachTo;
     private bool _teachDone;
+    private readonly string? _backgroundTo;
+    private bool _backgroundDone;
     private volatile bool _stopRequested;
+    private readonly NotifyIcon _tray = new();
+    private bool _reallyExit;
+    private bool _toldAboutTray;
     private bool _editDone;
     private bool _askDone;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
-        string? askTo = null, string? askGoal = null, string? teachTo = null)
+        string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null)
     {
         _teachTo = teachTo;
+        _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
         _askGoal = askGoal;
@@ -70,6 +76,41 @@ public sealed class MainForm : Form
 
         _web.Dock = DockStyle.Fill;
         Controls.Add(_web);
+
+        // The window is not the program: a hotkey belongs to the process, so closing the window would take the keys
+        // with it and a person would press one and get nothing. Closing hides to the tray, and the tray is how the
+        // program is quit.
+        _tray.Icon = System.Drawing.SystemIcons.Application;
+        _tray.Text = "Dastur";
+        _tray.Visible = true;
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Open Dastur", null, (_, _) =>
+        {
+            Show();
+            WindowState = FormWindowState.Normal;
+            Activate();
+        });
+        menu.Items.Add("Quit Dastur", null, (_, _) => Quit());
+        _tray.ContextMenuStrip = menu;
+        _tray.DoubleClick += (_, _) =>
+        {
+            Show();
+            WindowState = FormWindowState.Normal;
+            Activate();
+        };
+
+        FormClosing += (_, e) =>
+        {
+            if (_reallyExit) return;
+            e.Cancel = true;
+            Hide();
+            if (!_toldAboutTray)
+            {
+                _toldAboutTray = true;
+                _tray.ShowBalloonTip(5000, "Dastur is still running",
+                    "Your keys still work. Right-click this icon to open Dastur again or to quit.", ToolTipIcon.Info);
+            }
+        };
 
         Load += async (_, _) => await StartAsync();
     }
@@ -161,6 +202,19 @@ public sealed class MainForm : Form
                         await ProveEditAsync(_editTo);
                     };
                     editTimer.Start();
+                }
+
+                if (_backgroundTo is not null && !_backgroundDone)
+                {
+                    _backgroundDone = true;
+                    var backgroundTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    backgroundTimer.Tick += async (_, _) =>
+                    {
+                        backgroundTimer.Stop();
+                        backgroundTimer.Dispose();
+                        await ProveBackgroundAsync(_backgroundTo);
+                    };
+                    backgroundTimer.Start();
                 }
 
                 if (_teachTo is not null && !_teachDone)
@@ -578,6 +632,7 @@ public sealed class MainForm : Form
         // window made a second one, so the key a person had just chosen was reported as taken by itself and never
         // fired. The old listener goes first.
         try { _hotkeys?.Dispose(); } catch { }
+        try { _tray.Visible = false; _tray.Dispose(); } catch { }
         _hotkeys = null;
 
         try
@@ -853,7 +908,84 @@ public sealed class MainForm : Form
         }
         catch { }
 
+        Quit();
+    }
+
+    /// <summary>Ends the program, which a person does from the tray icon rather than by closing the window.</summary>
+    public void Quit()
+    {
+        _reallyExit = true;
+        try { _tray.Visible = false; } catch { }
         Close();
+    }
+
+    /// <summary>
+    /// Closing the window must not take the hotkeys with it. This hides the window the way a person does - the close
+    /// button - then presses the chord that is on the shelf, and waits for the record. If the program had quit, or the
+    /// key had gone with the window, there would be no record and the check would say so.
+    /// </summary>
+    private async Task ProveBackgroundAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var skill = _library.List().FirstOrDefault();
+            var chord = skill is null ? null : _library.HotkeyFor(skill.Id);
+            report["skill"] = skill?.Name ?? "";
+            report["chord"] = chord ?? "";
+            report["hotkeysRegistered"] = _hotkeys?.Registered.Count ?? 0;
+
+            // The close button, not Quit(): this is the thing a person does after teaching a skill.
+            Close();
+            await Task.Delay(1200);
+            report["windowVisibleAfterClose"] = Visible;
+
+            var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+            var before = skill is null ? 0 : history.Read(skill.Id).Count(r => r.Trigger == "hotkey");
+
+            if (!string.IsNullOrWhiteSpace(chord))
+            {
+                var parsed = HotkeyChord.Parse(chord);
+                var keys = new List<string>();
+                if (parsed.Modifiers.HasFlag(HotkeyModifiers.Control)) keys.Add("ctrl");
+                if (parsed.Modifiers.HasFlag(HotkeyModifiers.Alt)) keys.Add("alt");
+                if (parsed.Modifiers.HasFlag(HotkeyModifiers.Shift)) keys.Add("shift");
+                if (parsed.Modifiers.HasFlag(HotkeyModifiers.Win)) keys.Add("win");
+                keys.Add(((char)parsed.VirtualKey).ToString().ToLowerInvariant());
+                new WinInput().PressKeys(keys);
+            }
+
+            var waited = 0;
+            Dastur.Core.History.RunRecord? run = null;
+            while (waited < 60_000)
+            {
+                await Task.Delay(1000);
+                waited += 1000;
+                if (skill is null) break;
+                run = history.Read(skill.Id).LastOrDefault(r => r.Trigger == "hotkey");
+                if (history.Read(skill.Id).Count(r => r.Trigger == "hotkey") > before) break;
+            }
+
+            report["hotkeyRunStatus"] = run?.Status ?? "";
+            report["hotkeyRunTrigger"] = run?.Trigger ?? "";
+            report["hotkeyRunWaitedMs"] = waited;
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Quit();
     }
 
     /// <summary>Brings the window back after an ask, whether the ask worked or not.</summary>
@@ -969,7 +1101,7 @@ public sealed class MainForm : Form
         }
         catch { }
 
-        Close();
+        Quit();
     }
 
     /// <summary>
@@ -1219,7 +1351,7 @@ public sealed class MainForm : Form
         }
         catch { }
 
-        Close();
+        Quit();
     }
 
     /// <summary>

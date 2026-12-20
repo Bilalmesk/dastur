@@ -272,6 +272,25 @@ jobs:
             if (-not $targetProc.HasExited) { $targetProc.Kill() }
             $env:DASTUR_LIBRARY = $skills
 
+            # The window is not the program. Closing it has to leave the keys working, because that is what a person
+            # does after teaching a skill, and a key that stops working when the window closes is worse than no key.
+            Say "closing the window and pressing the key on the shelf"
+            $env:DASTUR_LIBRARY = $skills
+            $bg = Join-Path $env:RUNNER_TEMP "selftest-background"
+            Remove-Item "$bg.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfbackground", $bg | Out-Null
+            $deadline = (Get-Date).AddSeconds(180)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$bg.json")) { Start-Sleep -Seconds 3 }
+            if (-not (Test-Path "$bg.json")) { throw "the app never wrote its background report" }
+            $bgSaid = Get-Content "$bg.json" -Raw
+            Say "background check said: $bgSaid"
+            $bgJson = $bgSaid | ConvertFrom-Json
+            if (-not $bgJson.ok) { throw "the background check failed: $($bgJson.error)" }
+            if ($bgJson.windowVisibleAfterClose) { throw "closing the window did not hide it: $bgSaid" }
+            if ($bgJson.hotkeysRegistered -lt 1) { throw "no hotkey was registered: $bgSaid" }
+            if ($bgJson.hotkeyRunTrigger -ne "hotkey") { throw "the key did not run the skill with the window closed: $bgSaid" }
+            Say "the window closed, $($bgJson.chord) still ran '$($bgJson.skill)': $($bgJson.hotkeyRunStatus) after $($bgJson.hotkeyRunWaitedMs) ms"
+
             Say "launching it the way a person would"
             $proc = Start-Process -FilePath $exe -PassThru
             $deadline = (Get-Date).AddSeconds(60)
@@ -332,6 +351,7 @@ jobs:
             ${{ runner.temp }}/selftest-edit.json
             ${{ runner.temp }}/selftest-ask.json
             ${{ runner.temp }}/selftest-teach.json
+            ${{ runner.temp }}/selftest-background.json
           if-no-files-found: warn
 
   evidence:

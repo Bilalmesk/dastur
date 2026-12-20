@@ -23,10 +23,11 @@ internal static class Program
         // The goal can come from a file as well as from the command line: a sentence with quotes in it survives a
         // file and does not survive being re-quoted by whoever launched the app.
         var teachTo = Arg(args, "--selfteach");
+        var backgroundTo = Arg(args, "--selfbackground");
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
         if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
-        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo);
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo);
 
         if (editTo is not null)
         {
@@ -35,9 +36,21 @@ internal static class Program
             {
                 timeout.Stop();
                 File.WriteAllText(editTo + ".json", "{\"ok\":false,\"error\":\"the edit check did not finish within 90 seconds\"}");
-                form.Close();
+                form.Quit();
             };
             timeout.Start();
+        }
+
+        if (backgroundTo is not null)
+        {
+            var backgroundTimeout = new System.Windows.Forms.Timer { Interval = 120_000 };
+            backgroundTimeout.Tick += (_, _) =>
+            {
+                backgroundTimeout.Stop();
+                File.WriteAllText(backgroundTo + ".json", "{\"ok\":false,\"error\":\"the background check did not finish within 120 seconds\"}");
+                form.Quit();
+            };
+            backgroundTimeout.Start();
         }
 
         if (teachTo is not null)
@@ -47,7 +60,7 @@ internal static class Program
             {
                 teachTimeout.Stop();
                 File.WriteAllText(teachTo + ".json", "{\"ok\":false,\"error\":\"the teach check did not finish within 240 seconds\"}");
-                form.Close();
+                form.Quit();
             };
             teachTimeout.Start();
         }
@@ -61,7 +74,7 @@ internal static class Program
             {
                 askTimeout.Stop();
                 File.WriteAllText(askTo + ".json", "{\"ok\":false,\"error\":\"the ask check did not finish within 90 seconds\"}");
-                form.Close();
+                form.Quit();
             };
             askTimeout.Start();
         }
@@ -77,7 +90,7 @@ internal static class Program
                     : "{\"pageLoaded\":true,\"cards\":" + (form.CardCount ?? -1) +
                       ",\"live\":" + (liveDemo ? "true" : "false") + "}";
                 File.WriteAllText(captureTo + ".json", report);
-                form.Close();
+                form.Quit();
             }));
 
             var timeout = new System.Windows.Forms.Timer { Interval = 90_000 };
@@ -85,7 +98,7 @@ internal static class Program
             {
                 timeout.Stop();
                 File.WriteAllText(captureTo + ".json", "{\"pageLoaded\":false,\"error\":\"the page did not draw within 90 seconds\"}");
-                form.Close();
+                form.Quit();
             };
             timeout.Start();
         }
