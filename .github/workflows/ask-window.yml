@@ -18,7 +18,9 @@ on:
     paths:
       - '.github/workflows/ask-window.yml'
   schedule:
-    # 04:20 UTC, before the day's work, so a failure is waiting rather than discovered mid-afternoon.
+    # The answer the window gives is "Kept as ..." or "It was not kept: ..."; the progress line is neither.
+#
+# 04:20 UTC, before the day's work, so a failure is waiting rather than discovered mid-afternoon.
     - cron: "20 4 * * *"
 
 permissions:

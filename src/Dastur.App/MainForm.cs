@@ -727,8 +727,8 @@ public sealed class MainForm : Form
                 var line = Trim(text, 300);
                 if (string.IsNullOrWhiteSpace(line)) continue;
 
-                var finished = line.StartsWith("Kept", StringComparison.OrdinalIgnoreCase) ||
-                               line.StartsWith("Not kept", StringComparison.OrdinalIgnoreCase);
+                // "Kept as \"...\"" and "It was not kept: ..." are both answers; "Working it out on the screen" is not.
+                var finished = line.Contains("kept", StringComparison.OrdinalIgnoreCase);
                 if (!finished)
                 {
                     progress = line;
