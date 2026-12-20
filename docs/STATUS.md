@@ -351,6 +351,28 @@ model finishes - because the finish line is the ask's own words found on the scr
 answers about itself. What is still not proven is a model that reads a screen it has never seen before: every run
 here is against the same small target app.
 
+### The ninth run: the model says "done" early and the app does not believe it
+
+`57a0430`, all three models, every one `Done`, and the numbers that matter are the disagreements rather than the
+timings:
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` | `Done` in **37,764 ms**, words only; clicked Save three times and never typed, so the app typed the words the ask quoted; the app and the model disagreed nowhere |
+| `llama3.1:8b-instruct-q4_K_M` | `Done` in **50,906 ms**, words only; the same recovery; no disagreement |
+| `qwen2.5vl:3b` (shown the picture) | `Done` in **276,356 ms**; it said "done" after step 1 and the app did not accept it - *"the ask says how to tell and the app's own check had not confirmed it, so the run went on"*; two such disagreements in the loop test |
+
+That is the design working the right way round: a model's yes is not evidence. The app's check read the screen -
+`"saved" in Text "Saved to ..." #status ..., which shows "Saved to ..."` - and only that ended the run. In the same
+run the app refused a save that happened *before* the words went in: *"the screen shows what it asked for, but the
+words went in after the last save, so nothing has saved them yet"*.
+
+The replay numbers from the same commit, on a fresh machine, with no model in the environment:
+**644 ms total, 354 ms of it waiting for the window and 290 ms of work** for a skill recorded on another runner. On
+the runner's own window: a taught task replayed in **365 ms**, a hand-taught one in **182 ms**, a scheduled one in
+**124 ms**, and a second run that needed no decision at all in **410 ms**. The bars in that test are 1.5x a measured
+run: 2365 ms total, 861 ms of work.
+
 All of that is unit-tested here (187 tests). What is not yet measured is whether it makes a words-only model
 finish: the next run on the runner says, and until then this is a rule with tests, not a result.
 
