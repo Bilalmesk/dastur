@@ -17,7 +17,7 @@ public sealed class SkillRunner
     public SkillRunner(SkillLibrary library) => _library = library;
 
     public RunResult Run(Skill skill, IReadOnlyDictionary<string, string>? values = null, string trigger = "app",
-        IHealer? healer = null, bool evidence = false)
+        IHealer? healer = null, bool evidence = false, Action<StepOutcome>? onStep = null)
     {
         var parameters = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var parameter in skill.Parameters)
@@ -29,6 +29,6 @@ public sealed class SkillRunner
         var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer,
             evidence || healer is not null ? new ScreenCapture() : null, recorder);
 
-        return engine.Run(skill, parameters, new RunOptions { CaptureEvidence = evidence });
+        return engine.Run(skill, parameters, new RunOptions { CaptureEvidence = evidence, OnStep = onStep });
     }
 }

@@ -52,6 +52,10 @@ something at a given scale. A screenshot is taken only when a model has to be as
 **2. Resolve.** The decision table above. A step never stores a position as its identity; it stores what the
 control *is*, and geometry is the shortcut when the screen has not changed.
 
+**Watching it.** Every step is reported as it happens, through `RunOptions.OnStep`, so the window can draw the work
+while it is happening instead of a spinner and a verdict. A step that fails is reported too, before the run stops: the
+last thing on screen when a run goes wrong should be the step that went wrong.
+
 **3. Act.** Through the accessibility tree where the control supports it - invoke a button, set the text of a
 field - and with real keystrokes and clicks only when it has to.
 

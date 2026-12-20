@@ -305,6 +305,19 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     if (selected === null && state.skills.length) selected = 0;
     render();
   }
+  if (message?.type === "step") {
+    // One line per step, added while the run is going. The list is cleared when a run starts, never when it ends:
+    // the last thing a person watched should still be there when they look back at it.
+    const live = document.getElementById("live");
+    live.hidden = false;
+    const line = document.createElement("li");
+    line.innerHTML = `<span class="n ${message.ok ? "ok" : "bad"}">${message.index}</span>` +
+      `<span class="t">${esc(message.text)}</span>` +
+      `<span class="ms ltr">${message.ms} ms</span>`;
+    live.append(line);
+    live.scrollTop = live.scrollHeight;
+  }
+
   if (message?.type === "ran") {
     const line = document.getElementById("lastResult");
     line.className = "lastresult " + (message.verified ? "good" : "bad");
@@ -322,6 +335,9 @@ document.getElementById("run").addEventListener("click", () => {
   const line = document.getElementById("lastResult");
   line.className = "lastresult";
   line.textContent = t().running;
+  const live = document.getElementById("live");
+  live.innerHTML = "";
+  live.hidden = true;
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "run", id: skill.id });
 });
 

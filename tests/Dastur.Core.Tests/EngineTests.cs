@@ -197,4 +197,41 @@ public class EngineTests
         Assert.All(result.Steps, s => Assert.True(s.ElapsedMs >= 0));
         Assert.True(result.TotalMs >= result.Steps.Sum(s => s.ElapsedMs));
     }
+
+    [Fact]
+    public void Every_step_is_reported_while_the_run_is_going_not_only_at_the_end()
+    {
+        var (engine, resolver, _, _, _) = Rig();
+        var save = Build.Button("Save", "save");
+        var body = Build.Edit("Body", "body");
+        resolver.Elements.Add(save);
+        resolver.Elements.Add(body);
+
+        var seen = new List<(int Index, bool Ok, long Ms, string Step)>();
+        var result = engine.Run(SkillWith(Build.Type(body, "hello"), Build.Invoke(save)), null, new RunOptions
+        {
+            OnStep = outcome => seen.Add((outcome.Index, outcome.Ok, outcome.ElapsedMs, outcome.Step)),
+        });
+
+        Assert.True(result.Verified);
+        Assert.Equal(2, seen.Count);
+        Assert.Equal(new[] { 0, 1 }, seen.Select(x => x.Index));
+        Assert.All(seen, x => Assert.True(x.Ok));
+        Assert.All(seen, x => Assert.False(string.IsNullOrWhiteSpace(x.Step)));
+    }
+
+    [Fact]
+    public void A_step_that_fails_is_reported_too_before_the_run_stops()
+    {
+        var (engine, resolver, _, _, _) = Rig();
+        var save = Build.Button("Save", "save");
+        resolver.Elements.Add(save);
+
+        var seen = new List<int>();
+        var result = engine.Run(SkillWith(Build.Invoke(Build.Button("Missing", "gone")), Build.Invoke(save)), null,
+            new RunOptions { OnStep = outcome => seen.Add(outcome.Index) });
+
+        Assert.False(result.Verified);
+        Assert.Equal(new[] { 0 }, seen);
+    }
 }

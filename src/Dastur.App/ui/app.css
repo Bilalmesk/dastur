@@ -96,3 +96,12 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .tick{width:14px;height:14px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:9px;font-weight:800;flex:none}
 .tick.heal{background:var(--healed-soft);color:var(--healed)}
 .empty{padding:40px 20px;color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
+
+/* A run in progress: the steps appear as they happen, so a person watching sees the work, not a spinner. */
+.live{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto}
+.live li{display:flex;gap:8px;align-items:center;font-size:12px;color:#2A2E33}
+.live .n{width:18px;height:18px;border-radius:5px;background:var(--idle-soft);color:#4A5057;font-size:10.5px;font-weight:650;display:grid;place-items:center;flex:none;font-variant-numeric:tabular-nums}
+.live .n.ok{background:var(--accent-soft);color:var(--accent)}
+.live .n.bad{background:var(--failed-soft,#FDECEC);color:var(--failed)}
+.live .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live .ms{margin-inline-start:auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}

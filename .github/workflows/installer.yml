@@ -120,6 +120,23 @@ jobs:
             if (-not (Test-Path $proof)) { throw "the app said it drew but wrote no picture" }
             Say "the page picture: $proof ($((Get-Item $proof).Length) bytes)"
 
+            # A second picture, of a run in progress: the app posts the same step messages a real run posts, and the
+            # page has to show them as they arrive. "It drew" is not the same as "you can watch it work".
+            Say "asking the installed app to photograph a run in progress"
+            $live = Join-Path $env:RUNNER_TEMP "selftest-live.png"
+            $liveReport = "$live.json"
+            Remove-Item $liveReport -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $live, "--live" | Out-Null
+            $deadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path $liveReport)) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path $liveReport)) { throw "the app never wrote its live selftest report" }
+            $liveSaid = Get-Content $liveReport -Raw
+            Say "live selftest said: $liveSaid"
+            $liveJson = $liveSaid | ConvertFrom-Json
+            if (-not $liveJson.pageLoaded) { throw "the installed app did not draw its page for the live run: $($liveJson.error)" }
+            if (-not (Test-Path $live)) { throw "the live selftest wrote no picture" }
+            Say "the run-in-progress picture: $live ($((Get-Item $live).Length) bytes)"
+
             Say "launching it the way a person would"
             $proc = Start-Process -FilePath $exe -PassThru
             $deadline = (Get-Date).AddSeconds(60)
@@ -175,6 +192,8 @@ jobs:
             ${{ runner.temp }}/selftest.png
             ${{ runner.temp }}/selftest.png.json
             ${{ runner.temp }}/selftest.png.error.txt
+            ${{ runner.temp }}/selftest-live.png
+            ${{ runner.temp }}/selftest-live.png.json
           if-no-files-found: warn
 
   evidence:

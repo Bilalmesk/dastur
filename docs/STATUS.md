@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 202 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 204 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -456,6 +456,17 @@ forgot its own history would be a file nobody could debug later.
 Two smaller things came with it: the words the app types are now the moment the content arrived, so the save after
 them counts immediately instead of being refused once; and the command line and the evidence report print the
 provenance line, so it is visible where a person looks.
+
+### A run you can watch
+
+The window used to say "running" and then a verdict. A person could not see the work, which is the thing this product
+is supposed to make visible. Each step is now reported while the run is going, and the page draws one line per step -
+the step, whether it worked, and how long it took - as it happens.
+
+Two proofs, in that order: a unit test that every step is reported as it happens and that a step which fails is
+reported before the run stops, and a second picture from the installer job. The installed app is asked for
+`--selftest <png> --live`, which posts the same step messages a real run posts and photographs the page, so "you can
+watch it work" is a picture of the installed app rather than a claim.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 

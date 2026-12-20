@@ -16,6 +16,7 @@ public sealed class MainForm : Form
     private readonly UiBridge _bridge;
     private readonly SkillLibrary _library;
     private readonly string? _captureTo;
+    private readonly bool _liveDemo;
     private bool _captured;
 
     /// <summary>Raised once the page has drawn and its picture has been written, for the Windows run that proves it.</summary>
@@ -24,11 +25,12 @@ public sealed class MainForm : Form
     /// <summary>How many cards the page drew, read from the page itself rather than assumed.</summary>
     public int? CardCount { get; private set; }
 
-    public MainForm(SkillLibrary library, string? captureTo = null)
+    public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false)
     {
         _library = library;
         _bridge = new UiBridge(library);
         _captureTo = captureTo;
+        _liveDemo = liveDemo;
 
         Text = "Dastur";
         Width = 1440;
@@ -112,11 +114,27 @@ public sealed class MainForm : Form
                 {
                     _captured = true;
                     // The page has just been handed its data; give it a frame to draw before taking the picture.
-                    var timer = new System.Windows.Forms.Timer { Interval = 800 };
+                    var timer = new System.Windows.Forms.Timer { Interval = _liveDemo ? 400 : 800 };
                     timer.Tick += async (_, _) =>
                     {
                         timer.Stop();
                         timer.Dispose();
+
+                        // The picture of a run in progress is what proves the page shows steps as they happen: the
+                        // same messages the app posts during a real run, sent here and photographed.
+                        if (_liveDemo)
+                        {
+                            var steps = new[]
+                            {
+                                new { type = "step", index = 1, text = "open notepad", ok = true, ms = 41 },
+                                new { type = "step", index = 2, text = "type into Edit \"Text editor\"", ok = true, ms = 63 },
+                                new { type = "step", index = 3, text = "click Button \"Save note\"", ok = true, ms = 38 },
+                                new { type = "step", index = 4, text = "press ctrl+s", ok = true, ms = 12 },
+                            };
+                            foreach (var step in steps) Post(step);
+                            await Task.Delay(400);
+                        }
+
                         await CaptureAsync(_captureTo);
                     };
                     timer.Start();
@@ -150,7 +168,17 @@ public sealed class MainForm : Form
         try
         {
             var skill = _library.Load(id);
-            var result = new SkillRunner(_library).Run(skill, trigger: "app");
+
+            // Each step goes to the page as it happens, so a person watching sees the work rather than a spinner.
+            var result = new SkillRunner(_library).Run(skill, trigger: "app", onStep: step =>
+                BeginInvoke(new Action(() => Post(new
+                {
+                    type = "step",
+                    index = step.Index,
+                    text = step.Step,
+                    ok = step.Ok,
+                    ms = step.ElapsedMs,
+                }))));
             BeginInvoke(new Action(() => Post(new
             {
                 type = "ran",

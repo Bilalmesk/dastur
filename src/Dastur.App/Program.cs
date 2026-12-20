@@ -14,7 +14,8 @@ internal static class Program
                    ?? (args.Length > 0 && !args[0].StartsWith("--") ? args[0] : "skills");
 
         var captureTo = Arg(args, "--selftest");
-        var form = new MainForm(new SkillLibrary(root), captureTo);
+        var liveDemo = args.Contains("--live");
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo);
 
         if (captureTo is not null)
         {
@@ -24,7 +25,8 @@ internal static class Program
             {
                 var report = path.EndsWith(".error.txt", StringComparison.Ordinal)
                     ? "{\"pageLoaded\":false,\"error\":\"" + Escape(File.Exists(path) ? File.ReadAllText(path) : "the page did not draw") + "\"}"
-                    : "{\"pageLoaded\":true,\"cards\":" + (form.CardCount ?? -1) + "}";
+                    : "{\"pageLoaded\":true,\"cards\":" + (form.CardCount ?? -1) +
+                      ",\"live\":" + (liveDemo ? "true" : "false") + "}";
                 File.WriteAllText(captureTo + ".json", report);
                 form.Close();
             }));

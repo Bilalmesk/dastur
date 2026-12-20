@@ -113,6 +113,12 @@ public sealed class RunOptions
     public bool CaptureEvidence { get; set; }
 
     /// <summary>
+    /// Called after each step with what it did, while the run is still going. The window uses it to show the work
+    /// as it happens instead of a spinner and a verdict at the end; a person watching a run should see the steps.
+    /// </summary>
+    public Action<StepOutcome>? OnStep { get; set; }
+
+    /// <summary>
     /// Fills a generative slot at run time. Without one, a run that needs a written answer stops before it
     /// touches anything and says exactly what it needs, instead of typing last week's words again.
     /// </summary>

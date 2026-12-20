@@ -71,6 +71,9 @@ public sealed class ReplayEngine
             var screenshot = options.CaptureEvidence ? _screen?.Capture() : null;
             _recorder?.OnStep(step, outcome, screenshot);
 
+            // Whoever is watching gets the step as it happens, not the whole list at the end.
+            options.OnStep?.Invoke(outcome);
+
             if (status == StepStatus.Paused)
                 return Finish(skill, outcomes, null, start, ctx, paused: true, detail);
             if (status == StepStatus.Failed)
