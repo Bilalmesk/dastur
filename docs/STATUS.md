@@ -616,6 +616,11 @@ a sentence rather than failing.
 Activity and Settings were removed from the rail rather than left as buttons that open nothing. They come back when
 they exist.
 
+The first photograph of the Ask view showed the shelf's heading and its right-hand panel still on screen beside it -
+two views at once, with a scrollbar between them. The window now shows one view at a time, and the photograph above
+is the second attempt. That is the second time tonight a layout defect was found by looking at a picture of the
+installed app rather than at the code.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
