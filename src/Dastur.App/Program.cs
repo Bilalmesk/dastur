@@ -20,7 +20,11 @@ internal static class Program
         // the app has to do the work on disk. A picture cannot show that a file is gone; this can.
         var editTo = Arg(args, "--selfedit");
         var askTo = Arg(args, "--selfask");
+        // The goal can come from a file as well as from the command line: a sentence with quotes in it survives a
+        // file and does not survive being re-quoted by whoever launched the app.
         var goal = Arg(args, "--goal");
+        var goalFile = Arg(args, "--goal-file");
+        if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
         var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal);
 
         if (editTo is not null)

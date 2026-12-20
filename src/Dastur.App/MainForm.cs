@@ -705,6 +705,7 @@ public sealed class MainForm : Form
             // The goal is typed into the box the way a person types it, and Do it is pressed. What the model then does
             // is its own business; this check only holds the window to answering.
             var goal = (_askGoal ?? "put the words hello into the note and save it").Replace("'", "\\'");
+            report["goal"] = goal;
             clock.Restart();
             await _web.CoreWebView2.ExecuteScriptAsync(
                 "document.getElementById('askGoal').value = '" + goal + "';" +

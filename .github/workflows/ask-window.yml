@@ -154,10 +154,12 @@ jobs:
           # the app can know them: "the words it put in quotes" is the rule the ask's evidence works from.
           # Quoted words, and how the person would know it worked: those two things are what the app can act on and
           # check without a model. A goal with neither leaves the app with nothing to type and nothing to verify.
-          $goal = 'put the words "hello from the window" into the body field and press Save note - you will know it worked when the status line says it saved'
+          $goalFile = Join-Path $env:RUNNER_TEMP "ask-goal.txt"
+          'put the words "hello from the window" into the body field and press Save note - you will know it worked when the status line says it saved' |
+            Set-Content -Path $goalFile -Encoding utf8
           $report = Join-Path $env:RUNNER_TEMP "selftest-ask-model"
           Remove-Item "$report.json" -ErrorAction SilentlyContinue
-          Start-Process -FilePath $exe -ArgumentList "--selfask", $report, "--goal", $goal | Out-Null
+          Start-Process -FilePath $exe -ArgumentList "--selfask", $report, "--goal-file", $goalFile | Out-Null
 
           $deadline = (Get-Date).AddSeconds(260)
           while ((Get-Date) -lt $deadline -and -not (Test-Path "$report.json")) { Start-Sleep -Seconds 3 }
