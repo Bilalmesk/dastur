@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 196 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 198 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -379,6 +379,29 @@ failed because the file was empty.
 Fixed: the words the person quoted have to have arrived **before** the last thing that pressed or typed, or nothing
 has saved them. The check now says so in as many words - `the screen shows what it asked for, but the words went in
 after the last save, so nothing has saved them yet` - and the run goes on.
+
+### The twelfth run: green again, and the field was never filled
+
+`b13dfd7`, with the stale save closed. The model workflow is green.
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` (words only) | clicked "Save note" four times without typing, `Stuck` after 125,210 ms |
+| `llama3.1:8b-instruct-q4_K_M` (words only) | typed, clicked Save, `Done` in **65,760 ms**; the kept skill replayed **verified in 254 ms** |
+| `qwen2.5vl:3b` (shown the picture) | clicked Save three times without typing, `Stuck` after 444,653 ms, its "done" refused twice |
+
+Two of the three models spend the whole run pressing Save with an empty field, and the app refuses every time - which
+is correct, and is also the run never getting anywhere. The words they are supposed to type are the person's own and
+are already known to the app, and the window has exactly one field.
+
+So the app now types them, when all of this holds: the ask quoted words, the model has taken the same step three
+times, the quoted words are still not on screen, and the window has exactly one text field. It is recorded as the
+app's own step with its reason - "the model kept pressing the same thing and Edit \"Body\" was still empty, so the app
+typed the words the ask quoted" - and it goes into the recording, so the kept skill has the typing in it. Two fields
+is a decision, and a decision stays with the person: the run stops as stuck instead.
+
+That is 198 tests. Whether it makes the 3b finish is the next run's question, and the honest answer until then is
+that it is a rescue for a model that cannot plan two steps, not a substitute for one that can.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 

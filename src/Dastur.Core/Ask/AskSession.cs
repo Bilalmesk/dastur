@@ -134,9 +134,31 @@ public sealed class AskSession
             repeats = signature == lastSignature ? repeats + 1 : 0;
             lastSignature = signature;
             if (repeats >= 2)
+            {
+                // Before giving up: the person's own words are known, and the model has spent three steps not putting
+                // them anywhere. The app types them into the one field there is, says that it did, and lets the run
+                // carry on. A model that cannot plan two steps can still finish a task whose words the app knows.
+                var rescue = RescueQuotedContent(i);
+                if (rescue is not null)
+                {
+                    _steps.Add(new AskStep
+                    {
+                        Index = i,
+                        Action = new AskAction { Kind = AskActionKind.SetText, Text = rescue.Text, Target = rescue.Field, Why = rescue.Why },
+                        Executed = true,
+                        Detail = rescue.Why,
+                    });
+                    _lastActionAt = i;
+                    done.Add(rescue.Why);
+                    lastSignature = "";
+                    repeats = 0;
+                    continue;
+                }
+
                 return Finish(AskStatus.Stuck,
                     $"the same step was taken three times without anything changing: {Describe(action)}. " +
                     "The screen is not moving towards the goal, so I stopped.");
+            }
 
             if (action.Kind is AskActionKind.Click or AskActionKind.Keys) _lastActionAt = i;
 
@@ -335,6 +357,47 @@ public sealed class AskSession
 
         _steps[^1].EvidenceSaid = matched;
         return $"the screen shows what the ask said would mean it worked: {matched}";
+    }
+
+    private sealed record Rescue(ElementTarget Field, string Text, string Why);
+
+    /// <summary>
+    /// The app typing the words the person quoted, when the model has spent three steps not doing it and the window
+    /// has exactly one field to put them in. It is the person's own content and there is nothing to decide, which is
+    /// exactly the kind of step that should not depend on a model. Never silent: the step, its reason and the field
+    /// are recorded, and the model is told on its next turn that the words are in.
+    /// </summary>
+    private Rescue? RescueQuotedContent(int step)
+    {
+        if (_evidence is not { Of: GoalEvidence.Kind.ScreenText } || _evidence.Content.Count == 0) return null;
+        if (_controls is null) return null;
+
+        var controls = _controls();
+        if (_evidence.ContentOnScreen(controls, out _)) return null;
+
+        var fields = controls
+            .Where(c => string.Equals(c.ControlType, "Edit", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(c.ControlType, "Document", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        // One field, or none: two fields is a decision, and a decision is the person's, not the app's.
+        if (fields.Count != 1) return null;
+
+        var field = fields[0];
+        var match = ElementMatcher.Choose(field, _resolver.Find(field));
+        if (match.Element is null || match.Status != MatchStatus.Unique) return null;
+
+        var text = string.Join(" ", _evidence.Content);
+        if (!_resolver.SetValue(match.Element, text, out _)) return null;
+
+        _recording.Events.Add(new RecordedEvent
+        {
+            TsMs = Now(), Kind = EventKind.KeyText, Element = field, Text = text, Window = _foreground(),
+        });
+
+        return new Rescue(field, text,
+            $"the model kept pressing the same thing and {field.Describe()} was still empty, so the app typed the " +
+            $"words the ask quoted (\"{text}\") into it");
     }
 
     private bool IsDestructive(AskAction action)

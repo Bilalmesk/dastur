@@ -434,4 +434,42 @@ public class AskTests
         Assert.Contains("the screen shows what the ask said", result.Message);
         Assert.NotNull(result.Recording);
     }
+
+    [Fact]
+    public void When_the_model_keeps_pressing_save_and_the_field_is_empty_the_app_types_the_words()
+    {
+        // The 3b and the vision model both spent every step clicking Save without typing. The words are the person's
+        // own, and there is one field, so the app puts them in and says that it did.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 8 });
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var i = 0;
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        var typed = Assert.Single(result.Steps.Where(st => st.Detail?.Contains("the app typed the words") == true));
+        Assert.Equal("hello from a model", typed.Action.Text);
+        Assert.Contains("hello from a model", resolver.Values.Values);
+        Assert.NotNull(result.Recording);
+    }
+
+    [Fact]
+    public void The_app_does_not_choose_between_two_fields()
+    {
+        // Two fields is a decision, and a decision belongs to the person: the run stops as stuck instead.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 4 });
+        resolver.Elements.Add(StatusLine());
+        resolver.Elements.Add(new ElementTarget { Name = "Title", AutomationId = "title", ControlType = "Edit" });
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.Equal(AskStatus.Stuck, result.Status);
+        Assert.DoesNotContain(result.Steps, st => st.Detail?.Contains("the app typed the words") == true);
+    }
 }
