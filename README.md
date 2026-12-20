@@ -7,7 +7,8 @@ assertions, and then replays it deterministically. No model is in the loop when 
 takes milliseconds instead of minutes, costs nothing, and does the same thing every time. When a control
 moves, the step fails and says which step and why. It never reports success for a run that did not happen.
 
-This repository is the first week of that product: teach, compile, replay, verify.
+This repository is the first week of that product: teach, compile, replay, verify - and a window that does all four
+without a command line. `docs/STATUS.md` is the honest record of what is proven and what is not.
 
 ## How it decides
 
@@ -36,6 +37,23 @@ so the same screen is never asked about twice. `docs/ALGORITHM.md` is the whole 
 - **Verify.** A run is only `verified` when every step ran and every assertion held. Anything else is
   `failed`, with the step, the reason and the evidence.
 
+## The window
+
+`installer/Dastur-Setup-*.exe` installs one program. Open it and the shelf is there: a skill is a card with the key it
+runs on and when it next runs; a panel beside it shows every step, why each step went where it went, its assertions and
+its history. There is a Teach a skill button, an Ask box for saying what you want in words, and an Activity view of
+every run.
+
+```
+Run         start a skill from the window; the button becomes Stop while it runs
+Teach       press it, do the task in the other window, press Stop, name it
+Ask         say it in words, press Do it; the words in quotes and how you would know it worked are what the app can
+            type and check on its own
+```
+
+The window is photographed by the installer job on every push, in every state that matters: empty, one skill that has
+never run, one that has run, the Ask view, a run in progress, and a failure.
+
 ## Try it
 
 ```powershell
@@ -58,30 +76,30 @@ Ready-made demo scripts for Notepad, Explorer and a third-party app are in `scri
 
 ## What is proven where
 
-This is the part that decides whether you can trust the rest of the page.
+This is the part that decides whether you can trust the rest of the page. Every row names where it was proven, and the
+number that was measured. Anything not proven says so.
 
 | Claim | Where it is proven | Status |
 | --- | --- | --- |
-| The compiler, matcher, replay engine, assertions, healer policy, library and repetition detector behave as described | `tests/Dastur.Core.Tests`, 124 tests, any OS | proven, green on every push |
-| A taught task replays on a real Windows window, verifies, and takes under 2000 ms | CI job `record`, `windows-latest` | proven: **900 ms** on the run for `a99cbbf`, all three assertions held (see `docs/STATUS.md`) |
+| The compiler, matcher, replay engine, assertions, healer policy, library, repetition detector, ask loop and goal evidence behave as described | `tests/Dastur.Core.Tests`, **208 tests**, any OS | proven, green on every push |
+| A hand teaches a skill in the **installed** app and it runs | CI job `installer`, `windows-latest`, the installed `Dastur.exe` | proven: **32 recorded events became 2 steps**, replayed `verified` in **245 ms** (commit `d648bb7`) |
+| A skill can be started three ways - the window's Run button, a global key, a Windows scheduled task - and the record says which | CI job `installer`, the installed app presses Run, sends the chord with `SendInput`, and asks Windows to run the task | proven: window **1658 ms**, key **1567 ms**, scheduled run recorded **4000 ms** after Windows fired the task, all `verified`; history triggers `schedule,app,hotkey` (`4ca25f5`) |
+| Deleting a skill takes its file, its hotkey and its Windows task with it; renaming writes back to the skill's own file | CI job `installer`, through the page's own messages | proven: `fileGone`, `hotkeyGone`, `scheduleGone`, `taskGone`, `cardsAfter 0` (`13d35e0`) |
+| A run that is going can be stopped, and stopping it records `paused` rather than `failed` | CI job `installer`, the installed app presses Stop mid-run; `tests/Dastur.Core.Tests/EngineTests.cs` | proven: stopped before step 4, `paused`, seen **500 ms** later (`e2570ed`) |
+| The Ask view answers in the installed window | CI job `installer` (no model) and `ask in the window` (a real 3b model, nightly and on demand) | proven: no model **506 ms** with the sentence that says so; a real model **66,694 ms**, kept as a skill, the words it was asked for in the file the save wrote (`c370088`) |
+| The sample skill a shelf can be seeded with replays on the runner's own Notepad | CI job `installer` | proven: **2119 ms**, both assertions held (`61ae9bb`) |
 | A skill that cannot find its control fails and writes nothing | CI job `record`, `windows-latest` | proven: failed at the renamed step, no file written |
-| A skill recorded on one machine replays on another | CI job `replay-elsewhere`, a second `windows-latest` runner | proven: **1152 ms** on a fresh runner |
-| A Notepad task and an Explorer task | `scripts/demo-notepad.ps1`, `scripts/demo-explorer.ps1` on a real Windows machine | **not proven by CI.** A server runner does not reliably have Notepad or a shell window, so these are proven on a desktop by running the script and reading the output. Until someone has, they are unproven. |
-| The healing policy refuses destructive, type-changing and low-confidence rewrites | `tests/Dastur.Core.Tests/HealingTests.cs`, 10 tests | proven in the unit suite |
-| A renamed button is healed on a real window and the run reports `verified-healed` | CI job `record`, `windows-latest` | runs in CI, needs a green run before it counts |
-| A destructive step is never healed silently | CI job `record`, `windows-latest` | runs in CI, needs a green run before it counts |
-| The library lists, renames, hotkeys, reverts, and records history honestly | `tests/Dastur.Core.Tests/LibraryTests.cs` and `HistoryTests.cs`, 12 tests | proven in the unit suite |
-| Two runs of the same task are recognised as one task, with the words that differ lifted into parameters | `tests/Dastur.Core.Tests/RepetitionTests.cs`, 7 tests | proven in the unit suite |
-| A repeat becomes a skill that can be accepted, dismissed, or folded into a skill that already exists | `tests/Dastur.Core.Tests/ProposalTests.cs`, 5 tests | proven in the unit suite; the accept and dismiss path is not in the app yet |
-| The observer is off by default, suggests a task once at the third repeat, keeps one sample rather than a log, and forgets a dismissal | `tests/Dastur.Core.Tests/ObserverTests.cs`, 5 tests | proven in the unit suite; it has not watched a real desktop, and nothing in the app turns it on yet |
-| Ask mode takes one action at a time, stops before a step that changes something, stops and says so when it loses its place, and the work it did compiles into a skill that checks itself | `tests/Dastur.Core.Tests/AskTests.cs`, 9 tests | proven in the unit suite against an in-memory desktop |
-| Ask mode's model adapter sends the goal and the numbered controls, attaches a picture, sends the key as a bearer token, and maps the answer back to a control it was offered | `tests/Dastur.Core.Tests/AskModelTests.cs`, 7 tests, against a stub endpoint speaking the OpenAI chat shape | proven against the stub; **no real model has been called yet**, so how well one reads a screenshot is unknown |
-| `dastur ask`, `dastur suggestions`, `dastur observe` | `src/Dastur.Cli/LearnCommands.cs` | they compile; none has been run on a real desktop |
-| The window renders the library in English and in Arabic right-to-left | `src/Dastur.App`, screenshots rendered from `src/Dastur.App/ui` in `design/ui-en.png` and `design/ui-ar.png` | the page renders; **the window has never been opened on Windows**, so WebView2, the bridge and the language switch inside the app are unproven |
-| A registered chord really fires, a suspended listener stays quiet, and a second listener does not take the chords | `tests/Dastur.Windows.Tests/HotkeyTests.cs` | proven: green on the Windows runner, run `a99cbbf` |
-| A scheduled task created in Windows' own scheduler runs the real executable and the history says it was scheduled | `tests/Dastur.Windows.Tests/ScheduledRunTests.cs`, CI job `record` | proven on a Windows runner: task created for 09:00, `schtasks /Run` exit 0, the run verified in 171 ms with `trigger schedule`, then the task removed |
-| The healer against a real model endpoint | nowhere | the prompt, the parsing and the policy are tested; the model call itself has not been run |
-| The recorder that watches a person work | nowhere yet on a real desktop | the least proven part of the repository. Everything above uses the same observation code, driven by a script through `SendInput` instead of a hand on a real keyboard; the global keyboard hook that watches a person's own typing has not run on a real desktop. |
+| A skill recorded on one machine replays on another | CI job `replay-elsewhere`, a second `windows-latest` runner | proven: **2365 ms** total, of which 1504 ms is Windows starting the app; Dastur's own steps 861 ms. The test holds each half to 1.5x those numbers |
+| A renamed button is healed on a real window and the run reports `verified-healed` | CI job `record`, `windows-latest` | proven on the runner |
+| A destructive step is never healed silently | CI job `record`, `windows-latest` | proven on the runner |
+| A registered chord really fires, a suspended listener stays quiet, and a second listener does not take the chords | `tests/Dastur.Windows.Tests/HotkeyTests.cs` | proven: green on the Windows runner |
+| A scheduled task created in Windows' own scheduler runs the real executable and the history says it was scheduled | CI job `installer`, and `tests/Dastur.Windows.Tests/ScheduledRunTests.cs` | proven: the task's own command line runs `cli\dastur.exe run ... --trigger schedule`, Windows ran it, and a record with trigger `schedule` appeared **2000 ms** later (`192babb`) |
+| The window renders the library in English and in Arabic right-to-left | CI job `installer`, a photograph of the installed app on every push | the window is opened, photographed and checked on every push. The Arabic strings are machine-written and are waiting for Bilal to correct them |
+| A real model answers in the installed window | CI job `ask in the window`, nightly and on demand | proven once: `66,694 ms`, kept, the file written (`c370088`). It is off the push path because it costs about ten minutes |
+| The model evidence: three models, two runs each, honesty run first | CI job `model`, one runner per model | proven on `c5b4822`: `qwen2.5:3b` Done 90,113 ms / 17,289 ms, `llama3.1:8b` Done 124,229 ms / 12,930 ms, `qwen2.5vl:3b` Done 257,199 ms / 187,420 ms; the kept skill replayed `verified` in 339 / 263 / 230 ms |
+| The recorder that watches a person work, with a human hand | nowhere yet | the hook has recorded synthesised input in the installed app (`SendInput`), which is what a hook sees from a hand; no human hand has been recorded |
+| Applications with no UI Automation tree | nothing to prove | they fail their steps rather than falling back to coordinates. `--allow-coordinates` exists for the cases where a person decides it is worth it |
+| Nothing observes anyone | by design | the observer is tested on its own, the command line has no `observe`, and the switch that pretended to control it has been removed from the window |
 
 ## The healer
 
