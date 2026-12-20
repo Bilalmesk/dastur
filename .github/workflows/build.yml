@@ -125,6 +125,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Before anything is downloaded: this action cleans the workspace, and the artifacts it would delete are
+      # the whole point of the job.
+      - uses: actions/checkout@v4
+
       - name: Collect what the jobs produced
         uses: actions/download-artifact@v4
         with:

@@ -25,6 +25,15 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
   as a skill, with the words it was asked for in the file the save wrote;
 - the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
+- a run that cannot finish ends and says why: the check ran the window's own run path with a **400 ms** ceiling, the run
+  was cut off after **411 ms**, the record is `failed`, and the card reads *"it stopped responding after under a second,
+  after step 3 (type into Document \"Text Editor\" #15 in notepad) finished, so the run was ended. Untitled - Notepad,
+  Dastur, ... were open at the time"* - the step it last finished and the windows that were open, which is the part a
+  person can check against their own screen;
+- a run started outside the window appears on the shelf without anyone touching it: **46,000 ms** after the command
+  line was started, the card had changed;
+- a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
+  `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
 - every state of the window has been photographed on every push: empty, never-run, has-run, Ask, a run in progress, and
   a failure.
 
