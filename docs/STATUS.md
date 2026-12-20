@@ -947,11 +947,17 @@ last run's status so a press that lands too late can be told apart from a stop t
 
 ## Known limits of week one
 
-- The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
-  above drives the same observation code with `SendInput` from a script instead of a hand. The hook is the
-  least proven part of the repository.
-- Applications that expose no UI Automation tree (some Electron and Java apps, some installers) will fail
-  their steps rather than fall back to coordinates. That is deliberate; `--allow-coordinates` exists for the
-  cases where a person decides it is worth it.
-- The observer is tested on its own. The command line has no `observe` yet and the app does not run it, so
-  nothing observes anyone today; when it does, it will be off until it is turned on.
+- The keyboard hook has recorded synthesised input in the installed app - thirty-two events, two steps, replayed in
+  245 ms - but it has never recorded a human hand. `SendInput` is what a hook sees from a hand; it is not a hand.
+- Applications that expose no UI Automation tree (some Electron and Java apps, some installers) fail their steps rather
+  than fall back to coordinates. That is deliberate; `--allow-coordinates` exists for the cases where a person decides
+  it is worth it.
+- Nothing observes anyone. The observer is tested on its own, the command line has no `observe`, and the switch that
+  pretended to control it has been removed from the window.
+- Ask needs the person to name the words in quotes and say how they would know it worked. With neither, the app has
+  nothing to type and nothing to check, and the run is whatever the model manages alone - at 3b, pressing Save. The
+  window says so while they type.
+- The sample skill is written for the Notepad that Windows 11 ships (`Document name="Text Editor" id="15"`). On a
+  machine with the classic Notepad its type step would need re-recording, which `dastur tree` makes a two-minute job.
+- The Arabic in the window is machine-written. It is there because the window is bilingual, and it is waiting for
+  Bilal to correct it; none of it should be treated as his words.
