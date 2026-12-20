@@ -38,7 +38,9 @@ public sealed class UiBridge
         {
             var runs = _history.Read(skill.Id);
             var last = runs.LastOrDefault();
-            index.Hotkeys.TryGetValue(skill.Id, out var hotkey);
+            // The index maps a chord to a skill id, not the other way round: reading it the other way is why a skill
+            // with a hotkey showed none on its row.
+            var hotkey = index.Hotkeys.FirstOrDefault(kv => kv.Value == skill.Id).Key;
             index.Schedules.TryGetValue(skill.Id, out var schedule);
 
             skills.Add(new
