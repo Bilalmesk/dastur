@@ -653,6 +653,40 @@ found two more defects the code did not show: the hotkey never appeared on the r
 wrong way round (it maps a chord to a skill, not a skill to a chord), and a card's foot wrapped one word at a time
 until "every day at 09:00" was four lines. Both fixed; the picture now shows a row with "Ctrl Alt 9" and its next run.
 
+## Renaming, deleting, and setting the key and the time - in the window
+
+A skill can be renamed on its own name (Enter keeps it, Escape leaves it), deleted after the window asks first, and
+given a key and a time without opening a file. Deleting takes the skill's file, its hotkey and its Windows scheduled
+task with it, because a chord that runs nothing and a task that runs a deleted skill are both worse than no chord and
+no task.
+
+The installed app now proves all of it on the runner, through the page's own messages, and writes down what the disk
+looked like afterwards:
+
+```
+{"ok":true,"was":"notepad note","renamed":"Renamed from the window","renamedOnDisk":true,
+ "hotkey":"ctrl+alt+8","hotkeyFromWindow":true,"scheduled":"every day at 09:15",
+ "scheduleFromWindow":true,"taskNextRun":"12/20/2026 9:15:00 AM","taskCreated":true,
+ "taskGone":true,"fileGone":true,"hotkeyGone":true,"scheduleGone":true,"skillsLeft":0,"cardsAfter":0}
+```
+
+A photograph cannot show that a file is gone, so the window says it in a file instead. Getting to that line took three
+runs, and the two failures were real defects, not test noise:
+
+- The shelf listed a skill whose file was named `notepad-note.skill.json` and then failed to open it with
+  `no skill "notepad-note-1797685854"`. A skill is found by the id inside its file now, not only by the file's name,
+  so a file copied into the folder by hand still opens, runs and deletes.
+- Renaming that skill wrote a second copy beside the first under the id-shaped name. The delete removed one file, the
+  hotkey and the schedule, and the card came straight back. A rename now writes back to the file the skill already
+  lives in, and a delete removes every file that holds that skill.
+
+The card also lost two things the last photograph showed: the second "Not run yet" under the name, which the badge
+already said, and the four numbered boxes, which said nothing the "4 steps · 2 assertions" line does not. The shelf's
+cards now fill the width they are given, so one skill does not sit in a half-width column with its name wrapped.
+
+The new strings are English and Arabic like the rest of the window; the Arabic is machine-written and is waiting for
+Bilal to correct it before it counts as shipped.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test

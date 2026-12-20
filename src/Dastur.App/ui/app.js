@@ -524,9 +524,10 @@ function render() {
 
   sub.textContent = "";
   const count = document.createElement("span");
+  const n = state.skills.length;
   count.textContent = lang === "en"
-    ? `${state.skills.length} skills in `
-    : `${state.skills.length} مهارات في `;
+    ? `${n} ${n === 1 ? "skill" : "skills"} in `
+    : `${n} ${n === 1 ? "مهارة" : "مهارات"} في `;
   const where = document.createElement("span");
   where.className = "ltr path";
   where.textContent = state.library;
