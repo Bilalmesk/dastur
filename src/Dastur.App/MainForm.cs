@@ -711,8 +711,12 @@ public sealed class MainForm : Form
                 "document.getElementById('askGo').click();");
 
             // A model working out a screen takes tens of seconds; the no-model answer is immediate.
+            // With a model, the window says "working it out" at once and the answer comes much later. The check waits
+            // for the answer - "kept" or "not kept" - not for the first thing the window says, which is why the first
+            // version of this recorded 518 ms and the progress line as though it were the result.
             var patience = configured ? 180_000 : 30_000;
             var said = "";
+            var progress = "";
             var waited = 0;
             while (waited < patience)
             {
@@ -720,12 +724,24 @@ public sealed class MainForm : Form
                 waited += 500;
                 var text = await _web.CoreWebView2.ExecuteScriptAsync(
                     "(document.getElementById('askState')||{}).innerText || ''");
-                said = Trim(text, 300);
-                if (!string.IsNullOrWhiteSpace(said)) break;
+                var line = Trim(text, 300);
+                if (string.IsNullOrWhiteSpace(line)) continue;
+
+                var finished = line.StartsWith("Kept", StringComparison.OrdinalIgnoreCase) ||
+                               line.StartsWith("Not kept", StringComparison.OrdinalIgnoreCase);
+                if (!finished)
+                {
+                    progress = line;
+                    continue;
+                }
+
+                said = line;
+                break;
             }
 
             report["ok"] = true;
             report["askSaid"] = said;
+            report["askProgress"] = progress;
             report["askMs"] = clock.ElapsedMilliseconds;
             report["askWaitedMs"] = waited;
         }
