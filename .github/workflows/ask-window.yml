@@ -12,6 +12,11 @@ name: ask in the window
 
 on:
   workflow_dispatch:
+  # A change to this file is a change to a proof that costs ten minutes; it runs once to show the change works, and
+  # every other push is left alone.
+  push:
+    paths:
+      - '.github/workflows/ask-window.yml'
   schedule:
     # 04:20 UTC, before the day's work, so a failure is waiting rather than discovered mid-afternoon.
     - cron: "20 4 * * *"
