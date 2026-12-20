@@ -119,7 +119,7 @@ public sealed class AskSession
 
             if (IsDestructive(action))
             {
-                var pending = new AskStep { Index = i, Action = action, Executed = false, Detail = "waiting for you" };
+                var pending = new AskStep { Index = _steps.Count, Action = action, Executed = false, Detail = "waiting for you" };
                 _steps.Add(pending);
                 var result = Finish(AskStatus.NeedsApproval, Describe(action) + " - this changes something, so it needs you.");
                 result.Pending = pending;
@@ -127,7 +127,7 @@ public sealed class AskSession
             }
 
             var (ok, detail) = Execute(action);
-            _steps.Add(new AskStep { Index = i, Action = action, Executed = ok, Detail = detail });
+            _steps.Add(new AskStep { Index = _steps.Count, Action = action, Executed = ok, Detail = detail });
             if (!ok)
                 return Finish(AskStatus.Lost, detail);
 
@@ -256,7 +256,7 @@ public sealed class AskSession
 
             if (IsDestructive(action))
             {
-                var again = new AskStep { Index = i, Action = action, Executed = false, Detail = "waiting for you" };
+                var again = new AskStep { Index = _steps.Count, Action = action, Executed = false, Detail = "waiting for you" };
                 _steps.Add(again);
                 var result = Finish(AskStatus.NeedsApproval, Describe(action) + " - this changes something, so it needs you.");
                 result.Pending = again;
@@ -264,7 +264,7 @@ public sealed class AskSession
             }
 
             var (ok2, detail2) = Execute(action);
-            _steps.Add(new AskStep { Index = i, Action = action, Executed = ok2, Detail = detail2 });
+            _steps.Add(new AskStep { Index = _steps.Count, Action = action, Executed = ok2, Detail = detail2 });
             if (!ok2) return Finish(AskStatus.Lost, detail2);
             if (action.Kind is AskActionKind.Click or AskActionKind.Keys) _lastActionAt = i;
             done.Add(Describe(action));

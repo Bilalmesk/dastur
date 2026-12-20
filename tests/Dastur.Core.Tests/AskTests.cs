@@ -492,4 +492,19 @@ public class AskTests
         Assert.True(typing.Index >= 2, $"the app typed at step {typing.Index}, before the model had a chance");
         Assert.True(result.Steps.Count <= 5, $"the run took {result.Steps.Count} steps");
     }
+
+    [Fact]
+    public void Every_step_is_numbered_once_even_when_the_app_takes_one_itself()
+    {
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 8 });
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        var numbers = result.Steps.Select(st => st.Index).ToList();
+        Assert.Equal(Enumerable.Range(0, numbers.Count), numbers);
+    }
 }

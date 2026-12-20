@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 199 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 200 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -422,6 +422,24 @@ Two things that run showed and this commit fixes: the app's own step was numbere
 number), and the rescue waited for three wasted steps instead of two. The 3b's kept skill is 6 steps because of it -
 it works, and it replays in 632 ms, but a skill that presses Save twice for nothing is not a skill worth keeping. The
 app now types after two steps, once per run, and the kept skill from that shape is three steps: save, the words, save.
+
+### The fourteenth run: every model finished, and the cheap path is under a second
+
+`fe73c43`, the commit that types the words after two steps instead of three. Green.
+
+| Model | What it did | Kept skill replays |
+| --- | --- | --- |
+| `qwen2.5:3b` (words only) | two saves on an empty field, the app typed the words, then a save that did not count and one that did - `Done` in **121,756 ms** | 508 ms, 5 steps |
+| `llama3.1:8b-instruct-q4_K_M` (words only) | typed, clicked Save, `Done` in **45,644 ms** | **185 ms, 2 steps** |
+| `qwen2.5vl:3b` (shown the picture) | typed, saved, `Done` in **181,145 ms** | 528 ms, 5 steps |
+
+Two numbers worth keeping: the fastest model run is now 45.6 seconds and the same work replayed with no model takes
+185 ms; and the run that the app had to help is the one whose skill is 5 steps, because the model's wasted saves are
+in the recording. A skill compiled from a rescued run carries the model's mistakes; that is honest, and it is the
+next thing worth fixing - the recording should keep the steps that moved the screen, not the ones the app refused.
+
+That run also showed the step numbering was still wrong: the app's own step took the model's number, so two steps
+were both "3". Steps are now numbered by where they sit in the run, and a test pins it.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 
