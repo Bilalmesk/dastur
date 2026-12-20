@@ -28,6 +28,10 @@
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>
         <span data-t="ask">Ask</span>
       </div>
+      <div class="nav" id="navActivity">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12.5V8M6.5 12.5V4M11 12.5V6.5M14 12.5V3"/></svg>
+        <span data-t="activity">Activity</span>
+      </div>
       <div class="gap"></div>
       <div class="observer">
         <div class="row">
@@ -56,6 +60,12 @@
         <button class="btn primary" id="teachStop" data-t="stop">Stop</button>
       </div>
     </main>
+
+    <section class="activityview" id="activityview" hidden>
+      <h1 data-t="activityTitle">What has run</h1>
+      <p class="sub" data-t="activityHint">Every run, newest first, with how long it took and how it ended. Nothing is summarised away.</p>
+      <ol class="runs" id="runs"></ol>
+    </section>
 
     <section class="askview" id="askview" hidden>
       <h1 data-t="askTitle">What do you want done?</h1>

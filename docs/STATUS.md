@@ -621,6 +621,15 @@ two views at once, with a scrollbar between them. The window now shows one view 
 is the second attempt. That is the second time tonight a layout defect was found by looking at a picture of the
 installed app rather than at the code.
 
+## Activity: every run, newest first
+
+The third view is the record. Every run of every skill, newest first, with the skill, when it ran, whether a person
+started it or a hotkey or a schedule did, how it ended and how long it took - and the reason when it did not end well.
+Nothing is summarised away and nothing is hidden behind a filter.
+
+It reads the same history files the engine already writes, so a run that happened from the command line, from a
+hotkey or from a schedule shows up in the window without anyone copying anything.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test

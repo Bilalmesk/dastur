@@ -87,10 +87,31 @@ public sealed class UiBridge
             });
         }
 
+        // Everything that has run, newest first, across every skill: the window's answer to "what did it do today".
+        var allRuns = _library.List()
+            .SelectMany(skill => _history.Read(skill.Id).Select(run => new { Skill = skill, Run = run }))
+            .OrderByDescending(x => x.Run.StartedAt)
+            .Take(50)
+            .Select(x => new
+            {
+                at = When(x.Run.StartedAt),
+                atIso = x.Run.StartedAt.ToString("o"),
+                skillId = x.Skill.Id,
+                skillName = string.IsNullOrWhiteSpace(x.Run.SkillName) ? x.Skill.Name : x.Run.SkillName,
+                status = StatusOf(x.Run),
+                text = StatusText(x.Run),
+                ms = x.Run.TotalMs,
+                trigger = string.IsNullOrWhiteSpace(x.Run.Trigger) ? "manual" : x.Run.Trigger,
+                reason = x.Run.Reason ?? "",
+                failedAt = x.Run.FailedAt ?? "",
+            })
+            .ToList();
+
         return System.Text.Json.JsonSerializer.Serialize(new
         {
             library = Path.GetFullPath(_library.Root),
             skills,
+            runs = allRuns,
         });
     }
 

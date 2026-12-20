@@ -126,3 +126,15 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 
 /* The hidden attribute has to win over a display rule, or a view stays on screen behind the one that was opened. */
 [hidden]{display:none !important}
+
+/* Activity: every run, newest first, in the same shape as the shelf so it reads as one product. */
+.activityview{padding:26px 32px;max-width:860px}
+.activityview h1{font-size:22px;font-weight:650}
+.activityview .sub{margin-top:8px;color:var(--muted);font-size:13px}
+.runs{list-style:none;margin-top:18px;display:flex;flex-direction:column}
+.runs .noruns{color:var(--muted);font-size:13px;padding:18px 0}
+.runs .run{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.runs .run .what{min-width:0;flex:1 1 auto}
+.runs .run .what b{font-weight:600;font-size:13px}
+.runs .run .what small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.runs .run .verdict2{font-size:12px;color:#3D4247;white-space:nowrap}

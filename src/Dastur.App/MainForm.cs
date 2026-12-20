@@ -149,6 +149,10 @@ public sealed class MainForm : Form
                             Post(new { type = "ask-step", index = 1, text = "setText Edit \"Body\"", ok = true, ms = 41 });
                             Post(new { type = "ask-step", index = 2, text = "click Button \"Save note\"", ok = true, ms = 63 });
                             await Task.Delay(300);
+
+                            // And the third view: what has run, which on a fresh install is honestly empty.
+                            Post(new { type = "view", view = "activity" });
+                            await Task.Delay(300);
                         }
 
                         await CaptureAsync(_captureTo);

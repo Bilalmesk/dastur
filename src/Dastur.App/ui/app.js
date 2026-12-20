@@ -32,6 +32,9 @@ const strings = {
     teaching: "Recording. Do the task in the other window, then press Stop.",
     stop: "Stop",
     nameLabel: "Name this skill",
+    activityTitle: "What has run",
+    activityHint: "Every run, newest first, with how long it took and how it ended.",
+    noRuns: "Nothing has run yet.",
     askTitle: "What do you want done?",
     askHint: "Say it in your own words. I will work it out on the screen once and keep what worked as a skill you can run again.",
     askPlaceholder: "Put the words hello into the note and save it",
@@ -83,6 +86,9 @@ const strings = {
     teaching: "يُسجَّل الآن. نفّذ المهمة في النافذة الأخرى ثم اضغط إيقاف.",
     stop: "إيقاف",
     nameLabel: "اسم المهارة",
+    activityTitle: "ما الذي شُغّل",
+    activityHint: "كل تشغيل، الأحدث أولاً، مع مدّته وكيف انتهى.",
+    noRuns: "لم يُشغَّل شيء بعد.",
     askTitle: "ماذا تريد أن يُنجَز؟",
     askHint: "قلها بكلماتك. سأنجزها على الشاشة مرة واحدة وأحفظ ما نجح كمهارة تشغّلها متى شئت.",
     askPlaceholder: "اكتب الكلمة في الملاحظة ثم احفظها",
@@ -245,6 +251,8 @@ let view = "skills";
 function show(next) {
   view = next;
   const skills = next === "skills";
+  document.getElementById("activityview").hidden = next !== "activity";
+  if (next === "activity") renderRuns();
 
   // One thing on screen at a time: the shelf, or the ask. Leaving the shelf's heading and its panel behind while the
   // ask is open is what a half-finished view looks like.
@@ -255,8 +263,28 @@ function show(next) {
   if (!skills) document.getElementById("teaching").hidden = true;
 
   document.querySelectorAll(".rail .nav").forEach((el) => el.classList.remove("active"));
-  document.getElementById(next === "ask" ? "navAsk" : "navSkills").classList.add("active");
+  document.getElementById(next === "ask" ? "navAsk" : next === "activity" ? "navActivity" : "navSkills")
+    .classList.add("active");
   if (!skills) document.getElementById("askGoal").focus();
+}
+
+function renderRuns() {
+  const list = document.getElementById("runs");
+  const runs = state.runs || [];
+  if (!runs.length) {
+    list.innerHTML = `<li class="noruns">${esc(t().noRuns)}</li>`;
+    return;
+  }
+
+  list.innerHTML = runs.map((r) => `
+    <li class="run">
+      <span class="dot ${esc(r.status)}"></span>
+      <span class="what">
+        <b>${esc(r.skillName)}</b>
+        <small>${esc(r.at)}${r.trigger && r.trigger !== "manual" ? " · " + esc(r.trigger) : ""}${r.reason ? " · " + esc(r.reason) : ""}</small>
+      </span>
+      <span class="verdict2">${esc(r.text)}${r.ms > 0 ? ` · <span class="ltr">${r.ms} ms</span>` : ""}</span>
+    </li>`).join("");
 }
 
 function render() {
@@ -443,6 +471,7 @@ document.getElementById("teachStop").addEventListener("click", () => {
 
 document.getElementById("navSkills").addEventListener("click", () => show("skills"));
 document.getElementById("navAsk").addEventListener("click", () => show("ask"));
+document.getElementById("navActivity").addEventListener("click", () => show("activity"));
 
 document.getElementById("askGo").addEventListener("click", () => {
   const goal = document.getElementById("askGoal").value.trim();
