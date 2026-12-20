@@ -766,6 +766,28 @@ launch as much as Dastur. It now prints both halves and holds each to 1.5x a mea
 of Dastur's own work, on the runner at a992163 - so a 50% regression fails and a slow launch does not. A round number
 picked to be safe would have needed a doubling before it said anything.
 
+## A skill can be started three ways, and the record says which
+
+The window's Run button, a global key and a Windows scheduled task all reach the same replay, and each one is now
+proven on the runner by the installed app itself - it presses Run, sends the chord with `SendInput`, and asks Windows to
+run the task, then waits for the record:
+
+```
+"scheduledRunStatus": "verified", "scheduledRunWaitedMs": 4000,
+"windowRunStatus": "verified",   "windowRunMs": 1658,
+"hotkeyRunStatus": "verified",   "hotkeyRunMs": 1567, "hotkeyRunWaitedMs": 2000,
+"historyTriggersAfterKey": "schedule,app,hotkey"
+```
+
+Getting the third one took two runs and found a defect a person would have hit on their first key: setting a key in the
+window re-registered the hotkeys by making a second listener, and the named semaphore that stops two copies of Dastur
+fighting over chords refused it - so the key was reported as "taken" and never fired. The old listener is disposed
+first. `hotkeyProblem` is empty and `hotkeysActive` is true in the run above, and the record's three triggers say the
+three starts are distinguished rather than all filed as a person pressing Run.
+
+The Activity view used to print the engine's word for how a run started ("app", "hotkey"). It says "from the window",
+"from a key", "on a schedule" or "by hand" now.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
