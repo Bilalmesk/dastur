@@ -835,58 +835,23 @@ out by a model is about ten minutes, and a suite that takes ten minutes more on 
 reading. Until it has run green, the honest sentence stands: the loop is proven from the command line, the view is
 proven to open and answer in the window, and the two have not met in the window on the runner yet.
 
-## The model evidence, re-run on main 458dda7
+## The model evidence, re-run on main c5b4822
 
 Three models, two runs each, on the runner - the honesty run first, then the whole loop - and the same skill replayed
 with nothing configured:
 
 | model | honesty run | loop run | disagreements | replay of the kept skill |
 | --- | --- | --- | --- | --- |
-| `qwen2.5:3b` | `Done` in 90,464 ms | `Done` in 13,905 ms | nowhere | `verified` in 275 ms, 2 steps |
-| `llama3.1:8b-instruct-q4_K_M` | `Done` in 89,965 ms | `Done` in 12,645 ms | nowhere | `verified` in 206 ms, 2 steps |
-| `qwen2.5vl:3b` (shown the picture) | `Done` in 253,774 ms | `Done` in 204,511 ms | 1 each | `verified` in 192 ms, 2 steps |
+| `qwen2.5:3b` | `Done` in 90,113 ms | `Done` in 17,289 ms | nowhere | `verified` in 339 ms, 2 steps |
+| `llama3.1:8b-instruct-q4_K_M` | `Done` in 124,229 ms | `Done` in 12,930 ms | nowhere | `verified` in 263 ms, 2 steps |
+| `qwen2.5vl:3b` (shown the picture) | `Done` in 257,199 ms | `Done` in 187,420 ms | 2 | `verified` in 230 ms, 2 steps |
 
-Both disagreements are the same one, and it is the app winning it: "after step 1 the model said the task was finished
-("done"), but the ask says how to tell and the app's own check had not confirmed it, so the run went on". The kept skill
-is `Put your text into the body field`, 2 steps.
+Every run was kept as `Put your text into the body field`, 2 steps. The vision model's disagreements are the app's own
+check holding: it says the task is finished before the screen says so, and the run goes on until the app agrees.
 
-The number that carries the product is still the last column against the first: the work a model takes 12,645 to 253,774
-ms to work out replays in 192 to 275 ms with no model at all.
-
-## A real model, asked in the installed window, did the task
-
-This is the first run where a model answered a person in the installed app and the task got done:
-
-```
-"goal": "put the words \"hello from the window\" into the body field and press Save note - you will know it worked when the status line says it saved",
-"askSaid": "Kept as \"Put your text into the body field\" · 2 steps", "askMs": 66694,
-"askSteps": "1 Click Button \"Save note\" 2 Click Button \"Save note\" 3 SetText Edit \"Body\" 4 Click Button \"Save note\""
-dastur-ask-note.txt: hello from the window
-```
-
-Read the steps: the 3b model pressed Save twice and never typed. The app then typed the words the ask quoted into
-the one field - step 3 is the app's own step, not the model's - and the model's third Save was the one that counted.
-That is the whole design in four lines: the model proposes, the app does the part it knows and checks the result, and
-what finished is kept as a skill.
-
-Getting there took five runs, and every failure was mine to fix in the check or the product, never in the model:
-
-- the check read the window's "working it out" line as the answer and stopped after 518 ms;
-- the goal had no quoted words, so the app had nothing to type and nothing to check;
-- the goal had no way to tell it worked, so there was no evidence to check either;
-- the goal's quotes did not survive being re-quoted by whoever launched the app, so the app received a sentence with
-  no quoted words at all - it now arrives through a file, and the report carries the goal the app received;
-- a run that stopped as stuck could not say what the app had tried, so it said nothing useful; it now says which of
-  the four reasons stopped it from typing the words itself.
-
-The bar for this job is 100,041 ms, which is 1.5x the 66,694 ms measured at c370088.
-
-## What Ask needs from the person
-
-A goal that names the words in quotes and says how the person would know it worked gives the app two things it can act
-on and check without a model. A goal with neither leaves it with nothing to type and nothing to verify, and the run is
-then whatever the model can manage on its own - which, at 3b, is pressing Save. That is a real limitation and the
-window should eventually say it before the run rather than after.
+The number that carries the product is the last column against the first: work a model takes 12,930 to 257,199 ms to
+work out replays in 230 to 339 ms with no model at all. The run before this one (458dda7) measured 192 to 275 ms of
+replay and 12,645 to 253,774 ms of model time; the shape holds, the milliseconds move with the runner.
 
 ## Known limits of week one
 
