@@ -53,6 +53,16 @@ public sealed class WindowsScheduler
         return ok ? output : null;
     }
 
+    /// <summary>
+    /// The task in full, including the command it runs. "Task To Run" only appears in the verbose listing, and the
+    /// command is the part worth checking: a task pointed at the wrong executable looks created and does nothing.
+    /// </summary>
+    public string? QueryVerbose(string skillId)
+    {
+        var (ok, output) = Run(new List<string> { "/Query", "/TN", TaskName(skillId), "/FO", "LIST", "/V" });
+        return ok ? output : null;
+    }
+
     private static (bool Ok, string Output) Run(IEnumerable<string> arguments)
     {
         var start = new ProcessStartInfo("schtasks.exe")

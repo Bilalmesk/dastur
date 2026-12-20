@@ -679,8 +679,10 @@ public sealed class MainForm : Form
                 report["scheduleFromWindow"] = scheduled == "every day at 09:15";
                 report["taskNextRun"] = NextRunLine(nextRun);
                 report["taskCreated"] = !string.IsNullOrWhiteSpace(NextRunLine(nextRun));
-                report["taskCommand"] = TaskToRun(nextRun);
-                report["taskRunsTheCommandLine"] = TaskToRun(nextRun).Contains("cli\\dastur.exe", StringComparison.OrdinalIgnoreCase);
+                var verbose = scheduler.QueryVerbose(id) ?? "";
+                report["taskQuery"] = verbose.Length > 600 ? verbose[..600] : verbose;
+                report["taskCommand"] = TaskToRun(verbose);
+                report["taskRunsTheCommandLine"] = TaskToRun(verbose).Contains("cli\\dastur.exe", StringComparison.OrdinalIgnoreCase);
 
                 // Ask Windows to run the task now, and wait for the history to show it: a scheduled run has to write
                 // the same record a run from the window does, or the shelf never learns the skill ran.
@@ -694,9 +696,21 @@ public sealed class MainForm : Form
                         RedirectStandardOutput = true,
                         RedirectStandardError = true,
                     };
-                    using (var process = System.Diagnostics.Process.Start(run)) process?.WaitForExit(20000);
+                    using (var process = System.Diagnostics.Process.Start(run))
+                    {
+                        if (process is not null)
+                        {
+                            var said = (process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd()).Trim();
+                            process.WaitForExit(20000);
+                            report["taskRunExit"] = process.ExitCode;
+                            report["taskRunSaid"] = said.Length > 300 ? said[..300] : said;
+                        }
+                    }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    report["taskRunSaid"] = "could not ask Windows to run it: " + ex.Message;
+                }
 
                 var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
                 var waited = 0;
@@ -706,10 +720,14 @@ public sealed class MainForm : Form
                     waited += 2000;
                 }
 
-                var scheduledRuns = history.Read(id).Where(r => r.Trigger == "schedule").ToList();
+                var all = history.Read(id);
+                var scheduledRuns = all.Where(r => r.Trigger == "schedule").ToList();
                 report["scheduledRunRecorded"] = scheduledRuns.Count > 0;
                 report["scheduledRunWaitedMs"] = waited;
                 report["scheduledRunStatus"] = scheduledRuns.LastOrDefault()?.Status.ToString() ?? "";
+                report["historyFile"] = history.FileFor(id);
+                report["historyRecords"] = all.Count;
+                report["historyTriggers"] = string.Join(",", all.Select(r => r.Trigger));
                 report["taskGone"] = scheduler.Query(id) is null;
                 report["fileGone"] = !File.Exists(Path.Combine(_library.Root, safe + ".json"));
                 report["hotkeyGone"] = _library.HotkeyFor(id) is null;
@@ -755,7 +773,8 @@ public sealed class MainForm : Form
         foreach (var line in query.Split('\n'))
         {
             var trimmed = line.Trim();
-            if (trimmed.StartsWith("Task To Run", StringComparison.OrdinalIgnoreCase))
+            if (trimmed.StartsWith("Task To Run", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Task To Run:", StringComparison.OrdinalIgnoreCase))
             {
                 var colon = trimmed.IndexOf(':');
                 return colon >= 0 ? trimmed[(colon + 1)..].Trim() : trimmed;
