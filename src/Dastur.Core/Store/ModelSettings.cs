@@ -27,7 +27,17 @@ public sealed class ModelSettings
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Model);
 
-    public static string PathFor(string libraryRoot) => Path.Combine(libraryRoot, "settings.json");
+    /// <summary>
+    /// Beside the skills folder, never inside it. The library lists every .json in its own folder as a skill, so a
+    /// settings file kept there appeared on the shelf as a skill with no name and no steps, and pressing its key ran
+    /// nothing. Found by the installer check, not by reading the code.
+    /// </summary>
+    public static string PathFor(string libraryRoot)
+    {
+        var root = (libraryRoot ?? "").TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var parent = Path.GetDirectoryName(root);
+        return Path.Combine(string.IsNullOrEmpty(parent) ? root : parent, "settings.json");
+    }
 
     public static ModelSettings Load(string? libraryRoot)
     {

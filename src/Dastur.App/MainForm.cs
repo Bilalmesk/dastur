@@ -968,7 +968,15 @@ public sealed class MainForm : Form
         var report = new Dictionary<string, object?>();
         try
         {
-            var skill = _library.List().FirstOrDefault();
+            // The skill a person would press the key on: the one with the most steps. Taking the first one listed
+            // meant a stray file in the library could stand in for a skill, and a check that runs nothing looks
+            // exactly like a check that passed.
+            var skill = _library.List().OrderByDescending(s => s.Steps.Count).FirstOrDefault();
+            // Thrown rather than returned: the catch below is what writes the report, and a check that cannot run
+            // anything has to say so in the same place as any other failure.
+            if (skill is null || skill.Steps.Count == 0)
+                throw new InvalidOperationException("the shelf has no skill with steps, so there is nothing to run");
+            report["skillSteps"] = skill.Steps.Count;
             var chord = skill is null ? null : _library.HotkeyFor(skill.Id);
             report["skill"] = skill?.Name ?? "";
             report["chord"] = chord ?? "";
@@ -1103,6 +1111,9 @@ public sealed class MainForm : Form
             report["ceilingCard"] = Trim(ceilingText, 220);
             report["ceilingShownOnCard"] = ceilingText.Contains("stopped responding");
             report["ceilingChangedTheCard"] = Trim(ceilingText, 120) != Trim(changed, 120);
+            // A run that finished is not a run that was cut off. The skill has to have steps for this to prove
+            // anything, and the record has to be the one the ceiling wrote.
+            report["ceilingRecorded"] = ceilingRecord is not null && ceilingRecord.TimedOut;
             foreach (var notepad in System.Diagnostics.Process.GetProcessesByName("notepad"))
             {
                 try { notepad.Kill(); } catch { }

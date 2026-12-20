@@ -35,6 +35,29 @@ public class ModelSettingsTests
     }
 
     [Fact]
+    public void The_settings_live_beside_the_skills_folder_not_inside_it()
+    {
+        // Inside the folder, the library listed the settings file as a skill with no name and no steps, and the
+        // installer check found the phantom card before a person could.
+        var root = NewRoot();
+        try
+        {
+            var library = Path.Combine(root, "skills");
+            Directory.CreateDirectory(library);
+            new ModelSettings { Endpoint = "http://127.0.0.1:11434/v1", Model = "a-model" }.Save(library);
+
+            Assert.Equal(Path.Combine(root, "settings.json"), ModelSettings.PathFor(library));
+            Assert.True(File.Exists(Path.Combine(root, "settings.json")));
+            Assert.False(File.Exists(Path.Combine(library, "settings.json")));
+            Assert.Empty(new Dastur.Core.Library.SkillLibrary(library).List());
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
     public void A_key_is_never_written_next_to_the_skills()
     {
         var root = NewRoot();

@@ -171,6 +171,8 @@ jobs:
           path: artifacts
         continue-on-error: true
 
+      - uses: actions/checkout@v4
+
       - name: Compose the evidence file
         run: |
           mkdir -p out
@@ -183,8 +185,6 @@ jobs:
           } > out/summary.json
           find artifacts -type f 2>/dev/null | while read -r f; do cp "$f" "out/$(echo "$f" | tr '/' '_')"; done
           ls -la out
-
-      - uses: actions/checkout@v4
 
       - name: Push it to the ci-model-evidence branch
         env:

@@ -29,6 +29,22 @@ public class LibraryTests
     }
 
     [Fact]
+    public void A_file_in_the_folder_that_is_not_a_skill_is_not_a_skill()
+    {
+        // A settings file kept in the library folder listed as a skill with no name and no steps: a phantom card on
+        // the shelf that looked like a broken skill. Any json in the folder that does not hold a named skill is skipped.
+        var root = TempRoot();
+        var library = new SkillLibrary(root);
+        library.Save(Skill("a-1", "first"));
+        File.WriteAllText(Path.Combine(root, "settings.json"), "{\"endpoint\":\"http://localhost:11434/v1\",\"model\":\"qwen2.5:3b\"}");
+        File.WriteAllText(Path.Combine(root, "notes.json"), "{\"something\":true}");
+
+        var names = library.List().Select(s => s.Name).ToList();
+
+        Assert.Equal(new[] { "first" }, names);
+    }
+
+    [Fact]
     public void Renaming_changes_the_name_and_keeps_the_id()
     {
         var library = new SkillLibrary(TempRoot());

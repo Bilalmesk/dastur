@@ -304,6 +304,10 @@ jobs:
               throw "a run from outside the window did not appear on the shelf: before '$($bgJson.cardBeforeOutsideRun)' after '$($bgJson.cardAfterOutsideRun)'"
             }
             Say "a run from the command line showed up on the shelf without touching the window, after $($bgJson.outsideRunWaitedMs) ms: '$($bgJson.cardAfterOutsideRun)'"
+            if (-not $bgJson.ceilingRecorded) {
+              throw "a run cut off by its ceiling wrote no such record: status '$($bgJson.ceilingStatus)' reason '$($bgJson.ceilingReason)' card '$($bgJson.ceilingCard)'"
+            }
+            if ($bgJson.skillSteps -lt 1) { throw "the shelf's skill has no steps, so the checks ran nothing: $bgSaid" }
             if ($bgJson.ceilingStatus -ne "failed") {
               throw "a run that could not finish was not recorded as a failure: '$($bgJson.ceilingStatus)' / '$($bgJson.ceilingReason)'"
             }
@@ -390,6 +394,8 @@ jobs:
           path: artifacts
         continue-on-error: true
 
+      - uses: actions/checkout@v4
+
       - name: Compose the evidence
         run: |
           mkdir -p out
@@ -402,8 +408,6 @@ jobs:
           } > out/summary.json
           find artifacts -type f 2>/dev/null | while read -r f; do cp "$f" "out/$(echo "$f" | tr '/' '_')"; done
           ls -la out
-
-      - uses: actions/checkout@v4
 
       - name: Push it to the ci-installer-evidence branch
         env:

@@ -34,7 +34,14 @@ public sealed class SkillLibrary
             .Where(f => !string.Equals(Path.GetFileName(f), "library.json", StringComparison.OrdinalIgnoreCase))
             .Select(f =>
             {
-                try { return SkillStore.Load(f); }
+                // A folder of skills is also a folder a person may keep other things in, and a file that does not hold
+                // a skill with a name is not one: listing it put a card on the shelf with no name and no steps, which
+                // looks like a skill that is broken rather than a file that is not a skill.
+                try
+                {
+                    var skill = SkillStore.Load(f);
+                    return string.IsNullOrWhiteSpace(skill.Name) ? null : skill;
+                }
                 catch { return null; }
             })
             .Where(s => s is not null)
