@@ -13,10 +13,20 @@ public sealed class UiBridge
     private readonly SkillLibrary _library;
     private readonly SkillHistory _history;
 
-    public UiBridge(SkillLibrary library)
+    /// <summary>Why a skill's hotkey could not be registered, if it could not. Keyed by skill id.</summary>
+    private readonly IReadOnlyDictionary<string, string> _hotkeyProblems;
+
+    /// <summary>When a scheduled skill next runs, as the system scheduler reports it. Keyed by skill id.</summary>
+    private readonly IReadOnlyDictionary<string, string> _scheduleNext;
+
+    public UiBridge(SkillLibrary library,
+        IReadOnlyDictionary<string, string>? hotkeyProblems = null,
+        IReadOnlyDictionary<string, string>? scheduleNext = null)
     {
         _library = library;
         _history = new SkillHistory(Path.Combine(library.Root, "history"));
+        _hotkeyProblems = hotkeyProblems ?? new Dictionary<string, string>();
+        _scheduleNext = scheduleNext ?? new Dictionary<string, string>();
     }
 
     public string State()
@@ -38,7 +48,9 @@ public sealed class UiBridge
                 steps = skill.Steps.Count,
                 assertions = skill.Assertions.Count,
                 hotkey,
+                hotkeyProblem = _hotkeyProblems.TryGetValue(skill.Id, out var problem) ? problem : "",
                 schedule,
+                scheduleNext = _scheduleNext.TryGetValue(skill.Id, out var next) ? next : "",
                 status = StatusOf(last),
                 statusText = StatusText(last),
                 lastRun = last is null ? "" : When(last.StartedAt),

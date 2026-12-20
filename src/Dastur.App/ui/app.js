@@ -32,6 +32,8 @@ const strings = {
     teaching: "Recording. Do the task in the other window, then press Stop.",
     stop: "Stop",
     nameLabel: "Name this skill",
+    taken: "taken",
+    noMatch: "No skill matches that.",
     activityTitle: "What has run",
     activityHint: "Every run, newest first, with how long it took and how it ended.",
     noRuns: "Nothing has run yet.",
@@ -86,6 +88,8 @@ const strings = {
     teaching: "يُسجَّل الآن. نفّذ المهمة في النافذة الأخرى ثم اضغط إيقاف.",
     stop: "إيقاف",
     nameLabel: "اسم المهارة",
+    taken: "محجوز",
+    noMatch: "لا توجد مهارة بهذا الاسم.",
     activityTitle: "ما الذي شُغّل",
     activityHint: "كل تشغيل، الأحدث أولاً، مع مدّته وكيف انتهى.",
     noRuns: "لم يُشغَّل شيء بعد.",
@@ -186,7 +190,8 @@ function card(skill, index) {
     <div class="strip">${thumbs}</div>
     <div class="foot">
       <span>${esc(t().steps(skill.steps))} · ${esc(t().assertions(skill.assertions))}</span>
-      ${skill.hotkey ? `<span class="key">${esc(skill.hotkey)}</span>` : ""}
+      ${skill.hotkey ? `<span class="key ${skill.hotkeyProblem ? "taken" : ""}" title="${esc(skill.hotkeyProblem || "")}">${esc(skill.hotkey)}${skill.hotkeyProblem ? " · " + esc(t().taken) : ""}</span>` : ""}
+      ${skill.schedule ? `<span class="sched">${esc(skill.schedule)}${skill.scheduleNext ? " · " + esc(skill.scheduleNext) : ""}</span>` : ""}
     </div>
     <div class="bar"><i style="width:${Math.min(100, (skill.ms / 2000) * 100)}%"></i></div>
   </div>`;
@@ -315,7 +320,18 @@ function render() {
   where.className = "ltr path";
   where.textContent = state.library;
   sub.append(count, where);
-  grid.innerHTML = state.skills.map(card).join("");
+  const needle = (document.getElementById("find").value || "").trim().toLowerCase();
+  const shown = state.skills
+    .map((skill, i) => ({ skill, i }))
+    .filter(({ skill }) => !needle || skill.name.toLowerCase().includes(needle));
+
+  if (!shown.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(t().noMatch)}</div>`;
+    panel(null);
+    return;
+  }
+
+  grid.innerHTML = shown.map(({ skill, i }) => card(skill, i)).join("");
   grid.querySelectorAll(".card").forEach((el) => {
     el.addEventListener("click", () => {
       selected = Number(el.dataset.i);
@@ -468,6 +484,11 @@ document.getElementById("run").addEventListener("click", () => {
 document.getElementById("teachStop").addEventListener("click", () => {
   const name = document.getElementById("teachName").value || "";
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "teach-stop", name });
+});
+
+document.getElementById("find").addEventListener("input", () => {
+  if (view !== "skills") show("skills");
+  else render();
 });
 
 document.getElementById("navSkills").addEventListener("click", () => show("skills"));

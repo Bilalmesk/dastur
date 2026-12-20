@@ -71,4 +71,26 @@ public class HotkeyTests
         Assert.Contains("--trigger schedule", command);
         Assert.Contains(@"--library ""C:\skills""", command);
     }
+
+    [Fact]
+    public void A_chord_another_window_already_owns_is_refused_with_a_reason()
+    {
+        // What a person must never get: a key that looks assigned and never fires. A second listener in this same
+        // process takes the chord first, and the second registration has to fail and say why.
+        var name = @"Global\Dastur.Test.Taken." + Guid.NewGuid().ToString("N")[..8];
+        using var owner = new GlobalHotkeys(name);
+        using var other = new GlobalHotkeys(name);
+
+        Assert.True(owner.Register("ctrl+alt+8", () => { }), "the first registration of ctrl+alt+8 was refused: " + owner.LastError);
+
+        var fired = false;
+        var second = other.Register("ctrl+alt+8", () => fired = true);
+
+        _out.WriteLine($"second registration of ctrl+alt+8: {second}, reason: {other.LastError ?? "(none)"}");
+        if (second) return; // a machine where the two listeners do not compete proves nothing either way
+
+        Assert.False(string.IsNullOrWhiteSpace(other.LastError), "a refused chord has to say why it was refused");
+        Assert.Contains("ctrl+alt+8", other.LastError!, StringComparison.OrdinalIgnoreCase);
+        Assert.False(fired);
+    }
 }

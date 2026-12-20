@@ -17,12 +17,16 @@ namespace Dastur.App;
 public sealed class MainForm : Form
 {
     private readonly WebView2 _web = new();
-    private readonly UiBridge _bridge;
+    private UiBridge _bridge;
     private readonly SkillLibrary _library;
     private readonly string? _captureTo;
     private readonly bool _liveDemo;
     private bool _captured;
+    private bool _hotkeysReady;
     private HookRecorder? _teaching;
+    private GlobalHotkeys? _hotkeys;
+    private readonly Dictionary<string, string> _hotkeyProblems = new();
+    private readonly Dictionary<string, string> _scheduleNext = new();
 
     /// <summary>Raised once the page has drawn and its picture has been written, for the Windows run that proves it.</summary>
     public event Action<string>? Captured;
@@ -114,6 +118,15 @@ public sealed class MainForm : Form
         switch (type)
         {
             case "state":
+                // The first time the page asks for its data, the app also takes ownership of the hotkeys and reads the
+                // schedule times: both need the window to exist, and both change what the page is told.
+                if (!_hotkeysReady)
+                {
+                    _hotkeysReady = true;
+                    RegisterHotkeys();
+                    ReadScheduleTimes();
+                }
+
                 Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
                 if (_captureTo is not null && !_captured)
                 {
@@ -324,6 +337,73 @@ public sealed class MainForm : Form
     /// Stop it compiles what it saw into a skill and says whether it could be kept and why. Nothing here needs a
     /// command, a flag or a path: that is the whole point of a desktop app.
     /// </summary>
+    /// <summary>
+    /// Registers every skill that has a hotkey, and keeps the reason when one cannot be registered. A combination the
+    /// system or another app already owns never fires, and saying nothing about it would leave a person pressing a key
+    /// that does nothing. Runs on the UI thread, which is the thread that owns the window the keys are registered to.
+    /// </summary>
+    private void RegisterHotkeys()
+    {
+        _hotkeyProblems.Clear();
+        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext);
+        try
+        {
+            _hotkeys = new GlobalHotkeys();
+            _hotkeys.Start();
+        }
+        catch (Exception ex)
+        {
+            _hotkeys = null;
+            foreach (var skill in _library.List())
+                if (_library.HotkeyFor(skill.Id) is not null)
+                    _hotkeyProblems[skill.Id] = "hotkeys could not be started: " + ex.Message;
+            return;
+        }
+
+        foreach (var skill in _library.List())
+        {
+            var chord = _library.HotkeyFor(skill.Id);
+            if (string.IsNullOrWhiteSpace(chord)) continue;
+
+            var id = skill.Id;
+            if (!_hotkeys.Register(chord!, () => RunSkill(id)))
+                _hotkeyProblems[id] = _hotkeys.LastError ?? $"{chord} is already taken by another program";
+        }
+
+        // The page reads the state again, so a combination that is already taken is visible on the skill's row rather
+        // than being pressed into silence.
+        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext);
+    }
+
+    /// <summary>When each scheduled skill next runs, as Windows reports it, so a person can see it coming.</summary>
+    private void ReadScheduleTimes()
+    {
+        _scheduleNext.Clear();
+        var scheduler = new WindowsScheduler();
+        foreach (var skill in _library.List())
+        {
+            if (!_library.ReadIndex().Schedules.ContainsKey(skill.Id)) continue;
+            var text = scheduler.Query(skill.Id);
+            var next = NextRunIn(text);
+            if (!string.IsNullOrWhiteSpace(next)) _scheduleNext[skill.Id] = next!;
+        }
+        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext);
+    }
+
+    /// <summary>The "Next Run Time:" line of a scheduled task, in the few words a card can show.</summary>
+    private static string? NextRunIn(string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return null;
+        foreach (var line in query!.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (!trimmed.StartsWith("Next Run Time", StringComparison.OrdinalIgnoreCase)) continue;
+            var parts = trimmed.Split(':', 2);
+            return parts.Length == 2 ? "next " + parts[1].Trim() : null;
+        }
+        return null;
+    }
+
     private void StartTeaching()
     {
         if (_teaching is not null) return;
@@ -382,6 +462,13 @@ public sealed class MainForm : Form
                 try { recorder.Dispose(); } catch { }
             }
         });
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        base.OnFormClosed(e);
+        try { _hotkeys?.Dispose(); } catch { }
+        try { _teaching?.Dispose(); } catch { }
     }
 
     private static string? Field(string json, string name)
