@@ -47,9 +47,9 @@ public class GoalEvidenceTests
         var evidence = GoalEvidence.From(RealGoal);
 
         // The status control is on screen from the start; it is what it says that counts.
-        Assert.False(evidence.Holds(new[] { Status(null), Status2("") }, out _));
+        Assert.False(evidence.Holds(Screen(null, ""), out _));
 
-        Assert.True(evidence.Holds(new[] { Status("Saved to C:\\notes.txt") }, out var matched));
+        Assert.True(evidence.Holds(Screen("hello from a model", "Saved to C:\\notes.txt"), out var matched));
         Assert.Contains("\"saved\"", matched);
         Assert.Contains("Saved to", matched);
     }
@@ -59,14 +59,17 @@ public class GoalEvidenceTests
     {
         var evidence = GoalEvidence.From("When it has worked, the status line says saved.");
 
-        Assert.False(evidence.Holds(new[] { Status("unsaved changes") }, out _));
-        Assert.True(evidence.Holds(new[] { Status("Saved.") }, out _));
+        Assert.False(evidence.Holds(Screen("hello from a model", "unsaved changes"), out _));
+        Assert.True(evidence.Holds(Screen("hello from a model", "Saved."), out _));
     }
 
-    private static ElementTarget Status2(string holds) => new()
+    /// <summary>The field holding the words the ask quoted, which the check requires before it can pass.</summary>
+    private static ElementTarget Body(string? holds) => new()
     {
-        Name = "Status", AutomationId = "status2", ControlType = "Text", Value = holds
+        Name = "Body", AutomationId = "body", ControlType = "Edit", Value = holds
     };
+
+    private static ElementTarget[] Screen(string? body, string? status) => new[] { Body(body), Status(status) };
 
     [Fact]
     public void A_file_the_ask_names_is_checked_on_disk_and_nothing_else()
@@ -105,9 +108,9 @@ public class GoalEvidenceTests
     {
         var evidence = GoalEvidence.From(RealGoal);
 
-        Assert.False(evidence.Holds(new[] { Status("not saved yet") }, out _));
-        Assert.False(evidence.Holds(new[] { Status("no changes saved") }, out _));
-        Assert.True(evidence.Holds(new[] { Status("saved 2 files") }, out _));
+        Assert.False(evidence.Holds(Screen("hello from a model", "not saved yet"), out _));
+        Assert.False(evidence.Holds(Screen("hello from a model", "no changes saved"), out _));
+        Assert.True(evidence.Holds(Screen("hello from a model", "saved 2 files"), out _));
     }
 
     [Fact]
@@ -140,15 +143,15 @@ public class GoalEvidenceTests
     public void A_label_that_now_reads_the_words_counts_and_one_that_always_did_does_not()
     {
         var evidence = GoalEvidence.From(RealGoal);
-        var atStart = new[] { Status(null) };
+        var atStart = Screen("hello from a model", null);
         var before = ScreenBefore.Of(atStart);
 
         // The label says "Saved to ..." only after the save: it changed, so it is evidence.
-        Assert.True(evidence.Holds(new[] { Status("Saved to C:\\notes.txt") }, before, out var matched));
+        Assert.True(evidence.Holds(Screen("hello from a model", "Saved to C:\\notes.txt"), before, out var matched));
         Assert.Contains("shows", matched);
 
         // The same label, unchanged since the run began, is not evidence of anything this run did.
-        var unchanged = new[] { Status("Saved earlier today") };
+        var unchanged = Screen("hello from a model", "Saved earlier today");
         var beforeThat = ScreenBefore.Of(unchanged);
         Assert.False(evidence.Holds(unchanged, beforeThat, out _));
     }
@@ -159,5 +162,19 @@ public class GoalEvidenceTests
         // "status" and "line" name parts of a screen, not something the screen will say.
         var evidence = GoalEvidence.From(RealGoal);
         Assert.Equal(new[] { "saved" }, evidence.Words);
+    }
+
+    [Fact]
+    public void The_words_the_ask_quoted_have_to_be_on_the_screen_before_it_counts()
+    {
+        var evidence = GoalEvidence.From(RealGoal);
+        Assert.Equal(new[] { "hello from a model" }, evidence.Content);
+        Assert.Contains("and for the words it put in quotes", evidence.Why);
+
+        // Saved, but the field is empty: the status line is not the task.
+        Assert.False(evidence.Holds(Screen(null, "Saved to C:\\notes.txt"), out var why));
+        Assert.Contains("not on the screen yet", why);
+
+        Assert.True(evidence.Holds(Screen("hello from a model", "Saved to C:\\notes.txt"), out _));
     }
 }

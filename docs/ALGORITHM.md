@@ -85,6 +85,11 @@ and the app cannot check a state yet", or "nothing the app can check: the ask do
 The state case is not a guess at a check: it is the app saying it understood the ask and could not verify it. When
 the app reads an ask wrongly, that line is what says so.
 
+**What the person quoted has to be on the screen.** An ask that says "put the words \"hello from a model\" into the
+body" names its own content, and a status line that says "saved" while the field is empty is not that task. So the
+quoted words are checked before the evidence clause is: they have to appear on the screen, or the run is not
+finished. The runner found this one too - a 3b pressed Save without typing and the run was kept.
+
 **What that rule will not do.** If the ask never says how to tell, the app says so - "the ask does not say how to
 tell it worked, so the app cannot check it by itself" - and invents no check. A guess about what success looks like
 is worse than a run that admits it cannot tell.

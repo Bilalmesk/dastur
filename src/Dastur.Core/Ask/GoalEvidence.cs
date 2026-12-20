@@ -88,6 +88,13 @@ public sealed class GoalEvidence
     /// <summary>The words the app will look for on screen.</summary>
     public List<string> Words { get; init; } = new();
 
+    /// <summary>
+    /// Words the person put in quotes: their own content, which has to be on the screen before the task can be
+    /// called finished. A run that saves an empty field is not the task, however clearly the status line says it
+    /// saved, and the honesty test caught exactly that on the runner.
+    /// </summary>
+    public List<string> Content { get; init; } = new();
+
     /// <summary>What the app decided and why, in one sentence, for the run's record.</summary>
     public string Why { get; init; } = "";
 
@@ -158,12 +165,20 @@ public sealed class GoalEvidence
                 Why = $"the ask says to look for \"{clause}\", which holds no word a screen could show",
             };
 
+        var content = Regex.Matches(text, "\"([^\"]{2,})\"|«([^»]{2,})»|\u201C([^\u201D]{2,})\u201D")
+            .Select(m => (m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value).Trim())
+            .Where(v => v.Length > 0 && v.Any(char.IsLetterOrDigit))
+            .Distinct()
+            .ToList();
+
         return new GoalEvidence
         {
             Of = Kind.ScreenText,
+            Content = content,
             Clause = clause,
             Words = words,
-            Why = $"the ask says to look for \"{clause}\", so the app looks for: {string.Join(", ", words)}",
+            Why = $"the ask says to look for \"{clause}\", so the app looks for: {string.Join(", ", words)}" +
+                  (content.Count == 0 ? "" : $", and for the words it put in quotes: {string.Join(", ", content.Select(c => "\"" + c + "\""))}"),
         };
     }
 
@@ -213,9 +228,23 @@ public sealed class GoalEvidence
         matched = "";
         if (Of != Kind.ScreenText) return false;
 
-        foreach (var control in controls)
+        var screen = controls.ToList();
+
+        // What the person quoted has to be on the screen before anything else counts. "Saved" on the status line
+        // while the field is empty is a run that did not do the task.
+        foreach (var wanted in Content)
         {
-            foreach (var text in Words_Of(control))
+            var found = screen.Any(c => Texts(c).Any(t => t.Contains(wanted, StringComparison.OrdinalIgnoreCase)));
+            if (!found)
+            {
+                matched = $"the words the ask put in quotes are not on the screen yet: \"{Trim(wanted)}\"";
+                return false;
+            }
+        }
+
+        foreach (var control in screen)
+        {
+            foreach (var text in Texts(control))
             {
                 if (before is not null && !before.HasChanged(control, text)) continue;
 
@@ -239,7 +268,7 @@ public sealed class GoalEvidence
     }
 
     /// <summary>What a control says: what it holds, and what it reads.</summary>
-    private static IEnumerable<string> Words_Of(ElementTarget control)
+    private static IEnumerable<string> Texts(ElementTarget control)
     {
         if (!string.IsNullOrWhiteSpace(control.Value)) yield return control.Value!;
         if (!string.IsNullOrWhiteSpace(control.Name) &&

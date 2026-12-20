@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 191 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 193 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -312,6 +312,29 @@ first nine words of the sentence.
 
 What the next run has to show: a words-only model finishing on the app's check, and the vision model finishing by
 saving rather than by saying so.
+
+### The ninth run: all three models finished, on the app's check rather than their own judgement
+
+`5c143c8`, the commit where the model's yes stopped being able to end a run the ask says how to check. Same window,
+same three models, and for the first time every one of them reached `Done`:
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` (words only) | clicked "Save note" once, `Done` in **24,202 ms** |
+| `llama3.1:8b-instruct-q4_K_M` (words only) | typed, clicked Save, `Done` in **82,535 ms**, and `Done` in 12,034 ms in the second test |
+| `qwen2.5vl:3b` (shown the picture) | typed, clicked Save, `Done` in **181,320 ms**; its "done" after typing alone was recorded as a disagreement and the run went on until the save |
+
+Every finished run ended on the same sentence, computed by the app from the screen and not from the model:
+`the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt"
+#status ... which shows "Saved to D:\a\_temp\dastur-model-note.txt"`. The two models that could not answer "is it
+finished?" for five runs finished the task anyway, because the question is no longer theirs to answer.
+
+Two runs were kept on the shelf as "Put your text into the body field", and the cheap path replayed them.
+
+And the honesty test failed for the whole commit, correctly: the 3b pressed Save **without typing anything**, the
+status line said it saved, the app's check passed, and a run that saved an empty field was kept. The status line is
+not the task. Fixed: the words the person put in quotes are now part of the check - a run cannot be finished until
+the words the ask quoted are on the screen. The 3b's next run either types them or does not finish.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 

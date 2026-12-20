@@ -155,7 +155,11 @@ public sealed class AskSession
                         $"the screen shows what the ask said would mean it worked: {matched}", recording: true);
                 }
 
-                _steps[^1].EvidenceSaid = "not on screen yet: " + string.Join(", ", _evidence.Words);
+                // When the check fails for a reason of its own - the words the person quoted are not on the screen -
+                // that reason is what a person needs to read, not a list of words that were not found.
+                _steps[^1].EvidenceSaid = string.IsNullOrEmpty(matched)
+                    ? "not on screen yet: " + string.Join(", ", _evidence.Words)
+                    : matched;
             }
 
             // Asking for the next action and asking whether the task is finished are different questions. A model
@@ -256,12 +260,18 @@ public sealed class AskSession
                 return Finish(AskStatus.Done, $"the ask named a file and it is there: {there2}", recording: true);
             }
 
-            if (_evidence is { Of: GoalEvidence.Kind.ScreenText } && _controls is not null &&
-                _evidence.Holds(_controls(), _before, out var matched2))
+            if (_evidence is { Of: GoalEvidence.Kind.ScreenText } && _controls is not null)
             {
-                _steps[^1].EvidenceSaid = matched2;
-                return Finish(AskStatus.Done,
-                    $"the screen shows what the ask said would mean it worked: {matched2}", recording: true);
+                if (_evidence.Holds(_controls(), _before, out var matched2))
+                {
+                    _steps[^1].EvidenceSaid = matched2;
+                    return Finish(AskStatus.Done,
+                        $"the screen shows what the ask said would mean it worked: {matched2}", recording: true);
+                }
+
+                _steps[^1].EvidenceSaid = string.IsNullOrEmpty(matched2)
+                    ? "not on screen yet: " + string.Join(", ", _evidence.Words)
+                    : matched2;
             }
 
             if (isDone is not null)

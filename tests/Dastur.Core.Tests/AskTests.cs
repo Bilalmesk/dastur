@@ -260,7 +260,7 @@ public class AskTests
     };
 
     private const string GoalThatSaysHowToTell =
-        "Put the words \"hello\" into the body, then click Save. " +
+        "Put the words into the body, then click Save. " +
         "When it has worked, the status line says saved.";
 
     [Fact]
@@ -384,5 +384,23 @@ public class AskTests
 
         Assert.Equal(AskStatus.Done, result.Status);
         Assert.Contains("looked at the screen", result.Message);
+    }
+
+    [Fact]
+    public void A_run_that_saved_an_empty_field_is_not_finished_by_a_status_line_that_says_saved()
+    {
+        // What the runner caught on the 3b: it pressed Save without typing, the status line said it saved, and the
+        // run was kept. The words the person quoted were never on the screen, so the task is not done.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 2 });
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var i = 0;
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => new AskAction { Kind = AskActionKind.Wait, WaitMs = ++i });
+
+        Assert.Equal(AskStatus.GaveUp, result.Status);
+        Assert.Contains("not on the screen yet", result.Steps[0].EvidenceSaid);
     }
 }
