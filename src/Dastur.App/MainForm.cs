@@ -688,6 +688,17 @@ public sealed class MainForm : Form
                 var all = history.Read(id);
                 var scheduledRuns = all.Where(r => r.Trigger == "schedule").ToList();
 
+                // The shelf was drawn before that run happened. Hand the page the new state and read back what it says
+                // about a skill that has now run: the sentence under "why it went there" is the one worth checking.
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                await Task.Delay(700);
+                var why = await _web.CoreWebView2.ExecuteScriptAsync(
+                    "Array.from(document.querySelectorAll('#panelBody .assert')).map(e => e.innerText.replace(/\\s+/g,' ').trim()).join(' | ')");
+                var badge = await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.querySelector('.card .pill')||{}).innerText || ''");
+                report["panelAfterRun"] = Trim(why, 400);
+                report["cardBadgeAfterRun"] = Trim(badge, 60);
+
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "window.chrome.webview.postMessage({type:'delete',id:" + idJson + "})");
                 await Task.Delay(1200);
@@ -759,6 +770,15 @@ public sealed class MainForm : Form
     }
 
     /// <summary>The "Next Run Time:" value of a task query, so the report says when Windows thinks it will run.</summary>
+    private static string Trim(string jsonQuoted, int max)
+    {
+        // ExecuteScriptAsync hands back a JSON string literal; the text is what a person would read.
+        var text = jsonQuoted;
+        try { text = JsonSerializer.Deserialize<string>(jsonQuoted) ?? ""; } catch { }
+        text = text.Replace("\r", " ").Replace("\n", " ");
+        return text.Length > max ? text[..max] : text;
+    }
+
     private static string TaskToRun(string query)
     {
         foreach (var line in query.Split('\n'))
