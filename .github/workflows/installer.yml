@@ -200,6 +200,27 @@ jobs:
             Say "deleting it from the window took the file, the hotkey, the schedule and the task"
             $env:DASTUR_LIBRARY = $skills
 
+            # Ask, in the window, the way a person asks. With no model set up the answer has to be a sentence that
+            # says so, and it has to arrive: a box that swallows what was typed is worse than no box.
+            Say "asking the installed window for something in words"
+            $ask = Join-Path $env:RUNNER_TEMP "selftest-ask"
+            Remove-Item "$ask.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfask", $ask | Out-Null
+            $deadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$ask.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$ask.json")) { throw "the app never wrote its ask report" }
+            $askSaid = Get-Content "$ask.json" -Raw
+            Say "ask check said: $askSaid"
+            $askJson = $askSaid | ConvertFrom-Json
+            if (-not $askJson.ok) { throw "the ask check failed: $($askJson.error)" }
+            if ($askJson.viewShown -ne "ask") { throw "the Ask view did not open: $askSaid" }
+            if ([string]::IsNullOrWhiteSpace($askJson.askSaid)) { throw "the window said nothing after Do it: $askSaid" }
+            if (-not $askJson.modelConfigured -and $askJson.askSaid -notmatch "no model") {
+              throw "with no model set up the window has to say so, and it said: $($askJson.askSaid)"
+            }
+            if ($askJson.askMs -gt 15000) { throw "the window took $($askJson.askMs) ms to answer, over the 15000 ms bar" }
+            Say "the window answered in $($askJson.askMs) ms with: $($askJson.askSaid)"
+
             Say "launching it the way a person would"
             $proc = Start-Process -FilePath $exe -PassThru
             $deadline = (Get-Date).AddSeconds(60)
@@ -258,6 +279,7 @@ jobs:
             ${{ runner.temp }}/selftest-live.png
             ${{ runner.temp }}/selftest-live.png.json
             ${{ runner.temp }}/selftest-edit.json
+            ${{ runner.temp }}/selftest-ask.json
           if-no-files-found: warn
 
   evidence:

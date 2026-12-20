@@ -36,11 +36,15 @@ public sealed class MainForm : Form
     public int? CardCount { get; private set; }
 
     private readonly string? _editTo;
+    private readonly string? _askTo;
     private bool _editDone;
+    private bool _askDone;
 
-    public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null)
+    public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
+        string? askTo = null)
     {
         _editTo = editTo;
+        _askTo = askTo;
         _library = library;
         _bridge = new UiBridge(library);
         _captureTo = captureTo;
@@ -146,6 +150,19 @@ public sealed class MainForm : Form
                         await ProveEditAsync(_editTo);
                     };
                     editTimer.Start();
+                }
+
+                if (_askTo is not null && !_askDone)
+                {
+                    _askDone = true;
+                    var askTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    askTimer.Tick += async (_, _) =>
+                    {
+                        askTimer.Stop();
+                        askTimer.Dispose();
+                        await ProveAskAsync(_askTo);
+                    };
+                    askTimer.Start();
                 }
 
                 if (_captureTo is not null && !_captured)
@@ -629,6 +646,67 @@ public sealed class MainForm : Form
         return doc.RootElement.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+    }
+
+    /// <summary>
+    /// Asks the window for something in words, the way a person does: open Ask, type, press Do it, and read what the
+    /// window says and how long it took to say it. With no model set up the honest answer is a sentence, and the
+    /// point of this check is that the sentence arrives rather than the window sitting there.
+    /// </summary>
+    private async Task ProveAskAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            var configured = AskModelOptions.FromEnvironment().IsConfigured;
+            report["modelConfigured"] = configured;
+
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "window.chrome.webview.postMessage({type:'view',view:'ask'})");
+            await Task.Delay(400);
+
+            var shown = await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('askview')||{}).hidden === false ? 'ask' : 'not-ask'");
+            report["viewShown"] = Trim(shown, 20);
+
+            clock.Restart();
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "document.getElementById('askGoal').value = 'put the words hello into the note and save it';" +
+                "document.getElementById('askGo').click();");
+
+            var said = "";
+            var waited = 0;
+            while (waited < 30_000)
+            {
+                await Task.Delay(500);
+                waited += 500;
+                var text = await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('askState')||{}).innerText || ''");
+                said = Trim(text, 300);
+                if (!string.IsNullOrWhiteSpace(said)) break;
+            }
+
+            report["ok"] = true;
+            report["askSaid"] = said;
+            report["askMs"] = clock.ElapsedMilliseconds;
+            report["askWaitedMs"] = waited;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Close();
     }
 
     /// <summary>

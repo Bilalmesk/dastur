@@ -19,7 +19,8 @@ internal static class Program
         // The edit check drives the window the way a person does: the page posts the same messages a click posts, and
         // the app has to do the work on disk. A picture cannot show that a file is gone; this can.
         var editTo = Arg(args, "--selfedit");
-        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo);
+        var askTo = Arg(args, "--selfask");
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo);
 
         if (editTo is not null)
         {
@@ -31,6 +32,18 @@ internal static class Program
                 form.Close();
             };
             timeout.Start();
+        }
+
+        if (askTo is not null)
+        {
+            var askTimeout = new System.Windows.Forms.Timer { Interval = 90_000 };
+            askTimeout.Tick += (_, _) =>
+            {
+                askTimeout.Stop();
+                File.WriteAllText(askTo + ".json", "{\"ok\":false,\"error\":\"the ask check did not finish within 90 seconds\"}");
+                form.Close();
+            };
+            askTimeout.Start();
         }
 
         if (captureTo is not null)
