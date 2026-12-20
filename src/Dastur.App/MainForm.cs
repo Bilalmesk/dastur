@@ -489,6 +489,14 @@ public sealed class MainForm : Form
     {
         _hotkeyProblems.Clear();
         _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext);
+
+        // The listener holds a named semaphore that says "this process owns the hotkeys", and a second listener in the
+        // same process is refused by it: "another Dastur holds the hotkeys". Re-registering after a key was set in the
+        // window made a second one, so the key a person had just chosen was reported as taken by itself and never
+        // fired. The old listener goes first.
+        try { _hotkeys?.Dispose(); } catch { }
+        _hotkeys = null;
+
         try
         {
             _hotkeys = new GlobalHotkeys();
