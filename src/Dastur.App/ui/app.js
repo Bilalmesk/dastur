@@ -259,7 +259,7 @@ function show(next) {
   document.querySelector(".head").hidden = !skills;
   document.getElementById("grid").hidden = !skills;
   document.querySelector(".panel").hidden = !skills;
-  document.getElementById("askview").hidden = skills;
+  document.getElementById("askview").hidden = next !== "ask";
   if (!skills) document.getElementById("teaching").hidden = true;
 
   document.querySelectorAll(".rail .nav").forEach((el) => el.classList.remove("active"));
