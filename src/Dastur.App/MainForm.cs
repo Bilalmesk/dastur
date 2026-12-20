@@ -726,12 +726,15 @@ public sealed class MainForm : Form
             report["goal"] = goal;
             // Typed the way a person types it: setting the value alone fires no input event, so the window never had a
             // chance to say what it needs and the check was reading a hint that could not have appeared.
-            clock.Restart();
             await _web.CoreWebView2.ExecuteScriptAsync(
                 "const box = document.getElementById('askGoal');" +
                 "box.value = '" + goal + "';" +
                 "box.dispatchEvent(new Event('input', { bubbles: true }));");
+
+            // The clock starts at the press, not at the typing: this number is how long the window takes to answer,
+            // and the pause here is the moment a person would have while reading what the window says it needs.
             await Task.Delay(700);
+            clock.Restart();
             await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('askGo').click();");
 
             // A model working out a screen takes tens of seconds; the no-model answer is immediate.
