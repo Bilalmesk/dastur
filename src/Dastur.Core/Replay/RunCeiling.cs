@@ -84,6 +84,11 @@ public static class RunCeiling
         var named = (open ?? Array.Empty<string>())
             .Where(t => !string.IsNullOrWhiteSpace(t))
             .Select(t => t.Trim())
+            // A name with a path in it is a window title, not a program: printing "C:\ProgramData\GitHub\Hosted..."
+            // at a person names a folder rather than the thing they were looking at, so it is left out rather than
+            // shortened. A name that runs long is cut, because a document title is not a program name either.
+            .Where(t => !t.Contains('\\') && !t.Contains('/'))
+            .Select(t => t.Length <= 32 ? t : t[..32].TrimEnd() + "...")
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(4)
             .ToList();

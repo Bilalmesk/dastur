@@ -80,7 +80,7 @@ public static partial class Program
             () => engine.Run(skill, values, runOptions),
             RunCeiling.DefaultMs,
             () => lastStep.Length > 0 ? lastStep : null,
-            OpenWindows.Titles,
+            OpenWindows.Names,
             () => timedOut = true);
 
         if (result.TimedOut)

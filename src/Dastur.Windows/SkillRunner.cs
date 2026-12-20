@@ -50,7 +50,7 @@ public sealed class SkillRunner
             }),
             ceilingMs,
             () => lastStep.Length > 0 ? lastStep : null,
-            OpenWindows.Titles,
+            OpenWindows.Names,
             () => timedOut = true);
 
         if (result.TimedOut)

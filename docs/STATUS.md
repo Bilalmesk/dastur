@@ -29,7 +29,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   was cut off after **411 ms**, the record is `failed`, and the card reads *"it stopped responding after under a second,
   after step 3 (type into Document \"Text Editor\" #15 in notepad) finished, so the run was ended. Untitled - Notepad,
   Dastur, ... were open at the time"* - the step it last finished and the windows that were open, which is the part a
-  person can check against their own screen;
+  person can check against their own screen. That run named one window by a path
+  (`C:\ProgramData\GitHub\HostedComputeAgent\hosted-compu...`), so what it names now is the program - `Notepad`,
+  `Dastur`, `Terminal` - rather than a folder;
 - a run started outside the window appears on the shelf without anyone touching it: **46,000 ms** after the command
   line was started, the card had changed;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
@@ -43,7 +45,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 223 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 224 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -74,7 +76,8 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
   no name means no model, the saved one is what Ask uses when the environment says nothing, the environment still
   wins for a single run, a settings file that makes no sense is an empty setting rather than a crash, a key is never
   written beside the skills, and the settings file lives beside the skills folder rather than in it;
-- the ceiling: a run that finishes comes back untouched; a run that never finishes is ended at the ceiling,
+- the ceiling: the windows it names are programs, not window titles with a path in them, cut at four and de-duplicated;
+  a run that finishes comes back untouched; a run that never finishes is ended at the ceiling,
   asked to stop at its next step, and reported as a failure whose reason names the step it last finished and
   the windows that were open; a run that never finished its first step says that instead; a run that throws
   is a failure with its message; and the default ceiling is checked to sit well above the slowest measured

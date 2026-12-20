@@ -46,6 +46,34 @@ public class RunCeilingTests
     }
 
     [Fact]
+    public void The_windows_are_named_the_way_a_person_would_name_them()
+    {
+        // The runner's own helper window is called "C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent",
+        // and a reason that says that names a folder rather than the thing the person was looking at. Long names are
+        // cut, duplicates go, and a short list is enough to recognise the screen.
+        var result = RunCeiling.Run(
+            () => { Thread.Sleep(5_000); return new RunResult(); },
+            ceilingMs: 150,
+            windowsOpen: () => new[]
+            {
+                "Notepad",
+                "C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent",
+                "notepad",
+                "Dastur",
+                "Terminal",
+                "Calculator",
+                "Slack",
+            });
+
+        Assert.Contains("Notepad", result.Reason);
+        Assert.Contains("Dastur", result.Reason);
+        Assert.DoesNotContain("hosted-compute-agent", result.Reason);
+        Assert.DoesNotContain("ProgramData", result.Reason);
+        Assert.DoesNotContain("Slack", result.Reason);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(result.Reason, "Notepad"));
+    }
+
+    [Fact]
     public void A_run_that_never_finishes_its_first_step_says_that_instead_of_naming_a_step()
     {
         var result = RunCeiling.Run(() => { Thread.Sleep(5_000); return new RunResult(); }, 200);
