@@ -149,7 +149,9 @@ jobs:
           $targetProc = Start-Process -FilePath $app.FullName -PassThru
           Start-Sleep -Seconds 4
 
-          $goal = "put the words hello from the window into the body field and press Save note"
+          # The words are in quotes because that is how a person says which words they mean, and it is the only way
+          # the app can know them: "the words it put in quotes" is the rule the ask's evidence works from.
+          $goal = 'put the words "hello from the window" into the body field and press Save note'
           $report = Join-Path $env:RUNNER_TEMP "selftest-ask-model"
           Remove-Item "$report.json" -ErrorAction SilentlyContinue
           Start-Process -FilePath $exe -ArgumentList "--selfask", $report, "--goal", $goal | Out-Null
