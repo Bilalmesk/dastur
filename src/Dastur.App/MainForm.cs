@@ -988,9 +988,19 @@ public sealed class MainForm : Form
             var beforeText = await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.querySelector('.card .meta')||{}).innerText || ''");
 
+            // The hotkey run left its own Notepad open, and a second run on top of it lands on a Save As dialog
+            // rather than the window the skill was written for. One window at a time, as a person would have it.
+            foreach (var notepad in System.Diagnostics.Process.GetProcessesByName("notepad"))
+            {
+                try { notepad.Kill(); } catch { }
+            }
+            await Task.Delay(1500);
+
             try
             {
                 var cli = Path.Combine(AppContext.BaseDirectory, "cli", "dastur.exe");
+                report["cliPath"] = cli;
+                report["cliExists"] = File.Exists(cli);
                 if (File.Exists(cli) && skill is not null)
                 {
                     var start = new System.Diagnostics.ProcessStartInfo(cli)
@@ -1003,7 +1013,12 @@ public sealed class MainForm : Form
                     start.ArgumentList.Add("--library");
                     start.ArgumentList.Add(Path.GetFullPath(_library.Root));
                     using var process = System.Diagnostics.Process.Start(start);
-                    process?.WaitForExit(60_000);
+                    if (process is not null)
+                    {
+                        var said = (process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd()).Trim();
+                        report["cliExit"] = process.WaitForExit(45_000) ? process.ExitCode : -1;
+                        report["cliSaid"] = Trim(said.Length > 0 ? said[^Math.Min(300, said.Length)..] : "", 300);
+                    }
                 }
             }
             catch { }
