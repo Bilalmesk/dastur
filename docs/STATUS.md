@@ -762,8 +762,9 @@ window to type into, and reads the line the window prints:
 The cross-machine replay test also failed once on the way here, and not because anything was slow in Dastur: the whole
 replay took 2365 ms and 1504 ms of it was Windows starting the app and its window appearing. The test printed the
 steps and every one of them was ok. Its bar was 2000 ms for the whole replay, which measures the runner's process
-launch as much as Dastur. It now prints both numbers and holds the total under 4000 ms and Dastur's own steps under
-1200 ms, so a regression to model speed still fails and a slow launch does not.
+launch as much as Dastur. It now prints both halves and holds each to 1.5x a measured run - 2365 ms total and 861 ms
+of Dastur's own work, on the runner at a992163 - so a 50% regression fails and a slow launch does not. A round number
+picked to be safe would have needed a doubling before it said anything.
 
 ## Known limits of week one
 
