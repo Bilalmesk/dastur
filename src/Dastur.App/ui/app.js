@@ -244,11 +244,19 @@ let view = "skills";
 
 function show(next) {
   view = next;
-  document.getElementById("grid").hidden = next !== "skills";
-  document.getElementById("askview").hidden = next !== "ask";
+  const skills = next === "skills";
+
+  // One thing on screen at a time: the shelf, or the ask. Leaving the shelf's heading and its panel behind while the
+  // ask is open is what a half-finished view looks like.
+  document.querySelector(".head").hidden = !skills;
+  document.getElementById("grid").hidden = !skills;
+  document.querySelector(".panel").hidden = !skills;
+  document.getElementById("askview").hidden = skills;
+  if (!skills) document.getElementById("teaching").hidden = true;
+
   document.querySelectorAll(".rail .nav").forEach((el) => el.classList.remove("active"));
   document.getElementById(next === "ask" ? "navAsk" : "navSkills").classList.add("active");
-  if (next === "ask") document.getElementById("askGoal").focus();
+  if (!skills) document.getElementById("askGoal").focus();
 }
 
 function render() {
