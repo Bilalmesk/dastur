@@ -45,7 +45,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 224 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 228 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -70,6 +70,9 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
   index file a person can read;
 - history: a healed run is recorded as healed, evidence paths are kept per step, and the history is
   append-only;
+- the first skill a person sees: written from the control the machine has (a `Document` with an automation id, or an
+  `Edit` without one), it validates, it asserts the process and the text rather than a window title that changes with
+  the Notepad version, it keeps one id so seeding twice makes one card, and it survives the round trip through the file;
 - a file in the library folder that is not a skill is not listed as one (a settings file kept there put a phantom
   card on the shelf with no name and no steps, which the installer check found);
 - the model a person types into the window: it survives a restart, an address typed without a scheme gets one,
@@ -1077,7 +1080,9 @@ twenty minutes, fixed on top, no rewrite.
 - Ask needs the person to name the words in quotes and say how they would know it worked. With neither, the app has
   nothing to type and nothing to check, and the run is whatever the model manages alone - at 3b, pressing Save. The
   window says so while they type.
-- The sample skill is written for the Notepad that Windows 11 ships (`Document name="Text Editor" id="15"`). On a
-  machine with the classic Notepad its type step would need re-recording, which `dastur tree` makes a two-minute job.
+- The first skill is written by the installer from the Notepad that is on the machine rather than shipped: it opens
+  Notepad for a moment, reads what the editor is called there (Windows 11's Notepad calls it a `Document` with
+  automation id 15, the classic one an `Edit` with none), writes the skill from that and closes Notepad. If no editor
+  can be read it writes nothing and says so, which leaves the shelf empty rather than showing a card that will fail.
 - The Arabic in the window is machine-written. It is there because the window is bilingual, and it is waiting for
   Bilal to correct it; none of it should be treated as his words.
