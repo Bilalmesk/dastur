@@ -153,6 +153,12 @@ jobs:
             Say "shelf: $skills"
             $env:DASTUR_LIBRARY = $skills
 
+            # The shelf has run once before it is photographed: an empty Activity view proves the empty state and
+            # nothing else, and a card that has never run cannot show that a run changes it.
+            Say "running the shelf's own skill once, so the picture shows a shelf that has run"
+            & $cli run "notepad-note-1797685854" --library $skills 2>&1 | Select-Object -First 12 | ForEach-Object { Say "  $_" }
+            Say "that run ended with exit code $LASTEXITCODE"
+
             Say "asking the installed app to photograph a run in progress"
             $live = Join-Path $env:RUNNER_TEMP "selftest-live.png"
             $liveReport = "$live.json"
