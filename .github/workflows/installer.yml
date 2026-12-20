@@ -218,7 +218,9 @@ jobs:
             if (-not $askJson.modelConfigured -and $askJson.askSaid -notmatch "no model") {
               throw "with no model set up the window has to say so, and it said: $($askJson.askSaid)"
             }
-            if ($askJson.askMs -gt 15000) { throw "the window took $($askJson.askMs) ms to answer, over the 15000 ms bar" }
+            # Baseline: with no model set up, the window answered in 507 ms on the runner at 48ad38c. The bar is
+            # 1.5x that, so a 50% regression fails; a round number picked to be safe would have needed a doubling.
+            if ($askJson.askMs -gt 760) { throw "the window took $($askJson.askMs) ms to answer, over 1.5x the 507 ms baseline" }
             Say "the window answered in $($askJson.askMs) ms with: $($askJson.askSaid)"
 
             Say "launching it the way a person would"

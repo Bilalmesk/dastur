@@ -788,6 +788,25 @@ three starts are distinguished rather than all filed as a person pressing Run.
 The Activity view used to print the engine's word for how a run started ("app", "hotkey"). It says "from the window",
 "from a key", "on a schedule" or "by hand" now.
 
+## Ask, driven from the installed window
+
+The Ask view had been photographed and its loop had been proven from the command line, but nobody had ever pressed Do it
+in the installed app on the runner. The window now does it to itself: it presses Ask in the rail, types a goal, presses
+Do it, and writes down what the window said and how long it took.
+
+```
+"viewShown": "ask", "modelConfigured": false,
+"askSaid": "It was not kept: no model is set up yet, so there is nothing to ask", "askMs": 507
+```
+
+With no model set up that sentence is the correct answer, and the check requires it rather than accepting silence. The
+bar is 760 ms, which is 1.5x the 507 ms measured on the runner at 48ad38c, so a 50% regression fails.
+
+The first version of this check passed a message asking the app to switch view, which did nothing at all: the app sends
+view messages to the page and does not accept them, so the view never opened and the check was testing a message with no
+handler. It presses the rail's button now, which is the path a person takes, and reads the view's height to see it is on
+screen.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
