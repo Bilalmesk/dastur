@@ -56,6 +56,10 @@ public sealed class ReplayEngine
 
         foreach (var step in skill.Steps)
         {
+            if (options.ShouldStop?.Invoke() == true)
+                return Finish(skill, outcomes, null, start, ctx, paused: true,
+                    detail: $"you stopped it before step {step.Index + 1}");
+
             var stepStart = _clock.NowMs;
             var (status, detail) = Execute(skill, step, values, options, ctx);
             var outcome = new StepOutcome

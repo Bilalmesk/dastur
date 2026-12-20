@@ -45,6 +45,7 @@ public sealed class MainForm : Form
     private readonly string? _askGoal;
     private readonly string? _teachTo;
     private bool _teachDone;
+    private volatile bool _stopRequested;
     private bool _editDone;
     private bool _askDone;
 
@@ -238,9 +239,16 @@ public sealed class MainForm : Form
             {
                 var id = Field(e.WebMessageAsJson, "id");
                 if (string.IsNullOrWhiteSpace(id)) break;
+                _stopRequested = false;
                 _ = Task.Run(() => RunSkill(id));
                 break;
             }
+
+            case "stop-run":
+                // The run asks this before each step, so a stop lands between steps and never in the middle of one:
+                // a click half-done is worse than a run that finishes its step and then stops.
+                _stopRequested = true;
+                break;
 
             case "teach":
                 StartTeaching();
@@ -416,7 +424,7 @@ public sealed class MainForm : Form
             var skill = _library.Load(id);
 
             // Each step goes to the page as it happens, so a person watching sees the work rather than a spinner.
-            var result = new SkillRunner(_library).Run(skill, trigger: trigger, onStep: step =>
+            var result = new SkillRunner(_library).Run(skill, trigger: trigger, shouldStop: () => _stopRequested, onStep: step =>
                 BeginInvoke(new Action(() => Post(new
                 {
                     type = "step",
@@ -1092,6 +1100,37 @@ public sealed class MainForm : Form
                 report["hotkeyRunMs"] = hotkeyRun?.TotalMs ?? 0;
                 report["hotkeyRunWaitedMs"] = keyWaited;
                 report["historyTriggersAfterKey"] = string.Join(",", history.Read(id).Select(r => r.Trigger));
+
+                // Stopping a run: the button appears while a run is going, and pressing it pauses the run rather than
+                // failing it. The record says "paused" with the sentence, because a person stopping a run is not the
+                // skill going wrong.
+                foreach (var notepad in System.Diagnostics.Process.GetProcessesByName("notepad"))
+                {
+                    try { notepad.Kill(); } catch { }
+                }
+                await Task.Delay(1000);
+
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'run',id:" + idJson + "})");
+                await Task.Delay(250);
+                var stopVisible = await _web.CoreWebView2.ExecuteScriptAsync(
+                    "((document.getElementById('stopRun')||{}).hidden === false) ? 'shown' : 'hidden'");
+                await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('stopRun').click()");
+
+                var stopWaited = 0;
+                Dastur.Core.History.RunRecord? stopped = null;
+                while (stopWaited < 30_000)
+                {
+                    await Task.Delay(1000);
+                    stopWaited += 1000;
+                    stopped = history.Read(id).LastOrDefault(r => r.Status == "paused");
+                    if (stopped is not null) break;
+                }
+
+                report["stopButtonWhileRunning"] = Trim(stopVisible, 20);
+                report["stopStatus"] = stopped?.Status ?? "";
+                report["stopReason"] = stopped?.Reason ?? "";
+                report["stopWaitedMs"] = stopWaited;
 
                 // The shelf was drawn before that run happened. Hand the page the new state and read back what it says
                 // about a skill that has now run: the sentence under "why it went there" is the one worth checking.

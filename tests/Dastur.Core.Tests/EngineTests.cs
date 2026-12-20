@@ -234,4 +234,23 @@ public class EngineTests
         Assert.False(result.Verified);
         Assert.Equal(new[] { 0 }, seen);
     }
+
+    [Fact]
+    public void A_run_that_is_stopped_pauses_rather_than_failing()
+    {
+        var skill = new Skill { Name = "two steps", Steps =
+        {
+            new Step { Index = 0, Kind = StepKind.Launch, Text = "nothing.exe" },
+            new Step { Index = 1, Kind = StepKind.Launch, Text = "nothing.exe" },
+        } };
+
+        var engine = new ReplayEngine(new FakeResolver(), new FakeInput(), new FakeDesktop());
+        var result = engine.Run(skill, null, new RunOptions { ShouldStop = () => true });
+
+        Assert.False(result.Verified);
+        Assert.True(result.Paused);
+        Assert.Equal("paused", result.Status);
+        Assert.Contains("you stopped it before step 1", result.Reason);
+        Assert.Empty(result.Steps);
+    }
 }

@@ -113,6 +113,12 @@ public sealed class RunOptions
     public bool CaptureEvidence { get; set; }
 
     /// <summary>
+    /// Asked before each step. True stops the run where it is, as a pause rather than a failure: a person watching a
+    /// run go wrong wants the window back, and "it failed" would blame the skill for a decision that was theirs.
+    /// </summary>
+    public Func<bool>? ShouldStop { get; set; }
+
+    /// <summary>
     /// Called after each step with what it did, while the run is still going. The window uses it to show the work
     /// as it happens instead of a spinner and a verdict at the end; a person watching a run should see the steps.
     /// </summary>

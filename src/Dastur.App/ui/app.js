@@ -48,6 +48,7 @@ const strings = {
     changes: "changes something",
     repaired: "repaired by the healer",
     run: "Run",
+    stopRun: "Stop",
     rename: "Rename",
     delete: "Delete",
     deleteAsk: (name) => `Delete "${name}"? Its hotkey and its schedule go with it.`,
@@ -126,6 +127,7 @@ const strings = {
     changes: "يغيّر شيئًا",
     repaired: "أصلحها المُصلح",
     run: "شغّل",
+    stopRun: "أوقِف",
     rename: "أعِد التسمية",
     delete: "احذف",
     deleteAsk: (name) => `حذف "${name}"؟ سيُحذف معها اختصارها وموعدها.`,
@@ -714,6 +716,10 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   }
 
   if (message?.type === "step") {
+    // A run that is going can be stopped, and the button says so while it is going: a person watching it go wrong
+    // should not have to close the window to get their desktop back.
+    document.getElementById("run").hidden = true;
+    document.getElementById("stopRun").hidden = false;
     // One line per step, added while the run is going. The list is cleared when a run starts, never when it ends:
     // the last thing a person watched should still be there when they look back at it.
     const live = document.getElementById("live");
@@ -727,6 +733,8 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   }
 
   if (message?.type === "ran") {
+    document.getElementById("run").hidden = false;
+    document.getElementById("stopRun").hidden = true;
     const line = document.getElementById("lastResult");
     line.className = "lastresult " + (message.verified ? "good" : "bad");
     line.textContent = message.verified
@@ -757,6 +765,10 @@ document.getElementById("teachStop").addEventListener("click", () => {
 document.getElementById("find").addEventListener("input", () => {
   if (view !== "skills") show("skills");
   else render();
+});
+
+document.getElementById("stopRun").addEventListener("click", () => {
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "stop-run" });
 });
 
 document.getElementById("teachTop").addEventListener("click", () => {
