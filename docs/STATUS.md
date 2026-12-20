@@ -721,6 +721,32 @@ with a wrapped name. A skill that has run and needed no decisions says "Nothing 
 the skill says" instead of "No run yet, so nothing has been decided" - the wrong one of those makes a person think the
 run was lost.
 
+## The one skill a new install shows now works
+
+The sample skill that the installer puts on the shelf could not type. On the runner, Notepad's text area is
+`Document name="Text Editor" id="15" class="Edit"` - the control type is Document, not Edit, and the name has a capital
+E - and the sample asked for `Edit "Text editor" #15`, so it failed to find the field on the very machine a person
+would first run it on. `dastur tree notepad` now prints exactly that list, and the sample is written from the output
+rather than from memory of an older Notepad.
+
+Proven on the runner (main bf9dac5) by the installed app's own check, which asks Windows to run the skill's scheduled
+task and waits for the record:
+
+```
+"scheduledRunStatus": "verified", "scheduledRunWaitedMs": 2000, "cardBadgeAfterRun": "Verified",
+"panelAfterRun": "STEPS 1 launch notepad.exe 2 wait WindowPresent Untitled - Notepad
+                  3 type into Document \"Text Editor\" #15 in notepad 4 keys ctrl+s
+                  | WHY IT WENT THERE • 3 · description · 95% Document \"Text Editor\" #15 in notepad was fou..."
+```
+
+Three things are true in that line at once: the task Windows ran was the real one, the skill replayed and verified on a
+real Notepad, and the window's shelf knew about it - the badge says Verified, not "Not run yet", and the panel explains
+the step with a rule and a confidence instead of saying nothing had been decided.
+
+The reason the sample failed before was on the machine, not in the scheduler: `dastur tree` printed it in one run.
+That command is now part of the product, because "the step does not find its control" is the question every broken
+skill asks and the answer is a list.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
