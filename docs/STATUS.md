@@ -555,6 +555,24 @@ The CI jobs `record` and `replay-elsewhere` run that suite on `windows-latest`. 
 Replay times move a few hundred milliseconds between runs; the bar is 2000 ms and is not relaxed for a
 headless runner.
 
+## Teaching with a real hand, on the runner
+
+The window no longer tells anyone to run a command, so the path behind the Teach button is now held to a real hand:
+the test starts the global hook, types with real keystrokes and clicks the Save button with a real mouse click, stops
+the hook, compiles what it caught into a skill, and then replays that skill on the same window.
+
+`abc46a1` passes: **23 events recorded** - the window focus, the field focus, twenty characters, the click and the
+button focus - compiled into a skill that validates, and **replayed verified in 268 ms** with the note in the file.
+
+It took three runs to get there, and the first two are worth recording because the product was wrong, not the test:
+
+1. The hook recorded the focus and the click and **no typing at all**. A character that arrives without a virtual key -
+   which is how injected text arrives, and how an input method hands over Arabic - carries itself in the scan code,
+   and the hook dropped it. A person typing Arabic would have been recorded as typing nothing. Fixed in `bc05a84`.
+2. The compiled skill then had no launch step, because the window was already open when teaching began, and the test
+   killed the window before replaying. That one was the test's fault and it says something true about taught skills:
+   a skill taught from a window that is already there expects that window to still be there.
+
 ## What the Windows runner caught that a code review did not
 
 Two defects in the hotkey listener, both found by the first run that executed it rather than read it:
