@@ -24,6 +24,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "9.0.x"
+      - name: Every workflow step that calls something can find it
+        run: python3 scripts/check-workflows.py
+
       - name: Build the whole solution
         run: dotnet build Dastur.sln -v minimal
       - name: Engine tests

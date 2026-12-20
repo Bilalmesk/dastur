@@ -20,6 +20,9 @@ fi
 [ -n "$dotnet_bin" ] || dotnet_bin="$(command -v dotnet || true)"
 [ -n "$dotnet_bin" ] || { echo "land: no dotnet found; nothing will be pushed" >&2; exit 1; }
 
+echo "land: checking the workflows"
+python3 scripts/check-workflows.py
+
 echo "land: building"
 "$dotnet_bin" build Dastur.sln -v minimal
 
