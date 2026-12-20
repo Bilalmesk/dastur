@@ -188,6 +188,8 @@ jobs:
             $editJson = $editSaid | ConvertFrom-Json
             if (-not $editJson.ok) { throw "the edit check failed: $($editJson.error)" }
             if ($editJson.windowRunStatus -ne "verified") { throw "pressing Run in the window did not verify the skill: $editSaid" }
+            if ($editJson.hotkeyRunStatus -ne "verified") { throw "pressing the key did not run the skill: $editSaid" }
+            Say "pressing $($editJson.hotkey) ran it too: $($editJson.hotkeyRunStatus) in $($editJson.hotkeyRunMs) ms, seen $($editJson.hotkeyRunWaitedMs) ms after the keys were sent"
             Say "pressing Run in the window ran the skill: $($editJson.windowRunStatus) in $($editJson.windowRunMs) ms, and the window said '$($editJson.windowRunSaid)'"
             foreach ($field in @("renamedOnDisk", "hotkeyFromWindow", "scheduleFromWindow", "taskCreated", "taskRunsTheCommandLine", "scheduledRunRecorded", "fileGone", "hotkeyGone", "scheduleGone", "taskGone")) {
               if (-not $editJson.$field) { throw "the window's $field came back false: $editSaid" }

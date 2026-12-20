@@ -55,6 +55,7 @@ const strings = {
     deleteAsk: (name) => `Delete "${name}"? Its hotkey and its schedule go with it.`,
     deleteGo: "Delete it",
     cancel: "Keep it",
+    triggers: { manual: "by hand", app: "from the window", hotkey: "from a key", schedule: "on a schedule" },
     keyLabel: "Key",
     runsLabel: "Runs",
     setKey: "Set a key",
@@ -132,6 +133,7 @@ const strings = {
     deleteAsk: (name) => `حذف "${name}"؟ سيُحذف معها اختصارها وموعدها.`,
     deleteGo: "احذفها",
     cancel: "أبقِها",
+    triggers: { manual: "يدويًا", app: "من النافذة", hotkey: "باختصار", schedule: "بموعد" },
     keyLabel: "الاختصار",
     runsLabel: "الموعد",
     setKey: "اختر اختصارًا",
@@ -504,7 +506,7 @@ function renderRuns() {
       <span class="dot ${esc(r.status)}"></span>
       <span class="what">
         <b>${esc(r.skillName)}</b>
-        <small>${esc(r.at)}${r.trigger && r.trigger !== "manual" ? " · " + esc(r.trigger) : ""}${r.reason ? " · " + esc(r.reason) : ""}</small>
+        <small>${esc(r.at)}${r.trigger && t().triggers[r.trigger] ? " · " + esc(t().triggers[r.trigger]) : ""}${r.reason ? " · " + esc(r.reason) : ""}</small>
       </span>
       <span class="verdict2">${esc(r.text)}${r.ms > 0 ? ` · <span class="ltr">${r.ms} ms</span>` : ""}</span>
     </li>`).join("");

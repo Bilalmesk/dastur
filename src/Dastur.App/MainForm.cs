@@ -351,14 +351,14 @@ public sealed class MainForm : Form
     /// Runs a skill off the UI thread, because a replay drives another application's window and blocks while it
     /// waits. The result goes back to the page, which redraws from the history rather than from this message.
     /// </summary>
-    private void RunSkill(string id)
+    private void RunSkill(string id, string trigger = "app")
     {
         try
         {
             var skill = _library.Load(id);
 
             // Each step goes to the page as it happens, so a person watching sees the work rather than a spinner.
-            var result = new SkillRunner(_library).Run(skill, trigger: "app", onStep: step =>
+            var result = new SkillRunner(_library).Run(skill, trigger: trigger, onStep: step =>
                 BeginInvoke(new Action(() => Post(new
                 {
                     type = "step",
@@ -509,7 +509,8 @@ public sealed class MainForm : Form
             if (string.IsNullOrWhiteSpace(chord)) continue;
 
             var id = skill.Id;
-            if (!_hotkeys.Register(chord!, () => RunSkill(id)))
+            // A run started by a key says so in the history: "app" would record a chord press as a person pressing Run.
+            if (!_hotkeys.Register(chord!, () => RunSkill(id, "hotkey")))
                 _hotkeyProblems[id] = _hotkeys.LastError ?? $"{chord} is already taken by another program";
         }
 
@@ -716,6 +717,28 @@ public sealed class MainForm : Form
                 report["windowRunMs"] = lastWindowRun?.TotalMs ?? 0;
                 report["windowRunWaitedMs"] = runWaited;
                 report["windowRunSaid"] = Trim(lastResult, 200);
+
+                // A key press, the third way a skill starts. The chord was set from the window earlier in this check,
+                // so pressing it here is the same path a person's hand takes.
+                foreach (var notepad in System.Diagnostics.Process.GetProcessesByName("notepad"))
+                {
+                    try { notepad.Kill(); } catch { }
+                }
+                await Task.Delay(1200);
+
+                var hotkeyRunsBefore = history.Read(id).Count(r => r.Trigger == "hotkey");
+                System.Windows.Forms.SendKeys.SendWait("^%8");
+                var keyWaited = 0;
+                while (keyWaited < 30_000 && history.Read(id).Count(r => r.Trigger == "hotkey") <= hotkeyRunsBefore)
+                {
+                    await Task.Delay(1000);
+                    keyWaited += 1000;
+                }
+
+                var hotkeyRun = history.Read(id).Where(r => r.Trigger == "hotkey").LastOrDefault();
+                report["hotkeyRunStatus"] = hotkeyRun?.Status.ToString() ?? "";
+                report["hotkeyRunMs"] = hotkeyRun?.TotalMs ?? 0;
+                report["hotkeyRunWaitedMs"] = keyWaited;
 
                 // The shelf was drawn before that run happened. Hand the page the new state and read back what it says
                 // about a skill that has now run: the sentence under "why it went there" is the one worth checking.
