@@ -26,6 +26,7 @@ const strings = {
     whyTitle: "Why it went there",
     learnedTitle: "Learned on this screen",
     noDecisions: "No run yet, so nothing has been decided.",
+    noDecisionsNeeded: "Nothing had to be decided: every step did what the skill says.",
     none: "Nothing on the shelf yet.",
     teachHint: "Show me a task once and it becomes a skill you can run, hotkey or schedule.",
     teach: "Teach a skill",
@@ -102,6 +103,7 @@ const strings = {
     whyTitle: "لماذا ذهب إلى هناك",
     learnedTitle: "تعلّمه على هذه الشاشة",
     noDecisions: "لا تشغيل بعد، فلم يُقرَّر شيء.",
+    noDecisionsNeeded: "لم يُحتَج إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
     none: "لا توجد مهارات بعد.",
     teachHint: "أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.",
     teach: "علّم مهارة",
@@ -220,6 +222,10 @@ function applyLanguage() {
   render();
 }
 
+// A skill that has run and needed no decisions is not a skill that has never run: the two sentences are different,
+// and the wrong one makes a person think the run was lost.
+const hasRun = (skill) => skill.hasRun === true || (skill.hasRun === undefined && skill.status !== "never");
+
 function statusPill(skill) {
   return `<div class="pill ${skill.status}">${esc(t()[skill.status])}</div>`;
 }
@@ -315,7 +321,7 @@ function panel(skill) {
     </div>
     <div class="assert">
       <div class="t">${esc(t().whyTitle)}</div>
-      <ul>${decisions || `<li>${esc(t().noDecisions)}</li>`}</ul>
+      <ul>${decisions || `<li>${esc(hasRun(skill) ? t().noDecisionsNeeded : t().noDecisions)}</li>`}</ul>
     </div>
     ${learned ? `<div class="assert"><div class="t">${esc(t().learnedTitle)}</div><ul>${learned}</ul></div>` : ""}
     <div class="assert">
@@ -522,16 +528,11 @@ function render() {
     return;
   }
 
-  sub.textContent = "";
-  const count = document.createElement("span");
+  // What he has, not where it lives: the folder is one press away, behind "Open the folder".
   const n = state.skills.length;
-  count.textContent = lang === "en"
-    ? `${n} ${n === 1 ? "skill" : "skills"} in `
-    : `${n} ${n === 1 ? "مهارة" : "مهارات"} في `;
-  const where = document.createElement("span");
-  where.className = "ltr path";
-  where.textContent = state.library;
-  sub.append(count, where);
+  sub.textContent = lang === "en"
+    ? `${n} ${n === 1 ? "skill" : "skills"}`
+    : `${n} ${n === 1 ? "مهارة" : "مهارات"}`;
   const needle = (document.getElementById("find").value || "").trim().toLowerCase();
   const shown = state.skills
     .map((skill, i) => ({ skill, i }))

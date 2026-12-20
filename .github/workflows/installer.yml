@@ -170,11 +170,13 @@ jobs:
             Say "edit check said: $editSaid"
             $editJson = $editSaid | ConvertFrom-Json
             if (-not $editJson.ok) { throw "the edit check failed: $($editJson.error)" }
-            foreach ($field in @("renamedOnDisk", "hotkeyFromWindow", "scheduleFromWindow", "taskCreated", "fileGone", "hotkeyGone", "scheduleGone", "taskGone")) {
+            foreach ($field in @("renamedOnDisk", "hotkeyFromWindow", "scheduleFromWindow", "taskCreated", "taskRunsTheCommandLine", "scheduledRunRecorded", "fileGone", "hotkeyGone", "scheduleGone", "taskGone")) {
               if (-not $editJson.$field) { throw "the window's $field came back false: $editSaid" }
             }
             if ($editJson.cardsAfter -ne 0) { throw "the card is still on the shelf after deleting it: $editSaid" }
-            Say "the window renamed it to '$($editJson.renamed)', set $($editJson.hotkey) and $($editJson.scheduled) (next run $($editJson.taskNextRun)), and deleting it took the file, the hotkey, the schedule and the task"
+            Say "the window renamed it to '$($editJson.renamed)', set $($editJson.hotkey) and $($editJson.scheduled) (next run $($editJson.taskNextRun), running $($editJson.taskCommand))"
+            Say "Windows ran that task itself, and the history shows a scheduled run: $($editJson.scheduledRunRecorded) after $($editJson.scheduledRunWaitedMs) ms, ending $($editJson.scheduledRunStatus)"
+            Say "deleting it from the window took the file, the hotkey, the schedule and the task"
             $env:DASTUR_LIBRARY = $skills
 
             Say "launching it the way a person would"

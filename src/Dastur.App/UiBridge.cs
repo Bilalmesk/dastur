@@ -53,6 +53,9 @@ public sealed class UiBridge
                 hotkeyProblem = _hotkeyProblems.TryGetValue(skill.Id, out var problem) ? problem : "",
                 schedule,
                 scheduleNext = _scheduleNext.TryGetValue(skill.Id, out var next) ? next : "",
+                // Whether this skill has ever run, so the panel can tell "nothing decided yet" from "nothing needed
+                // deciding": a skill that has run with no decisions is a skill whose steps all did what they say.
+                hasRun = last is not null,
                 status = StatusOf(last),
                 statusText = StatusText(last),
                 lastRun = last is null ? "" : When(last.StartedAt),

@@ -315,7 +315,7 @@ public sealed class MainForm : Form
                     else
                     {
                         var spec = ScheduleSpec.Parse(when);
-                        var exe = Environment.ProcessPath ?? throw new InvalidOperationException("cannot tell what executable to schedule");
+                        var exe = ScheduledExecutable();
                         if (!scheduler.Create(id, spec, exe, Path.GetFullPath(_library.Root), out var detail))
                         {
                             Post(new { type = "scheduled", id, ok = false, reason = detail });
@@ -679,6 +679,37 @@ public sealed class MainForm : Form
                 report["scheduleFromWindow"] = scheduled == "every day at 09:15";
                 report["taskNextRun"] = NextRunLine(nextRun);
                 report["taskCreated"] = !string.IsNullOrWhiteSpace(NextRunLine(nextRun));
+                report["taskCommand"] = TaskToRun(nextRun);
+                report["taskRunsTheCommandLine"] = TaskToRun(nextRun).Contains("cli\\dastur.exe", StringComparison.OrdinalIgnoreCase);
+
+                // Ask Windows to run the task now, and wait for the history to show it: a scheduled run has to write
+                // the same record a run from the window does, or the shelf never learns the skill ran.
+                try
+                {
+                    var run = new System.Diagnostics.ProcessStartInfo("schtasks.exe")
+                    {
+                        ArgumentList = { "/Run", "/TN", "Dastur\\" + id },
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                    };
+                    using (var process = System.Diagnostics.Process.Start(run)) process?.WaitForExit(20000);
+                }
+                catch { }
+
+                var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+                var waited = 0;
+                while (waited < 60_000 && !history.Read(id).Any(r => r.Trigger == "schedule"))
+                {
+                    await Task.Delay(2000);
+                    waited += 2000;
+                }
+
+                var scheduledRuns = history.Read(id).Where(r => r.Trigger == "schedule").ToList();
+                report["scheduledRunRecorded"] = scheduledRuns.Count > 0;
+                report["scheduledRunWaitedMs"] = waited;
+                report["scheduledRunStatus"] = scheduledRuns.LastOrDefault()?.Status.ToString() ?? "";
                 report["taskGone"] = scheduler.Query(id) is null;
                 report["fileGone"] = !File.Exists(Path.Combine(_library.Root, safe + ".json"));
                 report["hotkeyGone"] = _library.HotkeyFor(id) is null;
@@ -704,7 +735,36 @@ public sealed class MainForm : Form
         Close();
     }
 
+    /// <summary>
+    /// What a scheduled task runs: the command line, which runs one skill and writes it to the history, and not this
+    /// window. A task pointed at the window would open the window on a bogus library and never run anything, and the
+    /// shelf would go on saying the skill had never run.
+    /// </summary>
+    private static string ScheduledExecutable()
+    {
+        var beside = Path.Combine(AppContext.BaseDirectory, "cli", "dastur.exe");
+        if (File.Exists(beside)) return beside;
+
+        throw new InvalidOperationException(
+            "Dastur's command line is not installed next to the app, so a scheduled run would do nothing");
+    }
+
     /// <summary>The "Next Run Time:" value of a task query, so the report says when Windows thinks it will run.</summary>
+    private static string TaskToRun(string query)
+    {
+        foreach (var line in query.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith("Task To Run", StringComparison.OrdinalIgnoreCase))
+            {
+                var colon = trimmed.IndexOf(':');
+                return colon >= 0 ? trimmed[(colon + 1)..].Trim() : trimmed;
+            }
+        }
+
+        return "";
+    }
+
     private static string NextRunLine(string query)
     {
         foreach (var line in query.Split('\n'))
