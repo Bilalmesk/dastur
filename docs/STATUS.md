@@ -1,10 +1,35 @@
 # What has actually been run
 
-This file exists so nobody has to guess which claims are measured and which are not.
+This file exists so nobody has to guess which claims are measured and which are not. The short version is at the top;
+everything under it is the record, newest last, with the numbers each claim was measured at.
+
+## Where this stands
+
+Dastur is a Windows program with a shelf of skills. A skill is taught by doing the task once, and it runs from the
+window, from a key, or on a schedule - with no model in the loop, which is the whole point: the same work a model takes
+12.9 to 257 seconds to work out replays in **192 to 339 ms**.
+
+Proven in the **installed** app on the Windows runner, not in a test harness:
+
+- a hand teaches a skill: **32 recorded events became 2 steps**, replayed `verified` in **245 ms**;
+- a skill starts three ways and the record says which: window **1658 ms**, key **1567 ms**, scheduled run recorded
+  **4000 ms** after Windows fired the task;
+- a skill can be renamed, deleted (taking its hotkey and its Windows task with it), given a key and given a time, all in
+  the window; the task it creates runs `cli\dastur.exe run ... --trigger schedule`;
+- a run that is going can be stopped, and stopping it records `paused` rather than `failed`;
+- the Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
+  as a skill, with the words it was asked for in the file the save wrote;
+- the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
+- every state of the window has been photographed on every push: empty, never-run, has-run, Ask, a run in progress, and
+  a failure.
+
+What is **not** proven is in "Known limits" at the end, and it is short: no human hand has ever been recorded, apps with
+no UI Automation tree fail rather than guess, and nothing observes anyone.
+
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 204 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 208 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
