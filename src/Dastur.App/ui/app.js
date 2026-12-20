@@ -153,6 +153,10 @@ const text = (s) => {
   return esc(whole).replace(/([A-Za-z]:\\\\[^\s,;]+|\\\\[^\s,;]+)/g, '<span class="ltr">$1</span>');
 };
 
+// The library keeps a chord lower case and "+"-joined; a person reads "Ctrl Alt 9".
+const chord = (s) => String(s ?? "").split("+").map((part) =>
+  part.length === 1 ? part.toUpperCase() : part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function applyLanguage() {
@@ -190,7 +194,7 @@ function card(skill, index) {
     <div class="strip">${thumbs}</div>
     <div class="foot">
       <span>${esc(t().steps(skill.steps))} · ${esc(t().assertions(skill.assertions))}</span>
-      ${skill.hotkey ? `<span class="key ${skill.hotkeyProblem ? "taken" : ""}" title="${esc(skill.hotkeyProblem || "")}">${esc(skill.hotkey)}${skill.hotkeyProblem ? " · " + esc(t().taken) : ""}</span>` : ""}
+      ${skill.hotkey ? `<span class="key ${skill.hotkeyProblem ? "taken" : ""}" title="${esc(skill.hotkeyProblem || "")}">${esc(chord(skill.hotkey))}${skill.hotkeyProblem ? " · " + esc(t().taken) : ""}</span>` : ""}
       ${skill.schedule ? `<span class="sched">${esc(skill.schedule)}${skill.scheduleNext ? " · " + esc(skill.scheduleNext) : ""}</span>` : ""}
     </div>
     <div class="bar"><i style="width:${Math.min(100, (skill.ms / 2000) * 100)}%"></i></div>

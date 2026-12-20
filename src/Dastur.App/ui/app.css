@@ -149,3 +149,8 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 
 /* A button keeps its words on one line; wrapping "Open the folder" over three lines is not a design. */
 .btn{white-space:nowrap}
+
+/* A card is narrow: its foot has to wrap as a group, not one word at a time, and the header has to give way. */
+.head{flex-wrap:wrap}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.foot .sched,.foot .key{white-space:nowrap}
