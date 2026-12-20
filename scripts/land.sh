@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Build, test, then push - one command, in that order, with no gap between them.
+#
+# A pre-push hook would be better, because it cannot be forgotten, but this clone's git does not run hooks at all (a
+# probe hook that only wrote a file never ran). So the guarantee lives here: the push is the last line of this script
+# and it is not reached unless the build and the tests have both passed.
+#
+# Usage: scripts/land.sh [git push arguments]
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+dotnet_bin="${DOTNET:-}"
+if [ -z "$dotnet_bin" ]; then
+  for candidate in "$HOME/.dotnet/dotnet" "/usr/share/dotnet/dotnet" "/usr/lib/dotnet/dotnet"; do
+    [ -x "$candidate" ] && dotnet_bin="$candidate" && break
+  done
+fi
+[ -n "$dotnet_bin" ] || dotnet_bin="$(command -v dotnet || true)"
+[ -n "$dotnet_bin" ] || { echo "land: no dotnet found; nothing will be pushed" >&2; exit 1; }
+
+echo "land: building"
+"$dotnet_bin" build Dastur.sln -v minimal
+
+echo "land: testing"
+"$dotnet_bin" test tests/Dastur.Core.Tests/Dastur.Core.Tests.csproj -v minimal
+
+echo "land: green, pushing"
+if [ "$#" -gt 0 ]; then
+  git push "$@"
+else
+  git push origin HEAD:main
+fi

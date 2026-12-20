@@ -1,34 +1,24 @@
 #!/usr/bin/env bash
 # Nothing leaves this machine until it builds and its tests pass.
 #
-# This is a hook rather than a rule in a document because the rule is the thing that failed: a commit went to main with
-# a compile error in it because the build was read by eye and the push happened anyway. Here the push cannot happen
-# until the build has finished, and a failed build exits non-zero, which stops git.
+# Kept as a hook for clones whose git runs hooks; this clone's does not (a probe hook that only wrote a file never ran),
+# which is why scripts/land.sh exists and is what actually gates a push here.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
-# The SDK is not always on a hook's PATH - a hook runs without the shell a person set up - so it is looked for in the
-# places it is installed before giving up.
 dotnet_bin="${DOTNET:-}"
 if [ -z "$dotnet_bin" ]; then
   for candidate in "$HOME/.dotnet/dotnet" "/usr/share/dotnet/dotnet" "/usr/lib/dotnet/dotnet"; do
     [ -x "$candidate" ] && dotnet_bin="$candidate" && break
   done
 fi
-if [ -z "$dotnet_bin" ]; then
-  dotnet_bin="$(command -v dotnet || true)"
-fi
-if [ -z "$dotnet_bin" ]; then
-  echo "pre-push: no dotnet found, so nothing can be built and nothing will be pushed" >&2
-  exit 1
-fi
+[ -n "$dotnet_bin" ] || dotnet_bin="$(command -v dotnet || true)"
+[ -z "$dotnet_bin" ] && { echo "pre-push: no dotnet found, so nothing will be pushed" >&2; exit 1; }
 
-echo "pre-push: building with $dotnet_bin"
+echo "pre-push: building"
 "$dotnet_bin" build Dastur.sln -v minimal
-
 echo "pre-push: testing"
 "$dotnet_bin" test tests/Dastur.Core.Tests/Dastur.Core.Tests.csproj -v minimal
-
 echo "pre-push: green, so the push may go"
