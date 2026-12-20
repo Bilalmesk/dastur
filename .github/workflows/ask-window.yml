@@ -19,7 +19,8 @@ on:
       - '.github/workflows/ask-window.yml'
   schedule:
     # The answer the window gives is "Kept as ..." or "It was not kept: ..."; the progress line is neither, and the
-# report also carries every action the window drew, because an answer alone cannot say what the run actually did.
+# report also carries every action the window drew, because an answer alone cannot say what the run actually did, and
+# a stuck run now says what the app knew and what it tried instead of only that it stopped.
 #
 # 04:20 UTC, before the day's work, so a failure is waiting rather than discovered mid-afternoon.
     - cron: "20 4 * * *"

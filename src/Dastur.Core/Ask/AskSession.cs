@@ -49,6 +49,7 @@ public sealed class AskSession
 
     /// <summary>Whether the app has already typed the person's words itself in this run. Once is enough.</summary>
     private bool _rescued;
+    private string _rescueWhy = "";
 
     private readonly List<AskStep> _steps = new();
     private readonly List<string> _disagreements = new();
@@ -142,9 +143,38 @@ public sealed class AskSession
             repeats = signature == lastSignature ? repeats + 1 : 0;
             lastSignature = signature;
             if (repeats >= 2)
+            {
+                // One last chance for the app to do the part it knows how to do, before the run is called stuck: the
+                // words the ask quoted are the app's to type, and a model pressing Save without them is exactly the
+                // case that exists for.
+                var lastChance = RescueQuotedContent(i);
+                if (lastChance is not null)
+                {
+                    var typing = new AskStep
+                    {
+                        Index = _steps.Count,
+                        Action = new AskAction
+                        {
+                            Kind = AskActionKind.SetText, Text = lastChance.Text, Target = lastChance.Field,
+                            Why = lastChance.Why,
+                        },
+                        Executed = true,
+                        Detail = lastChance.Why,
+                    };
+                    _steps.Add(typing);
+                    _contentAt = i;
+                    _lastActionAt = i;
+                    done.Add(lastChance.Why);
+                    lastSignature = "";
+                    repeats = 0;
+                    continue;
+                }
+
                 return Finish(AskStatus.Stuck,
                     $"the same step was taken three times without anything changing: {Describe(action)}. " +
-                    "The screen is not moving towards the goal, so I stopped.");
+                    "The screen is not moving towards the goal, so I stopped." +
+                    (string.IsNullOrEmpty(_rescueWhy) ? "" : $" I could not do the part I know how to do: {_rescueWhy}."));
+            }
 
             if (action.Kind is AskActionKind.Click or AskActionKind.Keys) _lastActionAt = i;
 
@@ -392,15 +422,27 @@ public sealed class AskSession
     /// </summary>
     private Rescue? RescueQuotedContent(int step)
     {
-        if (_rescued) return null;
-        if (_evidence is not { Of: GoalEvidence.Kind.ScreenText } || _evidence.Content.Count == 0) return null;
-        if (_controls is null) return null;
+        // Why the app did not type the words itself is kept even when it decides not to: a run that stops as stuck has
+        // to be able to say what the app knew and what it tried, or "stuck" is the whole answer.
+        _rescueWhy = "";
+        if (_rescued) { _rescueWhy = "the app had already typed them once"; return null; }
+        if (_evidence is not { Of: GoalEvidence.Kind.ScreenText } || _evidence.Content.Count == 0)
+        {
+            _rescueWhy = _evidence?.Why ?? "the ask did not quote the words to put in";
+            return null;
+        }
+
+        if (_controls is null) { _rescueWhy = "the app could not read the controls on this screen"; return null; }
 
         // Two steps first: the model gets its own chance to type the words before the app does it for it.
         if (_steps.Count(st => st.Executed) < 2) return null;
 
         var controls = _controls();
-        if (_evidence.ContentOnScreen(controls, out _)) return null;
+        if (_evidence.ContentOnScreen(controls, out _))
+        {
+            _rescueWhy = "the words the ask quoted are already on the screen";
+            return null;
+        }
 
         var fields = controls
             .Where(c => string.Equals(c.ControlType, "Edit", StringComparison.OrdinalIgnoreCase) ||
@@ -408,14 +450,28 @@ public sealed class AskSession
             .ToList();
 
         // One field, or none: two fields is a decision, and a decision is the person's, not the app's.
-        if (fields.Count != 1) return null;
+        if (fields.Count != 1)
+        {
+            _rescueWhy = fields.Count == 0
+                ? "there is no field on this screen to type the words into"
+                : $"there are {fields.Count} fields on this screen, and which one is the person's decision";
+            return null;
+        }
 
         var field = fields[0];
         var match = ElementMatcher.Choose(field, _resolver.Find(field));
-        if (match.Element is null || match.Status != MatchStatus.Unique) return null;
+        if (match.Element is null || match.Status != MatchStatus.Unique)
+        {
+            _rescueWhy = $"{field.Describe()} is on the screen but the app could not pick it out";
+            return null;
+        }
 
         var text = string.Join(" ", _evidence.Content);
-        if (!_resolver.SetValue(match.Element, text, out _)) return null;
+        if (!_resolver.SetValue(match.Element, text, out var why))
+        {
+            _rescueWhy = $"typing into {field.Describe()} did not work: {why}";
+            return null;
+        }
 
         _recording.Events.Add(new RecordedEvent
         {
