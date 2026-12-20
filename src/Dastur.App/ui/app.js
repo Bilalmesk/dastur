@@ -759,6 +759,10 @@ document.getElementById("find").addEventListener("input", () => {
   else render();
 });
 
+document.getElementById("teachTop").addEventListener("click", () => {
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "teach" });
+});
+
 document.getElementById("navSkills").addEventListener("click", () => show("skills"));
 document.getElementById("navAsk").addEventListener("click", () => show("ask"));
 document.getElementById("navActivity").addEventListener("click", () => show("activity"));

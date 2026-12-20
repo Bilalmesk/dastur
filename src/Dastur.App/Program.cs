@@ -22,10 +22,11 @@ internal static class Program
         var askTo = Arg(args, "--selfask");
         // The goal can come from a file as well as from the command line: a sentence with quotes in it survives a
         // file and does not survive being re-quoted by whoever launched the app.
+        var teachTo = Arg(args, "--selfteach");
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
         if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
-        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal);
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo);
 
         if (editTo is not null)
         {
@@ -37,6 +38,18 @@ internal static class Program
                 form.Close();
             };
             timeout.Start();
+        }
+
+        if (teachTo is not null)
+        {
+            var teachTimeout = new System.Windows.Forms.Timer { Interval = 240_000 };
+            teachTimeout.Tick += (_, _) =>
+            {
+                teachTimeout.Stop();
+                File.WriteAllText(teachTo + ".json", "{\"ok\":false,\"error\":\"the teach check did not finish within 240 seconds\"}");
+                form.Close();
+            };
+            teachTimeout.Start();
         }
 
         if (askTo is not null)

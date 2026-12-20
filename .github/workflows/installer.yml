@@ -233,6 +233,41 @@ jobs:
             Say "the window told the person what it needs: $($askJson.goalHintShown)"
             Say "the window answered in $($askJson.askMs) ms with: $($askJson.askSaid)"
 
+            # Teaching, in the installed window, the way a person teaches: press Teach, do the task in the other
+            # window with a real hand, press Stop, name it - and then run it, because a recording is only a skill if
+            # replaying it works.
+            Say "building the small app a person would teach against"
+            dotnet build tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj -v minimal 2>&1 | Select-Object -Last 3 | ForEach-Object { Say "  $_" }
+            $tt = Get-ChildItem -Path tests/Dastur.Windows.Tests/bin -Filter "Dastur.TestTarget.exe" -Recurse | Select-Object -First 1
+            if (-not $tt) { throw "the test target did not build" }
+
+            Say "teaching a skill from the installed window"
+            $teachLib = Join-Path $env:RUNNER_TEMP "teach-skills"
+            New-Item -ItemType Directory -Force -Path $teachLib | Out-Null
+            $env:DASTUR_LIBRARY = $teachLib
+            $env:DASTUR_TARGET_OUT = Join-Path $env:RUNNER_TEMP "dastur-taught-note.txt"
+            Remove-Item $env:DASTUR_TARGET_OUT -ErrorAction SilentlyContinue
+            $targetProc = Start-Process -FilePath $tt.FullName -PassThru
+            Start-Sleep -Seconds 4
+
+            $teach = Join-Path $env:RUNNER_TEMP "selftest-teach"
+            Remove-Item "$teach.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfteach", $teach | Out-Null
+            $deadline = (Get-Date).AddSeconds(260)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$teach.json")) { Start-Sleep -Seconds 3 }
+            if (-not (Test-Path "$teach.json")) { throw "the app never wrote its teach report" }
+            $teachSaid = Get-Content "$teach.json" -Raw
+            Say "teach check said: $teachSaid"
+            $teachJson = $teachSaid | ConvertFrom-Json
+            if (-not $teachJson.ok) { throw "the teach check failed: $($teachJson.error)" }
+            if ($teachJson.teachingBar -ne "recording") { throw "pressing Teach did not start a recording: $teachSaid" }
+            if (-not $teachJson.kept) { throw "the taught skill was not kept: $teachSaid" }
+            if ($teachJson.taughtSteps -lt 2) { throw "the taught skill has $($teachJson.taughtSteps) step(s): $teachSaid" }
+            if ($teachJson.replayStatus -ne "verified") { throw "the taught skill did not replay: $teachSaid" }
+            Say "taught '$($teachJson.taughtId)' with $($teachJson.taughtSteps) steps in $($teachJson.teachMs) ms; replaying it verified in $($teachJson.replayMs) ms"
+            if (-not $targetProc.HasExited) { $targetProc.Kill() }
+            $env:DASTUR_LIBRARY = $skills
+
             Say "launching it the way a person would"
             $proc = Start-Process -FilePath $exe -PassThru
             $deadline = (Get-Date).AddSeconds(60)
@@ -292,6 +327,7 @@ jobs:
             ${{ runner.temp }}/selftest-live.png.json
             ${{ runner.temp }}/selftest-edit.json
             ${{ runner.temp }}/selftest-ask.json
+            ${{ runner.temp }}/selftest-teach.json
           if-no-files-found: warn
 
   evidence:

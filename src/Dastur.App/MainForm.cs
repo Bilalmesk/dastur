@@ -5,6 +5,8 @@ using Dastur.Core.Library;
 using Dastur.Core.Learning;
 using Dastur.Core.Store;
 using Dastur.Core.Input;
+using Dastur.Core.Model;
+using Dastur.Core.Targeting;
 using Dastur.Windows;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -38,12 +40,15 @@ public sealed class MainForm : Form
     private readonly string? _editTo;
     private readonly string? _askTo;
     private readonly string? _askGoal;
+    private readonly string? _teachTo;
+    private bool _teachDone;
     private bool _editDone;
     private bool _askDone;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
-        string? askTo = null, string? askGoal = null)
+        string? askTo = null, string? askGoal = null, string? teachTo = null)
     {
+        _teachTo = teachTo;
         _editTo = editTo;
         _askTo = askTo;
         _askGoal = askGoal;
@@ -152,6 +157,19 @@ public sealed class MainForm : Form
                         await ProveEditAsync(_editTo);
                     };
                     editTimer.Start();
+                }
+
+                if (_teachTo is not null && !_teachDone)
+                {
+                    _teachDone = true;
+                    var teachTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    teachTimer.Tick += async (_, _) =>
+                    {
+                        teachTimer.Stop();
+                        teachTimer.Dispose();
+                        await ProveTeachAsync(_teachTo);
+                    };
+                    teachTimer.Start();
                 }
 
                 if (_askTo is not null && !_askDone)
@@ -683,6 +701,125 @@ public sealed class MainForm : Form
         return doc.RootElement.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+    }
+
+    /// <summary>
+    /// Teaches a skill from the installed window, the way a person does it: press Teach, do the task in the other
+    /// window with a real hand on the keyboard and the mouse, press Stop, name it, and then run it from the window.
+    /// The input is synthesised with SendInput, which is what a hand produces as far as the hook can tell; the run
+    /// after it is the proof that what was recorded is a skill and not a list of events.
+    /// </summary>
+    private async Task ProveTeachAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            // The window a person would be working in: the small test app with a field and a Save button.
+            var target = System.Diagnostics.Process.GetProcessesByName("Dastur.TestTarget").FirstOrDefault();
+            report["targetRunning"] = target is not null;
+
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('teachTop').click()");
+            await Task.Delay(900);
+            var recording = await _web.CoreWebView2.ExecuteScriptAsync(
+                "((document.getElementById('teaching')||{}).hidden === false) ? 'recording' : 'not-recording'");
+            report["teachingBar"] = Trim(recording, 20);
+
+            // The task itself, in the other window: focus it, type the words, press Save.
+            using (var resolver = new UiaResolver())
+            {
+                var field = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
+                var match = ElementMatcher.Choose(field, resolver.Find(field));
+                if (match.Element?.Target.LastBounds is { } fieldBounds)
+                {
+                    new WinInput().Click(fieldBounds.CenterX, fieldBounds.CenterY);
+                    await Task.Delay(300);
+                    new WinInput().TypeText("a note from a taught hand");
+                    await Task.Delay(400);
+                }
+                else
+                {
+                    report["fieldFound"] = false;
+                }
+
+                var save = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Button", AutomationId = "save" };
+                var saveMatch = ElementMatcher.Choose(save, resolver.Find(save));
+                if (saveMatch.Element?.Target.LastBounds is { } saveBounds)
+                {
+                    new WinInput().Click(saveBounds.CenterX, saveBounds.CenterY);
+                    await Task.Delay(700);
+                }
+                else
+                {
+                    report["saveFound"] = false;
+                }
+            }
+
+            // Stop, and name it, in the window's own bar.
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "document.getElementById('teachName').value = 'Save a note from a taught hand'");
+            await Task.Delay(200);
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('teachStop').click()");
+
+            var waited = 0;
+            var kept = false;
+            while (waited < 60_000)
+            {
+                await Task.Delay(1000);
+                waited += 1000;
+                if (_library.List().Any(s => s.Name == "Save a note from a taught hand"))
+                {
+                    kept = true;
+                    break;
+                }
+            }
+
+            var taught = _library.List().FirstOrDefault(s => s.Name == "Save a note from a taught hand");
+            report["kept"] = kept;
+            report["taughtId"] = taught?.Id ?? "";
+            report["taughtSteps"] = taught?.Steps.Count ?? 0;
+            report["taughtWaitMs"] = waited;
+
+            // And it has to run: what was recorded is only a skill if replaying it works.
+            if (taught is not null)
+            {
+                var before = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"))
+                    .Read(taught.Id).Count;
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(taught.Id) + "})");
+
+                var runWaited = 0;
+                Dastur.Core.History.RunRecord? last = null;
+                var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+                while (runWaited < 60_000 && history.Read(taught.Id).Count <= before)
+                {
+                    await Task.Delay(1000);
+                    runWaited += 1000;
+                }
+
+                last = history.Read(taught.Id).LastOrDefault();
+                report["replayStatus"] = last?.Status.ToString() ?? "";
+                report["replayMs"] = last?.TotalMs ?? 0;
+            }
+
+            report["ok"] = true;
+            report["teachMs"] = clock.ElapsedMilliseconds;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Close();
     }
 
     /// <summary>Brings the window back after an ask, whether the ask worked or not.</summary>
