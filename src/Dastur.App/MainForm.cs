@@ -49,6 +49,7 @@ public sealed class MainForm : Form
     private bool _backgroundDone;
     private volatile bool _stopRequested;
     private readonly NotifyIcon _tray = new();
+    private System.Windows.Forms.Timer? _refresh;
     private bool _reallyExit;
     private bool _toldAboutTray;
     private bool _editDone;
@@ -158,6 +159,17 @@ public sealed class MainForm : Form
         // The page is served from disk under its own origin, so it can use modules and fetch without a server.
         var ui = Path.Combine(AppContext.BaseDirectory, "ui");
         _web.CoreWebView2.SetVirtualHostNameToFolderMapping("dastur.local", ui, CoreWebView2HostResourceAccessKind.Allow);
+
+        // A scheduled run happens outside this window, in the command line, and a shelf that goes on saying "not run
+        // yet" after the 09:00 run is a shelf a person stops trusting. The window re-reads the history while it is
+        // open, so a run from anywhere shows up without the person touching anything.
+        _refresh = new System.Windows.Forms.Timer { Interval = 30_000 };
+        _refresh.Tick += (_, _) =>
+        {
+            if (!Visible || _stopRequested) return;
+            try { Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement }); } catch { }
+        };
+        _refresh.Start();
 
         _web.CoreWebView2.WebMessageReceived += OnMessage;
         _web.CoreWebView2.Navigate("https://dastur.local/index.html");
@@ -632,6 +644,7 @@ public sealed class MainForm : Form
         // window made a second one, so the key a person had just chosen was reported as taken by itself and never
         // fired. The old listener goes first.
         try { _hotkeys?.Dispose(); } catch { }
+        try { _refresh?.Stop(); _refresh?.Dispose(); } catch { }
         try { _tray.Visible = false; _tray.Dispose(); } catch { }
         _hotkeys = null;
 
@@ -965,6 +978,52 @@ public sealed class MainForm : Form
                 run = history.Read(skill.Id).LastOrDefault(r => r.Trigger == "hotkey");
                 if (history.Read(skill.Id).Count(r => r.Trigger == "hotkey") > before) break;
             }
+
+            // And a run from outside the window - the scheduled task's command line - has to appear on the shelf
+            // without the person touching anything, or the window is a photograph of yesterday.
+            Show();
+            WindowState = FormWindowState.Normal;
+            Activate();
+            await Task.Delay(1500);
+            var beforeText = await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.querySelector('.card .meta')||{}).innerText || ''");
+
+            try
+            {
+                var cli = Path.Combine(AppContext.BaseDirectory, "cli", "dastur.exe");
+                if (File.Exists(cli) && skill is not null)
+                {
+                    var start = new System.Diagnostics.ProcessStartInfo(cli)
+                    {
+                        UseShellExecute = false, CreateNoWindow = true,
+                        RedirectStandardOutput = true, RedirectStandardError = true,
+                    };
+                    start.ArgumentList.Add("run");
+                    start.ArgumentList.Add(skill.Id);
+                    start.ArgumentList.Add("--library");
+                    start.ArgumentList.Add(Path.GetFullPath(_library.Root));
+                    using var process = System.Diagnostics.Process.Start(start);
+                    process?.WaitForExit(60_000);
+                }
+            }
+            catch { }
+
+            var changed = "";
+            var refreshWaited = 0;
+            while (refreshWaited < 45_000)
+            {
+                await Task.Delay(2000);
+                refreshWaited += 2000;
+                var now = await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.querySelector('.card .meta')||{}).innerText || ''");
+                changed = Trim(now, 80);
+                if (changed != Trim(beforeText, 80)) break;
+            }
+
+            report["cardBeforeOutsideRun"] = Trim(beforeText, 80);
+            report["cardAfterOutsideRun"] = changed;
+            report["outsideRunShownWithoutTouching"] = changed != Trim(beforeText, 80);
+            report["outsideRunWaitedMs"] = refreshWaited;
 
             report["hotkeyRunStatus"] = run?.Status ?? "";
             report["hotkeyRunTrigger"] = run?.Trigger ?? "";

@@ -290,6 +290,10 @@ jobs:
             if ($bgJson.hotkeysRegistered -lt 1) { throw "no hotkey was registered: $bgSaid" }
             if ($bgJson.hotkeyRunTrigger -ne "hotkey") { throw "the key did not run the skill with the window closed: $bgSaid" }
             Say "the window closed, $($bgJson.chord) still ran '$($bgJson.skill)': $($bgJson.hotkeyRunStatus) after $($bgJson.hotkeyRunWaitedMs) ms"
+            if (-not $bgJson.outsideRunShownWithoutTouching) {
+              throw "a run from outside the window did not appear on the shelf: before '$($bgJson.cardBeforeOutsideRun)' after '$($bgJson.cardAfterOutsideRun)'"
+            }
+            Say "a run from the command line showed up on the shelf without touching the window, after $($bgJson.outsideRunWaitedMs) ms: '$($bgJson.cardAfterOutsideRun)'"
 
             Say "launching it the way a person would"
             $proc = Start-Process -FilePath $exe -PassThru
