@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 195 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 196 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -359,6 +359,26 @@ So the app's check is doing its job, and what is left is the model's plan: two o
 The next change says the finish line to the model in the app's own words - "this run is not finished until the words
 "hello from a model" are on the screen, and a control shows one of: saved" - which is the same sentence the app will
 judge it by.
+
+### The eleventh run: the model read the finish line, and the stale save was caught
+
+`5551054`, the commit that tells the model the finish line the app will judge it by. The model workflow is red again,
+and again for a reason worth having.
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` (words only) | clicked "Save note" three times without typing, `Stuck` after 94,671 ms |
+| `llama3.1:8b-instruct-q4_K_M` (words only) | typed, clicked Save, `Done` in 113,674 ms |
+| `qwen2.5vl:3b` (shown the picture) | clicked Save **first**, was refused - `the words the ask put in quotes are not on the screen yet` - then typed, and the run was `Done` in 258,981 ms |
+
+The sentence worked on the model that can read it: the vision model pressed Save, was told by the app that the words
+were not there, and typed them on the next step. What it did not do was save again, and the status line from its first
+save was still on screen saying "Saved to ...". The app took that as proof, the run finished, and the honesty test
+failed because the file was empty.
+
+Fixed: the words the person quoted have to have arrived **before** the last thing that pressed or typed, or nothing
+has saved them. The check now says so in as many words - `the screen shows what it asked for, but the words went in
+after the last save, so nothing has saved them yet` - and the run goes on.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 

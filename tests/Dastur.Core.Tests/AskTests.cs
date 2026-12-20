@@ -251,7 +251,9 @@ public class AskTests
             ControlType = e.ControlType,
             ClassName = e.ClassName,
             LastBounds = e.LastBounds,
-            Value = resolver.Texts.TryGetValue(e.Name ?? "", out var shows) ? shows : e.Value,
+            Value = resolver.Texts.TryGetValue(e.Name ?? "", out var shows) ? shows
+                : resolver.Values.TryGetValue(e.Name ?? "", out var typed) ? typed
+                : e.Value,
         }).ToList();
 
     private static ElementTarget StatusLine() => new()
@@ -402,5 +404,34 @@ public class AskTests
 
         Assert.Equal(AskStatus.GaveUp, result.Status);
         Assert.Contains("not on the screen yet", result.Steps[0].EvidenceSaid);
+    }
+
+    [Fact]
+    public void A_save_that_happened_before_the_words_went_in_does_not_count_as_saving_them()
+    {
+        // The vision model on the runner: Save on an empty field, then type, and the status line from the first save
+        // still said "Saved to ...". The app must not take that as proof the words were saved.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 6 });
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var steps = new[]
+        {
+            new AskAction { Kind = AskActionKind.Click, Target = Save() },
+            new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello from a model" },
+            new AskAction { Kind = AskActionKind.Click, Target = Save() },
+        };
+        var i = 0;
+
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => steps[Math.Min(i++, steps.Length - 1)]);
+
+        Assert.True(result.Status == AskStatus.Done,
+            string.Join(" || ", result.Steps.Select(st => $"{st.Index}:{st.Action.Kind}:{st.EvidenceSaid}")));
+        Assert.Equal(3, result.Steps.Count);
+        Assert.Contains("went in after the last save", result.Steps[1].EvidenceSaid);
+        Assert.Contains("the screen shows what the ask said", result.Message);
+        Assert.NotNull(result.Recording);
     }
 }

@@ -249,14 +249,10 @@ public sealed class GoalEvidence
 
         // What the person quoted has to be on the screen before anything else counts. "Saved" on the status line
         // while the field is empty is a run that did not do the task.
-        foreach (var wanted in Content)
+        if (!ContentOnScreen(screen, out var missing))
         {
-            var found = screen.Any(c => Texts(c).Any(t => t.Contains(wanted, StringComparison.OrdinalIgnoreCase)));
-            if (!found)
-            {
-                matched = $"the words the ask put in quotes are not on the screen yet: \"{Trim(wanted)}\"";
-                return false;
-            }
+            matched = $"the words the ask put in quotes are not on the screen yet: \"{Trim(missing)}\"";
+            return false;
         }
 
         foreach (var control in screen)
@@ -282,6 +278,23 @@ public sealed class GoalEvidence
         }
 
         return false;
+    }
+
+    /// <summary>Whether every word the ask quoted is somewhere on the screen, and which one is missing if not.</summary>
+    public bool ContentOnScreen(IEnumerable<ElementTarget> controls, out string missing)
+    {
+        missing = "";
+        if (Content.Count == 0) return true;
+
+        var screen = controls.ToList();
+        foreach (var wanted in Content)
+        {
+            if (screen.Any(c => Texts(c).Any(t => t.Contains(wanted, StringComparison.OrdinalIgnoreCase)))) continue;
+            missing = wanted;
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>What a control says: what it holds, and what it reads.</summary>

@@ -104,6 +104,11 @@ the model: "this run is not finished until the words \"hello from a model\" are 
 of: saved", with the note that the app checks it on the screen and the model does not. A model that is told nothing
 presses Save first and leaves the field empty; two of three models did exactly that on the runner.
 
+**The save has to come after the words.** A status line that says "saved" from a save that happened before the words
+went in is not proof that the words were saved. The quoted words have to be on screen *before* the last step that
+pressed or typed, or the app says so and the run goes on. The runner produced that case too: a vision model saved an
+empty field, typed on the next step, and the old status line was still there.
+
 **Who ends the run.** The app's check runs after every step, before the model is asked, and a check that passes ends
 the run: the model cannot overrule it. When the ask says how to tell it worked, only the app's check may end the run -
 a model's yes is a second opinion, not a veto, and a model that types the words and says "done" without saving is

@@ -41,6 +41,12 @@ public sealed class AskSession
     /// <summary>The screen before the run touched anything, so only what this run changed counts as evidence.</summary>
     private ScreenBefore? _before;
 
+    /// <summary>The step where the words the person quoted first appeared, or -1.</summary>
+    private int _contentAt = -1;
+
+    /// <summary>The last step that pressed or typed something, which is the only way anything gets saved.</summary>
+    private int _lastActionAt = -1;
+
     private readonly List<AskStep> _steps = new();
     private readonly List<string> _disagreements = new();
 
@@ -132,36 +138,15 @@ public sealed class AskSession
                     $"the same step was taken three times without anything changing: {Describe(action)}. " +
                     "The screen is not moving towards the goal, so I stopped.");
 
+            if (action.Kind is AskActionKind.Click or AskActionKind.Keys) _lastActionAt = i;
+
             done.Add(Describe(action));
 
             // The app checks the ask's own evidence before anything else. The person said what success would look
             // like on this screen, so the app can look for it without asking a model that has never been able to
             // answer the question at 3b or 8b. A check that passes ends the run; the model is not a veto over it.
-            if (_evidence is { Of: GoalEvidence.Kind.File })
-            {
-                if (_evidence.HoldsOnDisk(out var there))
-                {
-                    _steps[^1].EvidenceSaid = there;
-                    return Finish(AskStatus.Done, $"the ask named a file and it is there: {there}", recording: true);
-                }
-
-                _steps[^1].EvidenceSaid = $"the file {_evidence.Path} is not there yet";
-            }
-            else if (_evidence is { Of: GoalEvidence.Kind.ScreenText } && _controls is not null)
-            {
-                if (_evidence.Holds(_controls(), _before, out var matched))
-                {
-                    _steps[^1].EvidenceSaid = matched;
-                    return Finish(AskStatus.Done,
-                        $"the screen shows what the ask said would mean it worked: {matched}", recording: true);
-                }
-
-                // When the check fails for a reason of its own - the words the person quoted are not on the screen -
-                // that reason is what a person needs to read, not a list of words that were not found.
-                _steps[^1].EvidenceSaid = string.IsNullOrEmpty(matched)
-                    ? "not on screen yet: " + string.Join(", ", _evidence.Words)
-                    : matched;
-            }
+            var verdict = EvidenceVerdict(i);
+            if (verdict is not null) return Finish(AskStatus.Done, verdict, recording: true);
 
             // Asking for the next action and asking whether the task is finished are different questions. A model
             // that is only asked the first one keeps choosing actions, so the second one is asked explicitly.
@@ -255,29 +240,13 @@ public sealed class AskSession
             var (ok2, detail2) = Execute(action);
             _steps.Add(new AskStep { Index = i, Action = action, Executed = ok2, Detail = detail2 });
             if (!ok2) return Finish(AskStatus.Lost, detail2);
+            if (action.Kind is AskActionKind.Click or AskActionKind.Keys) _lastActionAt = i;
             done.Add(Describe(action));
 
             // Asking for the next action and asking whether the task is finished are different questions. A model
             // that is only asked the first one keeps choosing actions, so the second one is asked explicitly.
-            if (_evidence is { Of: GoalEvidence.Kind.File } && _evidence.HoldsOnDisk(out var there2))
-            {
-                _steps[^1].EvidenceSaid = there2;
-                return Finish(AskStatus.Done, $"the ask named a file and it is there: {there2}", recording: true);
-            }
-
-            if (_evidence is { Of: GoalEvidence.Kind.ScreenText } && _controls is not null)
-            {
-                if (_evidence.Holds(_controls(), _before, out var matched2))
-                {
-                    _steps[^1].EvidenceSaid = matched2;
-                    return Finish(AskStatus.Done,
-                        $"the screen shows what the ask said would mean it worked: {matched2}", recording: true);
-                }
-
-                _steps[^1].EvidenceSaid = string.IsNullOrEmpty(matched2)
-                    ? "not on screen yet: " + string.Join(", ", _evidence.Words)
-                    : matched2;
-            }
+            var verdict2 = EvidenceVerdict(i);
+            if (verdict2 is not null) return Finish(AskStatus.Done, verdict2, recording: true);
 
             if (isDone is not null)
             {
@@ -314,6 +283,59 @@ public sealed class AskSession
 
     /// <summary>The work that was actually done, ready for the compiler.</summary>
     public Recording Recording => _recording;
+
+    /// <summary>
+    /// The app's own check after a step: the sentence to finish with, or null when the run may not finish yet.
+    ///
+    /// A file the ask named is checked on disk. Otherwise the screen is checked for the words the ask said would mean
+    /// it worked, and for the words it put in quotes - and the quoted words have to have arrived *before* the last
+    /// thing that pressed or typed, or nothing has saved them. The vision model found that one on the runner: it
+    /// pressed Save on an empty field, then typed, and the status line from the first save was still there to be
+    /// mistaken for proof of the second.
+    /// </summary>
+    private string? EvidenceVerdict(int step)
+    {
+        if (_evidence is null) return null;
+
+        if (_evidence.Of == GoalEvidence.Kind.File)
+        {
+            if (_evidence.HoldsOnDisk(out var there))
+            {
+                _steps[^1].EvidenceSaid = there;
+                return $"the ask named a file and it is there: {there}";
+            }
+
+            _steps[^1].EvidenceSaid = $"the file {_evidence.Path} is not there yet";
+            return null;
+        }
+
+        if (_evidence.Of != GoalEvidence.Kind.ScreenText || _controls is null) return null;
+
+        var controls = _controls();
+        // Only an ask that quoted words has anything that has to arrive before the save.
+        if (_contentAt < 0 && _evidence.Content.Count > 0 && _evidence.ContentOnScreen(controls, out _))
+            _contentAt = step;
+
+        if (!_evidence.Holds(controls, _before, out var matched))
+        {
+            // When the check fails for a reason of its own - the words the person quoted are not on the screen -
+            // that reason is what a person needs to read, not a list of words that were not found.
+            _steps[^1].EvidenceSaid = string.IsNullOrEmpty(matched)
+                ? "not on screen yet: " + string.Join(", ", _evidence.Words)
+                : matched;
+            return null;
+        }
+
+        if (_contentAt >= 0 && _lastActionAt <= _contentAt)
+        {
+            _steps[^1].EvidenceSaid =
+                "the screen shows what it asked for, but the words went in after the last save, so nothing has saved them yet";
+            return null;
+        }
+
+        _steps[^1].EvidenceSaid = matched;
+        return $"the screen shows what the ask said would mean it worked: {matched}";
+    }
 
     private bool IsDestructive(AskAction action)
     {
