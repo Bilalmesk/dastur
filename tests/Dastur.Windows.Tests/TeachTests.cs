@@ -107,8 +107,10 @@ public class TeachTests
         Assert.Contains(skill.Steps, s => s.Kind == StepKind.SetText && s.Text == Note);
         Assert.Contains(skill.Steps, s => s.Kind == StepKind.Invoke);
 
-        // And it has to be runnable: the same skill, replayed on the same window, verified.
-        KillLeftovers();
+        // And it has to be runnable: the same skill, replayed on the same window, verified. The window stays open -
+        // a skill taught from a window that was already there has no launch step in it, and the replay has to find
+        // the window it was taught against.
+        if (File.Exists(OutputFile)) File.Delete(OutputFile);
         using var replayResolver = new UiaResolver();
         var run = new ReplayEngine(replayResolver, new WinInput(), new WinDesktop()).Run(skill);
         _out.WriteLine($"replay of the taught skill: {run.Status} in {run.TotalMs} ms");
