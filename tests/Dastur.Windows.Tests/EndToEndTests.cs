@@ -148,18 +148,25 @@ public class EndToEndTests
         foreach (var step in result.Steps)
             _out.WriteLine($"step {step.Index}: {step.Step} -> {(step.Ok ? "ok" : "FAIL")} in {step.ElapsedMs} ms");
         // Most of a replay on a fresh machine is Windows starting the app and its window appearing, which says
-        // nothing about Dastur: the run that took 2365 ms spent 1504 ms waiting for the window and 772 ms doing the
-        // work. Both numbers are printed and both are held to a bar, so a regression to model speed still fails.
+        // nothing about Dastur. Both halves are printed and both are held to a bar calibrated against a measured run
+        // rather than picked to be safe: on the runner at a992163 the replay took 2365 ms, of which 1504 ms was
+        // Windows starting the app and its window, leaving 861 ms of Dastur's own work (the steps themselves summed
+        // to 772 ms; the rest is the engine between them). 1.5x those numbers means a 50% regression fails.
+        const int BaselineTotalMs = 2365;
+        const int BaselineWorkMs = 861;
         var waiting = result.Steps
             .Where(s => s.Step.StartsWith("launch", StringComparison.OrdinalIgnoreCase) ||
                         s.Step.StartsWith("wait", StringComparison.OrdinalIgnoreCase))
             .Sum(s => s.ElapsedMs);
         var worked = result.TotalMs - waiting;
         _out.WriteLine($"REPLAY TOTAL ON A FRESH MACHINE: {result.TotalMs} ms ({waiting} ms waiting for the window, {worked} ms of work)");
+        _out.WriteLine($"the bars are 1.5x a measured run: {BaselineTotalMs} ms total, {BaselineWorkMs} ms of work");
 
         Assert.True(result.Verified, $"run failed at {result.FailedAt}: {result.Reason}");
-        Assert.True(result.TotalMs < 4000, $"replay took {result.TotalMs} ms, over the 4000 ms bar");
-        Assert.True(worked < 1200, $"Dastur's own steps took {worked} ms, over the 1200 ms bar");
+        Assert.True(result.TotalMs < BaselineTotalMs * 1.5,
+            $"replay took {result.TotalMs} ms, over 1.5x the {BaselineTotalMs} ms baseline");
+        Assert.True(worked < BaselineWorkMs * 1.5,
+            $"Dastur's own steps took {worked} ms, over 1.5x the {BaselineWorkMs} ms baseline");
         Assert.Equal("hello from dastur", File.ReadAllText(OutputFile));
     }
 
