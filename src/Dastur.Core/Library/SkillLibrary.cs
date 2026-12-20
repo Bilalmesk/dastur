@@ -45,9 +45,33 @@ public sealed class SkillLibrary
 
     public Skill Load(string id)
     {
-        var path = PathFor(id);
-        if (!File.Exists(path)) throw new FileNotFoundException($"no skill \"{id}\" in {_root}", path);
+        var path = FindPath(id);
+        if (path is null) throw new FileNotFoundException($"no skill \"{id}\" in {_root}", PathFor(id));
         return SkillStore.Load(path);
+    }
+
+    /// <summary>
+    /// Where a skill's file is. The file is normally named after the skill's id, but a file a person copied in, or
+    /// renamed, still holds a skill: the shelf lists it, so everything that acts on it has to find it too. Reading
+    /// only the id-shaped name is why a skill could appear in the window and then fail to open.
+    /// </summary>
+    private string? FindPath(string id)
+    {
+        var named = PathFor(id);
+        if (File.Exists(named)) return named;
+        if (!Directory.Exists(_root)) return null;
+
+        foreach (var file in Directory.GetFiles(_root, "*.json"))
+        {
+            if (string.Equals(Path.GetFileName(file), "library.json", StringComparison.OrdinalIgnoreCase)) continue;
+            try
+            {
+                if (string.Equals(SkillStore.Load(file).Id, id, StringComparison.Ordinal)) return file;
+            }
+            catch { }
+        }
+
+        return null;
     }
 
     public string Save(Skill skill)
@@ -65,8 +89,8 @@ public sealed class SkillLibrary
     /// </summary>
     public bool Delete(string id)
     {
-        var path = PathFor(id);
-        if (!File.Exists(path)) return false;
+        var path = FindPath(id);
+        if (path is null) return false;
 
         File.Delete(path);
 

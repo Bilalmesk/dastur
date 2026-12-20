@@ -1,5 +1,6 @@
 using Dastur.Core.Library;
 using Dastur.Core.Model;
+using Dastur.Core.Store;
 using Xunit;
 
 namespace Dastur.Core.Tests;
@@ -131,6 +132,29 @@ public class LibraryTests
             Assert.Null(library.HotkeyFor(skill.Id));
             Assert.False(library.ReadIndex().Schedules.ContainsKey(skill.Id));
             Assert.False(library.Delete(skill.Id), "deleting what is not there reports nothing was deleted");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void A_skill_whose_file_is_not_named_after_its_id_still_opens_and_deletes()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-lib-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            Directory.CreateDirectory(root);
+            var library = new SkillLibrary(root);
+            var skill = new Skill { Name = "copied in", Steps = { new Step { Index = 0, Kind = StepKind.Invoke } } };
+            // The shape a person makes by copying a skill file into the folder under a name of their own.
+            SkillStore.Save(skill, Path.Combine(root, "my-copy.skill.json"));
+
+            Assert.Single(library.List());
+            Assert.Equal(skill.Id, library.Load(skill.Id).Id);
+            Assert.True(library.Delete(skill.Id));
+            Assert.False(File.Exists(Path.Combine(root, "my-copy.skill.json")));
         }
         finally
         {
