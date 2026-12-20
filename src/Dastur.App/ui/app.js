@@ -256,6 +256,7 @@ function show(next) {
 
   // One thing on screen at a time: the shelf, or the ask. Leaving the shelf's heading and its panel behind while the
   // ask is open is what a half-finished view looks like.
+  document.querySelector("main.main").hidden = !skills;
   document.querySelector(".head").hidden = !skills;
   document.getElementById("grid").hidden = !skills;
   document.querySelector(".panel").hidden = !skills;
