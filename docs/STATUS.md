@@ -962,6 +962,11 @@ should not blame it.
 "stopStatus": "paused", "stopReason": "you stopped it before step 4", "stopWaitedMs": 500
 ```
 
+Two smaller things a person does that the window now answers: Enter asks in the Ask box (Shift+Enter is a new line, and
+the check uses the keyboard rather than the button), and the skill that was just taught is the one on screen when the
+shelf redraws - the check reads back which card is selected, and on the runner at 6bd23c3 it was
+`Save a note from a taught hand`, replaying `verified` in 188 ms.
+
 The stop is checked before each step and never in the middle of one, because a half-done click is worse than a step that
 finishes and then stops. A unit test pins the pause without a desktop, and the installed app's check presses the button
 during a real run and requires the record.
