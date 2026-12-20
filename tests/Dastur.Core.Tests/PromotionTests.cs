@@ -163,4 +163,19 @@ public class PromotionTests : IDisposable
         var first = new Skill { Name = "Save a note" };
         Assert.Equal("Save a note (2)", SkillPromoter.NameFor("save a note", new[] { first }));
     }
+
+    [Fact]
+    public void A_skill_keeps_the_note_of_what_was_left_out_of_it()
+    {
+        var library = Library();
+        var finished = Finished(Worked());
+        finished.Provenance.Add("2 step(s) were left out of this skill because the app refused them: click Save note");
+
+        var promotion = SkillPromoter.Promote(finished, Goal, library);
+
+        Assert.True(promotion.Promoted, promotion.Reason);
+        var kept = Assert.Single(library.List());
+        var note = Assert.Single(kept.Provenance);
+        Assert.Contains("left out of this skill", note);
+    }
 }

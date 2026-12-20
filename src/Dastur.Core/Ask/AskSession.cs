@@ -52,6 +52,8 @@ public sealed class AskSession
 
     private readonly List<AskStep> _steps = new();
     private readonly List<string> _disagreements = new();
+    private readonly List<string> _provenance = new();
+    private readonly Dictionary<AskStep, List<RecordedEvent>> _eventsOfStep = new();
 
     public AskSession(
         IElementResolver resolver,
@@ -126,8 +128,11 @@ public sealed class AskSession
                 return result;
             }
 
+            var eventsBefore = _recording.Events.Count;
             var (ok, detail) = Execute(action);
-            _steps.Add(new AskStep { Index = _steps.Count, Action = action, Executed = ok, Detail = detail });
+            var step = new AskStep { Index = _steps.Count, Action = action, Executed = ok, Detail = detail };
+            _steps.Add(step);
+            _eventsOfStep[step] = _recording.Events.Skip(eventsBefore).ToList();
             if (!ok)
                 return Finish(AskStatus.Lost, detail);
 
@@ -157,7 +162,7 @@ public sealed class AskSession
             var rescue = RescueQuotedContent(i);
             if (rescue is not null)
             {
-                _steps.Add(new AskStep
+                var typing = new AskStep
                 {
                     Index = _steps.Count,
                     Action = new AskAction
@@ -166,7 +171,11 @@ public sealed class AskSession
                     },
                     Executed = true,
                     Detail = rescue.Why,
-                });
+                };
+                _steps.Add(typing);
+                _eventsOfStep[typing] = _recording.Events.TakeLast(1).ToList();
+                // The words arrived at this step, so a save after this one is the first save that can count.
+                _contentAt = i;
                 _lastActionAt = i;
                 done.Add(rescue.Why);
                 lastSignature = "";
@@ -263,8 +272,11 @@ public sealed class AskSession
                 return result;
             }
 
+            var eventsBefore2 = _recording.Events.Count;
             var (ok2, detail2) = Execute(action);
-            _steps.Add(new AskStep { Index = _steps.Count, Action = action, Executed = ok2, Detail = detail2 });
+            var step2 = new AskStep { Index = _steps.Count, Action = action, Executed = ok2, Detail = detail2 };
+            _steps.Add(step2);
+            _eventsOfStep[step2] = _recording.Events.Skip(eventsBefore2).ToList();
             if (!ok2) return Finish(AskStatus.Lost, detail2);
             if (action.Kind is AskActionKind.Click or AskActionKind.Keys) _lastActionAt = i;
             done.Add(Describe(action));
@@ -349,6 +361,13 @@ public sealed class AskSession
             _steps[^1].EvidenceSaid = string.IsNullOrEmpty(matched)
                 ? "not on screen yet: " + string.Join(", ", _evidence.Words)
                 : matched;
+
+            // A step that pressed or typed while the words were still missing did not advance the run: it is refused,
+            // and it will not be compiled into the skill. The skill keeps the note of how many and why.
+            var last = _steps[^1];
+            if (last.Action.Kind is AskActionKind.Click or AskActionKind.Keys && last.Refused is null)
+                last.Refused = $"{Describe(last.Action)} while the words the ask quoted were not on screen yet";
+
             return null;
         }
 
@@ -515,13 +534,38 @@ public sealed class AskSession
         _ => action.Kind.ToString(),
     };
 
-    private AskResult Finish(AskStatus status, string? message, bool recording = false) => new()
+    private AskResult Finish(AskStatus status, string? message, bool recording = false)
+    {
+        if (recording) PruneRefusedSteps();
+        return Build(status, message, recording);
+    }
+
+    /// <summary>
+    /// Leaves the refused steps out of the recording the skill is compiled from, and writes down what was left out.
+    /// The skill then replays what moved the screen, and still says what it does not contain.
+    /// </summary>
+    private void PruneRefusedSteps()
+    {
+        var refused = _steps.Where(s => s.Refused is not null).ToList();
+        if (refused.Count == 0) return;
+
+        var keep = _steps.Where(s => s.Refused is null)
+            .SelectMany(s => _eventsOfStep.TryGetValue(s, out var events) ? events : new List<RecordedEvent>())
+            .ToHashSet();
+
+        _recording.Events = _recording.Events.Where(keep.Contains).ToList();
+        _provenance.Add($"{refused.Count} step(s) were left out of this skill because the app refused them: " +
+                        string.Join("; ", refused.Select(r => r.Refused)));
+    }
+
+    private AskResult Build(AskStatus status, string? message, bool recording) => new()
     {
         Status = status,
         Message = message,
         Steps = _steps,
         Evidence = _evidence?.Summary ?? "",
         Disagreements = _disagreements,
+        Provenance = _provenance,
         Recording = recording ? _recording : null,
     };
 

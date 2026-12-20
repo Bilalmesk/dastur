@@ -1,4 +1,5 @@
 using Dastur.Core.Ask;
+using Dastur.Core.Capture;
 using Dastur.Core.Compile;
 using Dastur.Core.Model;
 using Dastur.Core.Store;
@@ -506,5 +507,33 @@ public class AskTests
 
         var numbers = result.Steps.Select(st => st.Index).ToList();
         Assert.Equal(Enumerable.Range(0, numbers.Count), numbers);
+    }
+
+    [Fact]
+    public void A_save_the_app_refused_is_left_out_of_the_skill_but_not_out_of_its_history()
+    {
+        // The 3b's run: Save, Save, the app types the words, Save. The two empty saves moved nothing, so the skill
+        // must not replay them - and the skill has to say that they were dropped and why.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 8 });
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        Assert.Equal(2, result.Steps.Count(st => st.Refused is not null));
+        Assert.Contains(result.Steps, st => st.Detail?.Contains("the app typed the words") == true);
+
+        var provenance = Assert.Single(result.Provenance);
+        Assert.Contains("2 step(s) were left out", provenance);
+        Assert.Contains("were not on screen yet", provenance);
+
+        // The recording that becomes the skill has the typing and one save, not the two saves that did nothing.
+        Assert.NotNull(result.Recording);
+        var kinds = result.Recording!.Events.Select(e => e.Kind).ToList();
+        Assert.Contains(EventKind.KeyText, kinds);
+        Assert.Single(kinds.Where(k => k == EventKind.Click));
     }
 }

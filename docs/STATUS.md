@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 200 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 202 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -440,6 +440,22 @@ next thing worth fixing - the recording should keep the steps that moved the scr
 
 That run also showed the step numbering was still wrong: the app's own step took the model's number, so two steps
 were both "3". Steps are now numbered by where they sit in the run, and a test pins it.
+
+### A skill keeps what it was made of, and leaves out what did nothing
+
+A skill compiled from a run that the app had to help carried the model's wasted saves into the replay - the 3b's
+skill was five steps where two were Save presses on an empty field. A refused step is now marked as refused, left out
+of the recording the skill is compiled from, and written into the skill's own provenance instead:
+
+`2 step(s) were left out of this skill because the app refused them: click Button "Save note" while the words the ask
+quoted were not on screen yet; click Button "Save note" while the words the ask quoted were not on screen yet`
+
+So the replay does what moved the screen, and the file still says what it does not contain. A skill that silently
+forgot its own history would be a file nobody could debug later.
+
+Two smaller things came with it: the words the app types are now the moment the content arrived, so the save after
+them counts immediately instead of being refused once; and the command line and the evidence report print the
+provenance line, so it is visible where a person looks.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 

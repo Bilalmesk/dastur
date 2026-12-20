@@ -40,6 +40,7 @@ public static class SkillPromoter
         });
         skill.Origin = "asked";
         skill.Asked = goal;
+        skill.Provenance = result.Provenance.ToList();
 
         var problems = SkillStore.Validate(skill);
         if (problems.Count > 0)

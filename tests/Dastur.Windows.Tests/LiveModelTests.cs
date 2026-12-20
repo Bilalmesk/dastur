@@ -203,14 +203,16 @@ public class LiveModelTests
         foreach (var step in replay.Steps)
             _out.WriteLine($"replay step {step.Index}: {step.Step} -> {(step.Ok ? "ok" : "FAIL")} in {step.ElapsedMs} ms ({step.Detail})");
         _out.WriteLine($"REPLAY WITH NO MODEL: {replay.Status} in {replay.TotalMs} ms");
-        AppendReport(new[]
+        var evidence = new List<string>
         {
             "## the same skill, replayed with nothing configured",
             "",
             $"- replay: `{replay.Status}` in {replay.TotalMs} ms, {replay.Steps.Count} steps",
             $"- the note file exists: {(File.Exists(OutputFile) ? "yes" : "no")}",
             $"- the shelf kept: \"{kept.Name}\" ({kept.Id}), {kept.Steps.Count} steps, {kept.Assertions.Count} assertions",
-        });
+        };
+        evidence.AddRange(kept.Provenance.Select(note => $"- what the skill does not contain: {note}"));
+        AppendReport(evidence.ToArray());
 
         Assert.True(replay.Verified, $"the kept skill did not replay: {replay.FailedAt} {replay.Reason}");
         Assert.Equal("verified", replay.Status);

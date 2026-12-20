@@ -117,6 +117,8 @@ public static partial class Program
         }
 
         Console.WriteLine($"kept on the shelf: {promotion.Reason}");
+        foreach (var note in promotion.Skill!.Provenance)
+            Console.WriteLine("  " + note);
         if (promotion.Skill!.Parameters.Count > 0)
             Console.WriteLine("  with parameters: " + string.Join(", ", promotion.Skill.Parameters.Select(p => $"{p.Name} = {p.Sample}")));
         Console.WriteLine($"  run it again with: dastur run {promotion.Skill.Id}");

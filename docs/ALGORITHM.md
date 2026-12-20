@@ -59,6 +59,11 @@ field - and with real keystrokes and clicks only when it has to.
 a file exists. A run reports `verified` only when every step ran and every assertion held. Anything else is
 `failed`, with the step, the reason and the evidence.
 
+**A refused step is dropped from the skill, not from its history.** When the app refuses a step - a save while the
+words the person quoted were still missing - that step does not reach the replay, and the skill carries a line saying
+how many were left out and why. A skill that replays a step which did nothing is slower than it should be; a skill
+that forgets it happened cannot be debugged.
+
 **5. Learn.** Two things are learned, and both are written into the skill: the answer to a screen the policy did
 not recognise, and the shape of a task that was worked out from a sentence.
 

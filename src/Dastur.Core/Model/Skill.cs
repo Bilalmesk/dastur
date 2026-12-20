@@ -167,6 +167,13 @@ public sealed class Skill
 
     /// <summary>What the policy learned on screens it did not recognise, so it never has to ask twice.</summary>
     public List<LearnedTarget>? Learned { get; set; }
+
+    /// <summary>
+    /// What was left out of this skill and why, in a sentence a person can read. A skill compiled from a model run
+    /// drops the steps the app refused, and says so here: a file that silently forgot its own history is a file
+    /// nobody can debug later.
+    /// </summary>
+    public List<string> Provenance { get; set; } = new();
 }
 
 /// <summary>One rewrite of a step's target, kept so a person can see what changed and put it back.</summary>

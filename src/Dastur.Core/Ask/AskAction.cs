@@ -93,6 +93,13 @@ public sealed class AskStep
 
     /// <summary>Set when the app and the model did not agree about whether the task was finished.</summary>
     public string? Disagreement { get; set; }
+
+    /// <summary>
+    /// Set when the app refused this step as not having advanced the run - pressing Save while the words the person
+    /// quoted were still not on screen, for instance. A refused step is not compiled into the skill, but it is not
+    /// forgotten either: the skill keeps a note of how many were dropped and why.
+    /// </summary>
+    public string? Refused { get; set; }
 }
 
 public sealed class AskResult
@@ -109,4 +116,10 @@ public sealed class AskResult
 
     /// <summary>Every place the app's own check and the model disagreed, in the order they happened.</summary>
     public List<string> Disagreements { get; set; } = new();
+
+    /// <summary>
+    /// What was left out of the recording this run would compile into, and why. Carried into the skill so the file
+    /// says what it does not contain.
+    /// </summary>
+    public List<string> Provenance { get; set; } = new();
 }
