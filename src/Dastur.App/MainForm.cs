@@ -229,6 +229,24 @@ public sealed class MainForm : Form
                 Ask(Field(e.WebMessageAsJson, "goal"));
                 break;
 
+            case "goal-check":
+            {
+                // What the app will be able to do with this ask, said while the person is typing it: the words to put
+                // on the screen, and how they would know it worked. Both come from the same reading of the sentence
+                // the run uses, so the window cannot promise a check the run will not make.
+                var goal = Field(e.WebMessageAsJson, "goal");
+                var evidence = GoalEvidence.From(goal ?? "");
+                var usable = evidence.Of == GoalEvidence.Kind.ScreenText && evidence.Content.Count > 0;
+                Post(new
+                {
+                    type = "goal-hint",
+                    hint = usable ? "" : "askNeedsWords",
+                    why = usable ? "" : "askNeedsWordsWhy",
+                    of = evidence.Of.ToString(),
+                });
+                break;
+            }
+
             case "teach-stop":
                 StopTeaching(Field(e.WebMessageAsJson, "name"));
                 break;
@@ -742,6 +760,10 @@ public sealed class MainForm : Form
 
             // Every action the run took, as the window drew it: the answer alone does not say what was tried, and a
             // stuck run is only diagnosable from the list of steps that led to it.
+            var hintText = await _web.CoreWebView2.ExecuteScriptAsync(
+                "((document.getElementById('askHint')||{}).hidden === false) ? ((document.getElementById('askHint')||{}).innerText || 'shown') : ''");
+            report["goalHintShown"] = Trim(hintText, 200);
+
             var stepsText = await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.getElementById('askSteps')||{}).innerText || ''");
             report["askSteps"] = Trim(stepsText.Replace("\r", " ").Replace("\n", " | "), 800);

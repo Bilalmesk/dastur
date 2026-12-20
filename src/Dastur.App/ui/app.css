@@ -186,3 +186,8 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
   font:inherit;font-size:13px;background:#fff;color:#2A2E33}
 .whenform input[type=number]{width:76px}
 .whenform .lab{font-size:12px;color:#6A7078}
+
+/* What Ask needs from the person, said while they are typing rather than after a run that could not finish: the words
+   in quotes, and how they would know it worked. */
+.askhint{margin-top:8px;font-size:12.5px;line-height:1.5;color:#6A7078;border-left:2px solid #D8DDE2;padding-left:10px}
+.askhint b{font-weight:600;color:#3D4247}

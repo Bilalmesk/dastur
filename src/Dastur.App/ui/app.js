@@ -66,6 +66,8 @@ const strings = {
     everyMinutes: "Every so often",
     minutes: "minutes",
     save: "Save",
+    askNeedsWords: "Name the words in quotes, and say how you would know it worked.",
+    askNeedsWordsWhy: "Then the app can type them and check the result without asking a model.",
     keySet: (c) => `Runs on ${c}`,
     keyCleared: "No key for it now",
     whenSet: (w) => `Set to run ${w}`,
@@ -144,6 +146,8 @@ const strings = {
     everyMinutes: "كل فترة",
     minutes: "دقيقة",
     save: "احفظ",
+    askNeedsWords: "اكتب الكلمات بين علامتي تنصيص، وقل كيف ستعرف أنها نجحت.",
+    askNeedsWordsWhy: "حينها يستطيع التطبيق كتابتها والتحقق من النتيجة دون سؤال نموذج.",
     keySet: (c) => `تعمل بـ ${c}`,
     keyCleared: "لا اختصار لها الآن",
     whenSet: (w) => `صارت تعمل ${w}`,
@@ -613,6 +617,17 @@ function ask() {
   render();
 }
 
+// As the person types, the app says what it needs from the ask. It is the app that decides - the same reading of the
+// sentence it will use during the run - so the window never promises a check the run will not make.
+let hintTimer = null;
+document.getElementById("askGoal").addEventListener("input", (ev) => {
+  clearTimeout(hintTimer);
+  const goal = ev.target.value;
+  hintTimer = setTimeout(() => {
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "goal-check", goal });
+  }, 300);
+});
+
 window.chrome?.webview?.addEventListener("message", (event) => {
   const message = event.data;
   if (message?.type === "state") {
@@ -668,6 +683,15 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       line.className = "lastresult bad";
       line.textContent = message.reason ?? "";
     }
+  }
+
+  if (message?.type === "goal-hint") {
+    const box = document.getElementById("askHint");
+    // The app sends the key; the window says it in the language the person is reading.
+    const hint = message.hint ? (t()[message.hint] ?? message.hint) : "";
+    const why = message.why ? (t()[message.why] ?? message.why) : "";
+    box.hidden = !hint;
+    box.innerHTML = hint ? `<b>${esc(hint)}</b>${why ? " " + esc(why) : ""}` : "";
   }
 
   if (message?.type === "view" && ["skills", "ask", "activity"].includes(message.view)) show(message.view);

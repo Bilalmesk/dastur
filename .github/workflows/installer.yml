@@ -221,6 +221,10 @@ jobs:
             # Baseline: with no model set up, the window answered in 507 ms on the runner at 48ad38c. The bar is
             # 1.5x that, so a 50% regression fails; a round number picked to be safe would have needed a doubling.
             if ($askJson.askMs -gt 760) { throw "the window took $($askJson.askMs) ms to answer, over 1.5x the 507 ms baseline" }
+            # The goal this check types names no words in quotes, so the window has to say what it needs while the
+            # person is typing - before a run that could not check anything.
+            if ([string]::IsNullOrWhiteSpace($askJson.goalHintShown)) { throw "the window said nothing about what the ask needs: $askSaid" }
+            Say "the window told the person what it needs: $($askJson.goalHintShown)"
             Say "the window answered in $($askJson.askMs) ms with: $($askJson.askSaid)"
 
             Say "launching it the way a person would"
