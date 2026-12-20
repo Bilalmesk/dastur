@@ -54,6 +54,21 @@ const strings = {
     deleteAsk: (name) => `Delete "${name}"? Its hotkey and its schedule go with it.`,
     deleteGo: "Delete it",
     cancel: "Keep it",
+    keyLabel: "Key",
+    runsLabel: "Runs",
+    setKey: "Set a key",
+    pressKeys: "Press the keys",
+    removeKey: "Remove",
+    neverOnItsOwn: "Only when you run it",
+    dailyAt: "Every day",
+    everyMinutes: "Every so often",
+    minutes: "minutes",
+    save: "Save",
+    keySet: (c) => `Runs on ${c}`,
+    keyCleared: "No key for it now",
+    whenSet: (w) => `Set to run ${w}`,
+    whenCleared: "No longer runs on its own",
+    needsModifier: "Add Ctrl, Alt or Shift",
     running: "Running...",
     ran: (status, ms) => `ran: ${status} in ${ms} ms`,
     notRun: "Not run yet",
@@ -115,6 +130,21 @@ const strings = {
     deleteAsk: (name) => `حذف "${name}"؟ سيُحذف معها اختصارها وموعدها.`,
     deleteGo: "احذفها",
     cancel: "أبقِها",
+    keyLabel: "الاختصار",
+    runsLabel: "الموعد",
+    setKey: "اختر اختصارًا",
+    pressKeys: "اضغط المفاتيح",
+    removeKey: "أزِل",
+    neverOnItsOwn: "عند تشغيلها فقط",
+    dailyAt: "كل يوم",
+    everyMinutes: "كل فترة",
+    minutes: "دقيقة",
+    save: "احفظ",
+    keySet: (c) => `تعمل بـ ${c}`,
+    keyCleared: "لا اختصار لها الآن",
+    whenSet: (w) => `صارت تعمل ${w}`,
+    whenCleared: "لم تعد تعمل وحدها",
+    needsModifier: "أضف Ctrl أو Alt أو Shift",
     running: "قيد التشغيل...",
     ran: (status, ms) => `تم التشغيل: ${status} في ${ms} مللي ثانية`,
     notRun: "لم تُشغَّل بعد",
@@ -168,6 +198,10 @@ const text = (s) => {
 // The library keeps a chord lower case and "+"-joined; a person reads "Ctrl Alt 9".
 const chord = (s) => String(s ?? "").split("+").map((part) =>
   part.length === 1 ? part.toUpperCase() : part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+
+// The named keys the engine accepts, so a combination is refused here rather than saved and never firing.
+const allowedKeys = ["enter", "tab", "esc", "space", "backspace", "delete", "insert", "home", "end",
+  "pageup", "pagedown", "up", "down", "left", "right"];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -251,13 +285,30 @@ function panel(skill) {
       <span class="tick heal">✦</span><span class="num ltr">${l.step}</span> · ${esc(l.why)}
       <small>${esc(l.consultant)} · <span class="num ltr">${Math.round(l.confidence * 100)}%</span></small></li>`).join("");
 
+  const keyText = skill.hotkey
+    ? chord(skill.hotkey) + (skill.hotkeyProblem ? " · " + t().taken : "")
+    : t().setKey;
+  const whenText = skill.schedule
+    ? skill.schedule + (skill.scheduleNext ? " · " + skill.scheduleNext : "")
+    : t().neverOnItsOwn;
+  const sets = `<div class="sets">
+      <div class="set"><span class="lab">${esc(t().keyLabel)}</span>
+        <button class="chip ${skill.hotkeyProblem ? "taken" : ""}" id="setKey" title="${esc(skill.hotkeyProblem || "")}">${esc(keyText)}</button>
+        ${skill.hotkey ? `<button class="btn quiet" id="clearKey">${esc(t().removeKey)}</button>` : ""}
+      </div>
+      <div class="set"><span class="lab">${esc(t().runsLabel)}</span>
+        <button class="chip" id="setWhen">${esc(whenText)}</button>
+      </div>
+    </div>
+    <div class="whenform" id="whenForm" hidden></div>`;
+
   const confirm = confirming === skill.id ? `<div class="confirm">
       <span>${esc(t().deleteAsk(skill.name))}</span>
       <button class="btn danger" id="deleteGo">${esc(t().deleteGo)}</button>
       <button class="btn quiet" id="deleteKeep">${esc(t().cancel)}</button>
     </div>` : "";
 
-  body.innerHTML = confirm + `
+  body.innerHTML = confirm + sets + `
     <div class="assert" style="margin-top:0;border-top:0;padding-top:0">
       <div class="t">${esc(t().stepsTitle)}</div>
       <div class="steplist" style="margin-top:8px">${steps}</div>
@@ -290,6 +341,97 @@ function panel(skill) {
   if (keep) keep.onclick = () => {
     confirming = null;
     render();
+  };
+
+  document.getElementById("setKey").onclick = () => captureKey(skill);
+  const clear = document.getElementById("clearKey");
+  if (clear) clear.onclick = () => {
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "hotkey", id: skill.id, chord: "" });
+  };
+  document.getElementById("setWhen").onclick = () => scheduleForm(skill);
+}
+
+// The next key press is the shortcut: the page listens once, builds the combination the engine understands
+// ("ctrl+alt+9"), and sends it. A bare key is refused here, because a global shortcut without a modifier swallows
+// that key everywhere on the machine.
+function captureKey(skill) {
+  const btn = document.getElementById("setKey");
+  btn.classList.add("listening");
+  btn.textContent = t().pressKeys;
+
+  const stop = () => window.removeEventListener("keydown", onKey, true);
+  function onKey(ev) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (ev.key === "Escape") { stop(); render(); return; }
+    if (["Control", "Alt", "Shift", "Meta", "CapsLock"].includes(ev.key)) return;
+
+    const mods = [];
+    if (ev.ctrlKey) mods.push("ctrl");
+    if (ev.altKey) mods.push("alt");
+    if (ev.shiftKey) mods.push("shift");
+    if (ev.metaKey) mods.push("win");
+    if (!mods.length) {
+      btn.textContent = t().needsModifier;
+      return;
+    }
+
+    let key = ev.key.toLowerCase();
+    if (key === " ") key = "space";
+    else if (key === "escape") key = "esc";
+    else if (key.length > 1 && !/^f([1-9]|1[0-9]|2[0-4])$/.test(key) && !allowedKeys.includes(key)) {
+      btn.textContent = t().needsModifier;
+      return;
+    }
+
+    stop();
+    if (window.chrome?.webview) {
+      window.chrome.webview.postMessage({ type: "hotkey", id: skill.id, chord: mods.join("+") + "+" + key });
+    }
+  }
+
+  window.addEventListener("keydown", onKey, true);
+}
+
+// When it runs on its own: nothing, every day at a time, or every so many minutes. The same two shapes the command
+// line takes, because a window that speaks a different language than the command line is two products.
+function scheduleForm(skill) {
+  const box = document.getElementById("whenForm");
+  box.hidden = false;
+  const current = skill.schedule || "";
+  const every = /every (\d+) minutes/.exec(current);
+  const at = /every day at (\d{2}:\d{2})/.exec(current);
+  box.innerHTML = `
+    <select id="whenKind">
+      <option value="off">${esc(t().neverOnItsOwn)}</option>
+      <option value="daily">${esc(t().dailyAt)}</option>
+      <option value="every">${esc(t().everyMinutes)}</option>
+    </select>
+    <input id="whenTime" type="time" value="${at ? at[1] : "09:00"}">
+    <input id="whenEvery" type="number" min="5" max="1440" step="5" value="${every ? every[1] : 60}">
+    <span class="lab">${esc(t().minutes)}</span>
+    <button class="btn primary" id="whenSave">${esc(t().save)}</button>
+    <button class="btn quiet" id="whenCancel">${esc(t().cancel)}</button>`;
+
+  const kind = document.getElementById("whenKind");
+  const time = document.getElementById("whenTime");
+  const everyBox = document.getElementById("whenEvery");
+  kind.value = every ? "every" : at ? "daily" : "off";
+  const sync = () => {
+    time.hidden = kind.value !== "daily";
+    everyBox.hidden = kind.value !== "every";
+  };
+  kind.onchange = sync;
+  sync();
+
+  document.getElementById("whenCancel").onclick = () => { box.hidden = true; box.innerHTML = ""; };
+  document.getElementById("whenSave").onclick = () => {
+    const when = kind.value === "daily" ? `daily ${time.value || "09:00"}`
+      : kind.value === "every" ? `every ${Math.max(5, Math.min(1440, Number(everyBox.value) || 60))}`
+        : "off";
+    box.hidden = true;
+    box.innerHTML = "";
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "schedule", id: skill.id, when });
   };
 }
 
@@ -489,6 +631,19 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
       : `${t().notKept}: ${message.reason ?? ""}`;
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
+  }
+
+  if (message?.type === "hotkeySet" || message?.type === "scheduled") {
+    const line = document.getElementById("lastResult");
+    if (message.ok === false) {
+      line.className = "lastresult bad";
+      line.textContent = message.reason ?? "";
+    } else {
+      line.className = "lastresult good";
+      line.textContent = message.type === "hotkeySet"
+        ? (message.chord ? t().keySet(chord(message.chord)) : t().keyCleared)
+        : (message.when ? t().whenSet(message.when) : t().whenCleared);
+    }
   }
 
   if (message?.type === "renamed") {

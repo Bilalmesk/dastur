@@ -4,6 +4,7 @@ using Dastur.Core.Compile;
 using Dastur.Core.Library;
 using Dastur.Core.Learning;
 using Dastur.Core.Store;
+using Dastur.Core.Input;
 using Dastur.Windows;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -252,6 +253,86 @@ public sealed class MainForm : Form
                 catch (Exception ex)
                 {
                     Post(new { type = "deleted", id, ok = false, reason = ex.Message });
+                }
+                break;
+            }
+
+            case "hotkey":
+            {
+                // The page captures the combination; the engine decides whether it is a usable one and whether Windows
+                // will give it to us. A chord another program already owns is kept and reported, because "Ctrl Alt 9
+                // is taken" is more use than a key that silently does nothing.
+                var id = Field(e.WebMessageAsJson, "id");
+                var chord = Field(e.WebMessageAsJson, "chord");
+                if (string.IsNullOrWhiteSpace(id)) break;
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(chord))
+                    {
+                        _library.ClearHotkey(id);
+                        RegisterHotkeys();
+                        Post(new { type = "hotkeySet", id, ok = true, chord = "" });
+                    }
+                    else
+                    {
+                        var parsed = HotkeyChord.Parse(chord);
+                        _library.SetHotkey(id, parsed.ToString());
+                        RegisterHotkeys();
+                        if (_hotkeyProblems.TryGetValue(id, out var problem))
+                            Post(new { type = "hotkeySet", id, ok = false, chord = parsed.ToString(), reason = problem });
+                        else
+                            Post(new { type = "hotkeySet", id, ok = true, chord = parsed.ToString() });
+                    }
+
+                    Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                }
+                catch (Exception ex)
+                {
+                    Post(new { type = "hotkeySet", id, ok = false, reason = ex.Message });
+                }
+                break;
+            }
+
+            case "schedule":
+            {
+                // "off", "daily 09:00" or "every 60", the same words the command line takes, so the window and the
+                // command line cannot drift apart.
+                var id = Field(e.WebMessageAsJson, "id");
+                var when = Field(e.WebMessageAsJson, "when");
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(when)) break;
+                try
+                {
+                    var scheduler = new WindowsScheduler();
+                    var index = _library.ReadIndex();
+                    if (when.Equals("off", StringComparison.OrdinalIgnoreCase))
+                    {
+                        scheduler.Delete(id, out _);
+                        index.Schedules.Remove(id);
+                        _library.WriteIndex(index);
+                        ReadScheduleTimes();
+                        Post(new { type = "scheduled", id, ok = true, when = "" });
+                    }
+                    else
+                    {
+                        var spec = ScheduleSpec.Parse(when);
+                        var exe = Environment.ProcessPath ?? throw new InvalidOperationException("cannot tell what executable to schedule");
+                        if (!scheduler.Create(id, spec, exe, Path.GetFullPath(_library.Root), out var detail))
+                        {
+                            Post(new { type = "scheduled", id, ok = false, reason = detail });
+                            break;
+                        }
+
+                        index.Schedules[id] = spec.Describe();
+                        _library.WriteIndex(index);
+                        ReadScheduleTimes();
+                        Post(new { type = "scheduled", id, ok = true, when = spec.Describe() });
+                    }
+
+                    Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                }
+                catch (Exception ex)
+                {
+                    Post(new { type = "scheduled", id, ok = false, reason = ex.Message });
                 }
                 break;
             }
@@ -568,6 +649,19 @@ public sealed class MainForm : Form
                 await Task.Delay(900);
                 var renamed = _library.Load(id).Name;
 
+                // A key and a time, set from the window the same way: the page posts what a press on the chip posts.
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'hotkey',id:" + idJson + ",chord:'ctrl+alt+8'})");
+                await Task.Delay(700);
+                var hotkey = _library.HotkeyFor(id);
+
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'schedule',id:" + idJson + ",when:'daily 09:15'})");
+                await Task.Delay(1500);
+                var scheduler = new WindowsScheduler();
+                var scheduled = _library.ReadIndex().Schedules.TryGetValue(id, out var when) ? when : "";
+                var nextRun = scheduler.Query(id) ?? "";
+
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "window.chrome.webview.postMessage({type:'delete',id:" + idJson + "})");
                 await Task.Delay(1200);
@@ -579,6 +673,13 @@ public sealed class MainForm : Form
                 report["was"] = before;
                 report["renamed"] = renamed;
                 report["renamedOnDisk"] = renamed == "Renamed from the window";
+                report["hotkey"] = hotkey;
+                report["hotkeyFromWindow"] = hotkey == "ctrl+alt+8";
+                report["scheduled"] = scheduled;
+                report["scheduleFromWindow"] = scheduled == "every day at 09:15";
+                report["taskNextRun"] = NextRunLine(nextRun);
+                report["taskCreated"] = !string.IsNullOrWhiteSpace(NextRunLine(nextRun));
+                report["taskGone"] = scheduler.Query(id) is null;
                 report["fileGone"] = !File.Exists(Path.Combine(_library.Root, safe + ".json"));
                 report["hotkeyGone"] = _library.HotkeyFor(id) is null;
                 report["scheduleGone"] = !_library.ReadIndex().Schedules.ContainsKey(id);
@@ -601,6 +702,22 @@ public sealed class MainForm : Form
         catch { }
 
         Close();
+    }
+
+    /// <summary>The "Next Run Time:" value of a task query, so the report says when Windows thinks it will run.</summary>
+    private static string NextRunLine(string query)
+    {
+        foreach (var line in query.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith("Next Run Time", StringComparison.OrdinalIgnoreCase))
+            {
+                var colon = trimmed.IndexOf(':');
+                return colon >= 0 ? trimmed[(colon + 1)..].Trim() : trimmed;
+            }
+        }
+
+        return "";
     }
 
     private async Task CaptureAsync(string path)

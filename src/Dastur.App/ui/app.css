@@ -167,3 +167,20 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
   border:1px solid #E7C9CB;background:#FDF4F4;border-radius:10px;font-size:13px;color:#7A2B2F}
 .confirm .btn{height:30px}
 .confirm span{flex:1;min-width:140px}
+
+/* The key and the time a skill runs on, set where the skill is shown. They read as chips until pressed, because a
+   setting a person can see at a glance beats one they have to open. */
+.sets{display:flex;flex-wrap:wrap;gap:8px 18px;margin:2px 0 16px}
+.set{display:flex;align-items:center;gap:8px;min-width:0}
+.set .lab{font-size:12px;font-weight:600;color:#6A7078}
+.chip{height:28px;padding-inline:10px;border-radius:8px;border:1px solid var(--line-strong);background:#fff;
+  font:inherit;font-size:12.5px;font-weight:600;color:#2A2E33;cursor:pointer;white-space:nowrap}
+.chip:hover{background:#F4F5F6}
+.chip.listening{border-color:var(--accent);color:var(--accent);background:#F2F7FD}
+.chip.taken{border-color:#E2B6B8;background:#FDF4F4;color:#7A2B2F}
+.whenform{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-6px 0 16px;padding:10px 12px;
+  border:1px solid var(--line-strong);border-radius:10px;background:#FBFAF7}
+.whenform select,.whenform input{height:30px;border:1px solid var(--line-strong);border-radius:8px;padding-inline:8px;
+  font:inherit;font-size:13px;background:#fff;color:#2A2E33}
+.whenform input[type=number]{width:76px}
+.whenform .lab{font-size:12px;color:#6A7078}
