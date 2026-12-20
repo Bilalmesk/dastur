@@ -151,6 +151,32 @@ jobs:
             if (-not (Test-Path $live)) { throw "the live selftest wrote no picture" }
             Say "the run-in-progress picture: $live ($((Get-Item $live).Length) bytes)"
 
+            # Rename and delete from the window, on a fresh copy of the shelf: the app posts the same messages a click
+            # posts and writes down what the disk looked like afterwards. A picture cannot show that a file is gone.
+            Say "asking the installed app to rename and delete a skill the way a click does"
+            $editLib = Join-Path $env:RUNNER_TEMP "edit-skills"
+            New-Item -ItemType Directory -Force -Path $editLib | Out-Null
+            Copy-Item -Path (Join-Path $PWD "samples\notepad-note.skill.json") -Destination (Join-Path $editLib "notepad-note.skill.json") -Force
+            $editIndex = @{ hotkeys = @{ "ctrl+alt+9" = "notepad-note-1797685854" }; schedules = @{ "notepad-note-1797685854" = "every day at 09:00" } } | ConvertTo-Json -Depth 5
+            Set-Content -Path (Join-Path $editLib "library.json") -Value $editIndex -Encoding UTF8
+            $env:DASTUR_LIBRARY = $editLib
+            $edit = Join-Path $env:RUNNER_TEMP "selftest-edit"
+            Remove-Item "$edit.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfedit", $edit | Out-Null
+            $deadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$edit.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$edit.json")) { throw "the app never wrote its edit report" }
+            $editSaid = Get-Content "$edit.json" -Raw
+            Say "edit check said: $editSaid"
+            $editJson = $editSaid | ConvertFrom-Json
+            if (-not $editJson.ok) { throw "the edit check failed: $($editJson.error)" }
+            foreach ($field in @("renamedOnDisk", "fileGone", "hotkeyGone", "scheduleGone")) {
+              if (-not $editJson.$field) { throw "the window's $field came back false: $editSaid" }
+            }
+            if ($editJson.cardsAfter -ne 0) { throw "the card is still on the shelf after deleting it: $editSaid" }
+            Say "the window renamed it to '$($editJson.renamed)', and deleting it took the file, the hotkey and the schedule"
+            $env:DASTUR_LIBRARY = $skills
+
             Say "launching it the way a person would"
             $proc = Start-Process -FilePath $exe -PassThru
             $deadline = (Get-Date).AddSeconds(60)
@@ -208,6 +234,7 @@ jobs:
             ${{ runner.temp }}/selftest.png.error.txt
             ${{ runner.temp }}/selftest-live.png
             ${{ runner.temp }}/selftest-live.png.json
+            ${{ runner.temp }}/selftest-edit.json
           if-no-files-found: warn
 
   evidence:

@@ -58,6 +58,31 @@ public sealed class SkillLibrary
         return path;
     }
 
+    /// <summary>
+    /// Takes a skill off the shelf: the file goes, and so do the hotkey and schedule that pointed at it, because a
+    /// chord that runs nothing is worse than no chord. The run history stays: what happened happened, and a person
+    /// reading the record later should still be able to see it.
+    /// </summary>
+    public bool Delete(string id)
+    {
+        var path = PathFor(id);
+        if (!File.Exists(path)) return false;
+
+        File.Delete(path);
+
+        var index = ReadIndex();
+        var changed = false;
+        foreach (var chord in index.Hotkeys.Where(kv => kv.Value == id).Select(kv => kv.Key).ToList())
+        {
+            index.Hotkeys.Remove(chord);
+            changed = true;
+        }
+        if (index.Schedules.Remove(id)) changed = true;
+        if (changed) WriteIndex(index);
+
+        return true;
+    }
+
     public Skill Rename(string id, string newName)
     {
         var skill = Load(id);

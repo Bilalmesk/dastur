@@ -15,7 +15,23 @@ internal static class Program
 
         var captureTo = Arg(args, "--selftest");
         var liveDemo = args.Contains("--live");
-        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo);
+
+        // The edit check drives the window the way a person does: the page posts the same messages a click posts, and
+        // the app has to do the work on disk. A picture cannot show that a file is gone; this can.
+        var editTo = Arg(args, "--selfedit");
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo);
+
+        if (editTo is not null)
+        {
+            var timeout = new System.Windows.Forms.Timer { Interval = 90_000 };
+            timeout.Tick += (_, _) =>
+            {
+                timeout.Stop();
+                File.WriteAllText(editTo + ".json", "{\"ok\":false,\"error\":\"the edit check did not finish within 90 seconds\"}");
+                form.Close();
+            };
+            timeout.Start();
+        }
 
         if (captureTo is not null)
         {

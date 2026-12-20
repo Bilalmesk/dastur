@@ -49,6 +49,11 @@ const strings = {
     changes: "changes something",
     repaired: "repaired by the healer",
     run: "Run",
+    rename: "Rename",
+    delete: "Delete",
+    deleteAsk: (name) => `Delete "${name}"? Its hotkey and its schedule go with it.`,
+    deleteGo: "Delete it",
+    cancel: "Keep it",
     running: "Running...",
     ran: (status, ms) => `ran: ${status} in ${ms} ms`,
     notRun: "Not run yet",
@@ -105,6 +110,11 @@ const strings = {
     changes: "يغيّر شيئًا",
     repaired: "أصلحها المُصلح",
     run: "شغّل",
+    rename: "أعِد التسمية",
+    delete: "احذف",
+    deleteAsk: (name) => `حذف "${name}"؟ سيُحذف معها اختصارها وموعدها.`,
+    deleteGo: "احذفها",
+    cancel: "أبقِها",
     running: "قيد التشغيل...",
     ran: (status, ms) => `تم التشغيل: ${status} في ${ms} مللي ثانية`,
     notRun: "لم تُشغَّل بعد",
@@ -116,6 +126,8 @@ const strings = {
 };
 
 let lang = "en";
+// The skill whose delete is being confirmed, if any: the question is asked in the panel, next to the skill itself.
+let confirming = null;
 let state = { skills: [] };
 let selected = null;
 
@@ -179,19 +191,18 @@ function statusPill(skill) {
 }
 
 function card(skill, index) {
-  const thumbs = Array.from({ length: Math.min(skill.steps, 4) }, (_, i) => `<div class="thumb"><b>${i + 1}</b></div>`).join("");
   // A run that stopped has no time to show; printing 0 ms would read as "instant" instead of "did not finish".
+  // A skill that has never run says so once, in the badge: repeating it under the name spends a line on nothing.
   const meta = skill.status === "never"
-    ? esc(t().notRun)
+    ? ""
     : skill.ms > 0
       ? `${esc(when(skill.lastRunAt))} · <span class="num ltr">${skill.ms} ms</span>`
       : esc(when(skill.lastRunAt));
   return `<div class="card ${index === selected ? "sel" : ""}" data-i="${index}">
     <div class="top">
-      <div><h3>${esc(skill.name)}</h3><div class="meta">${meta}</div></div>
+      <div><h3>${esc(skill.name)}</h3>${meta ? `<div class="meta">${meta}</div>` : ""}</div>
       ${statusPill(skill)}
     </div>
-    <div class="strip">${thumbs}</div>
     <div class="foot">
       <span>${esc(t().steps(skill.steps))} · ${esc(t().assertions(skill.assertions))}</span>
       ${skill.hotkey ? `<span class="key ${skill.hotkeyProblem ? "taken" : ""}" title="${esc(skill.hotkeyProblem || "")}">${esc(chord(skill.hotkey))}${skill.hotkeyProblem ? " · " + esc(t().taken) : ""}</span>` : ""}
@@ -207,12 +218,17 @@ function panel(skill) {
   const body = document.getElementById("panelBody");
 
   if (!skill) {
+    document.getElementById("rename").hidden = true;
+    document.getElementById("remove").hidden = true;
     title.textContent = "";
     verdict.innerHTML = "";
     body.innerHTML = `<div class="empty">${esc(t().empty)}</div>`;
     return;
   }
 
+  // The controls belong to the skill on screen, so they are drawn with it and hidden when nothing is selected.
+  document.getElementById("rename").hidden = false;
+  document.getElementById("remove").hidden = false;
   title.textContent = skill.name;
   verdict.innerHTML = `<span class="dot ${skill.status}"></span>${
     skill.status === "never" ? esc(t().notRun) : `${esc(t().verdict(skill.status, skill.ms))} · ${esc(t().assertions(skill.assertions))}`
@@ -235,7 +251,13 @@ function panel(skill) {
       <span class="tick heal">✦</span><span class="num ltr">${l.step}</span> · ${esc(l.why)}
       <small>${esc(l.consultant)} · <span class="num ltr">${Math.round(l.confidence * 100)}%</span></small></li>`).join("");
 
-  body.innerHTML = `
+  const confirm = confirming === skill.id ? `<div class="confirm">
+      <span>${esc(t().deleteAsk(skill.name))}</span>
+      <button class="btn danger" id="deleteGo">${esc(t().deleteGo)}</button>
+      <button class="btn quiet" id="deleteKeep">${esc(t().cancel)}</button>
+    </div>` : "";
+
+  body.innerHTML = confirm + `
     <div class="assert" style="margin-top:0;border-top:0;padding-top:0">
       <div class="t">${esc(t().stepsTitle)}</div>
       <div class="steplist" style="margin-top:8px">${steps}</div>
@@ -253,6 +275,49 @@ function panel(skill) {
       <div class="t">${esc(t().historyTitle)}</div>
       <ul>${history || `<li>${esc(t().notRun)}</li>`}</ul>
     </div>`;
+
+  document.getElementById("rename").onclick = () => startRename(skill);
+  document.getElementById("remove").onclick = () => {
+    confirming = skill.id;
+    render();
+  };
+  const go = document.getElementById("deleteGo");
+  if (go) go.onclick = () => {
+    go.disabled = true;
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "delete", id: skill.id });
+  };
+  const keep = document.getElementById("deleteKeep");
+  if (keep) keep.onclick = () => {
+    confirming = null;
+    render();
+  };
+}
+
+// Renaming happens on the name itself: the title becomes a box with the old name in it, Enter keeps the new one,
+// Escape leaves it alone. Nothing is written until Enter, so a stray keystroke changes nothing.
+function startRename(skill) {
+  const title = document.getElementById("panelTitle");
+  const box = document.createElement("input");
+  box.className = "renamebox";
+  box.value = skill.name;
+  title.replaceChildren(box);
+  box.focus();
+  box.select();
+  let done = false;
+  const finish = (keep) => {
+    if (done) return;
+    done = true;
+    const name = box.value.trim();
+    if (keep && name && name !== skill.name && window.chrome?.webview) {
+      window.chrome.webview.postMessage({ type: "rename", id: skill.id, name });
+    }
+    render();
+  };
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") finish(true);
+    if (e.key === "Escape") finish(false);
+  });
+  box.addEventListener("blur", () => finish(true));
 }
 
 let view = "skills";
@@ -342,7 +407,7 @@ function render() {
       render();
     });
   });
-  panel(state.skills[selected]);
+  panel(state.skills[selected] ?? state.skills[0]);
 }
 
 // Only used when this page is opened outside the app, which is how the design is previewed in a browser.
@@ -424,6 +489,26 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
       : `${t().notKept}: ${message.reason ?? ""}`;
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
+  }
+
+  if (message?.type === "renamed") {
+    if (message.ok === false) {
+      const line = document.getElementById("lastResult");
+      line.className = "lastresult bad";
+      line.textContent = message.reason ?? "";
+    }
+  }
+
+  if (message?.type === "deleted") {
+    // The card goes with the next state message; the page forgets the confirmation either way, so a failure does
+    // not leave a question on screen that has already been answered.
+    confirming = null;
+    if (message.ok) selected = null;
+    else {
+      const line = document.getElementById("lastResult");
+      line.className = "lastresult bad";
+      line.textContent = message.reason ?? "";
+    }
   }
 
   if (message?.type === "view" && ["skills", "ask", "activity"].includes(message.view)) show(message.view);

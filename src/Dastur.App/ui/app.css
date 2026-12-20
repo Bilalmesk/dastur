@@ -154,3 +154,16 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .head{flex-wrap:wrap}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 .foot .sched,.foot .key{white-space:nowrap}
+
+/* A skill can be renamed or taken off the shelf from the panel that shows it: the controls sit with the skill's
+   own name, not in a menu, and deleting asks first in the same place. */
+.phtop .acts{display:flex;align-items:center;gap:6px;flex:none}
+.btn.quiet{height:30px;padding-inline:10px;font-weight:600;color:#5A6169;border-color:transparent;background:transparent}
+.btn.quiet:hover{background:#F1F2F4;border-color:var(--line-strong);color:#2A2E33}
+.btn.danger{background:#B4232B;border-color:#B4232B;color:#fff}
+.renamebox{font:inherit;font-size:19px;font-weight:650;color:#14171A;border:1px solid var(--accent);
+  border-radius:8px;padding:2px 8px;min-width:0;flex:1;background:#fff}
+.confirm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;
+  border:1px solid #E7C9CB;background:#FDF4F4;border-radius:10px;font-size:13px;color:#7A2B2F}
+.confirm .btn{height:30px}
+.confirm span{flex:1;min-width:140px}

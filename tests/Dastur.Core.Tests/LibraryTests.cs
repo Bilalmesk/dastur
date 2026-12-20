@@ -109,4 +109,32 @@ public class LibraryTests
         Assert.Contains("ctrl+alt+1", text);
         Assert.Contains("a-1", text);
     }
+
+    [Fact]
+    public void Deleting_a_skill_takes_its_hotkey_and_schedule_with_it()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-lib-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var library = new SkillLibrary(root);
+            var skill = new Skill { Name = "a note", Steps = { new Step { Index = 0, Kind = StepKind.Invoke } } };
+            library.Save(skill);
+            library.SetHotkey(skill.Id, "ctrl+alt+7");
+            var index = library.ReadIndex();
+            index.Schedules[skill.Id] = "every day at 09:00";
+            library.WriteIndex(index);
+
+            Assert.Single(library.List());
+            Assert.True(library.Delete(skill.Id));
+
+            Assert.Empty(library.List());
+            Assert.Null(library.HotkeyFor(skill.Id));
+            Assert.False(library.ReadIndex().Schedules.ContainsKey(skill.Id));
+            Assert.False(library.Delete(skill.Id), "deleting what is not there reports nothing was deleted");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
 }

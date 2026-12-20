@@ -34,8 +34,12 @@ public sealed class MainForm : Form
     /// <summary>How many cards the page drew, read from the page itself rather than assumed.</summary>
     public int? CardCount { get; private set; }
 
-    public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false)
+    private readonly string? _editTo;
+    private bool _editDone;
+
+    public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null)
     {
+        _editTo = editTo;
         _library = library;
         _bridge = new UiBridge(library);
         _captureTo = captureTo;
@@ -128,6 +132,21 @@ public sealed class MainForm : Form
                 }
 
                 Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+
+                if (_editTo is not null && !_editDone)
+                {
+                    _editDone = true;
+                    // The page has its data; let it draw before the messages arrive, or it is proving nothing.
+                    var editTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    editTimer.Tick += async (_, _) =>
+                    {
+                        editTimer.Stop();
+                        editTimer.Dispose();
+                        await ProveEditAsync(_editTo);
+                    };
+                    editTimer.Start();
+                }
+
                 if (_captureTo is not null && !_captured)
                 {
                     _captured = true;
@@ -193,6 +212,49 @@ public sealed class MainForm : Form
             case "teach-stop":
                 StopTeaching(Field(e.WebMessageAsJson, "name"));
                 break;
+
+            case "rename":
+            {
+                var id = Field(e.WebMessageAsJson, "id");
+                var name = Field(e.WebMessageAsJson, "name");
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name)) break;
+                try
+                {
+                    _library.Rename(id, name.Trim());
+                    Post(new { type = "renamed", id, name = name.Trim() });
+                    Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                }
+                catch (Exception ex)
+                {
+                    Post(new { type = "renamed", id, ok = false, reason = ex.Message });
+                }
+                break;
+            }
+
+            case "delete":
+            {
+                // Deleting takes the file, the hotkey and the scheduled task with it, and then hands the page a fresh
+                // state so the shelf redraws without the card. The confirmation happens in the page, before this runs.
+                var id = Field(e.WebMessageAsJson, "id");
+                if (string.IsNullOrWhiteSpace(id)) break;
+                try
+                {
+                    var deleted = _library.Delete(id);
+                    if (deleted)
+                    {
+                        try { new WindowsScheduler().Delete(id, out _); } catch { }
+                        RegisterHotkeys();
+                        ReadScheduleTimes();
+                    }
+                    Post(new { type = "deleted", id, ok = deleted });
+                    Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                }
+                catch (Exception ex)
+                {
+                    Post(new { type = "deleted", id, ok = false, reason = ex.Message });
+                }
+                break;
+            }
 
             case "open-library":
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
@@ -477,6 +539,68 @@ public sealed class MainForm : Form
         return doc.RootElement.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+    }
+
+    /// <summary>
+    /// Renames a skill and then deletes it the way the window does it, by posting the messages the page posts, and
+    /// writes down what the disk looked like afterwards. This is the check behind "you can rename and delete a skill
+    /// from the window": the file, the hotkey, the schedule and the card all have to be gone, not just the row.
+    /// </summary>
+    private async Task ProveEditAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var skills = _library.List();
+            if (skills.Count == 0)
+            {
+                report["ok"] = false;
+                report["error"] = "there was no skill on the shelf to rename or delete";
+            }
+            else
+            {
+                var id = skills[0].Id;
+                var before = skills[0].Name;
+                var idJson = JsonSerializer.Serialize(id);
+
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'rename',id:" + idJson + ",name:'Renamed from the window'})");
+                await Task.Delay(900);
+                var renamed = _library.Load(id).Name;
+
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'delete',id:" + idJson + "})");
+                await Task.Delay(1200);
+
+                var safe = new string(id.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '-').ToArray());
+                var cards = await _web.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('.card').length");
+
+                report["ok"] = true;
+                report["was"] = before;
+                report["renamed"] = renamed;
+                report["renamedOnDisk"] = renamed == "Renamed from the window";
+                report["fileGone"] = !File.Exists(Path.Combine(_library.Root, safe + ".json"));
+                report["hotkeyGone"] = _library.HotkeyFor(id) is null;
+                report["scheduleGone"] = !_library.ReadIndex().Schedules.ContainsKey(id);
+                report["skillsLeft"] = _library.List().Count;
+                report["cardsAfter"] = int.TryParse(cards, out var n) ? n : -1;
+            }
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Close();
     }
 
     private async Task CaptureAsync(string path)
