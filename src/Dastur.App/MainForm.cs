@@ -426,6 +426,11 @@ public sealed class MainForm : Form
             return;
         }
 
+        // Dastur gets out of the way: the thing the person asked about is on the screen behind this window, and a
+        // window sitting in front of it is what the model would be looking at instead. It comes back when the run
+        // ends, whether it worked or not.
+        WindowState = FormWindowState.Minimized;
+
         _ = Task.Run(() =>
         {
             try
@@ -469,27 +474,39 @@ public sealed class MainForm : Form
 
                 if (result.Status != AskStatus.Done)
                 {
-                    BeginInvoke(new Action(() => Post(new
+                    BeginInvoke(new Action(() =>
                     {
-                        type = "asked", kept = false,
-                        reason = result.Status + ": " + (result.Message ?? "it stopped"),
-                    })));
+                        Post(new
+                        {
+                            type = "asked", kept = false,
+                            reason = result.Status + ": " + (result.Message ?? "it stopped"),
+                        });
+                        ComeBack();
+                    }));
                     return;
                 }
 
                 var promotion = SkillPromoter.Promote(result, goal!, _library);
-                BeginInvoke(new Action(() => Post(new
+                BeginInvoke(new Action(() =>
                 {
-                    type = "asked",
-                    kept = promotion.Promoted,
-                    name = promotion.Skill?.Name ?? "",
-                    steps = promotion.Skill?.Steps.Count ?? 0,
-                    reason = promotion.Promoted ? "" : promotion.Reason,
-                })));
+                    Post(new
+                    {
+                        type = "asked",
+                        kept = promotion.Promoted,
+                        name = promotion.Skill?.Name ?? "",
+                        steps = promotion.Skill?.Steps.Count ?? 0,
+                        reason = promotion.Promoted ? "" : promotion.Reason,
+                    });
+                    ComeBack();
+                }));
             }
             catch (Exception ex)
             {
-                BeginInvoke(new Action(() => Post(new { type = "asked", kept = false, reason = ex.Message })));
+                BeginInvoke(new Action(() =>
+                {
+                    Post(new { type = "asked", kept = false, reason = ex.Message });
+                    ComeBack();
+                }));
             }
         });
     }
@@ -648,6 +665,17 @@ public sealed class MainForm : Form
         return doc.RootElement.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+    }
+
+    /// <summary>Brings the window back after an ask, whether the ask worked or not.</summary>
+    private void ComeBack()
+    {
+        try
+        {
+            WindowState = FormWindowState.Normal;
+            Activate();
+        }
+        catch { }
     }
 
     /// <summary>

@@ -188,3 +188,41 @@ jobs:
             ${{ runner.temp }}/ask-install.txt
             ${{ runner.temp }}/ask-publish.txt
           if-no-files-found: warn
+
+  # A failing step here is otherwise invisible from outside GitHub's UI, which is the reason every other job in this
+  # repository pushes what it produced to a branch. This one does the same.
+  evidence:
+    name: publish what the window did into the repo
+    runs-on: ubuntu-latest
+    needs: [ ask-in-the-installed-window ]
+    if: always()
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ask-window-evidence
+          path: artifacts
+        continue-on-error: true
+
+      - name: Push it to the ci-ask-evidence branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          {
+            echo "commit: ${{ github.sha }}"
+            echo "at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            for f in artifacts/*; do
+              [ -f "$f" ] || continue
+              echo "== $(basename "$f")"
+              head -c 4000 "$f" || true
+              echo
+            done
+          } > artifacts_summary.txt
+          git init -q -b ci-ask-evidence
+          git add -A
+          git -c user.name="dastur evidence" -c user.email="evidence@users.noreply.github.com" commit -qm "ask in the window: what the runner saw"
+          git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-ask-evidence:ci-ask-evidence --force
