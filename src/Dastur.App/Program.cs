@@ -20,7 +20,8 @@ internal static class Program
         // the app has to do the work on disk. A picture cannot show that a file is gone; this can.
         var editTo = Arg(args, "--selfedit");
         var askTo = Arg(args, "--selfask");
-        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo);
+        var goal = Arg(args, "--goal");
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal);
 
         if (editTo is not null)
         {
@@ -36,7 +37,9 @@ internal static class Program
 
         if (askTo is not null)
         {
-            var askTimeout = new System.Windows.Forms.Timer { Interval = 90_000 };
+            // A model takes tens of seconds to work a screen out; with no model the answer is immediate. The window
+            // gets long enough for the slower of the two, and the check still writes down how long it actually took.
+            var askTimeout = new System.Windows.Forms.Timer { Interval = 240_000 };
             askTimeout.Tick += (_, _) =>
             {
                 askTimeout.Stop();

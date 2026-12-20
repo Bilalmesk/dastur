@@ -37,14 +37,16 @@ public sealed class MainForm : Form
 
     private readonly string? _editTo;
     private readonly string? _askTo;
+    private readonly string? _askGoal;
     private bool _editDone;
     private bool _askDone;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
-        string? askTo = null)
+        string? askTo = null, string? askGoal = null)
     {
         _editTo = editTo;
         _askTo = askTo;
+        _askGoal = askGoal;
         _library = library;
         _bridge = new UiBridge(library);
         _captureTo = captureTo;
@@ -672,14 +674,19 @@ public sealed class MainForm : Form
                 "(document.getElementById('askview')||{}).offsetHeight > 0 ? 'ask' : 'not-ask'");
             report["viewShown"] = Trim(shown, 20);
 
+            // The goal is typed into the box the way a person types it, and Do it is pressed. What the model then does
+            // is its own business; this check only holds the window to answering.
+            var goal = (_askGoal ?? "put the words hello into the note and save it").Replace("'", "\\'");
             clock.Restart();
             await _web.CoreWebView2.ExecuteScriptAsync(
-                "document.getElementById('askGoal').value = 'put the words hello into the note and save it';" +
+                "document.getElementById('askGoal').value = '" + goal + "';" +
                 "document.getElementById('askGo').click();");
 
+            // A model working out a screen takes tens of seconds; the no-model answer is immediate.
+            var patience = configured ? 180_000 : 30_000;
             var said = "";
             var waited = 0;
-            while (waited < 30_000)
+            while (waited < patience)
             {
                 await Task.Delay(500);
                 waited += 500;

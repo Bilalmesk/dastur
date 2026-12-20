@@ -1,0 +1,185 @@
+name: ask in the window
+
+# The one thing the fast jobs cannot prove: a real model answering a real question in the installed window.
+#
+# It is not part of the push path on purpose. Downloading a model runtime, pulling a 3b model and letting it work a
+# screen takes ten minutes, and a slow suite is a suite people stop reading. This runs nightly and on demand, and it
+# is the job that answers "does Ask work in the app" with a number rather than with a log line from the command line.
+#
+# What it proves, in order: the installer installs; the app's window opens Ask; a goal is typed into the box and Do it
+# is pressed; a real model works the screen; the window says what it kept and how long it took; and the words it was
+# asked to put into the field are in the file the save wrote.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 04:20 UTC, before the day's work, so a failure is waiting rather than discovered mid-afternoon.
+    - cron: "20 4 * * *"
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+  OLLAMA_VERSION: "v0.40.24"
+  ASK_MODEL: "qwen2.5:3b"
+
+jobs:
+  ask-in-the-installed-window:
+    name: a real model, asked in the window, on the runner
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Publish the app and the command line
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "ask-publish.txt"
+          dotnet publish src/Dastur.App -c Release -r win-x64 --self-contained true -o publish/app 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "publishing the app failed" }
+          dotnet publish src/Dastur.Cli -c Release -r win-x64 --self-contained true -o publish/cli 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "publishing the command line failed" }
+
+      - name: Build and install it
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference = "Stop"
+          $log = Join-Path $env:RUNNER_TEMP "ask-install.txt"
+          choco install innosetup --no-progress -y 2>&1 | Tee-Object -FilePath $log -Append
+          $iscc = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { $iscc = (Get-ChildItem -Path "C:\Program Files*" -Filter ISCC.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
+          if (-not $iscc) { throw "Inno Setup did not install where expected" }
+          & $iscc "installer\dastur.iss" 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "the installer did not build" }
+
+          $setup = Get-ChildItem -Path dist -Filter "*.exe" | Select-Object -First 1
+          if (-not $setup) { throw "no installer came out of the build" }
+          Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
+          $exe = Join-Path $target "Dastur.exe"
+          if (-not (Test-Path $exe)) { throw "the installer finished but $exe is not there" }
+          "installed: $exe" | Tee-Object -FilePath $log -Append
+
+      - name: Put a model runtime on the runner
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = "Stop"
+          $zip = Join-Path $env:RUNNER_TEMP "ollama.zip"
+          $url = "https://github.com/ollama/ollama/releases/download/$env:OLLAMA_VERSION/ollama-windows-amd64.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          $root = Join-Path $env:RUNNER_TEMP "ollama"
+          Expand-Archive -Path $zip -DestinationPath $root -Force
+          $exe = Get-ChildItem -Path $root -Filter ollama.exe -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "the archive contained no ollama.exe" }
+          $exe.FullName | Out-File -FilePath (Join-Path $env:RUNNER_TEMP "ollama-path.txt") -Encoding utf8
+
+      - name: Start it, pull the model, and prove it answers
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = (Get-Content (Join-Path $env:RUNNER_TEMP "ollama-path.txt")).Trim()
+          Start-Process -FilePath $exe -ArgumentList "serve" -WindowStyle Hidden
+
+          $ready = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            try {
+              $r = Invoke-WebRequest "http://127.0.0.1:11434/api/tags" -UseBasicParsing -TimeoutSec 2
+              if ($r.StatusCode -eq 200) { $ready = $true; break }
+            } catch { }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $ready) { throw "the model server never answered on 127.0.0.1:11434" }
+
+          & $exe pull "$env:ASK_MODEL"
+          if ($LASTEXITCODE -ne 0) { throw "the model could not be pulled" }
+
+      - name: Build the test target the window will act on
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          dotnet build tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj -v minimal 2>&1 | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "the test target did not build" }
+
+      - name: Ask in the installed window, with the model on the runner
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = "Stop"
+          $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
+          $exe = Join-Path $target "Dastur.exe"
+
+          # A library of its own, so the run cannot be confused by anything left on a previous shelf.
+          $skills = Join-Path $env:RUNNER_TEMP "ask-skills"
+          New-Item -ItemType Directory -Force -Path $skills | Out-Null
+          $env:DASTUR_LIBRARY = $skills
+
+          # What the save writes, and what the check reads afterwards.
+          $note = Join-Path $env:RUNNER_TEMP "dastur-ask-note.txt"
+          Remove-Item $note -ErrorAction SilentlyContinue
+          $env:DASTUR_TARGET_OUT = $note
+
+          $env:DASTUR_MODEL = "$env:ASK_MODEL"
+          $env:DASTUR_MODEL_BASE_URL = "http://127.0.0.1:11434/v1"
+
+          # The window a person would be looking at when they ask: the small test app with a field and a Save button.
+          $app = Get-ChildItem -Path tests/Dastur.Windows.Tests/bin -Filter "Dastur.TestTarget.exe" -Recurse |
+            Select-Object -First 1
+          if (-not $app) { throw "the test target was not built" }
+          $targetProc = Start-Process -FilePath $app.FullName -PassThru
+          Start-Sleep -Seconds 4
+
+          $goal = "put the words hello from the window into the body field and press Save note"
+          $report = Join-Path $env:RUNNER_TEMP "selftest-ask-model"
+          Remove-Item "$report.json" -ErrorAction SilentlyContinue
+          Start-Process -FilePath $exe -ArgumentList "--selfask", $report, "--goal", $goal | Out-Null
+
+          $deadline = (Get-Date).AddSeconds(260)
+          while ((Get-Date) -lt $deadline -and -not (Test-Path "$report.json")) { Start-Sleep -Seconds 3 }
+          if (-not (Test-Path "$report.json")) { throw "the app never wrote its ask report" }
+
+          $said = Get-Content "$report.json" -Raw
+          Write-Host "ask check said: $said"
+          $json = $said | ConvertFrom-Json
+          if (-not $json.ok) { throw "the ask check failed: $($json.error)" }
+          if (-not $json.modelConfigured) { throw "the window did not see a model: $said" }
+          if ($json.viewShown -ne "ask") { throw "the Ask view did not open: $said" }
+          if ([string]::IsNullOrWhiteSpace($json.askSaid)) { throw "the window said nothing after Do it: $said" }
+          if ($json.askSaid -match "no model") { throw "the window said there was no model: $said" }
+
+          # The window says what it kept; the file says whether the words it was asked for were really put there.
+          if (-not (Test-Path $note)) { throw "the window said '$($json.askSaid)' but nothing was saved to $note" }
+          $written = Get-Content $note -Raw
+          if ($written -notmatch "hello from the window") {
+            throw "the save wrote '$written', which does not contain the words the goal asked for"
+          }
+
+          if (-not $targetProc.HasExited) { $targetProc.Kill() }
+          $skillsNow = (Get-ChildItem -Path $skills -Filter "*.json" -ErrorAction SilentlyContinue | Measure-Object).Count
+          Write-Host "ask took $($json.askMs) ms and left $skillsNow skill file(s) on the shelf"
+          Write-Host "the window said: $($json.askSaid)"
+          Write-Host "the save wrote: $written"
+
+      - name: Publish what the window did
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ask-window-evidence
+          path: |
+            ${{ runner.temp }}/selftest-ask-model.json
+            ${{ runner.temp }}/dastur-ask-note.txt
+            ${{ runner.temp }}/ask-install.txt
+            ${{ runner.temp }}/ask-publish.txt
+          if-no-files-found: warn

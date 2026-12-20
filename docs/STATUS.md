@@ -807,6 +807,34 @@ view messages to the page and does not accept them, so the view never opened and
 handler. It presses the rail's button now, which is the path a person takes, and reads the view's height to see it is on
 screen.
 
+## The rule this repo's checks follow
+
+Every defect found in this project since the window became a product was found the same way, and the rule is now
+written down because it keeps being the thing that works:
+
+> A check drives the thing a person drives, and it looks at what a person would see.
+
+Two examples from tonight, both of which passed while proving nothing. A check asked the app to switch to the Ask view
+by posting a message; the app sends view messages to the page and does not accept them, so the view never opened and the
+check was testing a message with no handler. Another read a scheduled task's command line from a listing that does not
+contain it, so an empty answer looked the same as a task pointed at the wrong program. Both were repaired the same way:
+press the button, then read what is on screen; ask Windows to run the task, then read the record it wrote.
+
+The corollary is about bars. A threshold is calibrated against a measured run and stated as a multiple of it - the
+replay bars are 1.5x 2365 ms total and 861 ms of work, the ask bar is 1.5x 507 ms - so a 50% regression fails. A round
+number picked to be safe only catches a catastrophe.
+
+## A real model in the window: a job of its own, not on every push
+
+`ask-window.yml` installs the app on the runner, puts a model runtime beside it, starts the small test app the way a
+person would have it on screen, opens Ask in the installed window, types a goal, presses Do it, and then checks two
+things: what the window said it kept, and whether the words the goal asked for are in the file the save wrote.
+
+It runs nightly and on demand. It is not part of the push path because a model runtime, a 3b pull and a screen worked
+out by a model is about ten minutes, and a suite that takes ten minutes more on every push is a suite people stop
+reading. Until it has run green, the honest sentence stands: the loop is proven from the command line, the view is
+proven to open and answer in the window, and the two have not met in the window on the runner yet.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
