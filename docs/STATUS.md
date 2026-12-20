@@ -835,6 +835,24 @@ out by a model is about ten minutes, and a suite that takes ten minutes more on 
 reading. Until it has run green, the honest sentence stands: the loop is proven from the command line, the view is
 proven to open and answer in the window, and the two have not met in the window on the runner yet.
 
+## The model evidence, re-run on main 458dda7
+
+Three models, two runs each, on the runner - the honesty run first, then the whole loop - and the same skill replayed
+with nothing configured:
+
+| model | honesty run | loop run | disagreements | replay of the kept skill |
+| --- | --- | --- | --- | --- |
+| `qwen2.5:3b` | `Done` in 90,464 ms | `Done` in 13,905 ms | nowhere | `verified` in 275 ms, 2 steps |
+| `llama3.1:8b-instruct-q4_K_M` | `Done` in 89,965 ms | `Done` in 12,645 ms | nowhere | `verified` in 206 ms, 2 steps |
+| `qwen2.5vl:3b` (shown the picture) | `Done` in 253,774 ms | `Done` in 204,511 ms | 1 each | `verified` in 192 ms, 2 steps |
+
+Both disagreements are the same one, and it is the app winning it: "after step 1 the model said the task was finished
+("done"), but the ask says how to tell and the app's own check had not confirmed it, so the run went on". The kept skill
+is `Put your text into the body field`, 2 steps.
+
+The number that carries the product is still the last column against the first: the work a model takes 12,645 to 253,774
+ms to work out replays in 192 to 275 ms with no model at all.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
