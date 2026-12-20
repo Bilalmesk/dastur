@@ -279,7 +279,9 @@ jobs:
             $bg = Join-Path $env:RUNNER_TEMP "selftest-background"
             Remove-Item "$bg.json" -ErrorAction SilentlyContinue
             Start-Process -FilePath $exe -ArgumentList "--selfbackground", $bg | Out-Null
-            $deadline = (Get-Date).AddSeconds(180)
+            # The check now includes a run deliberately cut off by its ceiling and the wait for the card to say so,
+            # which is another 20 seconds on top of the three runs it already makes.
+            $deadline = (Get-Date).AddSeconds(300)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$bg.json")) { Start-Sleep -Seconds 3 }
             if (-not (Test-Path "$bg.json")) { throw "the app never wrote its background report" }
             $bgSaid = Get-Content "$bg.json" -Raw
@@ -294,6 +296,13 @@ jobs:
               throw "a run from outside the window did not appear on the shelf: before '$($bgJson.cardBeforeOutsideRun)' after '$($bgJson.cardAfterOutsideRun)'"
             }
             Say "a run from the command line showed up on the shelf without touching the window, after $($bgJson.outsideRunWaitedMs) ms: '$($bgJson.cardAfterOutsideRun)'"
+            if ($bgJson.ceilingStatus -ne "failed") {
+              throw "a run that could not finish was not recorded as a failure: '$($bgJson.ceilingStatus)' / '$($bgJson.ceilingReason)'"
+            }
+            if (-not $bgJson.ceilingShownOnCard) {
+              throw "a run that stopped responding did not say so on the card: '$($bgJson.ceilingCard)'"
+            }
+            Say "a run that could not finish within $($bgJson.ceilingMs) ms was ended after $($bgJson.ceilingWaitedMs) ms, recorded as $($bgJson.ceilingStatus), and the card said: '$($bgJson.ceilingReason)'"
 
             Say "launching it the way a person would"
             $proc = Start-Process -FilePath $exe -PassThru

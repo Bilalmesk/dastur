@@ -17,21 +17,45 @@ public sealed class SkillRunner
     public SkillRunner(SkillLibrary library) => _library = library;
 
     public RunResult Run(Skill skill, IReadOnlyDictionary<string, string>? values = null, string trigger = "app",
-        IHealer? healer = null, bool evidence = false, Action<StepOutcome>? onStep = null, Func<bool>? shouldStop = null)
+        IHealer? healer = null, bool evidence = false, Action<StepOutcome>? onStep = null, Func<bool>? shouldStop = null,
+        int ceilingMs = RunCeiling.DefaultMs)
     {
         var parameters = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var parameter in skill.Parameters)
             parameters[parameter.Name] = values?.TryGetValue(parameter.Name, out var given) == true ? given : parameter.Sample;
 
+        var startedAt = DateTimeOffset.UtcNow;
         var history = new SkillHistory(Path.Combine(_library.Root, "history"));
-        using var recorder = new LibraryRecorder(history, Path.Combine(_library.Root, "runs"), null, trigger);
+
+        // A run that has been given up on does not get to write a second record when the thread it was left on
+        // finally comes back: what happened to the person is the record below, and two records would read as two runs.
+        var timedOut = false;
+        var lastStep = "";
+        using var recorder = new LibraryRecorder(history, Path.Combine(_library.Root, "runs"), startedAt, trigger,
+            () => !timedOut);
         using var resolver = new UiaResolver();
         var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer,
             evidence || healer is not null ? new ScreenCapture() : null, recorder);
 
-        return engine.Run(skill, parameters, new RunOptions
-        {
-            CaptureEvidence = evidence, OnStep = onStep, ShouldStop = shouldStop,
-        });
+        var result = RunCeiling.Run(
+            () => engine.Run(skill, parameters, new RunOptions
+            {
+                CaptureEvidence = evidence,
+                ShouldStop = () => timedOut || shouldStop?.Invoke() == true,
+                OnStep = step =>
+                {
+                    lastStep = $"step {step.Index + 1} ({step.Step})";
+                    onStep?.Invoke(step);
+                },
+            }),
+            ceilingMs,
+            () => lastStep.Length > 0 ? lastStep : null,
+            OpenWindows.Titles,
+            () => timedOut = true);
+
+        if (result.TimedOut)
+            history.Append(skill, result, startedAt, Environment.MachineName, null, null, trigger);
+
+        return result;
     }
 }

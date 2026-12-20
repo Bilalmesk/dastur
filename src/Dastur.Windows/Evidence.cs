@@ -48,10 +48,13 @@ public sealed class LibraryRecorder : IRunRecorder, IDisposable
     private readonly Dictionary<int, string> _evidence = new();
     private readonly List<HealRecord> _healing = new();
     private readonly string _trigger;
+    private readonly Func<bool> _writeWhen;
 
-    public LibraryRecorder(SkillHistory history, string runsRoot, DateTimeOffset? startedAt = null, string trigger = "manual")
+    public LibraryRecorder(SkillHistory history, string runsRoot, DateTimeOffset? startedAt = null, string trigger = "manual",
+        Func<bool>? writeWhen = null)
     {
         _trigger = trigger;
+        _writeWhen = writeWhen ?? (() => true);
         _history = history;
         _runsRoot = runsRoot;
         _startedAt = startedAt ?? DateTimeOffset.UtcNow;
@@ -80,8 +83,13 @@ public sealed class LibraryRecorder : IRunRecorder, IDisposable
 
     public void OnHealing(HealRecord record) => _healing.Add(record);
 
-    public void OnFinished(Skill skill, RunResult result) =>
+    public void OnFinished(Skill skill, RunResult result)
+    {
+        // A run the app has already given up on was recorded when it was given up on. Writing it again when the
+        // abandoned thread finally comes back would read as a second run that nobody started.
+        if (!_writeWhen()) return;
         _history.Append(skill, result, _startedAt, Environment.MachineName, _evidence, _runId, _trigger);
+    }
 
     public void Dispose() { }
 }

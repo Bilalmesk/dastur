@@ -29,6 +29,8 @@ public sealed class RunRecord
     /// <summary>verified, verified-healed, failed or paused. A healed run is never recorded as a clean one.</summary>
     public string Status { get; set; } = "";
     public bool Healed { get; set; }
+    /// <summary>Ended by the ceiling rather than by a step failing. The reason says what it was on.</summary>
+    public bool TimedOut { get; set; }
     /// <summary>manual, hotkey or schedule. A run on a schedule says so rather than looking like a person did it.</summary>
     public string Trigger { get; set; } = "manual";
     public string? FailedAt { get; set; }
@@ -82,6 +84,7 @@ public sealed class SkillHistory
             TotalMs = result.TotalMs,
             Status = result.Status,
             Healed = result.Healed,
+            TimedOut = result.TimedOut,
             Trigger = trigger,
             FailedAt = result.FailedAt,
             Reason = result.Reason,

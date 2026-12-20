@@ -52,6 +52,9 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .card .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .card h3{font-size:14.5px;font-weight:600}
 .meta{color:var(--muted);font-size:12px;margin-top:3px}
+/* A run that failed says why on the card, not only in the activity list: "just now" under a skill that stopped
+   responding reads as a run that worked, which is the one thing a person must not be told. */
+.why{color:var(--failed);font-size:12px;line-height:1.35;margin-top:4px}
 .pill{font-size:11px;font-weight:650;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .pill.verified{color:var(--accent);background:var(--accent-soft)}
 .pill.healed{color:var(--healed);background:var(--healed-soft)}

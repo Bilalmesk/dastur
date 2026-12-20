@@ -6,6 +6,7 @@ using Dastur.Core.Learning;
 using Dastur.Core.Store;
 using Dastur.Core.Input;
 using Dastur.Core.Model;
+using Dastur.Core.Replay;
 using Dastur.Core.Targeting;
 using Dastur.Windows;
 using Microsoft.Web.WebView2.Core;
@@ -483,7 +484,7 @@ public sealed class MainForm : Form
     /// Runs a skill off the UI thread, because a replay drives another application's window and blocks while it
     /// waits. The result goes back to the page, which redraws from the history rather than from this message.
     /// </summary>
-    private void RunSkill(string id, string trigger = "app")
+    private void RunSkill(string id, string trigger = "app", int ceilingMs = RunCeiling.DefaultMs)
     {
         try
         {
@@ -498,7 +499,8 @@ public sealed class MainForm : Form
                     text = step.Step,
                     ok = step.Ok,
                     ms = step.ElapsedMs,
-                }))));
+                }))),
+                ceilingMs: ceilingMs);
             BeginInvoke(new Action(() => Post(new
             {
                 type = "ran",
@@ -985,8 +987,10 @@ public sealed class MainForm : Form
             WindowState = FormWindowState.Normal;
             Activate();
             await Task.Delay(1500);
+            // The whole card is compared, not only its time line: a run that failed leaves the time line reading like
+            // any other run, and the card is what a person actually looks at.
             var beforeText = await _web.CoreWebView2.ExecuteScriptAsync(
-                "(document.querySelector('.card .meta')||{}).innerText || ''");
+                "(document.querySelector('.card')||{}).innerText || ''");
 
             // The hotkey run left its own Notepad open, and a second run on top of it lands on a Save As dialog
             // rather than the window the skill was written for. One window at a time, as a person would have it.
@@ -1030,15 +1034,55 @@ public sealed class MainForm : Form
                 await Task.Delay(2000);
                 refreshWaited += 2000;
                 var now = await _web.CoreWebView2.ExecuteScriptAsync(
-                    "(document.querySelector('.card .meta')||{}).innerText || ''");
+                    "(document.querySelector('.card')||{}).innerText || ''");
                 changed = Trim(now, 80);
                 if (changed != Trim(beforeText, 80)) break;
             }
 
-            report["cardBeforeOutsideRun"] = Trim(beforeText, 80);
-            report["cardAfterOutsideRun"] = changed;
-            report["outsideRunShownWithoutTouching"] = changed != Trim(beforeText, 80);
+            report["cardBeforeOutsideRun"] = Trim(beforeText, 120);
+            report["cardAfterOutsideRun"] = Trim(changed, 120);
+            report["outsideRunShownWithoutTouching"] = Trim(changed, 120) != Trim(beforeText, 120);
             report["outsideRunWaitedMs"] = refreshWaited;
+
+            // A run that will never finish has to end and say why, on the card, where a person looks. This is the
+            // window's own run path with a ceiling no run can meet: the record has to be a failure naming the step and
+            // the windows that were open, and the card has to show that instead of the last run's time.
+            foreach (var notepad in System.Diagnostics.Process.GetProcessesByName("notepad"))
+            {
+                try { notepad.Kill(); } catch { }
+            }
+            await Task.Delay(1000);
+
+            const int ceilingMs = 400;
+            var ceilingClock = System.Diagnostics.Stopwatch.StartNew();
+            if (skill is not null) RunSkill(skill.Id, "app", ceilingMs);
+            var ceilingWaited = ceilingClock.ElapsedMilliseconds;
+            var ceilingRecord = skill is null
+                ? null
+                : history.Read(skill.Id).LastOrDefault(r => r.TimedOut);
+            report["ceilingMs"] = ceilingMs;
+            report["ceilingWaitedMs"] = ceilingWaited;
+            report["ceilingStatus"] = ceilingRecord?.Status ?? "";
+            report["ceilingReason"] = Trim(ceilingRecord?.Reason ?? "", 220);
+
+            var ceilingText = "";
+            var ceilingWaitedForPage = 0;
+            while (ceilingWaitedForPage < 20_000)
+            {
+                await Task.Delay(1000);
+                ceilingWaitedForPage += 1000;
+                ceilingText = await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.querySelector('.card')||{}).innerText || ''");
+                if (ceilingText.Contains("stopped responding")) break;
+            }
+
+            report["ceilingCard"] = Trim(ceilingText, 220);
+            report["ceilingShownOnCard"] = ceilingText.Contains("stopped responding");
+            report["ceilingChangedTheCard"] = Trim(ceilingText, 120) != Trim(changed, 120);
+            foreach (var notepad in System.Diagnostics.Process.GetProcessesByName("notepad"))
+            {
+                try { notepad.Kill(); } catch { }
+            }
 
             report["hotkeyRunStatus"] = run?.Status ?? "";
             report["hotkeyRunTrigger"] = run?.Trigger ?? "";

@@ -154,6 +154,12 @@ public sealed class RunResult
     public bool Verified { get; init; }
     /// <summary>Stopped on purpose rather than failing: the person has the window back.</summary>
     public bool Paused { get; init; }
+
+    /// <summary>
+    /// Ended because it had not finished by the ceiling. Recorded as a failure, with the reason saying what it was
+    /// on and what was on the screen, so a run that never got anywhere is not confused with one that worked.
+    /// </summary>
+    public bool TimedOut { get; init; }
     /// <summary>True when a step was rewritten by the healer during this run.</summary>
     public bool Healed { get; init; }
     public List<Healing.HealRecord> Healing { get; init; } = new();

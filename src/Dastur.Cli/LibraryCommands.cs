@@ -61,13 +61,30 @@ public static partial class Program
             Consultant = ModelPolicyConsultant.FromEnvironment(),
         };
 
+        var startedAt = DateTimeOffset.UtcNow;
         var history = new SkillHistory(Path.Combine(library.Root, "history"));
-        using var recorder = new LibraryRecorder(history, Path.Combine(library.Root, "runs"), null, settings.Trigger);
+        var timedOut = false;
+        var lastStep = "";
+        using var recorder = new LibraryRecorder(history, Path.Combine(library.Root, "runs"), startedAt, settings.Trigger,
+            () => !timedOut);
         using var resolver = new UiaResolver();
         var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer,
             options.CaptureEvidence || healer is not null ? new ScreenCapture() : null, recorder);
 
-        var result = engine.Run(skill, values, options);
+        // The same ceiling the window uses: a run that stops responding has to end and say so wherever it was started,
+        // because a hotkey or a schedule is exactly where nobody is watching a spinner.
+        var runOptions = options;
+        runOptions.ShouldStop = () => timedOut;
+        runOptions.OnStep = step => lastStep = $"step {step.Index + 1} ({step.Step})";
+        var result = RunCeiling.Run(
+            () => engine.Run(skill, values, runOptions),
+            RunCeiling.DefaultMs,
+            () => lastStep.Length > 0 ? lastStep : null,
+            OpenWindows.Titles,
+            () => timedOut = true);
+
+        if (result.TimedOut)
+            history.Append(skill, result, startedAt, Environment.MachineName, null, null, settings.Trigger);
         if (settings.Quiet)
             Console.WriteLine($"{DateTimeOffset.Now:HH:mm:ss} {skill.Name} ({settings.Trigger}): {result.Status} in {result.TotalMs} ms" +
                               (result.Verified ? "" : $" - {result.Reason}"));

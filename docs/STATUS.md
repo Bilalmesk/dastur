@@ -29,7 +29,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 208 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 214 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -53,6 +53,11 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
   index file a person can read;
 - history: a healed run is recorded as healed, evidence paths are kept per step, and the history is
   append-only;
+- the ceiling: a run that finishes comes back untouched; a run that never finishes is ended at the ceiling,
+  asked to stop at its next step, and reported as a failure whose reason names the step it last finished and
+  the windows that were open; a run that never finished its first step says that instead; a run that throws
+  is a failure with its message; and the default ceiling is checked to sit well above the slowest measured
+  model run (66,694 ms) rather than near it;
 - repetition: two runs of the same task are one task, a run that touches different controls or a different
   application is a different one, the words that differ are lifted into parameters, only a shape seen twice
   is reported, and the oldest shapes are forgotten;

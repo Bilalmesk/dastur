@@ -244,9 +244,10 @@ function card(skill, index) {
     : skill.ms > 0
       ? `${esc(when(skill.lastRunAt))} · <span class="num ltr">${skill.ms} ms</span>`
       : esc(when(skill.lastRunAt));
+  const why = skill.status === "failed" && skill.reason ? `<div class="why">${esc(skill.reason)}</div>` : "";
   return `<div class="card ${index === selected ? "sel" : ""}" data-i="${index}">
     <div class="top">
-      <div><h3>${esc(skill.name)}</h3>${meta ? `<div class="meta">${meta}</div>` : ""}</div>
+      <div><h3>${esc(skill.name)}</h3>${meta ? `<div class="meta">${meta}</div>` : ""}${why}</div>
       ${statusPill(skill)}
     </div>
     <div class="foot">
@@ -278,7 +279,7 @@ function panel(skill) {
   title.textContent = skill.name;
   verdict.innerHTML = `<span class="dot ${skill.status}"></span>${
     skill.status === "never" ? esc(t().notRun) : `${esc(t().verdict(skill.status, skill.ms))} · ${esc(t().assertions(skill.assertions))}`
-  }`;
+  }${skill.status === "failed" && skill.reason ? `<div class="why">${esc(skill.reason)}</div>` : ""}`;
 
   const steps = skill.stepDetail.map((s) => `<div class="step">
       <div class="n ${s.state}">${s.index}</div>
