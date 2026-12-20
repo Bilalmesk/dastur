@@ -892,6 +892,16 @@ The number that carries the product is the last column against the first: work a
 work out replays in 230 to 339 ms with no model at all. The run before this one (458dda7) measured 192 to 275 ms of
 replay and 12,645 to 253,774 ms of model time; the shape holds, the milliseconds move with the runner.
 
+## The switch that did nothing is gone
+
+The sidebar had an Observer card with a switch and the line "Off. Nothing is watched until you turn this on." The switch
+had no handler, the app had no message for it, and there is no observer running in the app at all: it was a control that
+looks like a setting and does nothing, which is the defect this project keeps finding by looking at pictures. It is
+removed, the way Ask, Activity and Settings were removed from the rail when they opened nothing.
+
+It comes back when there is something behind it. The observer itself exists and is tested on its own; what does not exist
+is the part that runs it in the app and the switch that would turn it off again.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
