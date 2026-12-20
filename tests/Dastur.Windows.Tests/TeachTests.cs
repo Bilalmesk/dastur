@@ -1,0 +1,119 @@
+using System.Diagnostics;
+using Dastur.Core.Compile;
+using Dastur.Core.Library;
+using Dastur.Core.Model;
+using Dastur.Core.Replay;
+using Dastur.Core.Store;
+using Dastur.Core.Targeting;
+using Dastur.Windows;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Dastur.Windows.Tests;
+
+/// <summary>
+/// The Teach button in the window has no command line behind it any more, so what it does has to be proven here: a
+/// person's real keys and a real mouse click, caught by the global hook, compiled into a skill that can check itself.
+///
+/// This is the least proven path in the repository - the hook that watches a person's own typing - and it is now the
+/// first thing a new person presses, which is why it is held to a real window rather than a scripted recorder.
+/// </summary>
+[Collection("desktop")]
+public class TeachTests
+{
+    private const string Note = "hello from a hook";
+
+    private readonly ITestOutputHelper _out;
+
+    public TeachTests(ITestOutputHelper output) => _out = output;
+
+    private static string TargetExe => Path.Combine(AppContext.BaseDirectory, "Dastur.TestTarget.exe");
+
+    private static string OutputFile =>
+        Environment.GetEnvironmentVariable("DASTUR_TARGET_OUT") ?? Path.Combine(Path.GetTempPath(), "dastur-target.txt");
+
+    private static void KillLeftovers()
+    {
+        foreach (var process in Process.GetProcessesByName("Dastur.TestTarget"))
+        {
+            try { process.Kill(true); process.WaitForExit(3000); } catch { }
+        }
+        if (File.Exists(OutputFile)) File.Delete(OutputFile);
+    }
+
+    private static FoundElement WaitFor(ElementTarget want, UiaResolver resolver, int timeoutMs = 20000)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        while (DateTime.UtcNow < deadline)
+        {
+            var match = ElementMatcher.Choose(want, resolver.Find(want));
+            if (match.Status == MatchStatus.Unique && match.Element is not null) return match.Element;
+            Thread.Sleep(150);
+        }
+
+        throw new TimeoutException($"the window never showed {want.Describe()}");
+    }
+
+    [Fact]
+    public void A_task_taught_with_a_real_hand_compiles_into_a_skill_that_can_check_itself()
+    {
+        KillLeftovers();
+
+        using var recorder = new HookRecorder();
+        recorder.Start();
+
+        new WinDesktop().Launch(TargetExe);
+        using var resolver = new UiaResolver();
+
+        var body = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", Name = "Body" };
+        var save = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Button", Name = "Save note" };
+
+        var field = WaitFor(body, resolver);
+        Assert.True(resolver.Focus(field, out var focused), "could not put the cursor in the field: " + focused);
+        Thread.Sleep(250);
+
+        // Real typing and a real click, so the hook is what sees them, exactly as it would for a person.
+        var input = new WinInput();
+        input.TypeText(Note);
+        Thread.Sleep(250);
+
+        var button = WaitFor(save, resolver);
+        var bounds = button.Target.LastBounds;
+        Assert.NotNull(bounds);
+        input.Click(bounds!.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+        Thread.Sleep(600);
+
+        recorder.Stop();
+        var recording = recorder.Recording;
+
+        _out.WriteLine($"the hook recorded {recording.Events.Count} event(s):");
+        foreach (var recorded in recording.Events.Take(20)) _out.WriteLine("  " + recorded.Kind + " " + (recorded.Element?.Describe() ?? ""));
+
+        Assert.True(recording.Events.Count > 0, "the hook recorded nothing while a real hand typed and clicked");
+        Assert.True(File.Exists(OutputFile), "the click did not save the note, so there is nothing to teach from");
+
+        var skill = new SkillCompiler().Compile(recording, new CompileOptions
+        {
+            Name = "save a note",
+            Assertions = { new Assertion { Kind = AssertionKind.FileExists, Value = OutputFile } },
+        });
+
+        foreach (var step in skill.Steps) _out.WriteLine($"step {step.Index}: {step.Kind} {step.Describe()}");
+        _out.WriteLine($"assertions: {string.Join("; ", skill.Assertions.Select(a => a.Describe()))}");
+
+        // What the Teach button would have kept, and what the person would then be able to run.
+        var problems = SkillStore.Validate(skill);
+        Assert.Empty(problems);
+        Assert.Contains(skill.Steps, s => s.Kind == StepKind.SetText && s.Text == Note);
+        Assert.Contains(skill.Steps, s => s.Kind == StepKind.Invoke);
+
+        // And it has to be runnable: the same skill, replayed on the same window, verified.
+        KillLeftovers();
+        using var replayResolver = new UiaResolver();
+        var run = new ReplayEngine(replayResolver, new WinInput(), new WinDesktop()).Run(skill);
+        _out.WriteLine($"replay of the taught skill: {run.Status} in {run.TotalMs} ms");
+
+        Assert.True(run.Verified, $"the skill taught by hand did not replay: {run.FailedAt} {run.Reason}");
+        Assert.Equal(Note, File.ReadAllText(OutputFile));
+    }
+}
