@@ -1,6 +1,8 @@
 using System.Text.Json;
+using Dastur.Core.Ask;
 using Dastur.Core.Compile;
 using Dastur.Core.Library;
+using Dastur.Core.Learning;
 using Dastur.Core.Store;
 using Dastur.Windows;
 using Microsoft.Web.WebView2.Core;
@@ -139,7 +141,14 @@ public sealed class MainForm : Form
                             // And the teaching bar, so the picture shows what a person sees when they press
                             // "Teach a skill": what is happening, a place to name it, and a way to stop.
                             Post(new { type = "teaching", on = true });
-                            await Task.Delay(400);
+                            await Task.Delay(300);
+
+                            // Then the front door: what a person sees when they ask for something in words.
+                            Post(new { type = "view", view = "ask" });
+                            await Task.Delay(200);
+                            Post(new { type = "ask-step", index = 1, text = "setText Edit \"Body\"", ok = true, ms = 41 });
+                            Post(new { type = "ask-step", index = 2, text = "click Button \"Save note\"", ok = true, ms = 63 });
+                            await Task.Delay(300);
                         }
 
                         await CaptureAsync(_captureTo);
@@ -158,6 +167,10 @@ public sealed class MainForm : Form
 
             case "teach":
                 StartTeaching();
+                break;
+
+            case "ask":
+                Ask(Field(e.WebMessageAsJson, "goal"));
                 break;
 
             case "teach-stop":
@@ -208,6 +221,98 @@ public sealed class MainForm : Form
         {
             BeginInvoke(new Action(() => Post(new { type = "ran", id, status = "failed", verified = false, ms = 0, reason = ex.Message })));
         }
+    }
+
+    /// <summary>
+    /// Ask mode from the window: the person says what they want, the model works it out one step at a time on the
+    /// screen, the app decides when it is finished, and what worked is kept as a skill. Every step goes to the page as
+    /// it happens. No model configured is not a crash: it is a sentence saying so.
+    /// </summary>
+    private void Ask(string? goal)
+    {
+        if (string.IsNullOrWhiteSpace(goal))
+        {
+            Post(new { type = "asked", kept = false, reason = "nothing was asked" });
+            return;
+        }
+
+        var options = AskModelOptions.FromEnvironment();
+        if (!options.IsConfigured)
+        {
+            Post(new
+            {
+                type = "asked", kept = false,
+                reason = "no model is set up yet, so there is nothing to ask",
+            });
+            return;
+        }
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                using var observer = new UiaObserver();
+                using var resolver = new UiaResolver();
+                var capture = new ScreenCapture();
+                var model = new AskModel(options);
+                var session = new AskSession(resolver, new WinDesktop(), new AskOptions(),
+                    () => observer.ForegroundWindow(), _ => capture.Capture(), () => observer.Controls());
+
+                IReadOnlyList<Dastur.Core.Model.ElementTarget>? seen = null;
+                AskAction Next(AskContext context)
+                {
+                    var window = observer.ForegroundWindow();
+                    var controls = observer.Controls();
+                    if (seen is not null)
+                        context.AlreadyDone.Add("the screen now shows: " + ScreenDiff.Between(seen, controls));
+                    seen = controls;
+                    return model.Next(context, controls, window?.Title ?? "", null);
+                }
+
+                FinishAnswer IsDone(AskContext context) =>
+                    model.IsDone(context, observer.Controls(), observer.ForegroundWindow()?.Title ?? "");
+
+                var result = session.Run(goal!, Next, IsDone);
+
+                foreach (var step in result.Steps)
+                {
+                    var said = step;
+                    BeginInvoke(new Action(() => Post(new
+                    {
+                        type = "ask-step",
+                        index = said.Index + 1,
+                        text = (said.Executed ? "" : "stopped: ") + said.Action.Kind + " " +
+                               (said.Action.Target?.Describe() ?? said.Action.Text ?? ""),
+                        ok = said.Executed,
+                        ms = 0,
+                    })));
+                }
+
+                if (result.Status != AskStatus.Done)
+                {
+                    BeginInvoke(new Action(() => Post(new
+                    {
+                        type = "asked", kept = false,
+                        reason = result.Status + ": " + (result.Message ?? "it stopped"),
+                    })));
+                    return;
+                }
+
+                var promotion = SkillPromoter.Promote(result, goal!, _library);
+                BeginInvoke(new Action(() => Post(new
+                {
+                    type = "asked",
+                    kept = promotion.Promoted,
+                    name = promotion.Skill?.Name ?? "",
+                    steps = promotion.Skill?.Steps.Count ?? 0,
+                    reason = promotion.Promoted ? "" : promotion.Reason,
+                })));
+            }
+            catch (Exception ex)
+            {
+                BeginInvoke(new Action(() => Post(new { type = "asked", kept = false, reason = ex.Message })));
+            }
+        });
     }
 
     /// <summary>

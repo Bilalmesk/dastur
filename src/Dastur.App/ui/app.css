@@ -113,3 +113,13 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .teaching .btn{flex:none}
 .empty .hint{color:var(--muted);font-size:12.5px;margin-top:6px}
 .empty .btn{margin-top:14px}
+
+/* Ask: the front door. One box for what a person wants, one button, and the steps as they happen. */
+.askview{padding:26px 32px;max-width:720px}
+.askview h1{font-size:22px;font-weight:650}
+.askview .sub{margin-top:8px;color:var(--muted);font-size:13px;line-height:1.55}
+.askview textarea{margin-top:16px;width:100%;font:inherit;font-size:13.5px;line-height:1.5;padding:12px 14px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:#fff}
+.askrow{display:flex;align-items:center;gap:12px;margin-top:12px}
+.askstate{font-size:12.5px;color:var(--muted)}
+.askstate.good{color:var(--accent)}
+.askstate.bad{color:var(--failed)}

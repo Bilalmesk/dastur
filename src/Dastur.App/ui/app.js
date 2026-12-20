@@ -32,6 +32,12 @@ const strings = {
     teaching: "Recording. Do the task in the other window, then press Stop.",
     stop: "Stop",
     nameLabel: "Name this skill",
+    askTitle: "What do you want done?",
+    askHint: "Say it in your own words. I will work it out on the screen once and keep what worked as a skill you can run again.",
+    askPlaceholder: "Put the words hello into the note and save it",
+    askGo: "Do it",
+    asking: "Working it out on the screen…",
+    asked: (status, steps) => `${status} after ${steps} step(s)`,
     keptAs: (name) => `Kept as "${name}"`,
     notKept: "It was not kept",
     empty: "",
@@ -77,6 +83,12 @@ const strings = {
     teaching: "يُسجَّل الآن. نفّذ المهمة في النافذة الأخرى ثم اضغط إيقاف.",
     stop: "إيقاف",
     nameLabel: "اسم المهارة",
+    askTitle: "ماذا تريد أن يُنجَز؟",
+    askHint: "قلها بكلماتك. سأنجزها على الشاشة مرة واحدة وأحفظ ما نجح كمهارة تشغّلها متى شئت.",
+    askPlaceholder: "اكتب الكلمة في الملاحظة ثم احفظها",
+    askGo: "نفّذ",
+    asking: "يُنجَز على الشاشة…",
+    asked: (status, steps) => `${status} بعد ${steps} خطوة`,
     keptAs: (name) => `حُفظت باسم "${name}"`,
     notKept: "لم تُحفظ",
     empty: "",
@@ -228,6 +240,17 @@ function panel(skill) {
     </div>`;
 }
 
+let view = "skills";
+
+function show(next) {
+  view = next;
+  document.getElementById("grid").hidden = next !== "skills";
+  document.getElementById("askview").hidden = next !== "ask";
+  document.querySelectorAll(".rail .nav").forEach((el) => el.classList.remove("active"));
+  document.getElementById(next === "ask" ? "navAsk" : "navSkills").classList.add("active");
+  if (next === "ask") document.getElementById("askGoal").focus();
+}
+
 function render() {
   const grid = document.getElementById("grid");
   const sub = document.getElementById("sub");
@@ -346,6 +369,29 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
   }
 
+  if (message?.type === "view" && (message.view === "ask" || message.view === "skills")) show(message.view);
+
+  if (message?.type === "ask-step") {
+    const list = document.getElementById("askSteps");
+    list.hidden = false;
+    const line = document.createElement("li");
+    line.innerHTML = `<span class="n ${message.ok ? "ok" : "bad"}">${message.index}</span>` +
+      `<span class="t">${esc(message.text)}</span>` +
+      `<span class="ms ltr">${message.ms} ms</span>`;
+    list.append(line);
+    list.scrollTop = list.scrollHeight;
+  }
+
+  if (message?.type === "asked") {
+    const state = document.getElementById("askState");
+    state.className = "askstate " + (message.kept ? "good" : "bad");
+    state.textContent = message.kept
+      ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
+      : `${t().notKept}: ${message.reason ?? ""}`;
+    document.getElementById("askGo").disabled = false;
+    if (message.kept && window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
+  }
+
   if (message?.type === "step") {
     // One line per step, added while the run is going. The list is cleared when a run starts, never when it ends:
     // the last thing a person watched should still be there when they look back at it.
@@ -385,6 +431,25 @@ document.getElementById("run").addEventListener("click", () => {
 document.getElementById("teachStop").addEventListener("click", () => {
   const name = document.getElementById("teachName").value || "";
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "teach-stop", name });
+});
+
+document.getElementById("navSkills").addEventListener("click", () => show("skills"));
+document.getElementById("navAsk").addEventListener("click", () => show("ask"));
+
+document.getElementById("askGo").addEventListener("click", () => {
+  const goal = document.getElementById("askGoal").value.trim();
+  const state = document.getElementById("askState");
+  if (!goal) {
+    state.className = "askstate bad";
+    state.textContent = t().askPlaceholder;
+    return;
+  }
+  document.getElementById("askSteps").innerHTML = "";
+  document.getElementById("askSteps").hidden = true;
+  state.className = "askstate";
+  state.textContent = t().asking;
+  document.getElementById("askGo").disabled = true;
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "ask", goal });
 });
 
 document.getElementById("lang").addEventListener("click", () => {

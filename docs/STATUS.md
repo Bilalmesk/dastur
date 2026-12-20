@@ -605,6 +605,17 @@ recorder; what is new is the window calling it. The global hook that watches a p
 proven part of the repository - it is listed under the limits below and has not been exercised by a hand on a real
 desktop.
 
+## The front door is in the window
+
+The rail offered Ask, Activity and Settings and only Skills did anything. Ask is now a real view: a box for what the
+person wants in their own words, a Do it button, and the steps drawn as they happen. Behind it is the same loop the
+command line uses - the model proposes one action at a time, the app checks the ask's own evidence and decides when
+the task is finished, and what finished is kept on the shelf without being asked. With no model set up it says so in
+a sentence rather than failing.
+
+Activity and Settings were removed from the rail rather than left as buttons that open nothing. They come back when
+they exist.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
