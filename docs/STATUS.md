@@ -634,6 +634,19 @@ It took three photographs to get right: the view could not be opened by name, th
 of in its place, then it took the shelf's row rather than its width. Every one of those was invisible in the code and
 obvious in the picture of the installed app.
 
+## Hotkeys and schedules, from the window
+
+A skill with a hotkey is now registered when the window opens, on the thread that owns the window the keys belong to,
+and pressing the key runs it. A combination the system or another Dastur already owns is refused, and the reason is
+shown on the skill's row - a key that looks assigned and never fires is the defect this is written to avoid. The test
+for it is on the runner: a second listener takes `ctrl+alt+8` first, the next registration is refused, and the
+refusal has to name the chord or the thing holding it.
+
+A scheduled skill shows when it next runs, read from Windows' own scheduler, on its row.
+
+The search box at the top of the window was a decoration. It is now a field that filters the shelf by name, and the
+shelf says "No skill matches that." rather than going blank.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
