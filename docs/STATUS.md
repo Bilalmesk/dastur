@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 198 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 199 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -402,6 +402,26 @@ is a decision, and a decision stays with the person: the run stops as stuck inst
 
 That is 198 tests. Whether it makes the 3b finish is the next run's question, and the honest answer until then is
 that it is a rescue for a model that cannot plan two steps, not a substitute for one that can.
+
+### The thirteenth run: all three models finished, the 3b included
+
+`342496f`, where the app types the words the person quoted when the model will not. Green, and every model finished:
+
+| Model | What it did | Kept skill replays |
+| --- | --- | --- |
+| `qwen2.5:3b` (words only) | pressed Save three times on an empty field, the app typed the words, then it saved again - `Done` in **163,727 ms** | 632 ms, 6 steps |
+| `llama3.1:8b-instruct-q4_K_M` (words only) | typed, clicked Save, `Done` in **124,216 ms** | 266 ms, 2 steps |
+| `qwen2.5vl:3b` (shown the picture) | pressed Save, typed after being refused, saved again - `Done` in **307,748 ms** | 321 ms, 3 steps |
+
+The 3b has now finished a task it could not do for eight runs, and it finished it because the app did the part that
+needed no judgement. The run's own record says who typed:
+
+`3. SetText Edit "Body" ... -> did (the model kept pressing the same thing and Edit "Body" was still empty, so the app typed the words the ask quoted ("hello from a model") into it)`
+
+Two things that run showed and this commit fixes: the app's own step was numbered twice (it took the model's step
+number), and the rescue waited for three wasted steps instead of two. The 3b's kept skill is 6 steps because of it -
+it works, and it replays in 632 ms, but a skill that presses Save twice for nothing is not a skill worth keeping. The
+app now types after two steps, once per run, and the kept skill from that shape is three steps: save, the words, save.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 

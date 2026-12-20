@@ -47,6 +47,9 @@ public sealed class AskSession
     /// <summary>The last step that pressed or typed something, which is the only way anything gets saved.</summary>
     private int _lastActionAt = -1;
 
+    /// <summary>Whether the app has already typed the person's words itself in this run. Once is enough.</summary>
+    private bool _rescued;
+
     private readonly List<AskStep> _steps = new();
     private readonly List<string> _disagreements = new();
 
@@ -134,31 +137,9 @@ public sealed class AskSession
             repeats = signature == lastSignature ? repeats + 1 : 0;
             lastSignature = signature;
             if (repeats >= 2)
-            {
-                // Before giving up: the person's own words are known, and the model has spent three steps not putting
-                // them anywhere. The app types them into the one field there is, says that it did, and lets the run
-                // carry on. A model that cannot plan two steps can still finish a task whose words the app knows.
-                var rescue = RescueQuotedContent(i);
-                if (rescue is not null)
-                {
-                    _steps.Add(new AskStep
-                    {
-                        Index = i,
-                        Action = new AskAction { Kind = AskActionKind.SetText, Text = rescue.Text, Target = rescue.Field, Why = rescue.Why },
-                        Executed = true,
-                        Detail = rescue.Why,
-                    });
-                    _lastActionAt = i;
-                    done.Add(rescue.Why);
-                    lastSignature = "";
-                    repeats = 0;
-                    continue;
-                }
-
                 return Finish(AskStatus.Stuck,
                     $"the same step was taken three times without anything changing: {Describe(action)}. " +
                     "The screen is not moving towards the goal, so I stopped.");
-            }
 
             if (action.Kind is AskActionKind.Click or AskActionKind.Keys) _lastActionAt = i;
 
@@ -169,6 +150,29 @@ public sealed class AskSession
             // answer the question at 3b or 8b. A check that passes ends the run; the model is not a veto over it.
             var verdict = EvidenceVerdict(i);
             if (verdict is not null) return Finish(AskStatus.Done, verdict, recording: true);
+
+            // The person's own words are known and the model has had two steps not putting them anywhere. The app
+            // types them into the one field there is, says that it did, and lets the run carry on: a model that cannot
+            // plan two steps can still finish a task whose words the app already knows.
+            var rescue = RescueQuotedContent(i);
+            if (rescue is not null)
+            {
+                _steps.Add(new AskStep
+                {
+                    Index = _steps.Count,
+                    Action = new AskAction
+                    {
+                        Kind = AskActionKind.SetText, Text = rescue.Text, Target = rescue.Field, Why = rescue.Why,
+                    },
+                    Executed = true,
+                    Detail = rescue.Why,
+                });
+                _lastActionAt = i;
+                done.Add(rescue.Why);
+                lastSignature = "";
+                repeats = 0;
+                continue;
+            }
 
             // Asking for the next action and asking whether the task is finished are different questions. A model
             // that is only asked the first one keeps choosing actions, so the second one is asked explicitly.
@@ -369,8 +373,12 @@ public sealed class AskSession
     /// </summary>
     private Rescue? RescueQuotedContent(int step)
     {
+        if (_rescued) return null;
         if (_evidence is not { Of: GoalEvidence.Kind.ScreenText } || _evidence.Content.Count == 0) return null;
         if (_controls is null) return null;
+
+        // Two steps first: the model gets its own chance to type the words before the app does it for it.
+        if (_steps.Count(st => st.Executed) < 2) return null;
 
         var controls = _controls();
         if (_evidence.ContentOnScreen(controls, out _)) return null;
@@ -394,6 +402,8 @@ public sealed class AskSession
         {
             TsMs = Now(), Kind = EventKind.KeyText, Element = field, Text = text, Window = _foreground(),
         });
+
+        _rescued = true;
 
         return new Rescue(field, text,
             $"the model kept pressing the same thing and {field.Describe()} was still empty, so the app typed the " +

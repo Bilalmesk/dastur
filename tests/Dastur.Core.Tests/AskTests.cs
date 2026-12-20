@@ -472,4 +472,24 @@ public class AskTests
         Assert.Equal(AskStatus.Stuck, result.Status);
         Assert.DoesNotContain(result.Steps, st => st.Detail?.Contains("the app typed the words") == true);
     }
+
+    [Fact]
+    public void The_app_types_the_words_once_and_only_after_the_model_has_had_two_steps()
+    {
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 8 });
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        Assert.Single(result.Steps.Where(st => st.Detail?.Contains("the app typed the words") == true));
+
+        // Save, the app's typing, save again: the model's own wasted steps are behind it, and the skill is small.
+        var typing = result.Steps.First(st => st.Detail?.Contains("the app typed the words") == true);
+        Assert.True(typing.Index >= 2, $"the app typed at step {typing.Index}, before the model had a chance");
+        Assert.True(result.Steps.Count <= 5, $"the run took {result.Steps.Count} steps");
+    }
 }

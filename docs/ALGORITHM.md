@@ -109,8 +109,9 @@ went in is not proof that the words were saved. The quoted words have to be on s
 pressed or typed, or the app says so and the run goes on. The runner produced that case too: a vision model saved an
 empty field, typed on the next step, and the old status line was still there.
 
-**The app types the words when the model will not.** If the ask quoted words, the model has taken the same step three
-times, the words are still not on screen, and the window has exactly one text field, the app puts them there itself
+**The app types the words when the model will not.** If the ask quoted words, the model has had two steps, the words
+are still not on screen, and the window has exactly one text field, the app puts them there itself - once per run,
+never twice
 and says that it did, in the run's own steps and in the recording the skill is compiled from. It is the person's own
 content and there is nothing to decide, which is exactly the kind of step that should not depend on a model. Two
 fields is a decision, and a decision stays with the person.
