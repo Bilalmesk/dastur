@@ -405,7 +405,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
   }
 
-  if (message?.type === "view" && (message.view === "ask" || message.view === "skills")) show(message.view);
+  if (message?.type === "view" && ["skills", "ask", "activity"].includes(message.view)) show(message.view);
 
   if (message?.type === "ask-step") {
     const list = document.getElementById("askSteps");
