@@ -726,19 +726,38 @@ public sealed class MainForm : Form
                 }
                 await Task.Delay(1200);
 
+                report["hotkeyProblem"] = _hotkeyProblems.TryGetValue(id, out var keyProblem) ? keyProblem : "";
+                report["hotkeysActive"] = _hotkeys is not null;
+
                 var hotkeyRunsBefore = history.Read(id).Count(r => r.Trigger == "hotkey");
-                System.Windows.Forms.SendKeys.SendWait("^%8");
                 var keyWaited = 0;
-                while (keyWaited < 30_000 && history.Read(id).Count(r => r.Trigger == "hotkey") <= hotkeyRunsBefore)
+
+                // The keys are sent the way a hand sends them, with SendInput, because that is the path the engine
+                // itself uses to type into another window. SendKeys is tried second: it posts through the message
+                // queue instead, and a global hotkey may not see it.
+                new WinInput().PressKeys(new[] { "ctrl", "alt", "8" });
+                while (keyWaited < 10_000 && history.Read(id).Count(r => r.Trigger == "hotkey") <= hotkeyRunsBefore)
                 {
                     await Task.Delay(1000);
                     keyWaited += 1000;
+                }
+
+                if (history.Read(id).Count(r => r.Trigger == "hotkey") <= hotkeyRunsBefore)
+                {
+                    report["hotkeySecondTry"] = "sendkeys";
+                    System.Windows.Forms.SendKeys.SendWait("^%8");
+                    while (keyWaited < 20_000 && history.Read(id).Count(r => r.Trigger == "hotkey") <= hotkeyRunsBefore)
+                    {
+                        await Task.Delay(1000);
+                        keyWaited += 1000;
+                    }
                 }
 
                 var hotkeyRun = history.Read(id).Where(r => r.Trigger == "hotkey").LastOrDefault();
                 report["hotkeyRunStatus"] = hotkeyRun?.Status.ToString() ?? "";
                 report["hotkeyRunMs"] = hotkeyRun?.TotalMs ?? 0;
                 report["hotkeyRunWaitedMs"] = keyWaited;
+                report["historyTriggersAfterKey"] = string.Join(",", history.Read(id).Select(r => r.Trigger));
 
                 // The shelf was drawn before that run happened. Hand the page the new state and read back what it says
                 // about a skill that has now run: the sentence under "why it went there" is the one worth checking.
