@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Nothing leaves this machine until it builds and its tests pass.
+#
+# This is a hook rather than a rule in a document because the rule is the thing that failed: a commit went to main with
+# a compile error in it because the build was read by eye and the push happened anyway. Here the push cannot happen
+# until the build has finished, and a failed build exits non-zero, which stops git.
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+echo "pre-push: building"
+dotnet build Dastur.sln -v minimal
+
+echo "pre-push: testing"
+dotnet test tests/Dastur.Core.Tests/Dastur.Core.Tests.csproj -v minimal
+
+echo "pre-push: green, so the push may go"
