@@ -192,6 +192,49 @@ public sealed class UiaResolver : IElementResolver, IDisposable
         return titles;
     }
 
+    /// <summary>
+    /// Every control in a window, as the automation tree sees it: control type, name, automation id and class. This is
+    /// what a person needs when a step does not find its control - the difference between "the app changed" and "the
+    /// step was written for a different version of it" is on this list.
+    /// </summary>
+    public IReadOnlyList<string> Describe(string processOrTitle, int maxNodes = 400)
+    {
+        var lines = new List<string>();
+        AutomationElement[] roots;
+        try { roots = _automation.GetDesktop().FindAllChildren(); }
+        catch { return lines; }
+
+        foreach (var window in roots)
+        {
+            var pid = Uia.Safe(() => window.Properties.ProcessId.ValueOrDefault);
+            var process = Uia.ProcessName(pid);
+            var title = Uia.Safe(() => window.Properties.Name.ValueOrDefault) ?? "";
+            var matches = string.Equals(process, processOrTitle, StringComparison.OrdinalIgnoreCase) ||
+                          title.Contains(processOrTitle, StringComparison.OrdinalIgnoreCase);
+            if (!matches) continue;
+
+            lines.Add($"window \"{title}\" ({process}, {pid})");
+            AutomationElement[] descendants;
+            try { descendants = window.FindAllDescendants(); }
+            catch { continue; }
+
+            var count = 0;
+            foreach (var el in descendants)
+            {
+                if (count++ > maxNodes) break;
+                var type = Uia.Safe(() => el.Properties.ControlType.ValueOrDefault.ToString()) ?? "?";
+                var name = Uia.Safe(() => el.Properties.Name.ValueOrDefault) ?? "";
+                var id = Uia.Safe(() => el.Properties.AutomationId.ValueOrDefault) ?? "";
+                var cls = Uia.Safe(() => el.Properties.ClassName.ValueOrDefault) ?? "";
+                var offscreen = Uia.Safe(() => el.Properties.IsOffscreen.ValueOrDefault);
+                if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(id) && string.IsNullOrEmpty(cls)) continue;
+                lines.Add($"  {type} name=\"{name}\" id=\"{id}\" class=\"{cls}\"{(offscreen ? " offscreen" : "")}");
+            }
+        }
+
+        return lines;
+    }
+
     public void Dispose()
     {
         if (_disposed) return;

@@ -35,6 +35,7 @@ public static partial class Program
                 "ask" => Ask(args.Skip(1).ToArray()),
                 "suggestions" => Suggestions(args.Skip(1).ToArray()),
                 "observe" => Observe(args.Skip(1).ToArray()),
+                "tree" => Tree(args.Skip(1).ToArray()),
                 "--help" or "-h" or "help" => Usage(),
                 _ => Unknown(args[0]),
             };
@@ -52,6 +53,9 @@ public static partial class Program
             dastur - teach a Windows task once, replay it forever
 
             THE SKILL
+              dastur tree <process>
+                  Print the controls of a window: what a step is written from when one does not find its target.
+
               dastur record --name "Save a note" --out skills/save-a-note.json [--param path=C:\notes.txt] [--assert-file path]
                            [--keep first-run.json] [--against earlier-run.json] [--goal "what it is for"]
                   Do the task once. Ctrl+Alt+Q ends the recording and compiles it into a skill.
@@ -241,6 +245,26 @@ public static partial class Program
             PrintResult(result);
 
         return result.Verified ? 0 : result.Paused ? 3 : 1;
+    }
+
+    /// <summary>
+    /// What a window's controls actually are, as the automation tree sees them. A step that does not find its control
+    /// is a question about this list, not a mystery: the control type, name, automation id and class are the four
+    /// things a step is written from.
+    /// </summary>
+    private static int Tree(string[] args)
+    {
+        var what = Positional(args) ?? throw new ArgumentException("say which window: a process name such as notepad");
+        using var resolver = new UiaResolver();
+        var lines = resolver.Describe(what);
+        if (lines.Count == 0)
+        {
+            Console.Error.WriteLine($"no window matched \"{what}\"");
+            return 1;
+        }
+
+        foreach (var line in lines) Console.WriteLine(line);
+        return 0;
     }
 
     private static int Verify(string[] args)

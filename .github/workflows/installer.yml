@@ -96,6 +96,20 @@ jobs:
               if (-not (Test-Path $path)) { throw "the installer did not put $needed where it belongs" }
             }
 
+            # What Notepad's controls actually are on this machine. The sample skill shipped with the installer is
+            # written from facts like these, and they differ between Windows versions; printing them here is how the
+            # sample gets fixed for the Notepad that is really installed rather than the one it was written on.
+            Say "reading Notepad's controls, so the sample skill can be written for the Notepad that is here"
+            $cli = Join-Path $target "cli\dastur.exe"
+            $np = Start-Process notepad -PassThru
+            Start-Sleep -Seconds 4
+            try {
+              & $cli tree notepad 2>&1 | Select-Object -First 45 | ForEach-Object { Say "  $_" }
+            } catch {
+              Say "  could not read the tree: $_"
+            }
+            if (-not $np.HasExited) { $np.Kill() }
+
             $shortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Dastur.lnk"
             Say "desktop shortcut present: $(Test-Path $shortcut)"
             if (-not (Test-Path $shortcut)) { throw "the desktop shortcut was asked for and is not there" }
