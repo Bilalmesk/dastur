@@ -1128,16 +1128,16 @@ public sealed class MainForm : Form
                         "((document.getElementById('stopRun')||{}).hidden === false) ? 'shown' : 'hidden'");
                     await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('stopRun').click()");
 
-                    var waited = 0;
-                    while (waited < 8000)
+                    var pauseWaited = 0;
+                    while (pauseWaited < 8000)
                     {
                         await Task.Delay(500);
-                        waited += 500;
+                        pauseWaited += 500;
                         stopped = history.Read(id).LastOrDefault(r => r.Status == "paused");
                         if (stopped is not null) break;
                     }
 
-                    stopWaited += waited;
+                    stopWaited += pauseWaited;
                     if (stopped is null) await Task.Delay(2500);
                 }
 
