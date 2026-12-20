@@ -688,6 +688,35 @@ public sealed class MainForm : Form
                 var all = history.Read(id);
                 var scheduledRuns = all.Where(r => r.Trigger == "schedule").ToList();
 
+                // Pressing Run in the window is the path a person uses most, and it is a different entry point from
+                // the scheduled task: the page posts, the app runs the skill on its own thread and reports each step.
+                // The scheduled run left its own Notepad open. A second Notepad would give the skill two windows with
+                // the same name, and which one it types into would be luck rather than the skill.
+                foreach (var notepad in System.Diagnostics.Process.GetProcessesByName("notepad"))
+                {
+                    try { notepad.Kill(); } catch { }
+                }
+                await Task.Delay(1500);
+
+                var appRunsBefore = history.Read(id).Count(r => r.Trigger == "app");
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'run',id:" + idJson + "})");
+                var runWaited = 0;
+                while (runWaited < 60_000 && history.Read(id).Count(r => r.Trigger == "app") <= appRunsBefore)
+                {
+                    await Task.Delay(1000);
+                    runWaited += 1000;
+                }
+
+                var windowRuns = history.Read(id).Where(r => r.Trigger == "app").ToList();
+                var lastWindowRun = windowRuns.LastOrDefault();
+                var lastResult = await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('lastResult')||{}).innerText || ''");
+                report["windowRunStatus"] = lastWindowRun?.Status.ToString() ?? "";
+                report["windowRunMs"] = lastWindowRun?.TotalMs ?? 0;
+                report["windowRunWaitedMs"] = runWaited;
+                report["windowRunSaid"] = Trim(lastResult, 200);
+
                 // The shelf was drawn before that run happened. Hand the page the new state and read back what it says
                 // about a skill that has now run: the sentence under "why it went there" is the one worth checking.
                 Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
