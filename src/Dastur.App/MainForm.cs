@@ -802,6 +802,11 @@ public sealed class MainForm : Form
             report["recordedEvents"] = LastRecordedEvents ?? -1;
             report["skillsAfter"] = string.Join(" | ", _library.List().Select(x => x.Name + " (" + x.Steps.Count + " steps)"));
 
+            // The panel should be showing what was just taught, not what was on screen before.
+            var selectedCard = await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.querySelector('.card.sel h3')||{}).innerText || ''");
+            report["selectedCard"] = Trim(selectedCard, 80);
+
             var taught = _library.List().FirstOrDefault(s => s.Name == "Save a note from a taught hand");
             report["kept"] = kept;
             report["taughtId"] = taught?.Id ?? "";
@@ -901,7 +906,9 @@ public sealed class MainForm : Form
             // and the pause here is the moment a person would have while reading what the window says it needs.
             await Task.Delay(700);
             clock.Restart();
-            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('askGo').click();");
+            // Asked the way a person asks: Enter, not a click. The button is still there for a mouse.
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "document.getElementById('askGoal').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}))");
 
             // A model working out a screen takes tens of seconds; the no-model answer is immediate.
             // With a model, the window says "working it out" at once and the answer comes much later. The check waits

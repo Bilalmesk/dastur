@@ -164,6 +164,8 @@ const strings = {
 let lang = "en";
 // The skill whose delete is being confirmed, if any: the question is asked in the panel, next to the skill itself.
 let confirming = null;
+// The name of the skill to select as soon as the shelf is redrawn, set when one has just been taught.
+let pendingSelect = null;
 let state = { skills: [] };
 let selected = null;
 
@@ -617,6 +619,14 @@ function ask() {
 
 // As the person types, the app says what it needs from the ask. It is the app that decides - the same reading of the
 // sentence it will use during the run - so the window never promises a check the run will not make.
+// Enter asks; Shift+Enter is a new line, because a goal with two sentences in it is a goal.
+document.getElementById("askGoal").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && !ev.shiftKey) {
+    ev.preventDefault();
+    document.getElementById("askGo").click();
+  }
+});
+
 let hintTimer = null;
 document.getElementById("askGoal").addEventListener("input", (ev) => {
   clearTimeout(hintTimer);
@@ -630,6 +640,11 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   const message = event.data;
   if (message?.type === "state") {
     state = message.state;
+    if (pendingSelect) {
+      const at = state.skills.findIndex((x) => x.name === pendingSelect);
+      if (at >= 0) selected = at;
+      pendingSelect = null;
+    }
     if (selected === null && state.skills.length) selected = 0;
     render();
   }
@@ -640,6 +655,8 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   }
 
   if (message?.type === "taught") {
+    // A person who has just taught a skill wants to see it, not the one they were looking at before.
+    if (message.kept && message.name) pendingSelect = message.name;
     const bar = document.getElementById("teaching");
     bar.hidden = true;
     const line = document.getElementById("lastResult");

@@ -267,7 +267,8 @@ jobs:
             if (-not $teachJson.kept) { throw "the taught skill was not kept: $teachSaid" }
             if ($teachJson.taughtSteps -lt 2) { throw "the taught skill has $($teachJson.taughtSteps) step(s): $teachSaid" }
             if ($teachJson.replayStatus -ne "verified") { throw "the taught skill did not replay: $teachSaid" }
-            Say "taught '$($teachJson.taughtId)' with $($teachJson.taughtSteps) steps in $($teachJson.teachMs) ms; replaying it verified in $($teachJson.replayMs) ms"
+            if ($teachJson.selectedCard -ne "Save a note from a taught hand") { throw "the window is not showing the skill it just taught: $($teachJson.selectedCard)" }
+            Say "taught '$($teachJson.taughtId)' with $($teachJson.taughtSteps) steps in $($teachJson.teachMs) ms; replaying it verified in $($teachJson.replayMs) ms, and the window is showing it"
             if (-not $targetProc.HasExited) { $targetProc.Kill() }
             $env:DASTUR_LIBRARY = $skills
 
