@@ -902,6 +902,30 @@ removed, the way Ask, Activity and Settings were removed from the rail when they
 It comes back when there is something behind it. The observer itself exists and is tested on its own; what does not exist
 is the part that runs it in the app and the switch that would turn it off again.
 
+## A skill taught in the installed window, and it runs
+
+The product's whole promise, proven in the installed app on the runner: press Teach, do the task in the other window
+with a real hand, press Stop, name it, and run it.
+
+```
+"teachingBar": "recording", "recordedEvents": 32,
+"windowSaid": "Kept as \"Save a note from a taught hand\" · 2 steps",
+"stepsText": "type into Edit \"Body\" #body ... in Dastur.TestTarget | invoke Button \"Save note\" #save ... in Dastur.TestTarget",
+"replayStatus": "verified", "replayMs": 245, "teachMs": 6268
+```
+
+Thirty-two events went in; two steps came out, both of them the right ones; and replaying what was kept verified in
+245 ms. The hand was synthesised with `SendInput`, which is what a hook sees from a real one, and the recording ran in
+the installed app rather than in a test harness.
+
+Getting there found one defect in the product and one in the check:
+
+- The Teach button only existed in the empty state, so a person with one skill had no way to teach a second. It is in
+  the window's head now, next to the folder.
+- The check's click and keys were landing on Dastur's own window, which was in front of the test app, so the recording
+  caught one step and the replay failed. The check brings the other window forward first, the way a person switches to
+  it.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
