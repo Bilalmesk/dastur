@@ -468,6 +468,27 @@ reported before the run stops, and a second picture from the installer job. The 
 `--selftest <png> --live`, which posts the same step messages a real run posts and photographs the page, so "you can
 watch it work" is a picture of the installed app rather than a claim.
 
+### The fifteenth run: every model finished, every skill is two steps, and the picture exists
+
+`27ee362`, which adds the live step list and the second photograph. Green.
+
+| Model | What it did | Kept skill |
+| --- | --- | --- |
+| `qwen2.5:3b` (words only) | two saves on an empty field, the app typed the words, then a save that counted - `Done` in **54,048 ms** | 2 steps, replay **261 ms** |
+| `llama3.1:8b-instruct-q4_K_M` (words only) | typed, saved, `Done` in **58,076 ms** | 2 steps, replay **176 ms** |
+| `qwen2.5vl:3b` (shown the picture) | typed, saved, `Done` in **103,874 ms** | 2 steps, replay **812 ms** |
+
+The pruning is what changed the shape: the 3b's skill used to be five steps and now it is two, with the refusal kept in
+the file where it belongs -
+
+`what the skill does not contain: 2 step(s) were left out of this skill because the app refused them: click Button
+"Save note" ... while the words the ask quoted were not on screen yet`
+
+And the installer job now photographs a run in progress: `--selftest <png> --live` posts the same step messages a real
+run posts, and the picture shows the installed app's panel with four numbered steps and their timings, 41 / 63 / 38 /
+12 ms. `{"pageLoaded":true,"cards":0,"live":true}`, 29,495 bytes. Watching it work is a photograph of the installed
+app, not a sentence in a document.
+
 ## The installer: built, installed, launched, uninstalled - and blank
 
 `afa4af2` built `Dastur-Setup-0.1.0.exe` (68.3 MB, self-contained, per user), installed it silently, found the
