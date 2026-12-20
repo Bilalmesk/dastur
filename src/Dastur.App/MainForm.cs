@@ -662,12 +662,14 @@ public sealed class MainForm : Form
             var configured = AskModelOptions.FromEnvironment().IsConfigured;
             report["modelConfigured"] = configured;
 
-            await _web.CoreWebView2.ExecuteScriptAsync(
-                "window.chrome.webview.postMessage({type:'view',view:'ask'})");
+            // The rail is pressed, not the app told to switch: the point is that the button a person presses opens the
+            // view. (The app sends "view" messages to the page; it does not accept them, which is why asking it to
+            // switch did nothing at all.)
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('navAsk').click()");
             await Task.Delay(400);
 
             var shown = await _web.CoreWebView2.ExecuteScriptAsync(
-                "(document.getElementById('askview')||{}).hidden === false ? 'ask' : 'not-ask'");
+                "(document.getElementById('askview')||{}).offsetHeight > 0 ? 'ask' : 'not-ask'");
             report["viewShown"] = Trim(shown, 20);
 
             clock.Restart();
