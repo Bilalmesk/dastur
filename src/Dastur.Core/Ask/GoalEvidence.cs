@@ -71,6 +71,23 @@ public sealed class GoalEvidence
     public bool Named => Of is Kind.ScreenText or Kind.File;
 
     /// <summary>
+    /// What has to be true on screen before this run can be called finished, said to the model in the same words the
+    /// app will judge it by. A model that is told "the run is not finished until the words are on the screen" does not
+    /// press Save first and leave the field empty; a model that is told nothing does exactly that.
+    /// </summary>
+    public string Requirement => Of switch
+    {
+        Kind.ScreenText when Content.Count > 0 && Words.Count > 0 =>
+            $"the words {Quoted(Content)} are on the screen, and a control shows one of: {string.Join(", ", Words)}",
+        Kind.ScreenText when Content.Count > 0 => $"the words {Quoted(Content)} are on the screen",
+        Kind.ScreenText => $"a control on screen shows one of: {string.Join(", ", Words)}",
+        Kind.File => $"the file {Path} exists",
+        _ => "",
+    };
+
+    private static string Quoted(IEnumerable<string> values) => string.Join(" and ", values.Select(v => "\"" + v + "\""));
+
+    /// <summary>
     /// One line a person can read: which of the four the app decided the ask was asking for, and why. When the app
     /// guesses wrong, this line is what says how to fix it, so it is written to be read on its own.
     /// </summary>

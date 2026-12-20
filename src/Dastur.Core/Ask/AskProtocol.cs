@@ -94,10 +94,18 @@ public static class AskProtocol
 
         var done = AlreadyDone(context.AlreadyDone);
 
+        var finish = string.IsNullOrWhiteSpace(context.FinishRequirement)
+            ? ""
+            : $"""
+
+            This run is not finished until {context.FinishRequirement}. That is checked on the screen by the app, not
+            by you, so do not press a button that saves or submits before that is true.
+            """;
+
         return $"""
             The person wants: {context.Goal}
             Window on screen: {windowTitle}
-            Step number: {context.Step + 1}
+            Step number: {context.Step + 1}{finish}
 
             {done}
 
@@ -142,10 +150,14 @@ public static class AskProtocol
             list.AppendLine($"{i}. {t.ControlType ?? "control"} name=\"{t.Name ?? ""}\"{holds}");
         }
 
+        var finish = string.IsNullOrWhiteSpace(context.FinishRequirement)
+            ? ""
+            : $"\nThis run is not finished until {context.FinishRequirement}.\n";
+
         return $"""
             The person wants: {context.Goal}
             Window on screen: {windowTitle}
-
+            {finish}
             {AlreadyDone(context.AlreadyDone)}
 
             The screen right now:

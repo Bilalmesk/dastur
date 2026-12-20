@@ -34,6 +34,12 @@ public sealed class AskAction
 public sealed class AskContext
 {
     public string Goal { get; set; } = "";
+
+    /// <summary>
+    /// What the app will require before it calls the run finished, said plainly so the model knows the finish line is
+    /// not its own opinion. Empty when the ask named nothing the app can check.
+    /// </summary>
+    public string FinishRequirement { get; set; } = "";
     public byte[]? Screenshot { get; set; }
     public List<string> AlreadyDone { get; set; } = new();
     public int Step { get; set; }

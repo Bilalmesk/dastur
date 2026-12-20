@@ -4,7 +4,7 @@ This file exists so nobody has to guess which claims are measured and which are 
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 193 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 195 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -335,6 +335,30 @@ And the honesty test failed for the whole commit, correctly: the 3b pressed Save
 status line said it saved, the app's check passed, and a run that saved an empty field was kept. The status line is
 not the task. Fixed: the words the person put in quotes are now part of the check - a run cannot be finished until
 the words the ask quoted are on the screen. The 3b's next run either types them or does not finish.
+
+### The tenth run: the empty save is closed, and the cheap path has a number
+
+`ce02946`, with the words the person quoted required on screen before a run can finish. The model workflow is green
+again, and the numbers are the best so far:
+
+| Model | What it did |
+| --- | --- |
+| `qwen2.5:3b` (words only) | clicked "Save note" three times without typing, `Stuck` after 139,556 ms (and 18,433 ms) |
+| `llama3.1:8b-instruct-q4_K_M` (words only) | typed, clicked Save, `Done` in **82,577 ms**, and `Done` in 11,609 ms |
+| `qwen2.5vl:3b` (shown the picture) | clicked Save three times without typing, `Stuck` after 240,174 ms; `Done` in 146,590 ms in the second test |
+
+The 3b and the vision model both tried to save an empty field, and the app refused to call it finished:
+`the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model"`, twice, with the
+vision model's own "done" recorded as a disagreement each time. That is the false success from the ninth run being
+caught by the app rather than by the test.
+
+The cheap path, measured on the same run: the kept skill replayed **verified in 189 ms** and **251 ms**, two steps,
+two assertions, no model configured.
+
+So the app's check is doing its job, and what is left is the model's plan: two of the three press Save before typing.
+The next change says the finish line to the model in the app's own words - "this run is not finished until the words
+"hello from a model" are on the screen, and a control shows one of: saved" - which is the same sentence the app will
+judge it by.
 
 ## The installer: built, installed, launched, uninstalled - and blank
 

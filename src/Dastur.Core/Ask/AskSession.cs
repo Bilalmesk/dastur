@@ -87,6 +87,7 @@ public sealed class AskSession
                 Screenshot = _screenshot(goal),
                 AlreadyDone = done,
                 Step = i,
+                FinishRequirement = _evidence?.Requirement ?? "",
             };
 
             AskAction action;
@@ -166,7 +167,11 @@ public sealed class AskSession
             // that is only asked the first one keeps choosing actions, so the second one is asked explicitly.
             if (isDone is not null)
             {
-                var context2 = new AskContext { Goal = goal, AlreadyDone = done, Step = i, Screenshot = _screenshot(goal) };
+                var context2 = new AskContext
+                {
+                    Goal = goal, AlreadyDone = done, Step = i, Screenshot = _screenshot(goal),
+                    FinishRequirement = _evidence?.Requirement ?? "",
+                };
                 var answer = new FinishAnswer { Said = "the question was not answered" };
                 try { answer = isDone(context2); }
                 catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + ex.Message }; }
@@ -276,7 +281,11 @@ public sealed class AskSession
 
             if (isDone is not null)
             {
-                var context2 = new AskContext { Goal = goal, AlreadyDone = done, Step = i, Screenshot = _screenshot(goal) };
+                var context2 = new AskContext
+                {
+                    Goal = goal, AlreadyDone = done, Step = i, Screenshot = _screenshot(goal),
+                    FinishRequirement = _evidence?.Requirement ?? "",
+                };
                 var answer = new FinishAnswer { Said = "the question was not answered" };
                 try { answer = isDone(context2); }
                 catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + ex.Message }; }

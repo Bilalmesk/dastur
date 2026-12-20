@@ -170,4 +170,39 @@ public class AskProtocolTests
             AskProtocol.Past("the screen now shows: Status appeared, holding \"Saved\""));
         Assert.Equal("did this: something new", AskProtocol.Past("something new"));
     }
+
+    [Fact]
+    public void The_model_is_told_what_the_app_requires_before_the_run_can_be_called_finished()
+    {
+        var context = new AskContext
+        {
+            Goal = "put the words in and save",
+            FinishRequirement = "the words \"hello\" are on the screen, and a control shows one of: saved",
+        };
+
+        var asked = AskProtocol.Instructions(context, new[] { Body(), Save() }, "Untitled - Notepad");
+        Assert.Contains("This run is not finished until the words \"hello\" are on the screen", asked);
+        Assert.Contains("checked on the screen by the app, not", asked.Replace("\r", "").Replace("\n", " ").Replace("  ", " "));
+
+        var done = AskProtocol.DoneInstructions(context, new[] { Body(), Save() }, "Untitled - Notepad");
+        Assert.Contains("This run is not finished until", done);
+
+        // An ask that names nothing the app can check adds no such line.
+        var silent = AskProtocol.Instructions(new AskContext { Goal = "tidy up" }, new[] { Body() }, "Note");
+        Assert.DoesNotContain("not finished until", silent);
+    }
+
+    [Fact]
+    public void What_the_app_requires_is_the_same_sentence_the_model_is_told()
+    {
+        var evidence = GoalEvidence.From(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.");
+
+        Assert.Equal("the words \"hello from a model\" are on the screen, and a control shows one of: saved", evidence.Requirement);
+
+        var file = GoalEvidence.From(@"Save it to C:\notes\today.txt");
+        Assert.Equal(@"the file C:\notes\today.txt exists", file.Requirement);
+
+        Assert.Equal("", GoalEvidence.From("Save the note").Requirement);
+    }
 }

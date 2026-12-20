@@ -99,6 +99,11 @@ anything, so the app keeps the screen it saw before the first action and a match
 it has changed or appeared since. A control's words count whether they are held (a field) or read (a label), because
 a status line arrives as what it reads.
 
+**The model is told the finish line it will be judged by.** The same sentence the app will check is put in front of
+the model: "this run is not finished until the words \"hello from a model\" are on the screen, and a control shows one
+of: saved", with the note that the app checks it on the screen and the model does not. A model that is told nothing
+presses Save first and leaves the field empty; two of three models did exactly that on the runner.
+
 **Who ends the run.** The app's check runs after every step, before the model is asked, and a check that passes ends
 the run: the model cannot overrule it. When the ask says how to tell it worked, only the app's check may end the run -
 a model's yes is a second opinion, not a veto, and a model that types the words and says "done" without saving is
