@@ -36,6 +36,7 @@ public static partial class Program
                 "suggestions" => Suggestions(args.Skip(1).ToArray()),
                 "observe" => Observe(args.Skip(1).ToArray()),
                 "tree" => Tree(args.Skip(1).ToArray()),
+                "sample" => Sample(args.Skip(1).ToArray()),
                 "--help" or "-h" or "help" => Usage(),
                 _ => Unknown(args[0]),
             };
@@ -55,6 +56,10 @@ public static partial class Program
             THE SKILL
               dastur tree <process>
                   Print the controls of a window: what a step is written from when one does not find its target.
+
+              dastur sample [--library <dir>] [--overwrite]
+                  Write the first skill for the Notepad that is on this machine, if the shelf is empty. The installer
+                  runs this, so a fresh install has one card that runs rather than an empty shelf.
 
               dastur record --name "Save a note" --out skills/save-a-note.json [--param path=C:\notes.txt] [--assert-file path]
                            [--keep first-run.json] [--against earlier-run.json] [--goal "what it is for"]

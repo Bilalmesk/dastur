@@ -133,30 +133,37 @@ jobs:
             $json = $said | ConvertFrom-Json
             if (-not $json.pageLoaded) { throw "the installed app did not draw its page: $($json.error)" }
             Say "the installed app drew its page, with $($json.cards) skill card(s) in it"
+            # The installer writes the first skill itself, for the Notepad this machine actually has. A fresh install
+            # with an empty shelf is the first five minutes going wrong, so the shelf is not allowed to be empty here.
+            if ($json.cards -lt 1) {
+              throw "a fresh install has no skill on the shelf: the installer did not write the sample ($said)"
+            }
             if (Test-Path "$proof.error.txt") { Say "error detail: $(Get-Content "$proof.error.txt" -Raw)" }
             if (-not (Test-Path $proof)) { throw "the app said it drew but wrote no picture" }
             Say "the page picture: $proof ($((Get-Item $proof).Length) bytes)"
 
             # A second picture, of a run in progress: the app posts the same step messages a real run posts, and the
             # page has to show them as they arrive. "It drew" is not the same as "you can watch it work".
-            # A shelf with something on it, so the picture shows what a person with skills sees: the row, its hotkey
-            # and when it next runs. The skill is the sample from the repository and the hotkey is written into the
-            # library's index exactly as the app would write it.
-            Say "putting one skill on the shelf so the picture shows a shelf"
+            # The skill on the shelf is the one the installer wrote, from this machine's own Notepad. Nothing is
+            # copied in here: what runs below is what a person who installed this build would find on their shelf.
             $skills = Join-Path $env:LOCALAPPDATA "Dastur\skills"
-            New-Item -ItemType Directory -Force -Path $skills | Out-Null
-            Copy-Item -Path (Join-Path $PWD "samples\notepad-note.skill.json") -Destination (Join-Path $skills "notepad-note.skill.json") -Force
+            Say "shelf the installer wrote: $skills"
+            Get-ChildItem $skills -Filter *.json | Select-Object -ExpandProperty Name | ForEach-Object { Say "  $_" }
+            $seeded = Get-ChildItem $skills -Filter "notepad-note.json" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $seeded) { throw "the installer did not write notepad-note.json into $skills" }
+            $seededSkill = Get-Content $seeded.FullName -Raw | ConvertFrom-Json
+            Say "the installer wrote '$($seededSkill.name)' with $($seededSkill.steps.Count) steps; its editor is $($seededSkill.steps[2].target.controlType) #$($seededSkill.steps[2].target.automationId)"
             # The library's own index file, in the shape the app writes it: a chord (lower case, "+"-joined) to a skill
             # id, and the schedule the person set.
-            $index = @{ hotkeys = @{ "ctrl+alt+9" = "notepad-note-1797685854" }; schedules = @{ "notepad-note-1797685854" = "every day at 09:00" } } | ConvertTo-Json -Depth 5
+            $index = @{ hotkeys = @{ "ctrl+alt+9" = "notepad-note" }; schedules = @{ "notepad-note" = "every day at 09:00" } } | ConvertTo-Json -Depth 5
             Set-Content -Path (Join-Path $skills "library.json") -Value $index -Encoding UTF8
-            Say "shelf: $skills"
             $env:DASTUR_LIBRARY = $skills
 
             # The shelf has run once before it is photographed: an empty Activity view proves the empty state and
             # nothing else, and a card that has never run cannot show that a run changes it.
             Say "running the shelf's own skill once, so the picture shows a shelf that has run"
-            & $cli run "notepad-note-1797685854" --library $skills 2>&1 | Select-Object -First 12 | ForEach-Object { Say "  $_" }
+            & $cli run "notepad-note" --library $skills 2>&1 | Select-Object -First 12 | ForEach-Object { Say "  $_" }
+            if ($LASTEXITCODE -ne 0) { throw "the skill the installer wrote did not run: exit code $LASTEXITCODE" }
             Say "that run ended with exit code $LASTEXITCODE"
 
             Say "asking the installed app to photograph a run in progress"

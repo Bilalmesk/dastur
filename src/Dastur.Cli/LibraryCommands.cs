@@ -91,6 +91,21 @@ public static partial class Program
         return result;
     }
 
+    /// <summary>
+    /// Writes the sample skill for the Notepad on this machine. Returns zero whether or not it wrote one: the installer
+    /// runs this at the end of a silent install, and an install must not fail because a machine's Notepad is unusual.
+    /// What happened is printed either way.
+    /// </summary>
+    private static int Sample(string[] args)
+    {
+        var library = Library(args);
+        var (wrote, said) = SampleSeeder.Seed(library, Has(args, "--overwrite"));
+        Console.WriteLine($"{DateTimeOffset.Now:HH:mm:ss} {said}");
+        if (wrote)
+            Console.WriteLine($"{DateTimeOffset.Now:HH:mm:ss} shelf: {Path.GetFullPath(library.Root)}");
+        return 0;
+    }
+
     private static int Listen(string[] args)
     {
         var library = Library(args);
