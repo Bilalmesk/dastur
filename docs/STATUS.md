@@ -825,6 +825,27 @@ The installed app's check requires that hint for a goal that has neither, and re
 has both. The check's own pause while the hint appears is not inside the 506 ms: the clock starts at the press, because
 what is being measured is how long the window takes to answer.
 
+## Activity, with a run in it
+
+The shelf is now run once before it is photographed, so the picture is of a shelf that has run rather than an empty
+Activity view that proves only the empty state. On the runner at 61ae9bb the seeded skill replayed on the runner's own
+Notepad and verified:
+
+```
+ok   0. launch notepad.exe  44 ms
+ok   1. wait WindowPresent Untitled - Notepad  150 ms
+ok   2. type into Document "Text Editor" #15 in notepad  238 ms
+ok   3. keys ctrl+s  164 ms
+ok   assert WindowPresent("Untitled - Notepad")
+ok   assert TextPresent("Note for {{today}}" on Document "Text Editor" #15 in notepad)
+VERIFIED in 2119 ms
+```
+
+and the Activity view in the installed window shows it as `notepad note - just now - by hand - Verified - 2119 ms`, with
+the card's badge saying Verified rather than "Not run yet". The phrase for how a run started comes from the record: a
+key says "from a key", a task says "on a schedule", the window says "from the window", and anything started deliberately
+by a person says "by hand".
+
 ## The rule this repo's checks follow
 
 Every defect found in this project since the window became a product was found the same way, and the rule is now
