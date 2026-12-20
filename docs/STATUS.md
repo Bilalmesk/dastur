@@ -630,6 +630,10 @@ Nothing is summarised away and nothing is hidden behind a filter.
 It reads the same history files the engine already writes, so a run that happened from the command line, from a
 hotkey or from a schedule shows up in the window without anyone copying anything.
 
+It took three photographs to get right: the view could not be opened by name, then it opened beside the ask instead
+of in its place, then it took the shelf's row rather than its width. Every one of those was invisible in the code and
+obvious in the picture of the installed app.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
