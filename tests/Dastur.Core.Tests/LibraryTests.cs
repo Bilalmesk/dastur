@@ -161,4 +161,27 @@ public class LibraryTests
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public void Renaming_a_skill_whose_file_is_named_differently_does_not_leave_a_second_copy()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-lib-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            Directory.CreateDirectory(root);
+            var library = new SkillLibrary(root);
+            var skill = new Skill { Name = "copied in", Steps = { new Step { Index = 0, Kind = StepKind.Invoke } } };
+            SkillStore.Save(skill, Path.Combine(root, "my-copy.skill.json"));
+
+            library.Rename(skill.Id, "renamed here");
+
+            Assert.Single(library.List());
+            Assert.Equal("renamed here", library.Load(skill.Id).Name);
+            Assert.Single(Directory.GetFiles(root, "*.json").Where(f => !f.EndsWith("library.json")));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
 }

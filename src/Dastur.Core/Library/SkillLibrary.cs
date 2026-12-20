@@ -77,7 +77,10 @@ public sealed class SkillLibrary
     public string Save(Skill skill)
     {
         Directory.CreateDirectory(_root);
-        var path = PathFor(skill.Id);
+        // A skill that already lives in a file of another name is written back to that file. Writing a second copy
+        // under the id-shaped name is how one skill became two after a rename: the shelf showed both, and deleting
+        // the skill left the other one behind.
+        var path = FindPath(skill.Id) ?? PathFor(skill.Id);
         SkillStore.Save(skill, path);
         return path;
     }
@@ -89,10 +92,24 @@ public sealed class SkillLibrary
     /// </summary>
     public bool Delete(string id)
     {
-        var path = FindPath(id);
-        if (path is null) return false;
+        // Every file that holds this skill goes, not only the one the id-shaped name points at: an older copy is
+        // still the same skill, and leaving it would put the card straight back on the shelf.
+        var files = new List<string>();
+        if (Directory.Exists(_root))
+        {
+            foreach (var file in Directory.GetFiles(_root, "*.json"))
+            {
+                if (string.Equals(Path.GetFileName(file), "library.json", StringComparison.OrdinalIgnoreCase)) continue;
+                try
+                {
+                    if (string.Equals(SkillStore.Load(file).Id, id, StringComparison.Ordinal)) files.Add(file);
+                }
+                catch { }
+            }
+        }
 
-        File.Delete(path);
+        if (files.Count == 0) return false;
+        foreach (var file in files) File.Delete(file);
 
         var index = ReadIndex();
         var changed = false;
