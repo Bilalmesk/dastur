@@ -747,6 +747,24 @@ The reason the sample failed before was on the machine, not in the scheduler: `d
 That command is now part of the product, because "the step does not find its control" is the question every broken
 skill asks and the answer is a list.
 
+## Pressing Run in the window, proven the same way
+
+The scheduled task and the Run button are different entry points, and the check had only proved the first. It now
+presses Run on the sample after the scheduled run, closes the Notepad the scheduled run left open so the skill has one
+window to type into, and reads the line the window prints:
+
+```
+"scheduledRunStatus": "verified", "scheduledRunWaitedMs": 4000,
+"windowRunStatus": "verified",   "windowRunMs": 1691, "windowRunSaid": "ran: Verified in 1691 ms",
+"cardBadgeAfterRun": "Verified"
+```
+
+The cross-machine replay test also failed once on the way here, and not because anything was slow in Dastur: the whole
+replay took 2365 ms and 1504 ms of it was Windows starting the app and its window appearing. The test printed the
+steps and every one of them was ok. Its bar was 2000 ms for the whole replay, which measures the runner's process
+launch as much as Dastur. It now prints both numbers and holds the total under 4000 ms and Dastur's own steps under
+1200 ms, so a regression to model speed still fails and a slow launch does not.
+
 ## Known limits of week one
 
 - The global keyboard hook that watches a person's own typing has not run on a real desktop yet. Every test
