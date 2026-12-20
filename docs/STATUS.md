@@ -807,6 +807,24 @@ view messages to the page and does not accept them, so the view never opened and
 handler. It presses the rail's button now, which is the path a person takes, and reads the view's height to see it is on
 screen.
 
+## What Ask needs from the person, said while they type
+
+A goal that names the words in quotes and says how the person would know it worked gives the app two things it can act
+on and check without a model. A goal with neither leaves it with nothing to type and nothing to verify, and the run is
+then whatever the model can manage on its own - which, at 3b, is pressing Save.
+
+The window says so while the person is typing, in the same reading of the sentence the run will use, so it cannot
+promise a check the run will not make:
+
+```
+"goalHintShown": "Name the words in quotes, and say how you would know it worked. Then the app can type them and
+                   check the result without asking a model.", "askMs": 506
+```
+
+The installed app's check requires that hint for a goal that has neither, and requires it to be absent when the goal
+has both. The check's own pause while the hint appears is not inside the 506 ms: the clock starts at the press, because
+what is being measured is how long the window takes to answer.
+
 ## The rule this repo's checks follow
 
 Every defect found in this project since the window became a product was found the same way, and the rule is now
