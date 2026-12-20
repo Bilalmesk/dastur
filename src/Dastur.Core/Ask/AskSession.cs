@@ -437,6 +437,9 @@ public sealed class AskSession
         return _options.DestructiveWords.Any(w => label.Contains(w, StringComparison.OrdinalIgnoreCase));
     }
 
+    private static string Trim(string text, int max) =>
+        text.Length > max ? text[..max] + "..." : text;
+
     private (bool Ok, string Detail) Execute(AskAction action, bool destructive = false)
     {
         var window = _foreground();
@@ -480,9 +483,25 @@ public sealed class AskSession
                         if (!ok) ok = _resolver.Focus(element, out detail);
                         break;
                     case AskActionKind.SetText:
-                        // Typing that did not land must not be recorded as typing that did.
+                    {
+                        // Typing that did not land must not be recorded as typing that did: the field is read back, and
+                        // a field that does not hold the words stops the run here rather than at a save that writes
+                        // nothing. This is the same rule the replay path already follows.
                         ok = _resolver.SetValue(element, action.Text ?? "", out detail);
+                        if (ok)
+                        {
+                            var after = _resolver.ValueOf(element) ?? _resolver.TextOf(element) ?? "";
+                            if (!string.IsNullOrEmpty(action.Text) &&
+                                after.IndexOf(action.Text!, StringComparison.Ordinal) < 0)
+                            {
+                                return (false,
+                                    $"the words are not in {action.Target.Describe()} after typing them, so I stopped " +
+                                    $"rather than carry on: the field holds \"{Trim(after, 60)}\"");
+                            }
+                        }
+
                         break;
+                    }
                     default:
                         ok = _resolver.Focus(element, out detail);
                         break;

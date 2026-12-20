@@ -739,6 +739,12 @@ public sealed class MainForm : Form
                 break;
             }
 
+            // Every action the run took, as the window drew it: the answer alone does not say what was tried, and a
+            // stuck run is only diagnosable from the list of steps that led to it.
+            var stepsText = await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('askSteps')||{}).innerText || ''");
+            report["askSteps"] = Trim(stepsText.Replace("\r", " ").Replace("\n", " | "), 800);
+
             report["ok"] = true;
             report["askSaid"] = said;
             report["askProgress"] = progress;
