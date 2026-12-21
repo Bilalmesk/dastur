@@ -11,6 +11,13 @@ public sealed class AskOptions
     public int MaxSteps { get; set; } = 40;
 
     /// <summary>
+    /// Said whenever the app stops before a step that changes something. The window has no "do it anyway" button, so
+    /// the sentence has to say what actually happens next rather than leaving a person looking for one.
+    /// </summary>
+    public const string NothingChanged =
+        "Nothing was changed. Do it yourself once and Dastur will learn it from what you did.";
+
+    /// <summary>
     /// How long an ask may run before it stops itself. Ten minutes: the slowest measured ask took 366,066 ms (a vision
     /// model on the runner), so this is not a speed limit - it is there so a window cannot be held by a model that
     /// never answers. A person can also stop it at any moment, which is the faster path.
@@ -140,7 +147,7 @@ public sealed class AskSession
             {
                 var pending = new AskStep { Index = _steps.Count, Action = action, Executed = false, Detail = "waiting for you" };
                 _steps.Add(pending);
-                var result = Finish(AskStatus.NeedsApproval, Describe(action) + " - this changes something, so it needs you.");
+                var result = Finish(AskStatus.NeedsApproval, Describe(action) + " - this changes something, so Dastur stopped before doing it. " + AskOptions.NothingChanged);
                 result.Pending = pending;
                 return result;
             }
@@ -313,7 +320,7 @@ public sealed class AskSession
             {
                 var again = new AskStep { Index = _steps.Count, Action = action, Executed = false, Detail = "waiting for you" };
                 _steps.Add(again);
-                var result = Finish(AskStatus.NeedsApproval, Describe(action) + " - this changes something, so it needs you.");
+                var result = Finish(AskStatus.NeedsApproval, Describe(action) + " - this changes something, so Dastur stopped before doing it. " + AskOptions.NothingChanged);
                 result.Pending = again;
                 return result;
             }

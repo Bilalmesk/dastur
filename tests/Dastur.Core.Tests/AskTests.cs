@@ -77,7 +77,10 @@ public class AskTests
         Assert.Equal(AskStatus.NeedsApproval, result.Status);
         Assert.NotNull(result.Pending);
         Assert.DoesNotContain("Delete", resolver.Invoked);
-        Assert.Contains("needs you", result.Message);
+        // The window has no "do it anyway" button, so the sentence has to be true about what happens next: nothing was
+        // changed, and the way forward is the person doing it once so the app can learn it.
+        Assert.Contains("Nothing was changed", result.Message);
+        Assert.Contains("learn it from what you did", result.Message);
         Assert.Null(result.Recording);               // nothing finished, so there is nothing to save
     }
 

@@ -24,7 +24,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - a run that is going can be stopped, and stopping it records `paused` rather than `failed`;
 - the Ask box offers Stop while it is asking and takes it away when the answer lands (the window's own report says
   so); the stopping itself is proven in the engine tests, not yet against a real model in the installed app;
-- the Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
+- An ask that reaches a step which changes something stops before it, and the sentence says what happens next: nothing
+  was changed, and doing it once by hand is how the app learns it. There is no "do it anyway" button, and the window no
+  longer implies one.
+- The Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
   as a skill, with the words it was asked for in the file the save wrote;
 - the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
 - a skill that fails on its key or its schedule reaches the person, once: the check writes a scheduled failure the way
