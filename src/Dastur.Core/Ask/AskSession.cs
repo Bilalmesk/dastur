@@ -18,11 +18,12 @@ public sealed class AskOptions
         "Nothing was changed. Do it yourself once and Dastur will learn it from what you did.";
 
     /// <summary>
-    /// How long an ask may run before it stops itself. Ten minutes: the slowest measured ask took 366,066 ms (a vision
-    /// model on the runner), so this is not a speed limit - it is there so a window cannot be held by a model that
-    /// never answers. A person can also stop it at any moment, which is the faster path.
+    /// How long an ask may run before it stops itself. Fifteen minutes: the slowest measured ask took 448,156 ms (a
+    /// vision model on a loaded runner), and a ceiling close to a real measurement is a ceiling that cuts real runs.
+    /// This is not a speed limit - it is there so a window cannot be held by a model that never answers, and a person
+    /// can stop it at any moment, which is the faster path.
     /// </summary>
-    public int MaxMs { get; set; } = 600_000;
+    public int MaxMs { get; set; } = 900_000;
 
     /// <summary>Words that mean a control changes or destroys something. Used when the model does not say so itself.</summary>
     public List<string> DestructiveWords { get; set; } = new()

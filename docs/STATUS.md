@@ -27,6 +27,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - An ask that reaches a step which changes something stops before it, and the sentence says what happens next: nothing
   was changed, and doing it once by hand is how the app learns it. There is no "do it anyway" button, and the window no
   longer implies one.
+- An ask that reaches a step which changes something stops before it, and the sentence says what happens next: nothing
+  was changed, and doing it once by hand is how the app learns it. There is deliberately no "do it anyway" button: a
+  model choosing to delete something and a person clicking yes to it in a hurry is the one flow this app will not
+  build. That is a decision, not an omission.
 - The Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
   as a skill, with the words it was asked for in the file the save wrote;
 - the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
@@ -406,6 +410,16 @@ That is the design working the right way round: a model's yes is not evidence. T
 `"saved" in Text "Saved to ..." #status ..., which shows "Saved to ..."` - and only that ended the run. In the same
 run the app refused a save that happened *before* the words went in: *"the screen shows what it asked for, but the
 words went in after the last save, so nothing has saved them yet"*.
+
+### The tenth run: the same shape, and a ceiling that had to move
+
+`d9ddbf7`, all three again `Done`: `qwen2.5:3b` in **82,936 ms**, `llama3.1:8b-instruct-q4_K_M` in **65,854 ms**, and
+`qwen2.5vl:3b` in **448,156 ms** with two disagreements - the model said "done" and the app's own check had not
+confirmed it, so the run went on.
+
+That 448,156 ms is why the ask ceiling moved from ten minutes to fifteen. A ceiling that sits a quarter above a real
+measurement cuts real runs on a loaded machine, and the ceiling is not there to bound a slow model - it is there so a
+window cannot be held forever. Stop is the fast path; the ceiling is the backstop.
 
 The replay numbers from the same commit, on a fresh machine, with no model in the environment:
 **644 ms total, 354 ms of it waiting for the window and 290 ms of work** for a skill recorded on another runner. On
