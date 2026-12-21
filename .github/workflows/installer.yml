@@ -318,6 +318,13 @@ jobs:
               throw "a run from outside the window did not appear on the shelf showing its own $($bgJson.outsideRunRecordedMs) ms: before '$($bgJson.cardBeforeOutsideRun)' after '$($bgJson.cardAfterOutsideRun)'"
             }
             Say "a run from the command line showed up on the shelf without touching the window, after $($bgJson.outsideRunWaitedMs) ms, showing its own $($bgJson.outsideRunRecordedMs) ms: '$($bgJson.cardAfterOutsideRun)'"
+            # The total says how slow the run was; the steps say why. Without them a twenty-second run reads as the
+            # app being slow when it may be waiting on the program it opened, and nobody can tell which.
+            if (-not $bgJson.outsideRunSteps -or $bgJson.outsideRunSteps.Count -lt 1) {
+              throw "the run from the command line recorded no step times: '$($bgJson.cardAfterOutsideRun)'"
+            }
+            Say "that run's steps: $($bgJson.outsideRunSteps -join ' | ')"
+            Say "the slowest of them: $($bgJson.outsideRunSlowest)"
             if (-not $bgJson.ceilingRecorded) {
               throw "a run cut off by its ceiling wrote no such record: status '$($bgJson.ceilingStatus)' reason '$($bgJson.ceilingReason)' card '$($bgJson.ceilingCard)'"
             }

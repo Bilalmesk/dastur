@@ -34,6 +34,8 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - The Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
   as a skill, with the words it was asked for in the file the save wrote;
 - the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
+- each step of the last run shows what it cost in the panel, so a slow run explains itself instead of leaving a person
+  to guess whether Dastur or the program it opened was slow;
 - a skill that fails on its key or its schedule reaches the person, once, and clicking that warning opens the window on
   the skill it was about: the check writes a scheduled failure the way
   a run would, and the window's own report carries the sentence it said - *"notepad note did not work on its schedule:

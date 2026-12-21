@@ -1185,6 +1185,15 @@ public sealed class MainForm : Form
                 && changed != beforeText
                 && changed.Contains($"{outsideRecord.TotalMs} ms", StringComparison.Ordinal);
 
+            // Where the time went, step by step. A run that takes twenty seconds is not the app being slow until the
+            // record says which step it was waiting on, and the check is the only place that can say it.
+            report["outsideRunSteps"] = outsideRecord is null
+                ? new List<string>()
+                : outsideRecord.Steps.Select(st => $"{st.Index + 1}. {st.Step} {st.ElapsedMs} ms {(st.Ok ? "ok" : "FAIL")}").ToList();
+            var slowest = Dastur.Core.History.RunTiming.Slowest(outsideRecord);
+            report["outsideRunSlowest"] = slowest is null ? "" : $"{slowest.Index + 1}. {slowest.Step} {slowest.ElapsedMs} ms";
+            report["outsideRunOneStepDominates"] = Dastur.Core.History.RunTiming.OneStepDominates(outsideRecord);
+
             // A run that will never finish has to end and say why, on the card, where a person looks. This is the
             // window's own run path with a ceiling no run can meet: the record has to be a failure naming the step and
             // the windows that were open, and the card has to show that instead of the last run's time.

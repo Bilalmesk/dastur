@@ -64,12 +64,16 @@ public sealed class UiBridge
                 trigger = last?.Trigger ?? "",
                 reason = last?.Reason ?? "",
                 failedAt = last?.FailedAt ?? "",
+                // What each step of the last run cost. A card shows the run's total, and a total on its own cannot
+                // tell a person whether Dastur was slow or the thing it opened was: the step list can.
                 stepDetail = skill.Steps.Select(s => new
                 {
                     index = s.Index + 1,
                     text = s.Describe(),
                     note = s.Destructive ? "changes something" : s.Healed is { Count: > 0 } ? "repaired by the healer" : "",
                     state = s.Healed is { Count: > 0 } ? "heal" : "ok",
+                    // Zero for a step the last run never reached, and the page draws nothing for it.
+                    ms = RunTiming.ByStep(last).TryGetValue(s.Index, out var ms) ? ms : 0,
                 }),
                 healedSteps = skill.Steps.Where(s => s.Healed is { Count: > 0 }).Select(s => s.Index + 1),
 

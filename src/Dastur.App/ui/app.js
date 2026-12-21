@@ -299,7 +299,9 @@ function panel(skill) {
 
   const steps = skill.stepDetail.map((s) => `<div class="step">
       <div class="n ${s.state}">${s.index}</div>
-      <div class="what">${text(s.text)}${s.note ? `<small>${esc(s.note)}</small>` : ""}</div>
+      <div class="what">${text(s.text)}${s.note ? `<small>${esc(s.note)}</small>` : ""}${
+        s.ms > 0 ? `<small class="num ltr">${s.ms} ms</small>` : ""
+      }</div>
     </div>`).join("");
 
   const assertions = skill.assertionText.map((a) => `<li><span class="tick">✓</span>${text(a)}</li>`).join("");
