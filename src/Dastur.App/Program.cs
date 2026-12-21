@@ -23,10 +23,13 @@ internal static class Program
         // file and does not survive being re-quoted by whoever launched the app.
         var teachTo = Arg(args, "--selfteach");
         var backgroundTo = Arg(args, "--selfbackground");
+        // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
+        // the folder that went away never fires again.
+        var watchTo = Arg(args, "--selfwatch");
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
         if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
-        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo);
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo);
 
         if (editTo is not null)
         {
@@ -53,6 +56,18 @@ internal static class Program
                 form.Quit();
             };
             backgroundTimeout.Start();
+        }
+
+        if (watchTo is not null)
+        {
+            var watchTimeout = new System.Windows.Forms.Timer { Interval = 90_000 };
+            watchTimeout.Tick += (_, _) =>
+            {
+                watchTimeout.Stop();
+                File.WriteAllText(watchTo + ".json", "{\"ok\":false,\"error\":\"the watch check did not finish within 90 seconds\"}");
+                form.Quit();
+            };
+            watchTimeout.Start();
         }
 
         if (teachTo is not null)

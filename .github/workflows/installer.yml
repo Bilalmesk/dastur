@@ -181,6 +181,34 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "the skill the installer wrote did not run: exit code $LASTEXITCODE" }
             Say "that run ended with exit code $LASTEXITCODE"
 
+            # A library that is deleted and put back while the window is open. A watcher on a folder that goes away never
+            # fires again, so without re-arming the shelf quietly stops following the disk - and the next change waits
+            # for the slow timer. The bar is 2000 ms against a 30,000 ms timer, so a shelf back on the timer fails it.
+            Say "deleting the library folder underneath the open window and putting it back"
+            $watchLib = Join-Path $env:RUNNER_TEMP "watch-skills"
+            Remove-Item $watchLib -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path $watchLib | Out-Null
+            Copy-Item -Path (Join-Path $PWD "samples\notepad-note.skill.json") -Destination (Join-Path $watchLib "notepad-note.skill.json") -Force
+            $env:DASTUR_LIBRARY = $watchLib
+            $watch = Join-Path $env:RUNNER_TEMP "selftest-watch"
+            Remove-Item "$watch.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfwatch", $watch | Out-Null
+            $deadline = (Get-Date).AddSeconds(120)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$watch.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$watch.json")) { throw "the app never wrote its watch report" }
+            $watchSaid = Get-Content "$watch.json" -Raw
+            Say "watch check said: $watchSaid"
+            $watchJson = $watchSaid | ConvertFrom-Json
+            if (-not $watchJson.ok) { throw "the watch check failed: $($watchJson.error)" }
+            if ($watchJson.cardsBefore -lt 1) { throw "the window showed no card before the folder was deleted: $watchSaid" }
+            if ($watchJson.goneAfterMs -lt 0) { throw "deleting the library folder did not empty the shelf: $watchSaid" }
+            if ($watchJson.backAfterMs -lt 0) { throw "the shelf never showed the skill that came back with the folder: $watchSaid" }
+            if ($watchJson.backAfterMs -gt 2000) {
+              throw "the shelf took $($watchJson.backAfterMs) ms to show a skill in a folder that had just come back; the measured card latency is 250 ms and the timer it replaced was 30,000 ms, so the watcher is not being re-armed"
+            }
+            Say "the shelf emptied after $($watchJson.goneAfterMs) ms and showed '$($watchJson.backName)' again after $($watchJson.backAfterMs) ms"
+            $env:DASTUR_LIBRARY = $skills
+
             Say "asking the installed app to photograph a run in progress"
             $live = Join-Path $env:RUNNER_TEMP "selftest-live.png"
             $liveReport = "$live.json"

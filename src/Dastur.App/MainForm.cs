@@ -24,6 +24,8 @@ public sealed class MainForm : Form
     private UiBridge _bridge;
     private readonly SkillLibrary _library;
     private readonly string? _captureTo;
+    private readonly string? _watchTestTo;
+    private bool _watchTestDone;
     private readonly bool _liveDemo;
     private bool _captured;
     private bool _hotkeysReady;
@@ -57,6 +59,7 @@ public sealed class MainForm : Form
     private readonly NotifyIcon _tray = new();
     private System.Windows.Forms.Timer? _refresh;
     private FileSystemWatcher? _watch;
+    private FileSystemWatcher? _parentWatch;
     private int _refreshQueued;
     private bool _reallyExit;
     private bool _toldAboutTray;
@@ -86,7 +89,8 @@ public sealed class MainForm : Form
     private bool _askDone;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
-        string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null)
+        string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
+        string? watchTo = null)
     {
         _teachTo = teachTo;
         _backgroundTo = backgroundTo;
@@ -96,6 +100,7 @@ public sealed class MainForm : Form
         _library = library;
         _bridge = new UiBridge(library);
         _captureTo = captureTo;
+        _watchTestTo = watchTo;
         _liveDemo = liveDemo;
 
         Text = "Dastur";
@@ -222,22 +227,31 @@ public sealed class MainForm : Form
         // a hotkey with the window closed, a scheduled run, the command line - shows up whenever the next tick falls,
         // which is up to half a minute of the shelf saying "not run yet" about something that already ran. The record
         // is on disk, so the disk says when it changed; the timer stays as the backstop for anything the watcher misses.
+        EnsureWatcher();
+
+        // And the folder that holds the library. A library that is deleted and put back - by a person tidying up, by a
+        // backup, by a script - leaves the watcher above watching a folder that no longer exists, and it never fires
+        // again. The parent is the one thing that stays, so it is the one that says when the library has come back.
         try
         {
-            _watch = new FileSystemWatcher(_library.Root)
+            var parent = Path.GetDirectoryName(Path.GetFullPath(_library.Root));
+            if (!string.IsNullOrEmpty(parent) && Directory.Exists(parent))
             {
-                IncludeSubdirectories = true,
-                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.DirectoryName,
-            };
-            _watch.Created += (_, _) => RefreshSoon();
-            _watch.Changed += (_, _) => RefreshSoon();
-            _watch.Deleted += (_, _) => RefreshSoon();
-            _watch.Renamed += (_, _) => RefreshSoon();
-            _watch.EnableRaisingEvents = true;
+                _parentWatch = new FileSystemWatcher(parent)
+                {
+                    IncludeSubdirectories = false,
+                    NotifyFilter = NotifyFilters.DirectoryName | NotifyFilters.FileName,
+                };
+                _parentWatch.Created += (_, _) => LibraryMayHaveComeBack();
+                _parentWatch.Deleted += (_, _) => LibraryMayHaveComeBack();
+                _parentWatch.Renamed += (_, _) => LibraryMayHaveComeBack();
+                _parentWatch.Error += (_, _) => LibraryMayHaveComeBack();
+                _parentWatch.EnableRaisingEvents = true;
+            }
         }
         catch
         {
-            // A library on a path that cannot be watched is not a reason to refuse to open: the timer still runs.
+            // Same as above: the timer is the backstop.
         }
 
         _web.CoreWebView2.WebMessageReceived += OnMessage;
@@ -322,6 +336,19 @@ public sealed class MainForm : Form
                         await ProveAskAsync(_askTo);
                     };
                     askTimer.Start();
+                }
+
+                if (_watchTestTo is not null && !_watchTestDone)
+                {
+                    _watchTestDone = true;
+                    var watchTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    watchTimer.Tick += async (_, _) =>
+                    {
+                        watchTimer.Stop();
+                        watchTimer.Dispose();
+                        await ProveWatchAsync(_watchTestTo);
+                    };
+                    watchTimer.Start();
                 }
 
                 if (_captureTo is not null && !_captured)
@@ -1099,6 +1126,7 @@ public sealed class MainForm : Form
     {
         _reallyExit = true;
         try { _watch?.Dispose(); _watch = null; } catch { }
+        try { _parentWatch?.Dispose(); _parentWatch = null; } catch { }
         try { _refresh?.Stop(); } catch { }
         try { _tray.Visible = false; } catch { }
         Close();
@@ -1915,6 +1943,71 @@ public sealed class MainForm : Form
 
     /// <summary>The "Next Run Time:" value of a task query, so the report says when Windows thinks it will run.</summary>
     /// <summary>
+    /// Deletes the library folder underneath the open window and puts it back with a skill in it, and reads the shelf
+    /// between the two. Nothing in the window is touched: what this proves is that the window still follows its folder
+    /// after that folder disappeared, which a watcher on the folder alone does not - it goes on watching something that
+    /// is not there, and the shelf quietly stops following the disk until the slow timer happens to fire.
+    /// </summary>
+    private async Task ProveWatchAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var root = Path.GetFullPath(_library.Root);
+            report["library"] = root;
+            report["cardsBefore"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.querySelectorAll('.card').length)"), 10);
+
+            Directory.Delete(root, recursive: true);
+            report["goneAfterMs"] = await WaitForPage(
+                "String(document.querySelectorAll('.card').length)", v => v.Trim('"').Trim() == "0", 10_000);
+
+            Directory.CreateDirectory(root);
+            var skill = new Dastur.Core.Model.Skill
+            {
+                Id = "back-from-the-dead",
+                Name = "back from the dead",
+                Steps =
+                {
+                    new Dastur.Core.Model.Step
+                    {
+                        Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                        Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.Delay, Value = "50" },
+                    },
+                },
+                Assertions =
+                {
+                    new Dastur.Core.Model.Assertion { Kind = Dastur.Core.Model.AssertionKind.FileExists, Value = _library.IndexPath },
+                },
+            };
+            _library.Save(skill);
+
+            report["backAfterMs"] = await WaitForPage(
+                "String(document.querySelectorAll('.card').length)", v => v.Trim('"').Trim() != "0", 25_000);
+            report["cardText"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.querySelector('.card')||{}).innerText || ''"), 120);
+            report["backName"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.querySelector('.card h3')||{}).innerText || ''"), 60);
+            _library.Delete(skill.Id);
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+        Quit();
+    }
+
+    /// <summary>
     /// Waits for something to become true and says how long it took, or -1 when it never did.
     ///
     /// A fixed delay followed by one read measures the machine, not the app: on a slower runner the read comes too early
@@ -2023,6 +2116,9 @@ public sealed class MainForm : Form
     /// </summary>
     private void RefreshFromDisk()
     {
+        // The backstop also re-arms the watcher, so a folder that came back while nothing was watching is followed again
+        // without waiting for the next change.
+        EnsureWatcher();
         try
         {
             // A skill on a key or a schedule runs when nobody is watching, so a failure there is the one nobody would
@@ -2034,6 +2130,50 @@ public sealed class MainForm : Form
         {
             // The window is closing, or the page is not there yet: the next change or tick will do it.
         }
+    }
+
+    /// <summary>
+    /// Makes sure the library folder is being watched, and stops watching it when it is not there. Called when the folder
+    /// around it changes and when a watcher reports an error, because a watcher whose folder has gone never comes back on
+    /// its own: it goes on watching something that no longer exists, silently, and the shelf stops following the disk.
+    /// </summary>
+    private void EnsureWatcher()
+    {
+        try
+        {
+            var root = Path.GetFullPath(_library.Root);
+            if (!Directory.Exists(root))
+            {
+                _watch?.Dispose();
+                _watch = null;
+                return;
+            }
+            if (_watch is not null && _watch.EnableRaisingEvents) return;
+
+            _watch?.Dispose();
+            _watch = new FileSystemWatcher(root)
+            {
+                IncludeSubdirectories = true,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.DirectoryName,
+            };
+            _watch.Created += (_, _) => RefreshSoon();
+            _watch.Changed += (_, _) => RefreshSoon();
+            _watch.Deleted += (_, _) => RefreshSoon();
+            _watch.Renamed += (_, _) => RefreshSoon();
+            _watch.Error += (_, _) => LibraryMayHaveComeBack();
+            _watch.EnableRaisingEvents = true;
+        }
+        catch
+        {
+            // A library on a path that cannot be watched is not a reason to refuse to open: the timer still runs.
+        }
+    }
+
+    /// <summary>Something happened to the folder that holds the library: watch it again if it is back, and re-read.</summary>
+    private void LibraryMayHaveComeBack()
+    {
+        EnsureWatcher();
+        RefreshSoon();
     }
 
     /// <summary>One refresh per burst: a run writes several files, and the page does not need the state for each.</summary>

@@ -75,6 +75,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   and the programs that were open, which is the part a person can check against their own screen. An earlier run named
   one window by a path (`C:\ProgramData\GitHub\HostedComputeAgent\hosted-compu...`), which is why it now names the
   program behind each window and leaves anything with a path in it out;
+- the shelf still follows the record after its own folder is deleted and put back: the check deletes the library folder
+  underneath the open window, sees the shelf empty, writes a skill into the recreated folder, and requires the card back
+  within 2,000 ms - a watcher on a folder that went away never fires again, so without re-arming the shelf quietly
+  stopped following the disk until the slow timer happened to fire;
 - the shelf follows the record on disk: the window watches its library folder and re-reads when anything changes, so a
   run that happened somewhere else shows up on the card in **250 ms** where the thirty-second timer it replaced could
   leave it invisible for **26,000 ms** - measured on `5119b2e`, with the card read every 100 ms and the bar at 600 ms
