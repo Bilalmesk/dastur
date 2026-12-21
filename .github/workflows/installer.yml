@@ -445,6 +445,12 @@ jobs:
               throw "the panel claimed decisions for a run that never got to a step: '$($bgJson.whyAfterNoStepRun)'"
             }
             Say "a run that stopped before its first step left the why-it-went-there section out"
+            # The mark beside a run in the list follows the run: a green tick beside "Failed" is the window saying two
+            # things at once.
+            if ([int]$bgJson.failedTicksInHistory -lt 1) {
+              throw "the last-runs list showed no failed mark for a failed run: '$($bgJson.failedTicksInHistory)'"
+            }
+            Say "the last-runs list marks a failed run as failed"
 
             Say "launching it the way a person would"
             # Launched with --shown so the picture is taken after the page has drawn. The screen going still is not the

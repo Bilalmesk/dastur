@@ -112,6 +112,8 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .assert li.decision .d small{color:var(--muted);font-size:11.5px;line-height:1.4}
 .tick{width:14px;height:14px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:9px;font-weight:800;flex:none}
 .tick.heal{background:var(--healed-soft);color:var(--healed)}
+.tick.failed{background:var(--failed-soft);color:var(--failed)}
+.tick.paused{background:var(--idle-soft);color:#4A5057}
 .empty{padding:40px 20px;color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
 
 /* A run in progress: the steps appear as they happen, so a person watching sees the work, not a spinner. */

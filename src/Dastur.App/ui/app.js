@@ -315,7 +315,11 @@ function panel(skill) {
     </div>`).join("");
 
   const assertions = skill.assertionText.map((a) => `<li><span class="tick">✓</span>${text(a)}</li>`).join("");
-  const history = skill.history.map((h) => `<li><span class="tick ${h.status === "healed" ? "heal" : ""}">✓</span>${esc(when(h.atIso))} · ${esc(t()[h.status])}${h.ms > 0 ? ` · <span class="num ltr">${h.ms} ms</span>` : ""}</li>`).join("");
+  // A green tick beside "Failed" is the window saying two things at once. The mark follows the run.
+  const mark = (status) => status === "failed" ? `<span class="tick failed">✕</span>`
+    : status === "paused" ? `<span class="tick paused">–</span>`
+    : `<span class="tick ${status === "healed" ? "heal" : ""}">✓</span>`;
+  const history = skill.history.map((h) => `<li>${mark(h.status)}${esc(when(h.atIso))} · ${esc(t()[h.status])}${h.ms > 0 ? ` · <span class="num ltr">${h.ms} ms</span>` : ""}</li>`).join("");
 
   // The head of the line is what happened to the step; the sentence under it says why. Laid out as one block so the
   // tick stays beside the head instead of floating between two wrapped lines.

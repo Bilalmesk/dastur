@@ -1495,6 +1495,10 @@ public sealed class MainForm : Form
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
             await WaitForPage("(document.querySelector('.card')||{}).innerText || ''",
                 v => v.Contains("the check wrote this failure", StringComparison.OrdinalIgnoreCase), 10_000);
+            // A green tick beside "Failed" is the window saying two things at once: the mark in the last-runs list has to
+            // follow the run.
+            report["failedTicksInHistory"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.querySelectorAll('#panelBody .tick.failed').length)"), 10);
             report["whyAfterNoStepRun"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const t = Array.from(document.querySelectorAll('#panelBody .assert .t')).map(e => e.innerText.trim());" +
                 " return t.includes('Why it went there') ? 'shown' : 'hidden'; })()"), 20);
