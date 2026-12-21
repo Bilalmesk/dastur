@@ -768,10 +768,13 @@ public sealed class MainForm : Form
                     {
                         type = "ask-step",
                         index = said.Index + 1,
+                        // The window reads the plain sentence; the machine's description of the control stays in the
+                        // record, because an automation id is not something a person should ever have to read.
+                        plain = Dastur.Core.Ask.AskText.Plainly(said.Action),
                         text = (said.Executed ? "" : "stopped: ") + said.Action.Kind + " " +
                                (said.Action.Target?.Describe() ?? said.Action.Text ?? ""),
                         ok = said.Executed,
-                        ms = 0,
+                        ms = said.Ms,
                     })));
                 }
 
@@ -1728,6 +1731,11 @@ public sealed class MainForm : Form
                 "(document.getElementById('askSteps')||{}).innerText || ''");
             report["askSteps"] = Trim(stepsText.Replace("\r", " ").Replace("\n", " | "), 800);
 
+            // The answer is in: this is the number the window is held to, so it is taken before the photograph, which
+            // is the check's own work and must not be counted as the app's time.
+            var answerMs = clock.ElapsedMilliseconds;
+            var waitedMs = waited;
+
             // The window gets out of the way while the model works, so the picture has to be taken after it comes back.
             // Nobody has looked at the Ask view with a real model: a photograph is the only way to see what a person
             // watching this actually gets, and every layout fault so far was invisible in the code and plain in a picture.
@@ -1748,11 +1756,11 @@ public sealed class MainForm : Form
             report["ok"] = true;
             report["askSaid"] = said;
             report["askProgress"] = progress;
-            report["askMs"] = clock.ElapsedMilliseconds;
+            report["askMs"] = answerMs;
             var stopAfter = await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const b = document.getElementById('askStop'); return b && !b.hidden ? 'shown' : 'hidden'; })()");
             report["stopButtonAfterAnswer"] = Trim(stopAfter, 20);
-            report["askWaitedMs"] = waited;
+            report["askWaitedMs"] = waitedMs;
         }
         catch (Exception ex)
         {

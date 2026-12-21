@@ -83,6 +83,9 @@ public sealed class AskStep
     public int Index { get; set; }
     public AskAction Action { get; set; } = new();
     public bool Executed { get; set; }
+
+    /// <summary>How long the step took on the screen. Zero when it was never taken, which is not the same as instant.</summary>
+    public int Ms { get; set; }
     public string? Detail { get; set; }
     /// <summary>
     /// What the model answered when asked, after this step, whether the task was finished. Kept because a run that

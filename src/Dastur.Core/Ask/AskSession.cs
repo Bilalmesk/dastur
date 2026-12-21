@@ -56,6 +56,13 @@ public sealed class AskSession
     /// <summary>The screen before the run touched anything, so only what this run changed counts as evidence.</summary>
     private ScreenBefore? _before;
 
+    /// <summary>
+    /// What the machine said about the last thing that went wrong, kept for the record while the person gets a
+    /// sentence instead: "more than one control matches Button "Save" #save .WindowsForms10..." is a diagnosis, not a
+    /// message.
+    /// </summary>
+    private string? _machineDetail;
+
     /// <summary>The step where the words the person quoted first appeared, or -1.</summary>
     private int _contentAt = -1;
 
@@ -154,8 +161,14 @@ public sealed class AskSession
             }
 
             var eventsBefore = _recording.Events.Count;
+            var stepClock = System.Diagnostics.Stopwatch.StartNew();
             var (ok, detail) = Execute(action);
-            var step = new AskStep { Index = _steps.Count, Action = action, Executed = ok, Detail = detail };
+            stepClock.Stop();
+            var step = new AskStep
+            {
+                Index = _steps.Count, Action = action, Executed = ok, Detail = detail,
+                Ms = (int)stepClock.ElapsedMilliseconds,
+            };
             _steps.Add(step);
             _eventsOfStep[step] = _recording.Events.Skip(eventsBefore).ToList();
             if (!ok)
@@ -486,14 +499,14 @@ public sealed class AskSession
         var match = ElementMatcher.Choose(field, _resolver.Find(field));
         if (match.Element is null || match.Status != MatchStatus.Unique)
         {
-            _rescueWhy = $"{field.Describe()} is on the screen but the app could not pick it out";
+            _rescueWhy = $"{AskText.Control(field)} is on the screen but the app could not pick it out";
             return null;
         }
 
         var text = string.Join(" ", _evidence.Content);
         if (!_resolver.SetValue(match.Element, text, out var why))
         {
-            _rescueWhy = $"typing into {field.Describe()} did not work: {why}";
+            _rescueWhy = $"typing into {AskText.Control(field)} did not work: {why}";
             return null;
         }
 
@@ -505,7 +518,7 @@ public sealed class AskSession
         _rescued = true;
 
         return new Rescue(field, text,
-            $"the model kept pressing the same thing and {field.Describe()} was still empty, so the app typed the " +
+            $"the model kept pressing the same thing and {AskText.Control(field)} was still empty, so the app typed the " +
             $"words the ask quoted (\"{text}\") into it");
     }
 
@@ -547,9 +560,16 @@ public sealed class AskSession
                 if (action.Target is null) return (false, "the model named no control to act on");
                 var match = ElementMatcher.Choose(action.Target, _resolver.Find(action.Target));
                 if (match.Status == MatchStatus.None || match.Element is null)
-                    return (false, $"I could not find {action.Target.Describe()} on this screen, so I stopped: {match.Detail}");
+                {
+                    _machineDetail = $"could not find {action.Target.Describe()}: {match.Detail}";
+                    return (false, $"I could not find {AskText.Control(action.Target)} on this screen, so I stopped.");
+                }
+
                 if (match.Status == MatchStatus.Ambiguous)
-                    return (false, $"more than one control matches {action.Target.Describe()}, and I will not guess which one: {match.Detail}");
+                {
+                    _machineDetail = $"more than one control matches {action.Target.Describe()}: {match.Detail}";
+                    return (false, $"more than one control on this screen could be {AskText.Control(action.Target)}, and I will not guess which one.");
+                }
 
                 var element = match.Element;
                 bool ok;
@@ -575,7 +595,7 @@ public sealed class AskSession
                                 after.IndexOf(action.Text!, StringComparison.Ordinal) < 0)
                             {
                                 return (false,
-                                    $"the words are not in {action.Target.Describe()} after typing them, so I stopped " +
+                                    $"the words are not in {AskText.Control(action.Target)} after typing them, so I stopped " +
                                     $"rather than carry on: the field holds \"{Trim(after, 60)}\"");
                             }
                         }
@@ -587,7 +607,7 @@ public sealed class AskSession
                         break;
                 }
 
-                if (!ok) return (false, "I could not act on " + action.Target.Describe() + ": " + detail);
+                if (!ok) return (false, "I could not act on " + AskText.Control(action.Target) + ": " + detail);
 
                 _recording.Events.Add(action.Kind switch
                 {
@@ -623,22 +643,15 @@ public sealed class AskSession
         $"{action.Kind}|{action.Target?.AutomationId}|{action.Target?.Name}|{action.Text}|{action.Process}|" +
         $"{action.WaitMs}|{string.Join("+", action.Keys ?? new List<string>())}";
 
-    private static string Describe(AskAction action) => action.Kind switch
-    {
-        AskActionKind.Launch => "open " + (action.Process ?? action.Text ?? "?"),
-        AskActionKind.Click => "click " + (action.Target?.Describe() ?? "?"),
-        AskActionKind.SetText => $"type into {action.Target?.Describe() ?? "?"}",
-        AskActionKind.Keys => "press " + string.Join("+", action.Keys ?? new List<string>()),
-        AskActionKind.Wait => $"wait {action.WaitMs} ms",
-        _ => action.Kind.ToString(),
-    };
+    /// <summary>The step in the words a person reads. The raw description is for the record, never for the window.</summary>
+    private static string Describe(AskAction action) => AskText.Plainly(action);
 
     private AskResult Finish(AskStatus status, string? message, bool recording = false, string? detail = null)
     {
         if (recording) PruneRefusedSteps();
         var result = Build(status, message, recording);
         // Kept for whoever is diagnosing it, never shown: the sentence is what the person gets.
-        result.Detail = detail;
+        result.Detail = detail ?? _machineDetail;
         return result;
     }
 

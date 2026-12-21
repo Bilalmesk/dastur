@@ -109,6 +109,12 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
+- the Ask view printed the machine's own description of every step: the first real run showed "click Button "Save note"
+  #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget" six times in the window, with "0 ms" beside
+  each one, and the same gibberish inside the sentence that said why the run stopped. The step list now says what the
+  Skills panel says - `click "Save note" in Dastur.TestTarget`, `type "hello from the window" into "Body" in notepad` -
+  the raw description stays in the record for diagnosis, each step carries the time it actually took, and a step that
+  was never measured shows no time instead of a false zero;
 - the ask check's deadline was three minutes, below the slowest real ask measured on a runner (448 s): it killed the
   window mid-run and reported its own deadline as though the app had failed. The check now waits twelve minutes, its
   backstop is fourteen, the job's give-up is fifteen, and the app photographs the Ask view when it comes back so the
