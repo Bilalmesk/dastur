@@ -1195,8 +1195,8 @@ public sealed class MainForm : Form
             while (refreshWaited < 45_000)
             {
                 // Read often enough that the number is the shelf's own latency rather than the check's polling.
-                await Task.Delay(250);
-                refreshWaited += 250;
+                await Task.Delay(100);
+                refreshWaited += 100;
                 var now = await _web.CoreWebView2.ExecuteScriptAsync(
                     "(document.querySelector('.card')||{}).innerText || ''");
                 changed = Trim(now, 4000);
