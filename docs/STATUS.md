@@ -27,6 +27,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
   as a skill, with the words it was asked for in the file the save wrote;
 - the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
+- a skill that fails on its key or its schedule reaches the person, once: the check writes a scheduled failure the way
+  a run would, and the window's own report carries the sentence it said - *"notepad note did not work on its schedule:
+  the check wrote this failure to prove one reaches you"* - and says it again on the next look: no;
 - a fresh install opens with a skill on the shelf, written for the Notepad on that machine: the window's own report says
   *"wrote \"notepad note\" for the Document this Notepad has (#15)"*, the file is `%LOCALAPPDATA%\Dastur\skills\notepad-note.json`
   with 4 steps, and that skill runs `VERIFIED in 1825 ms` - launch 34 ms, wait 93 ms, type 197 ms, ctrl+s 151 ms, with
