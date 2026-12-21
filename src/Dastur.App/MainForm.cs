@@ -59,6 +59,9 @@ public sealed class MainForm : Form
 
     /// <summary>The sentence the first-run seeding produced, or nothing when the shelf already had a skill.</summary>
     public string Seeded => _seeded;
+
+    /// <summary>Set when the person presses Stop in the ask view, read by the ask loop at its next step.</summary>
+    private volatile bool _askStop;
     private bool _editDone;
     private bool _askDone;
 
@@ -344,6 +347,12 @@ public sealed class MainForm : Form
                 Ask(Field(e.WebMessageAsJson, "goal"));
                 break;
 
+            case "stop-ask":
+                // A flag rather than a kill: the model call in flight finishes, and the next step boundary ends the run
+                // with "you stopped it". Killing a thread mid-call is how a window ends up with nothing to say.
+                _askStop = true;
+                break;
+
             case "model-save":
             {
                 // The address and the name a person typed. Saved next to their skills, never in the repository, and
@@ -587,6 +596,8 @@ public sealed class MainForm : Form
         // Dastur gets out of the way: the thing the person asked about is on the screen behind this window, and a
         // window sitting in front of it is what the model would be looking at instead. It comes back when the run
         // ends, whether it worked or not.
+        _askStop = false;
+        var asked = System.Diagnostics.Stopwatch.StartNew();
         WindowState = FormWindowState.Minimized;
 
         _ = Task.Run(() =>
@@ -614,7 +625,9 @@ public sealed class MainForm : Form
                 FinishAnswer IsDone(AskContext context) =>
                     model.IsDone(context, observer.Controls(), observer.ForegroundWindow()?.Title ?? "");
 
-                var result = session.Run(goal!, Next, IsDone);
+                // The ask can be stopped by the person, and it stops itself if it has run too long: a model that
+                // never answers must not hold the window, which is the same rule a skill run already lives under.
+                var result = session.Run(goal!, Next, IsDone, () => _askStop, () => asked.ElapsedMilliseconds);
 
                 foreach (var step in result.Steps)
                 {
@@ -1242,10 +1255,21 @@ public sealed class MainForm : Form
             // The clock starts at the press, not at the typing: this number is how long the window takes to answer,
             // and the pause here is the moment a person would have while reading what the window says it needs.
             await Task.Delay(700);
+            // A model can take minutes, so the window offers Stop while it is asking. This proves the control is wired
+            // to the run's life: shown once the ask starts, gone when the answer lands. Whether the stop itself ends a
+            // real model's run is proven in the engine tests, not here.
             clock.Restart();
             // Asked the way a person asks: Enter, not a click. The button is still there for a mouse.
-            await _web.CoreWebView2.ExecuteScriptAsync(
-                "document.getElementById('askGoal').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}))");
+            //
+            // Stop is read in the same script that presses Enter: the page shows it as the ask starts, and with no model
+            // the answer arrives a few milliseconds later, so a separate read would always find it already gone.
+            var stopShown = await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => {" +
+                "document.getElementById('askGoal').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));" +
+                "const b = document.getElementById('askStop');" +
+                "return b && !b.hidden ? 'shown' : 'hidden';" +
+                "})()");
+            report["stopButtonWhileAsking"] = Trim(stopShown, 20);
 
             // A model working out a screen takes tens of seconds; the no-model answer is immediate.
             // With a model, the window says "working it out" at once and the answer comes much later. The check waits
@@ -1290,6 +1314,9 @@ public sealed class MainForm : Form
             report["askSaid"] = said;
             report["askProgress"] = progress;
             report["askMs"] = clock.ElapsedMilliseconds;
+            var stopAfter = await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const b = document.getElementById('askStop'); return b && !b.hidden ? 'shown' : 'hidden'; })()");
+            report["stopButtonAfterAnswer"] = Trim(stopAfter, 20);
             report["askWaitedMs"] = waited;
         }
         catch (Exception ex)

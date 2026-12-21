@@ -247,6 +247,13 @@ jobs:
             if ($askJson.askMs -gt 760) { throw "the window took $($askJson.askMs) ms to answer, over 1.5x the 507 ms baseline" }
             # The goal this check types names no words in quotes, so the window has to say what it needs while the
             # person is typing - before a run that could not check anything.
+            if ($askJson.stopButtonWhileAsking -ne "shown") {
+              throw "the window did not offer Stop while it was asking: '$($askJson.stopButtonWhileAsking)'"
+            }
+            if ($askJson.stopButtonAfterAnswer -ne "hidden") {
+              throw "Stop stayed on screen after the answer: '$($askJson.stopButtonAfterAnswer)'"
+            }
+            Say "the window offered Stop while it was asking and took it away when the answer landed"
             if ([string]::IsNullOrWhiteSpace($askJson.goalHintShown)) { throw "the window said nothing about what the ask needs: $askSaid" }
             Say "the window told the person what it needs: $($askJson.goalHintShown)"
             Say "the window answered in $($askJson.askMs) ms with: $($askJson.askSaid)"

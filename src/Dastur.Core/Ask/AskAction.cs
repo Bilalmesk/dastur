@@ -74,6 +74,8 @@ public enum AskStatus
     /// <summary>Stopped because the same action was taken again and again without anything changing.</summary>
     Stuck,
     Failed,
+    /// <summary>Stopped because the person asked it to, or because it had run long enough.</summary>
+    Stopped,
 }
 
 public sealed class AskStep

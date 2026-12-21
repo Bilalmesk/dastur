@@ -47,6 +47,7 @@ const strings = {
     modelHint: "Skills run without one. Ask needs a model that speaks the OpenAI chat shape, on this PC or one you point it at.",
     askPlaceholder: "Put the words hello into the note and save it",
     askGo: "Do it",
+    stopping: "Stopping...",
     asking: "Working it out on the screen…",
     asked: (status, steps) => `${status} after ${steps} step(s)`,
     keptAs: (name) => `Kept as "${name}"`,
@@ -133,6 +134,7 @@ const strings = {
     modelHint: "المهارات تعمل بلا نموذج. أما Ask فيحتاج نموذجاً يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
     askPlaceholder: "اكتب الكلمة في الملاحظة ثم احفظها",
     askGo: "نفّذ",
+    stopping: "جارٍ الإيقاف...",
     asking: "يُنجَز على الشاشة…",
     asked: (status, steps) => `${status} بعد ${steps} خطوة`,
     keptAs: (name) => `حُفظت باسم "${name}"`,
@@ -769,6 +771,10 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   }
 
   if (message?.type === "asked") {
+    document.getElementById("askStop").hidden = true;
+  }
+
+  if (message?.type === "asked") {
     const state = document.getElementById("askState");
     state.className = "askstate " + (message.kept ? "good" : "bad");
     state.textContent = message.kept
@@ -844,6 +850,14 @@ document.getElementById("find").addEventListener("input", () => {
   else render();
 });
 
+document.getElementById("askStop").addEventListener("click", () => {
+  // The window says it is stopping rather than pretending to be finished: a person who pressed Stop is owed the
+  // difference between "it stopped" and "it worked".
+  document.getElementById("askState").textContent = t().stopping;
+  document.getElementById("askStop").hidden = true;
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "stop-ask" });
+});
+
 document.getElementById("stopRun").addEventListener("click", () => {
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "stop-run" });
 });
@@ -869,6 +883,8 @@ document.getElementById("askGo").addEventListener("click", () => {
   state.className = "askstate";
   state.textContent = t().asking;
   document.getElementById("askGo").disabled = true;
+  // A model can take minutes, and a person watching it go wrong should be able to stop it without closing the window.
+  document.getElementById("askStop").hidden = false;
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "ask", goal });
 });
 

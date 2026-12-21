@@ -10,6 +10,13 @@ public sealed class AskOptions
     /// <summary>How many steps before it stops and asks a person to take over.</summary>
     public int MaxSteps { get; set; } = 40;
 
+    /// <summary>
+    /// How long an ask may run before it stops itself. Ten minutes: the slowest measured ask took 366,066 ms (a vision
+    /// model on the runner), so this is not a speed limit - it is there so a window cannot be held by a model that
+    /// never answers. A person can also stop it at any moment, which is the faster path.
+    /// </summary>
+    public int MaxMs { get; set; } = 600_000;
+
     /// <summary>Words that mean a control changes or destroys something. Used when the model does not say so itself.</summary>
     public List<string> DestructiveWords { get; set; } = new()
     {
@@ -81,7 +88,8 @@ public sealed class AskSession
     public IReadOnlyList<AskStep> Steps => _steps;
 
     /// <summary>Runs until it finishes, loses its place, or stops on a step that needs the person.</summary>
-    public AskResult Run(string goal, Func<AskContext, AskAction> next, Func<AskContext, FinishAnswer>? isDone = null)
+    public AskResult Run(string goal, Func<AskContext, AskAction> next, Func<AskContext, FinishAnswer>? isDone = null,
+        Func<bool>? shouldStop = null, Func<long>? elapsedMs = null)
     {
         _evidence = GoalEvidence.From(goal);
         _before = _evidence.Of == GoalEvidence.Kind.ScreenText && _controls is not null
@@ -93,6 +101,14 @@ public sealed class AskSession
 
         for (var i = 0; i < _options.MaxSteps; i++)
         {
+            // Checked before each step rather than during one: a model call cannot be interrupted safely mid-answer,
+            // but the window has to come back as soon as the answer it is waiting for arrives, not at the end.
+            if (shouldStop?.Invoke() == true)
+                return Finish(AskStatus.Stopped, "you stopped it, so nothing more was done");
+            if (elapsedMs is not null && elapsedMs() > _options.MaxMs)
+                return Finish(AskStatus.Stopped,
+                    $"it had not finished after {_options.MaxMs / 60_000} minutes, so it stopped");
+
             var context = new AskContext
             {
                 Goal = goal,

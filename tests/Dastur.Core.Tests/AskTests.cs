@@ -537,3 +537,66 @@ public class AskTests
         Assert.Single(kinds.Where(k => k == EventKind.Click));
     }
 }
+
+/// <summary>
+/// An ask that can be stopped, and one that stops itself. A model that never answers must not hold the window: the
+/// slowest measured ask took 366,066 ms, and a person watching it go wrong should not have to close the app.
+/// </summary>
+public class AskStoppingTests
+{
+    private static (AskSession Session, FakeResolver Resolver) Make(AskOptions? options = null)
+    {
+        var resolver = new FakeResolver { Windows = { "Untitled - Notepad" } };
+        resolver.Elements.Add(new ElementTarget { ControlType = "Edit", Name = "Body", AutomationId = "body", Process = "notepad" });
+        var session = new AskSession(resolver, new FakeDesktop(), options, () => new WindowInfo { Process = "notepad", Title = "Untitled - Notepad" });
+        return (session, resolver);
+    }
+
+    [Fact]
+    public void An_ask_the_person_stops_says_so_and_does_no_more()
+    {
+        var (session, _) = Make();
+        var asked = 0;
+        Func<AskContext, AskAction> next = _ =>
+        {
+            asked++;
+            return new AskAction { Kind = AskActionKind.SetText, Text = "hello", Target = new ElementTarget { ControlType = "Edit", Name = "Body", AutomationId = "body", Process = "notepad" } };
+        };
+
+        var result = session.Run("save the note", next, null, () => asked >= 1, null);
+
+        Assert.Equal(AskStatus.Stopped, result.Status);
+        Assert.Contains("you stopped it", result.Message);
+        Assert.Equal(1, asked);
+        Assert.NotEqual(AskStatus.Done, result.Status);
+    }
+
+    [Fact]
+    public void An_ask_that_runs_too_long_stops_itself_and_says_how_long()
+    {
+        var (session, _) = Make(new AskOptions { MaxMs = 600_000 });
+        var asked = 0;
+        Func<AskContext, AskAction> next = _ =>
+        {
+            asked++;
+            return new AskAction { Kind = AskActionKind.SetText, Text = "hello", Target = new ElementTarget { ControlType = "Edit", Name = "Body", AutomationId = "body", Process = "notepad" } };
+        };
+
+        var result = session.Run("save the note", next, null, () => false, () => 600_001);
+
+        Assert.Equal(AskStatus.Stopped, result.Status);
+        Assert.Contains("after 10 minutes", result.Message);
+        Assert.Equal(0, asked);
+    }
+
+    [Fact]
+    public void An_ask_that_finishes_before_the_ceiling_is_not_touched_by_it()
+    {
+        var (session, _) = Make(new AskOptions { MaxMs = 600_000 });
+
+        var result = session.Run("save the note", _ => new AskAction { Kind = AskActionKind.Done, Why = "the note is saved" }, null,
+            () => false, () => 1_000);
+
+        Assert.Equal(AskStatus.Done, result.Status);
+    }
+}

@@ -22,6 +22,8 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - a skill can be renamed, deleted (taking its hotkey and its Windows task with it), given a key and given a time, all in
   the window; the task it creates runs `cli\dastur.exe run ... --trigger schedule`;
 - a run that is going can be stopped, and stopping it records `paused` rather than `failed`;
+- the Ask box offers Stop while it is asking and takes it away when the answer lands (the window's own report says
+  so); the stopping itself is proven in the engine tests, not yet against a real model in the installed app;
 - the Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
   as a skill, with the words it was asked for in the file the save wrote;
 - the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
@@ -50,7 +52,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 230 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 233 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -77,6 +79,9 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
   append-only;
 - where the shelf is when nobody says: the person's own profile, not the directory the program was started from, and
   an environment variable still wins;
+- an ask that can be stopped: a person stopping it ends the run at the next step boundary with "you stopped it", a run
+  that passes the ceiling stops itself and says how long it had, and an ask that finishes before the ceiling is not
+  touched by it;
 - the first skill a person sees: written from the control the machine has (a `Document` with an automation id, or an
   `Edit` without one), it validates, it asserts the process and the text rather than a window title that changes with
   the Notepad version, it keeps one id so seeding twice makes one card, and it survives the round trip through the file;
