@@ -35,6 +35,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   was changed, and doing it once by hand is how the app learns it. There is deliberately no "do it anyway" button: a
   model choosing to delete something and a person clicking yes to it in a hurry is the one flow this app will not
   build. That is a decision, not an omission.
+- a model that is set up and answers nothing produces a sentence a person can act on, not an exception: with a model
+  pointed at an address nothing listens on, the window says *"It was not kept: the model could not be asked: nothing
+  answered at the address it is set to, so check that the model is running and that the address is right"* - no address,
+  port or exception name anywhere in it. The exception's own words are kept in the record, where they are useful;
 - The Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
   as a skill, with the words it was asked for in the file the save wrote;
 - the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
@@ -94,7 +98,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 252 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 257 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;

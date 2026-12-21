@@ -133,7 +133,7 @@ public sealed class AskSession
             }
             catch (Exception ex)
             {
-                return Finish(AskStatus.Failed, "the model could not be asked: " + ex.Message);
+                return Finish(AskStatus.Failed, "the model could not be asked: " + AskTrouble.Explain(ex), detail: ex.ToString());
             }
 
             if (action.Kind == AskActionKind.Done)
@@ -248,7 +248,7 @@ public sealed class AskSession
                 };
                 var answer = new FinishAnswer { Said = "the question was not answered" };
                 try { answer = isDone(context2); }
-                catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + ex.Message }; }
+                catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + AskTrouble.Explain(ex) }; }
 
                 _steps[^1].FinishSaid = answer.Said;
                 if (answer.Done)
@@ -349,7 +349,7 @@ public sealed class AskSession
                 };
                 var answer = new FinishAnswer { Said = "the question was not answered" };
                 try { answer = isDone(context2); }
-                catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + ex.Message }; }
+                catch (Exception ex) { answer = new FinishAnswer { Said = "the question failed: " + AskTrouble.Explain(ex) }; }
 
                 _steps[^1].FinishSaid = answer.Said;
                 if (answer.Done && answer.SawTheScreen && !_evidence.Named)
@@ -633,10 +633,13 @@ public sealed class AskSession
         _ => action.Kind.ToString(),
     };
 
-    private AskResult Finish(AskStatus status, string? message, bool recording = false)
+    private AskResult Finish(AskStatus status, string? message, bool recording = false, string? detail = null)
     {
         if (recording) PruneRefusedSteps();
-        return Build(status, message, recording);
+        var result = Build(status, message, recording);
+        // Kept for whoever is diagnosing it, never shown: the sentence is what the person gets.
+        result.Detail = detail;
+        return result;
     }
 
     /// <summary>

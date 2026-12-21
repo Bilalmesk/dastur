@@ -244,6 +244,12 @@ jobs:
             Say "ask check said: $askSaid"
             $askJson = $askSaid | ConvertFrom-Json
             if (-not $askJson.ok) { throw "the ask check failed: $($askJson.error)" }
+            # A model that is set up and answers nothing is the state a person's machine is in the first time it goes
+            # wrong. The sentence has to say what to check, not name an address or a port.
+            if (-not $askJson.askWithModelPlain) {
+              throw "with a model set up that answers nothing, the window said '$($askJson.askWithModelSaid)' - that has to be a sentence about what to check, with no address, port or exception in it"
+            }
+            Say "with a model set up that answers nothing, the window said in $($askJson.askWithModelMs) ms: '$($askJson.askWithModelSaid)'"
             if ($askJson.viewShown -ne "ask") { throw "the Ask view did not open: $askSaid" }
             if (-not $askJson.modelSavedToDisk) {
               throw "a model typed into the window was not saved: name '$($askJson.modelSavedName)' address '$($askJson.modelSavedUrl)'"

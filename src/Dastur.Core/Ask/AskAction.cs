@@ -109,6 +109,12 @@ public sealed class AskResult
     public AskStatus Status { get; set; }
     public List<AskStep> Steps { get; set; } = new();
     public string? Message { get; set; }
+
+    /// <summary>
+    /// What actually went wrong, in the words the program produced, for the record. The person gets
+    /// <see cref="Message"/>, which says what to check; this says what the machine said.
+    /// </summary>
+    public string? Detail { get; set; }
     /// <summary>What was actually done, ready to be compiled into a skill. Only present when the task finished.</summary>
     public Recording? Recording { get; set; }
     public AskStep? Pending { get; set; }

@@ -695,7 +695,10 @@ public sealed class MainForm : Form
                         Post(new
                         {
                             type = "asked", kept = false,
-                            reason = result.Status + ": " + (result.Message ?? "it stopped"),
+                            // The sentence, not a status word in front of it: the window already says it was not kept,
+                            // and "failed: " before a sentence a person can act on only makes it look like a crash.
+                            reason = result.Message ?? "it stopped",
+                            detail = result.Detail ?? "",
                         });
                         ComeBack();
                     }));
@@ -1432,6 +1435,37 @@ public sealed class MainForm : Form
             report["modelSavedLine"] = savedLine;
             report["modelSavedToDisk"] = savedModel.Model == typedName && savedModel.Endpoint.EndsWith("/v1", StringComparison.Ordinal);
             report["modelSaveShown"] = savedLine.Contains(typedName, StringComparison.Ordinal);
+
+            // What a person sees when the model they set up is not there. The address answers nothing, and the sentence
+            // has to say what to check - the exception's own words carry an address and a port, and a person reading
+            // the window learns nothing from those except that something technical went wrong.
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => {" +
+                "const box = document.getElementById('askGoal');" +
+                "box.value = 'put the words hello into the note and save it';" +
+                "box.dispatchEvent(new Event('input', { bubbles: true }));" +
+                "})()");
+            var modelClock = System.Diagnostics.Stopwatch.StartNew();
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "document.getElementById('askGoal').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}))");
+            var saidWithModel = "";
+            var waitedWithModel = 0;
+            while (waitedWithModel < 90_000)
+            {
+                await Task.Delay(250);
+                waitedWithModel += 250;
+                var text = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('askState')||{}).innerText || ''"), 400);
+                if (text.Contains("not kept", StringComparison.OrdinalIgnoreCase)) { saidWithModel = text; break; }
+            }
+            report["askWithModelSaid"] = saidWithModel;
+            report["askWithModelMs"] = modelClock.ElapsedMilliseconds;
+            // What makes it a sentence for a person: no address, no port, no exception name.
+            report["askWithModelPlain"] = saidWithModel.Length > 0
+                && !saidWithModel.Contains("http", StringComparison.OrdinalIgnoreCase)
+                && !saidWithModel.Contains("127.0.0.1", StringComparison.Ordinal)
+                && !saidWithModel.Contains(":9", StringComparison.Ordinal)
+                && !saidWithModel.Contains("Exception", StringComparison.OrdinalIgnoreCase);
 
             // Cleared again, because the rest of this check is about what the window does with no model at all.
             await _web.CoreWebView2.ExecuteScriptAsync(
