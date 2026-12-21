@@ -440,6 +440,49 @@ public class AskTests
     }
 
     [Fact]
+    public void A_save_that_clears_the_field_and_says_saved_is_the_save_working()
+    {
+        // The runner, exactly: the app typed the words, the save wrote them to the file, the field was cleared, the
+        // status line said "Saved" - and the app called the run stuck because the words were no longer in the field.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 6 });
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+        resolver.AfterInvokeHook = name =>
+        {
+            if (name == "Save") resolver.Values["Text editor"] = "";
+        };
+
+        var i = 0;
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => (i++ % 2) == 0
+                ? new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello from a model" }
+                : new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.True(result.Status == AskStatus.Done,
+            string.Join(" || ", result.Steps.Select(st => $"{st.Index}:{st.Action.Kind}:{st.EvidenceSaid}")));
+        Assert.Contains("went into the field at step 1", result.Message);
+        Assert.Contains("which is what the ask said to look for", result.Message);
+    }
+
+    [Fact]
+    public void A_saved_line_that_was_already_there_with_no_words_typed_is_still_not_the_task()
+    {
+        // The other side of the same rule. The status line already said "Saved" before the run began, and the words
+        // never went in - two fields, so the app will not choose one. A word that did not change is not proof.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 6 });
+        resolver.Elements.Add(StatusLine());
+        resolver.Elements.Add(Build.Edit("Subject", "subject", "notepad"));
+        resolver.Texts["Save"] = "Saved to C:\\notes.txt";
+
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.NotEqual(AskStatus.Done, result.Status);
+    }
+
+    [Fact]
     public void When_the_model_keeps_pressing_save_and_the_field_is_empty_the_app_types_the_words()
     {
         // The 3b and the vision model both spent every step clicking Save without typing. The words are the person's

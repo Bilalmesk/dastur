@@ -22,11 +22,15 @@ public sealed class FakeResolver : IElementResolver
     /// <summary>What a control shows after it is pressed, so a fake Save can make a status line appear.</summary>
     public Dictionary<string, string> AfterInvoke { get; } = new();
 
+    /// <summary>Whatever else pressing a control does - a Save that clears the field it saved, for one.</summary>
+    public Action<string>? AfterInvokeHook { get; set; }
+
     public bool Invoke(FoundElement element, out string detail)
     {
         if (!InvokeWorks) { detail = "invoke not supported"; return false; }
         Invoked.Add(element.Target.Name ?? "");
         foreach (var (control, shows) in AfterInvoke) Texts[control] = shows;
+        AfterInvokeHook?.Invoke(element.Target.Name ?? "");
         detail = "invoked";
         return true;
     }

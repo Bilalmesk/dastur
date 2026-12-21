@@ -109,6 +109,11 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
+- the app called a run stuck after the task had worked: on the runner it typed the words, the save wrote them to the
+  file, the field was cleared, the status line said "Saved" - and the app, which requires the quoted words to be on
+  screen, found an empty field and stopped. A save that works usually clears the field it saved. The app now counts
+  the words going in, then leaving, with the person's own word for success appearing where the run changed something;
+  a "Saved" that was on screen before the run began still proves nothing, and the test says both halves;
 - the ask job has been red three times on a line that called `Say`, the installer job's helper, in a job that has no
   `Say`: every check had passed, the note held the words, the picture was taken, and the job reported only "Process
   completed with exit code 1". The step now has its own `Say` that writes to `ask-proof.txt`, a `trap` that writes the

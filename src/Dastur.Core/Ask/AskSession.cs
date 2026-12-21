@@ -431,6 +431,17 @@ public sealed class AskSession
 
         if (!_evidence.Holds(controls, _before, out var matched))
         {
+            // The words went in and are gone again, and a control now says what the person said to look for: a save
+            // that worked clears the field it saved. This is the runner's run - typed, saved, field cleared, status
+            // line saying "Saved" - which the app used to call stuck.
+            if (_contentAt >= 0 && _lastActionAt > _contentAt && _steps.Count > 0 &&
+                _evidence.HoldsAfterTheWordsLeft(controls, _before, out var left))
+            {
+                _steps[^1].EvidenceSaid = left;
+                return $"the words went into the field at step {_contentAt + 1}, and after the save {left}, which is " +
+                       "what the ask said to look for";
+            }
+
             // When the check fails for a reason of its own - the words the person quoted are not on the screen -
             // that reason is what a person needs to read, not a list of words that were not found.
             _steps[^1].EvidenceSaid = string.IsNullOrEmpty(matched)

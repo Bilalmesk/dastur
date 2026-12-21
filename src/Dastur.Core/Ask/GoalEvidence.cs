@@ -255,6 +255,31 @@ public sealed class GoalEvidence
             return false;
         }
 
+        return WordOnScreen(screen, before, out matched);
+    }
+
+    /// <summary>
+    /// The words are no longer on the screen, and a control now says what the person said to look for. A save that
+    /// works usually clears the field it saved and puts a line under the button saying so; asking the words to still
+    /// be in the field after that is asking the run to fail. On the runner the app typed the words, the save wrote
+    /// them to the file, the field was cleared, the status line said "Saved" - and the app called the run stuck.
+    ///
+    /// Only the words the person named count, and only where the run changed something, so a "Saved" that was on the
+    /// screen before the run started still proves nothing.
+    /// </summary>
+    public bool HoldsAfterTheWordsLeft(IEnumerable<ElementTarget> controls, ScreenBefore? before, out string matched)
+    {
+        matched = "";
+        if (Of != Kind.ScreenText || Words.Count == 0) return false;
+        var screen = controls.ToList();
+        if (ContentOnScreen(screen, out _)) return false;
+        return WordOnScreen(screen, before, out matched);
+    }
+
+    /// <summary>The person's own words, found where the run changed something, and never one that is negated.</summary>
+    private bool WordOnScreen(IEnumerable<ElementTarget> screen, ScreenBefore? before, out string matched)
+    {
+        matched = "";
         foreach (var control in screen)
         {
             foreach (var text in Texts(control))
