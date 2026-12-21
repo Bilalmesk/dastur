@@ -15,7 +15,8 @@ const strings = {
     paused: "Paused for you",
     failed: "Failed",
     never: "Not run yet",
-    steps: (n) => `${n} steps`,
+    // "1 steps" is the kind of thing that makes a careful person trust the rest of the window less.
+    steps: (n) => (n === 1 ? "1 step" : `${n} steps`),
     assertions: (n) => (n === 1 ? "1 assertion" : `${n} assertions`),
     verdict: (status, ms) => status === "never" ? "Not run yet" : `${strings.en[status]} in ${ms} ms`,
     stepsTitle: "Steps",
@@ -822,7 +823,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     live.hidden = false;
     const line = document.createElement("li");
     line.innerHTML = `<span class="n ${message.ok ? "ok" : "bad"}">${message.index}</span>` +
-      `<span class="t">${esc(message.text)}</span>` +
+      `<span class="t">${esc(message.plain || message.text || "")}</span>` +
       `<span class="ms ltr">${message.ms} ms</span>`;
     live.append(line);
     live.scrollTop = live.scrollHeight;
