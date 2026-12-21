@@ -92,6 +92,12 @@ public sealed class AskStep
     /// says the word was not on the screen has to say which screen it read.
     /// </summary>
     public string? WindowAtCheck { get; set; }
+
+    /// <summary>
+    /// The controls the app was looking at when it judged this step, as type, name and what it held. A run that says
+    /// "there is no field on this screen" has to say which screen, or the next person is guessing.
+    /// </summary>
+    public string? ScreenSeen { get; set; }
     public string? Detail { get; set; }
     /// <summary>
     /// What the model answered when asked, after this step, whether the task was finished. Kept because a run that

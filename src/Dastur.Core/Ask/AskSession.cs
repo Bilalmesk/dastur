@@ -468,6 +468,7 @@ public sealed class AskSession
 
         if (_steps.Count > 0) _steps[^1].WindowAtCheck = _foreground()?.Title ?? "";
         var controls = Screen();
+        if (_steps.Count > 0) _steps[^1].ScreenSeen = Describe(controls);
         // Only an ask that quoted words has anything that has to arrive before the save.
         if (_contentAt < 0 && _evidence.Content.Count > 0 && _evidence.ContentOnScreen(controls, out _))
             _contentAt = step;
@@ -537,6 +538,7 @@ public sealed class AskSession
         if (_steps.Count(st => st.Executed) < 2) return null;
 
         var controls = Screen();
+        if (_steps.Count > 0) _steps[^1].ScreenSeen = Describe(controls);
         if (_evidence.ContentOnScreen(controls, out _))
         {
             _rescueWhy = "the words the ask quoted are already on the screen";
@@ -699,6 +701,11 @@ public sealed class AskSession
                 return (false, "the model asked for something this app does not do: " + action.Kind);
         }
     }
+
+    /// <summary>The screen as one line: type, name and what each control held, for the run's own record.</summary>
+    private static string Describe(IReadOnlyList<ElementTarget> controls) =>
+        string.Join(" | ", controls.Take(12).Select(c =>
+            (c.ControlType ?? "?") + ":" + (c.Name ?? "") + "=" + (c.Value ?? "")));
 
     /// <summary>What an action is, for spotting the same one coming back: kind, control and words.</summary>
     private static string Signature(AskAction action) =>

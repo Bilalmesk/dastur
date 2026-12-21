@@ -831,6 +831,7 @@ public sealed class MainForm : Form
                                 index = st.Index + 1,
                                 said = st.EvidenceSaid ?? "",
                                 window = st.WindowAtCheck ?? "",
+                                screen = st.ScreenSeen ?? "",
                                 done = st.Executed,
                             }).ToList(),
                         });
@@ -853,7 +854,7 @@ public sealed class MainForm : Form
                         stepEvidence = result.Steps.Select(st => new
                         {
                             index = st.Index + 1, said = st.EvidenceSaid ?? "", window = st.WindowAtCheck ?? "",
-                            done = st.Executed,
+                            screen = st.ScreenSeen ?? "", done = st.Executed,
                         }).ToList(),
                     });
                     ComeBack();
