@@ -116,6 +116,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask's evidence decision now has a real-window test: a model that only ever presses Save, a real target, the app
   typing the person's own words, and the run having to end `Done` because the status line said "Saved". It prints every
   step's evidence, so a failure says what the app saw instead of only that it failed;
+- the program name was read as a file name: `GetFileNameWithoutExtension("Dastur.TestTarget")` is "Dastur", so the run
+  matched **this app's own process** and judged Dastur's window - a title bar and three buttons - while the target's
+  field and Save button were the thing it was working on. That is what every "there is no field on this screen" meant;
 - the screen it judges is the one belonging to **the program the run's own actions name** - the target of the last
   step - not the window in front and not the window it started from, because the person presses Do it from the app's
   own window and that is what is in front at the start;

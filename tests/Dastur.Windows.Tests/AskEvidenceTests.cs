@@ -69,6 +69,14 @@ public class AskEvidenceTests
 
             using var observer = new UiaObserver();
             using var resolver = new UiaResolver();
+
+            // The window the run reads has to be the program it is working on. This is the line that was wrong: the
+            // process name "Dastur.TestTarget" was read as a file name with an extension, so it matched this app's own
+            // process and every judgement was made about Dastur's window instead of the target's.
+            var pinned = observer.ControlsFor("Dastur.TestTarget", "Dastur Target");
+            Assert.True(pinned.Any(c => string.Equals(c.Name, "Save note", StringComparison.OrdinalIgnoreCase)),
+                "reading the target's own window gave: " +
+                string.Join(" | ", pinned.Take(10).Select(c => (c.ControlType ?? "?") + ":" + (c.Name ?? ""))));
             var session = new AskSession(resolver, new WinDesktop(), new AskOptions { MaxSteps = 8 },
                 () => observer.ForegroundWindow(), null, () => observer.Controls());
 

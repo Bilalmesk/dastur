@@ -59,7 +59,12 @@ public sealed class UiaObserver : IDisposable
     public IReadOnlyList<ElementTarget> ControlsFor(string process, string? title = null, int max = 400)
     {
         if (string.IsNullOrWhiteSpace(process)) return Controls(max);
-        var wanted = Path.GetFileNameWithoutExtension(process.Trim());
+
+        // The name as it is, without a trailing .exe - and nothing else removed. GetFileNameWithoutExtension turns
+        // "Dastur.TestTarget" into "Dastur", which matched this app's own process, so every judgement was made about
+        // Dastur's own window while the target's window was the one being worked on.
+        var wanted = process.Trim();
+        if (wanted.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) wanted = wanted[..^4];
 
         var mine = new List<(nint Handle, string Title, int Pid)>();
         foreach (var window in Win32Windows.Visible())
