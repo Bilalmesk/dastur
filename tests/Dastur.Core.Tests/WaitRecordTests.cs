@@ -16,7 +16,10 @@ public class WaitRecordTests
         var resolver = new FakeResolver();
         resolver.Windows.Add("Notepad");
         var clock = new FakeClock();
-        return (new ReplayEngine(resolver, new FakeInput(), new FakeDesktop(), clock), resolver, clock);
+        var desktop = new FakeDesktop();
+        // Notepad is running; these tests are about a window that does not appear, not about a program that is absent.
+        desktop.Processes.Add("Notepad");
+        return (new ReplayEngine(resolver, new FakeInput(), desktop, clock), resolver, clock);
     }
 
     private static Skill Waiting(int timeoutMs = 5000) => new()

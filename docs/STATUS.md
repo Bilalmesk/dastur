@@ -35,6 +35,11 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   was changed, and doing it once by hand is how the app learns it. There is deliberately no "do it anyway" button: a
   model choosing to delete something and a person clicking yes to it in a hurry is the one flow this app will not
   build. That is a decision, not an omission.
+- a skill whose program is not there says so instead of quoting the operating system: *"notepad is not on this machine,
+  so it could not be started"*, *"notepad started and then closed, so there was no window to wait for"*, and *"notepad is
+  not running, so its window never appeared - open it, or check that the skill names the program you use"*. Before, the
+  first said "could not launch notepad.exe: The system cannot find the file specified" and the other two both said a
+  window did not appear in time, which sends a person looking at the wrong thing;
 - a model that is set up and answers nothing produces a sentence a person can act on, not an exception: with a model
   pointed at an address nothing listens on, the window says *"It was not kept: the model could not be asked: nothing
   answered at the address it is set to, so check that the model is running and that the address is right"* - no address,
@@ -110,7 +115,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 261 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 265 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;

@@ -223,12 +223,20 @@ public sealed class ReplayEngine
                 }
 
                 try { _desktop.Launch(step.Text!); }
-                catch (Exception ex) { return (StepStatus.Failed, $"could not launch {step.Text}: {ex.Message}"); }
+                catch (Exception ex) { return (StepStatus.Failed, LaunchTrouble.Explain(step.Text!, ex)); }
                 if (!string.IsNullOrEmpty(step.WindowTitle))
                 {
                     var shown = WaitUntil(() => _resolver.WindowPresent(step.WindowTitle!), timeout, options);
                     if (!shown.Ok)
-                        return (StepStatus.Failed, $"launched {step.Text} but no window matching \"{step.WindowTitle}\" appeared within {timeout} ms");
+                    {
+                        // Two different things look the same from here: a program that started and is taking its time,
+                        // and one that started and went away again. The second has no window coming, ever, and the
+                        // sentence should say that instead of leaving the person waiting for the next run.
+                        var name = LaunchTrouble.Program(step.Text);
+                        return (StepStatus.Failed, _desktop.ProcessRunning(step.Text!)
+                            ? $"launched {name} but no window matching \"{step.WindowTitle}\" appeared within {timeout} ms"
+                            : $"{name} started and then closed, so there was no window to wait for");
+                    }
                     return (StepStatus.Ok, shown.Describe($"launched {step.Text} and its window was there", ""));
                 }
                 return (StepStatus.Ok, "launched");
@@ -305,9 +313,14 @@ public sealed class ReplayEngine
             case WaitKind.WindowPresent:
             {
                 var shown = WaitUntil(() => _resolver.WindowPresent(wait.Value ?? ""), timeout, options);
-                return shown.Ok
-                    ? (StepStatus.Ok, shown.Describe($"the window \"{wait.Value}\" appeared", ""))
-                    : (StepStatus.Failed, shown.Describe("", $"the window \"{wait.Value}\" did not appear within {timeout} ms"));
+                if (shown.Ok) return (StepStatus.Ok, shown.Describe($"the window \"{wait.Value}\" appeared", ""));
+
+                // A window cannot appear for a program that is not running, and a person whose skill was written
+                // against a program that is closed, renamed or uninstalled needs to be told which of those it is.
+                var program = LaunchTrouble.Program(wait.Value);
+                return (StepStatus.Failed, _desktop.ProcessRunning(wait.Value ?? "")
+                    ? shown.Describe("", $"the window \"{wait.Value}\" did not appear within {timeout} ms")
+                    : $"{program} is not running, so its window never appeared - open it, or check that the skill names the program you use");
             }
             case WaitKind.ElementPresent:
             {

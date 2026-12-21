@@ -110,10 +110,17 @@ public sealed class FakeDesktop : IDesktop
     public string WindowsVersion => "test-windows";
     public Dastur.Core.Policy.ScreenInfo Screen { get; set; } = new(1920, 1080, 1.0);
 
+    /// <summary>Set to make the launch fail the way a missing program does.</summary>
+    public Exception? LaunchThrows { get; set; }
+
+    /// <summary>Set to make a program start and then go away again, so its window never comes.</summary>
+    public bool LaunchQuitsImmediately { get; set; }
+
     public void Launch(string process)
     {
+        if (LaunchThrows is not null) throw LaunchThrows;
         Launched.Add(process);
-        Processes.Add(Path.GetFileNameWithoutExtension(process));
+        if (!LaunchQuitsImmediately) Processes.Add(Path.GetFileNameWithoutExtension(process));
     }
 
     public bool FileExists(string path) => Files.Contains(path);

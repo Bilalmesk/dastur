@@ -20,6 +20,8 @@ public class EngineTests
         var desktop = new FakeDesktop();
         var clock = new FakeClock();
         resolver.Windows.Add("Notepad");
+        // The program is running in these tests; whether its window shows up is the thing under test.
+        desktop.Processes.Add("Notepad");
         return (new ReplayEngine(resolver, input, desktop, clock), resolver, input, desktop, clock);
     }
 
@@ -159,7 +161,9 @@ public class EngineTests
         {
             Kind = StepKind.Wait,
             TimeoutMs = 1000,
-            Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "Save As" },
+            // Notepad is running in this rig, so this is a window that has not appeared yet rather than a program
+            // that is not there - which is a different sentence now.
+            Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "Notepad" },
         });
 
         var result = engine.Run(skill);
