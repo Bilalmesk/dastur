@@ -25,10 +25,15 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
   as a skill, with the words it was asked for in the file the save wrote;
 - the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
+- a fresh install opens with a skill on the shelf, written for the Notepad on that machine: the window's own report says
+  *"wrote \"notepad note\" for the Document this Notepad has (#15)"*, the file is `%LOCALAPPDATA%\Dastur\skills\notepad-note.json`
+  with 4 steps, and that skill runs `VERIFIED in 1825 ms` - launch 34 ms, wait 93 ms, type 197 ms, ctrl+s 151 ms, with
+  `ProcessRunning("notepad")` and the note's text both holding;
 - a run that cannot finish ends and says why: the check runs the window's own run path with a **400 ms** ceiling, the
   run is cut off after **434 ms**, the record is `failed`, and the card reads, verbatim: *"it stopped responding after
   under a second, after step 3 (type into Document \"Text Editor\" #15 in notepad) finished, so the run was ended.
-  notepad, Dastur, WindowsTerminal and SystemPropertiesPerformance were open at the time"* - the step it last finished
+  notepad, Dastur, WindowsTerminal and SystemPropertiesPerformance were open at the time"* (on this run: *"after step 4
+  (keys ctrl+s) finished"*) - the step it last finished
   and the programs that were open, which is the part a person can check against their own screen. An earlier run named
   one window by a path (`C:\ProgramData\GitHub\HostedComputeAgent\hosted-compu...`), which is why it now names the
   program behind each window and leaves anything with a path in it out;
