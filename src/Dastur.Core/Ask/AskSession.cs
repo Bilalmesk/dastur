@@ -56,10 +56,27 @@ public sealed class AskSession
     /// <summary>The screen the run is looking at: the working program's window when that is known, else the front one.</summary>
     private IReadOnlyList<ElementTarget> Screen()
     {
-        if (_controlsOf is not null && _workingWindow is not null)
+        if (_controlsOf is not null)
         {
-            var list = _controlsOf(_workingWindow);
-            if (list.Count > 0) return list;
+            // The program the run is actually working on: the one the last action named. The window in front is not
+            // it - the person pressed Do it from this app's own window, and the app then gets out of the way - and the
+            // program is the thing that stays true for the whole run.
+            var working = _steps.LastOrDefault(st => !string.IsNullOrWhiteSpace(st.Action.Target?.Process));
+            var process = working?.Action.Target?.Process ?? _workingWindow?.Process ?? "";
+            if (!string.IsNullOrWhiteSpace(process))
+            {
+                var window = new WindowInfo
+                {
+                    Process = process,
+                    // The title only helps when it belongs to the same program; a title from another program would
+                    // point at nothing.
+                    Title = string.Equals(process, _workingWindow?.Process, StringComparison.OrdinalIgnoreCase)
+                        ? _workingWindow?.Title ?? ""
+                        : "",
+                };
+                var list = _controlsOf(window);
+                if (list.Count > 0) return list;
+            }
         }
         return _controls?.Invoke() ?? Array.Empty<ElementTarget>();
     }

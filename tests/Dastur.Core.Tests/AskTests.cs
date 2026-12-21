@@ -475,6 +475,39 @@ public class AskTests
     }
 
     [Fact]
+    public void The_screen_it_judges_is_the_program_the_action_names_even_when_the_app_itself_was_in_front()
+    {
+        // The person presses Do it from the app's own window, so that is what is in front when the run starts. The
+        // program the run is working on is the one its actions name, and that is the screen it has to judge.
+        var resolver = new FakeResolver { Windows = { "Untitled - Notepad" } };
+        resolver.Elements.Add(Body());
+        resolver.Elements.Add(Save());
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        IReadOnlyList<ElementTarget> appItself = new List<ElementTarget>
+        {
+            new() { Process = "Dastur", ControlType = "Edit", Name = "What do you want done?" },
+        };
+
+        var session = new AskSession(resolver, new FakeDesktop(), new AskOptions { MaxSteps = 6 },
+            () => Window, null, () => appItself,
+            _ => Snapshot(resolver),
+            new WindowInfo { Process = "Dastur", Title = "Dastur" });
+
+        var i = 0;
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => (i++ % 2) == 0
+                ? new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello from a model" }
+                : new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.True(result.Status == AskStatus.Done,
+            string.Join(" || ", result.Steps.Select(st => $"{st.Index}:{st.Action.Kind}:{st.EvidenceSaid}")));
+        Assert.Contains("Saved to", result.Message);
+    }
+
+    [Fact]
     public void A_save_that_clears_the_field_and_says_saved_is_the_save_working()
     {
         // The runner, exactly: the app typed the words, the save wrote them to the file, the field was cleared, the
