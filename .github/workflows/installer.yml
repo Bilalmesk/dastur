@@ -132,7 +132,7 @@ jobs:
             Say "selftest said: $said"
             $json = $said | ConvertFrom-Json
             if (-not $json.pageLoaded) { throw "the installed app did not draw its page: $($json.error)" }
-            Say "the installed app drew its page, with $($json.cards) skill card(s) in it"
+            Say "the installed app drew its page, with $($json.cards) skill card(s) in it: $($json.seeded)"
             # The installer writes the first skill itself, for the Notepad this machine actually has. A fresh install
             # with an empty shelf is the first five minutes going wrong, so the shelf is not allowed to be empty here.
             if ($json.cards -lt 1) {

@@ -90,7 +90,7 @@ internal static class Program
             {
                 var report = path.EndsWith(".error.txt", StringComparison.Ordinal)
                     ? "{\"pageLoaded\":false,\"error\":\"" + Escape(File.Exists(path) ? File.ReadAllText(path) : "the page did not draw") + "\"}"
-                    : "{\"pageLoaded\":true,\"cards\":" + (form.CardCount ?? -1) +
+                    : "{\"pageLoaded\":true,\"cards\":" + (form.CardCount ?? -1) + ",\"seeded\":\"" + Escape(form.Seeded) + "\"" +
                       ",\"live\":" + (liveDemo ? "true" : "false") + "}";
                 File.WriteAllText(captureTo + ".json", report);
                 form.Quit();

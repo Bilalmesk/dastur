@@ -47,10 +47,9 @@ Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-; The first skill a person sees is written here, for the Notepad this machine actually has: Windows 11's Notepad calls
-; its editor a Document with automation id 15, the classic one an Edit. It opens Notepad for a couple of seconds,
-; reads what the editor is called, and closes it. runhidden hides the console, not Notepad.
-Filename: "{app}\cli\dastur.exe"; Parameters: "sample --library ""{%LOCALAPPDATA}\Dastur\skills"""; Flags: runhidden; StatusMsg: "Writing a first skill for the Notepad on this PC"
+; The first skill is written by the app on its first run, not here: an elevated setup with a hidden window is the
+; wrong place to start a desktop program, and the app can write it as the person, in their own session. The command
+; line still has "dastur sample" for anyone who wants it.
 Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]

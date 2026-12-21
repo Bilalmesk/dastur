@@ -53,6 +53,12 @@ public sealed class MainForm : Form
     private System.Windows.Forms.Timer? _refresh;
     private bool _reallyExit;
     private bool _toldAboutTray;
+
+    /// <summary>What the first-run seeding did, when it did anything: it is worth knowing a shelf filled itself.</summary>
+    private string _seeded = "";
+
+    /// <summary>The sentence the first-run seeding produced, or nothing when the shelf already had a skill.</summary>
+    public string Seeded => _seeded;
     private bool _editDone;
     private bool _askDone;
 
@@ -121,6 +127,19 @@ public sealed class MainForm : Form
     {
         try
         {
+            // The first skill a person sees is written here, before the page is drawn, so the shelf they open has a
+            // card on it rather than an empty state. It is written for the Notepad on this machine, which is the part
+            // a shipped sample cannot know. The installer used to do this, but an elevated setup with a hidden window
+            // is not where a desktop program should be started from: here it runs as the person, in their session.
+            // Not while a check is driving the window: those open their own programs, and a Notepad appearing under a
+            // teaching check would be the app interfering with the thing it is being measured on.
+            var checking = _editTo is not null || _askTo is not null || _teachTo is not null || _backgroundTo is not null;
+            if (!checking && _library.List().Count == 0)
+            {
+                var (wrote, said) = await Task.Run(() => SampleSeeder.Seed(_library, budget: TimeSpan.FromSeconds(12)));
+                if (wrote) _seeded = said;
+            }
+
             await StartPageAsync();
         }
         catch (Exception ex)
