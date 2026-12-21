@@ -119,6 +119,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- a kept skill's name now holds the whole clause: the runner's ask was kept as "Put your text into the body field",
+  which names the field and drops the button the task presses. Names run to twelve words and 56 characters, and a
+  dash is a clause break like a comma - "press Save note - you will know it worked" was leaving a name ending in " -";
 - a refused step now stays in the list dimmed and struck through: the line says "2 steps" while four rows were drawn,
   and a person counting rows against that number deserves to see which of them were kept;
 - the program name was read as a file name: `GetFileNameWithoutExtension("Dastur.TestTarget")` is "Dastur", so the run

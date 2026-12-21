@@ -24,7 +24,7 @@ public sealed class PromotionResult
 /// </summary>
 public static class SkillPromoter
 {
-    public const int MaxNameLength = 48;
+    public const int MaxNameLength = 56;
 
     public static PromotionResult Promote(AskResult result, string goal, SkillLibrary library, string? name = null)
     {
@@ -91,12 +91,18 @@ public static class SkillPromoter
         text = Regex.Replace(text, "\"([^\"]*)\"", "$1");
 
         // The first clause only: a name that runs into "then click Save" is two tasks in one name.
-        var cut = Regex.Split(text, @"\s*(?:,\s*then\b|,|;|\.(?:\s|$)|\bthen\b)", RegexOptions.IgnoreCase)[0];
+        // A dash is how people separate the task from the evidence: "press Save note - you will know it worked when
+        // the status line says it saved". It is a clause break like a comma, and without it the name ended in " -".
+        var cut = Regex.Split(text, @"\s*(?:,\s*then\b|,|;|\.(?:\s|$)|\s+[-\u2013\u2014]\s+|\bthen\b)",
+            RegexOptions.IgnoreCase)[0];
 
         var cleaned = new string(cut.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '\'' ? c : ' ').ToArray());
         var words = cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
 
-        if (words.Count > 8) words = words.Take(8).ToList();
+        // Twelve, not eight: a person's ask often names the field and the button in one breath - "put your text into
+        // the body field and press Save note" - and cutting at eight kept the field and dropped the button, which is
+        // the half that says what the task is.
+        if (words.Count > 12) words = words.Take(12).ToList();
         while (words.Count > 1 && StopWords.Contains(words[^1].ToLowerInvariant())) words.RemoveAt(words.Count - 1);
 
         var phrase = string.Join(" ", words);

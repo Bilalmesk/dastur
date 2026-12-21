@@ -57,7 +57,8 @@ public class PromotionTests : IDisposable
         var kept = Assert.Single(library.List());
         Assert.Equal("asked", kept.Origin);
         Assert.Equal(Goal, kept.Asked);
-        Assert.Equal("Put your text into the body field", kept.Name);
+        // The whole clause, because it fits: "and save it" is the half that says what the task does.
+        Assert.Equal("Put your text into the body field and save it", kept.Name);
         Assert.NotEmpty(kept.Steps);
         Assert.NotEmpty(kept.Assertions);
         Assert.Contains("hello from a model", kept.Steps.Where(s => s.Kind == StepKind.SetText).Select(s => s.Text));
@@ -149,6 +150,12 @@ public class PromotionTests : IDisposable
         var goal = "Put the words \"hello from a model\" into the body field, then click Save note. " +
                    "When it has worked, the status line under the button says it saved.";
         Assert.Equal("Put your text into the body field", SkillPromoter.NameFor(goal, Array.Empty<Skill>()));
+
+        // The same ask written in one breath, with no comma to cut on: the whole clause fits in a name, and the button
+        // it presses is part of it. Cutting at eight words kept the field and dropped "press Save note".
+        Assert.Equal("Put your text into the body field and press Save note",
+            SkillPromoter.NameFor("put the words \"hello from the window\" into the body field and press Save note - " +
+                                  "you will know it worked when the status line says it saved", Array.Empty<Skill>()));
 
         // A name never ends on an article or a preposition, which is how "into the" happened.
         Assert.Equal("Save the file", SkillPromoter.NameFor("save the file to the", Array.Empty<Skill>()));
