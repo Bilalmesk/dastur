@@ -21,7 +21,11 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   **4000 ms** after Windows fired the task;
 - a skill can be renamed, deleted (taking its hotkey and its Windows task with it), given a key and given a time, all in
   the window; the task it creates runs `cli\dastur.exe run ... --trigger schedule`;
-- a run that is going can be stopped, and stopping it records `paused` rather than `failed`;
+- a run that is going can be stopped, and stopping it records `paused` rather than `failed`: the check runs a skill
+  that waits, presses the button while it is going, and the run ends at the next step boundary with the sentence about
+  being stopped. It used to run the sample and rely on that taking a few seconds; when a run got forty times faster the
+  press started landing after the run had finished, which proved nothing. A check that depends on a skill being slow is
+  a check that breaks when the app gets faster;
 - the Ask box offers Stop while it is asking and takes it away when the answer lands (the window's own report says
   so); the stopping itself is proven in the engine tests, not yet against a real model in the installed app;
 - An ask that reaches a step which changes something stops before it, and the sentence says what happens next: nothing

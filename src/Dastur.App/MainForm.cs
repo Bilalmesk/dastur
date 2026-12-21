@@ -1635,9 +1635,34 @@ public sealed class MainForm : Form
                 }
                 await Task.Delay(1000);
 
-                // The sample finishes in about two seconds, so the press has to come early and may need a second
-                // try: what is being proved is that a press while the run is going pauses it, and a press that lands
-                // after the run has finished proves nothing either way.
+                // A run has to still be going when the press lands, and how long a real skill takes is not something a
+                // check can assume: the sample finishes in a third of a second, so a press at 150 ms either arrives
+                // after the run or lands in the middle of a step that then fails on its own. A skill that waits gives
+                // the press somewhere to land, and the engine stops at the next step boundary - which is the thing the
+                // button promises. The skill is this check's own and is deleted afterwards.
+                var stopId = "take-your-time-for-the-check";
+                _library.Save(new Dastur.Core.Model.Skill
+                {
+                    Id = stopId,
+                    Name = "take your time",
+                    Steps =
+                    {
+                        new Dastur.Core.Model.Step { Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                            Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.Delay, Value = "900" } },
+                        new Dastur.Core.Model.Step { Index = 1, Kind = Dastur.Core.Model.StepKind.Wait,
+                            Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.Delay, Value = "900" } },
+                        new Dastur.Core.Model.Step { Index = 2, Kind = Dastur.Core.Model.StepKind.Wait,
+                            Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.Delay, Value = "900" } },
+                    },
+                    Assertions =
+                    {
+                        new Dastur.Core.Model.Assertion { Kind = Dastur.Core.Model.AssertionKind.FileExists, Value = _library.IndexPath },
+                    },
+                });
+                var stopIdJson = JsonSerializer.Serialize(stopId);
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                await Task.Delay(700);
+
                 var stopVisible = "";
                 var stopWaited = 0;
                 Dastur.Core.History.RunRecord? stopped = null;
@@ -1647,8 +1672,8 @@ public sealed class MainForm : Form
                 {
                     attempts++;
                     await _web.CoreWebView2.ExecuteScriptAsync(
-                        "window.chrome.webview.postMessage({type:'run',id:" + idJson + "})");
-                    await Task.Delay(150);
+                        "window.chrome.webview.postMessage({type:'run',id:" + stopIdJson + "})");
+                    await Task.Delay(200);
                     stopVisible = await _web.CoreWebView2.ExecuteScriptAsync(
                         "((document.getElementById('stopRun')||{}).hidden === false) ? 'shown' : 'hidden'");
                     await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('stopRun').click()");
@@ -1656,14 +1681,14 @@ public sealed class MainForm : Form
                     var pauseWaited = 0;
                     while (pauseWaited < 8000)
                     {
-                        await Task.Delay(500);
-                        pauseWaited += 500;
-                        stopped = history.Read(id).LastOrDefault(r => r.Status == "paused");
+                        await Task.Delay(250);
+                        pauseWaited += 250;
+                        stopped = history.Read(stopId).LastOrDefault(r => r.Status == "paused");
                         if (stopped is not null) break;
                     }
 
                     stopWaited += pauseWaited;
-                    if (stopped is null) await Task.Delay(2500);
+                    if (stopped is null) await Task.Delay(1500);
                 }
 
                 report["stopButtonWhileRunning"] = Trim(stopVisible, 20);
@@ -1671,7 +1696,11 @@ public sealed class MainForm : Form
                 report["stopStatus"] = stopped?.Status ?? "";
                 report["stopReason"] = stopped?.Reason ?? "";
                 report["stopWaitedMs"] = stopWaited;
-                report["stopLastStatus"] = history.Read(id).LastOrDefault()?.Status ?? "";
+                report["stopLastStatus"] = history.Read(stopId).LastOrDefault()?.Status ?? "";
+                report["stopSkillSteps"] = 3;
+                _library.Delete(stopId);
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                await Task.Delay(500);
 
                 // The shelf was drawn before that run happened. Hand the page the new state and read back what it says
                 // about a skill that has now run: the sentence under "why it went there" is the one worth checking.

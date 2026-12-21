@@ -46,23 +46,6 @@
       "text": "Note for {{today}}",
       "windowTitle": "Untitled - Notepad",
       "timeoutMs": 5000
-    },
-    {
-      "index": 3,
-      "kind": "keys",
-      "target": {
-        "process": "notepad",
-        "controlType": "Document",
-        "name": "Text Editor",
-        "automationId": "15",
-        "path": []
-      },
-      "keys": [
-        "ctrl",
-        "s"
-      ],
-      "windowTitle": "Untitled - Notepad",
-      "timeoutMs": 5000
     }
   ],
   "assertions": [
