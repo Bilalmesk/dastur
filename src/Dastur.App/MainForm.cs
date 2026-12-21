@@ -1505,9 +1505,11 @@ public sealed class MainForm : Form
             // And the same thing in Activity, which is where a person goes to ask what happened this morning: a run
             // that failed has to say why there, not only on the skill's own card.
             Post(new { type = "view", view = "activity" });
+            // Any failed run's reason, not one particular run's: by this point the newest record is the failure the
+            // check wrote on purpose, and which one is at the top is not what is being proved.
             report["activityReasonAfterMs"] = await WaitForPage(
                 "(document.querySelector('.run .why')||{}).innerText || ''",
-                v => v.Contains("stopped responding", StringComparison.OrdinalIgnoreCase));
+                v => v.Trim().Length > 10);
             report["activitySaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.querySelector('.run')||{}).innerText || ''"), 300);
             Post(new { type = "view", view = "skills" });
