@@ -1458,6 +1458,16 @@ public sealed class MainForm : Form
 
             report["ceilingCard"] = Trim(ceilingText, 220);
             report["ceilingShownOnCard"] = ceilingText.Contains("stopped responding");
+
+            // And the same thing in Activity, which is where a person goes to ask what happened this morning: a run
+            // that failed has to say why there, not only on the skill's own card.
+            Post(new { type = "view", view = "activity" });
+            report["activityReasonAfterMs"] = await WaitForPage(
+                "(document.querySelector('.run .why')||{}).innerText || ''",
+                v => v.Contains("stopped responding", StringComparison.OrdinalIgnoreCase));
+            report["activitySaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.querySelector('.run')||{}).innerText || ''"), 300);
+            Post(new { type = "view", view = "skills" });
             report["ceilingChangedTheCard"] = Trim(ceilingText, 120) != Trim(changed, 120);
             // A run that finished is not a run that was cut off. The skill has to have steps for this to prove
             // anything, and the record has to be the one the ceiling wrote.

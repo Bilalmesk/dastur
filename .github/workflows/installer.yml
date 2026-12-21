@@ -428,6 +428,11 @@ jobs:
             }
             if (-not $bgJson.notifiedOnce) { throw "the same failure was reported more than once: '$($bgJson.notifiedFailures)'" }
             Say "a failure on a schedule reached the person, once: '$($bgJson.notifiedFailures)'"
+            # Activity is where a person asks what happened this morning; a failed run has to say why there.
+            if ($bgJson.activityReasonAfterMs -lt 0) {
+              throw "the Activity view did not show why a run failed: '$($bgJson.activitySaid)'"
+            }
+            Say "Activity said why a run failed, in $($bgJson.activityReasonAfterMs) ms: '$($bgJson.activitySaid)'"
 
             Say "launching it the way a person would"
             $proc = Start-Process -FilePath $exe -PassThru

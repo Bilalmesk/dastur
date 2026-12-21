@@ -557,7 +557,8 @@ function renderRuns() {
       <span class="dot ${esc(r.status)}"></span>
       <span class="what">
         <b>${esc(r.skillName)}</b>
-        <small>${esc(r.at)}${r.trigger && t().triggers[r.trigger] ? " · " + esc(t().triggers[r.trigger]) : ""}${r.reason ? " · " + esc(r.reason) : ""}</small>
+        <small>${esc(r.at)}${r.trigger && t().triggers[r.trigger] ? " · " + esc(t().triggers[r.trigger]) : ""}</small>
+        ${r.status === "failed" && r.reason ? `<div class="why">${esc(r.reason)}</div>` : ""}
       </span>
       <span class="verdict2">${esc(r.text)}${r.ms > 0 ? ` · <span class="ltr">${r.ms} ms</span>` : ""}</span>
     </li>`).join("");
