@@ -109,6 +109,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
+- the window opens at a size that fits the screen it is on, and opens where the person left it next time: it was
+  1440x900 in the middle of the screen every launch, which on the 1024x768 screen the checks run on is a window whose
+  bottom and right edges are off the display. A placement saved on a monitor that has since been unplugged is not
+  restored there, because a window nobody can reach is worse than a window in the middle;
 - every state of the window has been photographed on every push: empty, never-run, has-run, Ask, a run in progress, and
   a failure.
 
@@ -118,7 +122,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 265 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 270 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;

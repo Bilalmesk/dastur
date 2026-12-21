@@ -104,10 +104,23 @@ public sealed class MainForm : Form
         _liveDemo = liveDemo;
 
         Text = "Dastur";
-        Width = 1440;
-        Height = 900;
-        MinimumSize = new Size(1040, 680);
-        StartPosition = FormStartPosition.CenterScreen;
+
+        // Where the window opens: where it was last time if that is still a place a person can reach, otherwise a size
+        // that fits this screen. 1440x900 in the middle of a 1024x768 screen - which is what this used to do on the
+        // machine the checks run on - is a window whose bottom and right edges are off the display.
+        var screen = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1280, 800);
+        var screens = Screen.AllScreens.Select(s => (s.WorkingArea.X, s.WorkingArea.Y, s.WorkingArea.Width, s.WorkingArea.Height));
+        var saved = Dastur.Core.Store.WindowPlacement.Load(_library.Root);
+        var placement = Dastur.Core.Store.WindowPlacement.IsReachable(saved, screens)
+            ? saved
+            : Dastur.Core.Store.WindowPlacement.ForScreen(screen.X, screen.Y, screen.Width, screen.Height);
+
+        var (minWidth, minHeight) = Dastur.Core.Store.WindowPlacement.MinimumFor(screen.Width, screen.Height);
+        MinimumSize = new Size(minWidth, minHeight);
+        StartPosition = FormStartPosition.Manual;
+        Bounds = new Rectangle(placement.X, placement.Y, placement.Width, placement.Height);
+        if (saved.Maximized && Dastur.Core.Store.WindowPlacement.IsReachable(saved, screens))
+            WindowState = FormWindowState.Maximized;
         BackColor = Color.FromArgb(0xF5, 0xF2, 0xEC);
 
         _web.Dock = DockStyle.Fill;
@@ -145,6 +158,8 @@ public sealed class MainForm : Form
 
         FormClosing += (_, e) =>
         {
+            // Where the window was, kept for next time. Saved on the way out, whether that is to the tray or to exit.
+            RememberPlacement();
             if (_reallyExit) return;
             e.Cancel = true;
             Hide();
@@ -2101,6 +2116,25 @@ public sealed class MainForm : Form
     /// <summary>The same, for a read from the page: how long until the page's answer satisfied the test, or -1.</summary>
     private Task<int> WaitForPage(string script, Func<string, bool> ok, int timeoutMs = 10_000, int pollMs = 100) =>
         WaitUntil(async () => ok(await _web.CoreWebView2.ExecuteScriptAsync(script)), timeoutMs, pollMs);
+
+    /// <summary>Writes down where the window is, so it opens there next time.</summary>
+    private void RememberPlacement()
+    {
+        try
+        {
+            var maximized = WindowState == FormWindowState.Maximized;
+            var bounds = maximized ? RestoreBounds : Bounds;
+            if (bounds.Width <= 0 || bounds.Height <= 0) return;
+            new Dastur.Core.Store.WindowPlacement
+            {
+                X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height, Maximized = maximized,
+            }.Save(_library.Root);
+        }
+        catch
+        {
+            // Nothing about closing should fail because the window could not remember itself.
+        }
+    }
 
     /// <summary>Runs a skill from the command line and returns everything it said, for a check that reads the sentence.</summary>
     private static string RunCliAndRead(string cli, string skillId, string libraryRoot)

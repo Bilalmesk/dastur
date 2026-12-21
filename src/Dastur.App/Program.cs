@@ -108,7 +108,10 @@ internal static class Program
                       ",\"live\":" + (liveDemo ? "true" : "false") +
                       ",\"liveBadge\":\"" + Escape(form.LiveBadge) + "\"" +
                       ",\"liveSteps\":\"" + Escape(form.LiveSteps) + "\"" +
-                      ",\"liveRunButtonHidden\":\"" + Escape(form.LiveRunHidden) + "\"}";
+                      ",\"liveRunButtonHidden\":\"" + Escape(form.LiveRunHidden) + "\"" +
+                      ",\"windowWidth\":" + form.Width + ",\"windowHeight\":" + form.Height +
+                      ",\"screenWidth\":" + (System.Windows.Forms.Screen.PrimaryScreen?.WorkingArea.Width ?? 0) +
+                      ",\"screenHeight\":" + (System.Windows.Forms.Screen.PrimaryScreen?.WorkingArea.Height ?? 0) + "}";
                 File.WriteAllText(captureTo + ".json", report);
                 form.Quit();
             }));
