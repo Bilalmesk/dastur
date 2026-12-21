@@ -1673,9 +1673,21 @@ public sealed class MainForm : Form
                     attempts++;
                     await _web.CoreWebView2.ExecuteScriptAsync(
                         "window.chrome.webview.postMessage({type:'run',id:" + stopIdJson + "})");
-                    await Task.Delay(200);
-                    stopVisible = await _web.CoreWebView2.ExecuteScriptAsync(
-                        "((document.getElementById('stopRun')||{}).hidden === false) ? 'shown' : 'hidden'");
+
+                    // The button appears when the page hears that the run has started doing something, which for a
+                    // skill that waits is after its first step. Reading it at a fixed moment is how a check passes or
+                    // fails on the page's timing rather than on the button: wait for it, and say how long that took.
+                    var shownAfter = 0;
+                    while (shownAfter < 2000)
+                    {
+                        var now = await _web.CoreWebView2.ExecuteScriptAsync(
+                            "((document.getElementById('stopRun')||{}).hidden === false) ? 'shown' : 'hidden'");
+                        stopVisible = Trim(now, 20);
+                        if (stopVisible == "shown") break;
+                        await Task.Delay(100);
+                        shownAfter += 100;
+                    }
+                    report["stopShownAfterMs"] = shownAfter;
                     await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('stopRun').click()");
 
                     var pauseWaited = 0;
