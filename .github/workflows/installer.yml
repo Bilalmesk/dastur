@@ -329,6 +329,11 @@ jobs:
               throw "a run that stopped responding did not say so on the card: '$($bgJson.ceilingCard)'"
             }
             Say "a run that could not finish within $($bgJson.ceilingMs) ms was ended after $($bgJson.ceilingWaitedMs) ms, recorded as $($bgJson.ceilingStatus), and the card said: '$($bgJson.ceilingReason)'"
+            if (-not ($bgJson.notifiedFailures -match "did not work on its schedule")) {
+              throw "a failure nobody was watching for did not reach the person: '$($bgJson.notifiedFailures)'"
+            }
+            if (-not $bgJson.notifiedOnce) { throw "the same failure was reported more than once: '$($bgJson.notifiedFailures)'" }
+            Say "a failure on a schedule reached the person, once: '$($bgJson.notifiedFailures)'"
 
             Say "launching it the way a person would"
             $proc = Start-Process -FilePath $exe -PassThru

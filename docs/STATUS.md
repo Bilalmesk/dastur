@@ -52,7 +52,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 233 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 239 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -79,6 +79,9 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
   append-only;
 - where the shelf is when nobody says: the person's own profile, not the directory the program was started from, and
   an environment variable still wins;
+- what the window tells a person about runs they were not watching: a failure on a schedule or a key is reported, what
+  they watched from the window is not, a paused run is not a failure, a failure from before the window opened is left
+  alone, each is said once, several come oldest first, and a long reason is cut so the notification can be read;
 - an ask that can be stopped: a person stopping it ends the run at the next step boundary with "you stopped it", a run
   that passes the ceiling stops itself and says how long it had, and an ask that finishes before the ceiling is not
   touched by it;

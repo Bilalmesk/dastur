@@ -62,6 +62,16 @@ public sealed class MainForm : Form
 
     /// <summary>Set when the person presses Stop in the ask view, read by the ask loop at its next step.</summary>
     private volatile bool _askStop;
+
+    /// <summary>When this window opened: a failure from before it was closed is not news.</summary>
+    private readonly DateTimeOffset _watchingSince = DateTimeOffset.Now;
+
+    /// <summary>The runs already spoken for, so a failure is said once rather than every thirty seconds.</summary>
+    private readonly HashSet<string> _toldAbout = new(StringComparer.Ordinal);
+
+    /// <summary>What the window has told the person about, kept so a check can see it happened.</summary>
+    public IReadOnlyList<string> NotifiedFailures => _notifiedFailures;
+    private readonly List<string> _notifiedFailures = new();
     private bool _editDone;
     private bool _askDone;
 
@@ -190,6 +200,9 @@ public sealed class MainForm : Form
         _refresh.Tick += (_, _) =>
         {
             if (!Visible || _stopRequested) return;
+            // A skill on a key or a schedule runs when nobody is watching, so a failure there is the one nobody would
+            // ever notice: the shelf keeps showing the last thing that worked.
+            TellAboutFailures();
             try { Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement }); } catch { }
         };
         _refresh.Start();
@@ -982,6 +995,36 @@ public sealed class MainForm : Form
         Quit();
     }
 
+    /// <summary>
+    /// Tells the person about runs that failed while they were not looking, once each, and returns what it said.
+    /// A run started from the window is not news (they watched it) and a paused run is a decision, not a failure.
+    /// </summary>
+    private IReadOnlyList<string> TellAboutFailures()
+    {
+        var said = new List<string>();
+        try
+        {
+            var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+            foreach (var run in Dastur.Core.History.RunWatch.Unseen(history.ReadAll(), _watchingSince, _toldAbout))
+            {
+                _toldAbout.Add(run.RunId);
+                var sentence = Dastur.Core.History.RunWatch.Sentence(run);
+                said.Add(sentence);
+                _notifiedFailures.Add(sentence);
+                try
+                {
+                    _tray.ShowBalloonTip(8000, "A skill did not work", sentence, ToolTipIcon.Warning);
+                }
+                catch { }
+            }
+        }
+        catch
+        {
+            // A history that cannot be read is not a reason to fail the refresh; the next one tries again.
+        }
+        return said;
+    }
+
     /// <summary>Ends the program, which a person does from the tray icon rather than by closing the window.</summary>
     public void Quit()
     {
@@ -1139,6 +1182,20 @@ public sealed class MainForm : Form
                     "(document.querySelector('.card')||{}).innerText || ''");
                 if (ceilingText.Contains("stopped responding")) break;
             }
+
+            // A failure nobody was watching for has to reach the person, and only once. The check writes one the way a
+            // scheduled run would, then asks the window whether it noticed - and whether it says it again.
+            var watchHistory = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+            watchHistory.Append(skill, new Dastur.Core.Replay.RunResult
+            {
+                Verified = false,
+                Reason = "the check wrote this failure to prove one reaches you",
+                TotalMs = 5,
+            }, DateTimeOffset.Now, Environment.MachineName, trigger: "schedule");
+
+            var notified = TellAboutFailures();
+            report["notifiedFailures"] = notified;
+            report["notifiedOnce"] = TellAboutFailures().Count == 0;
 
             report["ceilingCard"] = Trim(ceilingText, 220);
             report["ceilingShownOnCard"] = ceilingText.Contains("stopped responding");
