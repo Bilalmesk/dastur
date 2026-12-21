@@ -114,8 +114,9 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 The cross-machine replay is timed, and a timing bar on a shared runner is noisy: on `1f9593c` the type step took
 1053 ms instead of its usual 130-300 and the run was called a failure at 1701 ms of work against a 1291 ms bar. A real
 regression is slow every time, so that replay is now tried up to three times and the fastest attempt is held to the
-bar, with every attempt printed - a run that is slow twice is visible in the log rather than averaged away, and the
-failure message carries all three numbers.
+bar. Every attempt prints its total, its waiting time and its work, on a green run as well as a red one, because the
+green run is the one nobody reads and a slow-but-passing trend would hide in it. When more than one attempt is over the
+bar the log carries a WARNING naming all of them, without failing: one noisy sample survives, a pattern does not hide.
 
 The Windows projects (`Dastur.Windows`, `Dastur.Cli`, the test target, the end-to-end tests) compile in that
 same build, but nothing in them has executed here: there is no Windows desktop in this environment.

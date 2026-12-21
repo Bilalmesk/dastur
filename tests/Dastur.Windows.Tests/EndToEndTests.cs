@@ -170,10 +170,13 @@ public class EndToEndTests
                             s.Step.StartsWith("wait", StringComparison.OrdinalIgnoreCase))
                 .Sum(s => s.ElapsedMs);
             var worked = run.TotalMs - waiting;
+            var within = run.Verified && run.TotalMs < BaselineTotalMs * 1.5 && worked < BaselineWorkMs * 1.5;
             attempts.Add((run.TotalMs, waiting, worked, run.Verified, run.Reason));
-            _out.WriteLine($"attempt {attempt}: REPLAY TOTAL ON A FRESH MACHINE: {run.TotalMs} ms ({waiting} ms waiting for the window, {worked} ms of work)");
+            // Printed whatever the outcome: the green run is the one nobody reads, and a slow-but-passing trend would
+            // hide in it if this only spoke up on failure.
+            _out.WriteLine($"attempt {attempt}: REPLAY TOTAL ON A FRESH MACHINE: {run.TotalMs} ms ({waiting} ms waiting for the window, {worked} ms of work) - {(within ? "within the bar" : "OVER the bar")}");
 
-            if (run.Verified && run.TotalMs < BaselineTotalMs * 1.5 && worked < BaselineWorkMs * 1.5) break;
+            if (within) break;
             if (attempt < 3) _out.WriteLine($"attempt {attempt} was over the bar, so it is tried again: a shared runner is noisy, a regression is not");
         }
 
@@ -181,6 +184,15 @@ public class EndToEndTests
         var all = string.Join("; ", attempts.Select((a, i) => $"attempt {i + 1}: {a.Total} ms total, {a.Worked} ms of work, {(a.Verified ? "verified" : "failed: " + a.Why)}"));
         _out.WriteLine($"the bars are 1.5x a measured run: {BaselineTotalMs} ms total, {BaselineWorkMs} ms of work");
         _out.WriteLine($"attempts: {all}");
+
+        // One noisy sample survives; a pattern does not hide. Two attempts out of three over the bar is not noise, so
+        // it is said loudly even when the fastest attempt passes - without failing, because the fastest attempt is
+        // still the measurement.
+        var over = attempts.Count(a => !(a.Verified && a.Total < BaselineTotalMs * 1.5 && a.Worked < BaselineWorkMs * 1.5));
+        if (over > 1)
+            _out.WriteLine($"WARNING: {over} of {attempts.Count} attempts were over the bar ({BaselineTotalMs * 1.5} ms total, " +
+                           $"{BaselineWorkMs * 1.5} ms of work) and the fastest passed. That is a pattern rather than one noisy " +
+                           $"sample - look at what changed. {all}");
 
         Assert.True(best.Verified, $"run failed at its fastest attempt: {all}");
         Assert.True(best.Total < BaselineTotalMs * 1.5,
