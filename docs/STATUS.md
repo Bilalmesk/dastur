@@ -35,7 +35,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   was changed, and doing it once by hand is how the app learns it. There is deliberately no "do it anyway" button: a
   model choosing to delete something and a person clicking yes to it in a hurry is the one flow this app will not
   build. That is a decision, not an omission.
-- a skill whose program is not there says so instead of quoting the operating system: *"notepad is not on this machine,
+- a skill whose program is not there says so instead of quoting the operating system, and the installed check proves
+  both sentences through the installed command line on `5f8ddcf`, verbatim: *"no-such-program-here is not on this
+  machine, so it could not be started"* after **15 ms**, and *"no-such-program-here is not running, so its window never
+  appeared - open it, or check that the skill names the program you use"* after **2,011 ms**; *"notepad is not on this machine,
   so it could not be started"*, *"notepad started and then closed, so there was no window to wait for"*, and *"notepad is
   not running, so its window never appeared - open it, or check that the skill names the program you use"*. Before, the
   first said "could not launch notepad.exe: The system cannot find the file specified" and the other two both said a
