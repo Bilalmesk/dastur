@@ -60,6 +60,18 @@ public class TeachTests
                                    string.Join("; ", recorder.Recording.Events.Take(20).Select(e => e.Kind.ToString())));
     }
 
+    /// <summary>Waits for a file the app writes in answer to a click, and says how long it took.</summary>
+    private static int WaitForFile(string path, string what, int timeoutMs = 10000)
+    {
+        var clock = Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < timeoutMs)
+        {
+            if (File.Exists(path)) return (int)clock.ElapsedMilliseconds;
+            Thread.Sleep(100);
+        }
+        throw new TimeoutException($"{what} was never written within {timeoutMs} ms");
+    }
+
     private static FoundElement WaitFor(ElementTarget want, UiaResolver resolver, int timeoutMs = 20000)
     {
         var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
@@ -100,7 +112,10 @@ public class TeachTests
         var bounds = button.Target.LastBounds;
         Assert.NotNull(bounds);
         input.Click(bounds!.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
-        // The click is the last thing the hook has to deliver, and the file it writes is the proof it arrived.
+        // The hook sees the click before the app has finished acting on it, so the file the click should write is the
+        // thing to wait for: a sleep here passed on the machine it was written on and left the assertion reading a file
+        // that had not been written yet on a faster one.
+        _out.WriteLine($"the note appeared {WaitForFile(OutputFile, "the note the click should have saved")} ms after the click");
         WaitForEvents(recorder, events => events.Any(e => e.Kind == EventKind.Click), "the click");
 
         recorder.Stop();
