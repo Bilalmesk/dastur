@@ -315,14 +315,14 @@ function panel(skill) {
   const decisions = (skill.decisions || []).map((d) => `<li class="decision">
       <span class="tick">•</span>
       <div class="d">
-        <span class="head"><span class="num ltr">${d.step}</span> · ${esc(d.rule)} · <span class="num ltr">${Math.round(d.confidence * 100)}%</span>${d.learned ? " · " + esc(t().learnedTitle.toLowerCase()) : ""}</span>
+        <span class="says"><span class="num ltr">${d.step}</span> · ${esc(d.rule)} · <span class="num ltr">${Math.round(d.confidence * 100)}%</span>${d.learned ? " · " + esc(t().learnedTitle.toLowerCase()) : ""}</span>
         <small>${esc(d.reason)}</small>
       </div></li>`).join("");
 
   const learned = (skill.learned || []).map((l) => `<li class="decision">
       <span class="tick heal">✦</span>
       <div class="d">
-        <span class="head"><span class="num ltr">${l.step}</span> · ${esc(l.why)}</span>
+        <span class="says"><span class="num ltr">${l.step}</span> · ${esc(l.why)}</span>
         <small>${esc(l.consultant)} · <span class="num ltr">${Math.round(l.confidence * 100)}%</span></small>
       </div></li>`).join("");
 

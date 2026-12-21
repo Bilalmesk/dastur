@@ -106,7 +106,9 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .assert li.decision{align-items:flex-start}
 .assert li.decision .tick{margin-top:2px}
 .assert li.decision .d{min-width:0;display:flex;flex-direction:column;gap:2px}
-.assert li.decision .head{line-height:1.35}
+/* Not .head: that class is the page's own header row, and it is a flex row with space-between, which spread the number,
+   the rule and the confidence across the panel. */
+.assert li.decision .says{display:block;line-height:1.35}
 .assert li.decision .d small{color:var(--muted);font-size:11.5px;line-height:1.4}
 .tick{width:14px;height:14px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:9px;font-weight:800;flex:none}
 .tick.heal{background:var(--healed-soft);color:var(--healed)}
