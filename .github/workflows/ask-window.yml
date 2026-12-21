@@ -127,6 +127,22 @@ jobs:
         timeout-minutes: 20
         run: |
           $ErrorActionPreference = "Stop"
+
+          # Every line this step proves goes to a file as well as the log, so a red run can be read from the evidence
+          # branch without the job log (which needs an admin token). This step used Say - the installer job's helper -
+          # and there is no Say here: three runs died at that line after passing every check, reporting nothing but
+          # "Process completed with exit code 1".
+          $proof = Join-Path $env:RUNNER_TEMP "ask-proof.txt"
+          function Say([string]$line) {
+            Add-Content -Path $proof -Value $line
+            Write-Host $line
+          }
+          # A failure says what it was, in the file, before the step ends.
+          trap {
+            Say "FAILED: $($_.Exception.Message)"
+            exit 1
+          }
+
           $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
           $exe = Join-Path $target "Dastur.exe"
 
@@ -227,6 +243,11 @@ jobs:
           Write-Host "ask took $($json.askMs) ms and left $skillsNow skill file(s) on the shelf"
           Write-Host "the window said: $($json.askSaid)"
           Write-Host "the save wrote: $written"
+          # A step that passes its own checks exits 0. Without this, a leftover non-zero exit code from any native
+          # command in the script fails the job with no message at all - which is exactly how this step failed at
+          # e0e7a7e: every check had passed, the note had the words, the picture was there, and the job said only
+          # "Process completed with exit code 1".
+          exit 0
 
       - name: Publish what the window did
         if: always()
@@ -236,6 +257,7 @@ jobs:
           path: |
             ${{ runner.temp }}/selftest-ask-model.json
             ${{ runner.temp }}/selftest-ask-model-ask.png
+            ${{ runner.temp }}/ask-proof.txt
             ${{ runner.temp }}/dastur-ask-note.txt
             ${{ runner.temp }}/ask-install.txt
             ${{ runner.temp }}/ask-publish.txt

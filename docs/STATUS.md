@@ -109,6 +109,11 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
+- the ask job has been red three times on a line that called `Say`, the installer job's helper, in a job that has no
+  `Say`: every check had passed, the note held the words, the picture was taken, and the job reported only "Process
+  completed with exit code 1". The step now has its own `Say` that writes to `ask-proof.txt`, a `trap` that writes the
+  reason before it exits, and the file is uploaded with the run, so a red ask run can be read from the evidence branch
+  without the job log;
 - the ask job's speed bar was measuring the model, not the app: the same code took 51 s on one run and 152 s on the
   next because the model needed more turns. What the app owns is the time each step takes on the screen - **56-70 ms
   per click on the runner, six steps, slowest 70 ms** - and that is what the job holds at 1500 ms now, with the total

@@ -229,11 +229,16 @@ public sealed class AskSession
             // The person's own words are known and the model has had two steps not putting them anywhere. The app
             // types them into the one field there is, says that it did, and lets the run carry on: a model that cannot
             // plan two steps can still finish a task whose words the app already knows.
+            var rescueClock2 = System.Diagnostics.Stopwatch.StartNew();
             var rescue = RescueQuotedContent(i);
+            rescueClock2.Stop();
             if (rescue is not null)
             {
                 var typing = new AskStep
                 {
+                    // The time it took, like every other step: a row with no time beside it reads as a row that did
+                    // nothing.
+                    Ms = (int)rescueClock2.ElapsedMilliseconds,
                     Index = _steps.Count,
                     Action = new AskAction
                     {
