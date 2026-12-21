@@ -715,7 +715,10 @@ public sealed class MainForm : Form
         // window made a second one, so the key a person had just chosen was reported as taken by itself and never
         // fired. The old listener goes first.
         try { _hotkeys?.Dispose(); } catch { }
-        try { _refresh?.Stop(); _refresh?.Dispose(); } catch { }
+        // The refresh timer is not a hotkey and must not be touched here. Disposing it with the listener stopped the
+        // window re-reading its history for the rest of the session: a run started from the command line, a hotkey or
+        // Windows' scheduler never appeared on the shelf, and the card kept showing the last run the window itself had
+        // done. Found by a check that asks the card to show the outside run's own number.
         try { _tray.Visible = false; _tray.Dispose(); } catch { }
         _hotkeys = null;
 

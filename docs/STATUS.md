@@ -42,8 +42,11 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   and the programs that were open, which is the part a person can check against their own screen. An earlier run named
   one window by a path (`C:\ProgramData\GitHub\HostedComputeAgent\hosted-compu...`), which is why it now names the
   program behind each window and leaves anything with a path in it out;
-- a run started outside the window appears on the shelf without anyone touching it: **46,000 ms** after the command
-  line was started, the card had changed;
+- a run started outside the window appears on the shelf without anyone touching it, showing its own number: the card
+  reads the run's milliseconds rather than the last run the window did itself. An earlier version of this check
+  compared two card texts cut at 80 characters and passed on the cut while the card still showed the old number - and
+  when it was tightened the window turned out to have stopped refreshing its history entirely, because registering the
+  hotkeys disposed the refresh timer. Both are fixed; the check now requires the number;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
 - every state of the window has been photographed on every push: empty, never-run, has-run, Ask, a run in progress, and
