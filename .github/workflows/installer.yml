@@ -439,6 +439,12 @@ jobs:
               throw "the Activity view did not show why a run failed: '$($bgJson.activitySaid)'"
             }
             Say "Activity said why a run failed, in $($bgJson.activityReasonAfterMs) ms: '$($bgJson.activitySaid)'"
+            # A run that stopped before its first step has no steps that did what the skill says, so the panel leaves that
+            # section out rather than contradicting the failure printed above it.
+            if ($bgJson.whyAfterNoStepRun -ne "hidden") {
+              throw "the panel claimed decisions for a run that never got to a step: '$($bgJson.whyAfterNoStepRun)'"
+            }
+            Say "a run that stopped before its first step left the why-it-went-there section out"
 
             Say "launching it the way a person would"
             # Launched with --shown so the picture is taken after the page has drawn. The screen going still is not the

@@ -1489,6 +1489,16 @@ public sealed class MainForm : Form
             report["notifiedFailures"] = notified;
             report["notifiedOnce"] = TellAboutFailures().Count == 0;
 
+            // That record has no steps in it, so the panel must not say every step did what the skill says: it would
+            // contradict the failure printed above it. The section is left out for a run that stopped before its first
+            // step, and this reads the panel to prove it.
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            await WaitForPage("(document.querySelector('.card')||{}).innerText || ''",
+                v => v.Contains("the check wrote this failure", StringComparison.OrdinalIgnoreCase), 10_000);
+            report["whyAfterNoStepRun"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const t = Array.from(document.querySelectorAll('#panelBody .assert .t')).map(e => e.innerText.trim());" +
+                " return t.includes('Why it went there') ? 'shown' : 'hidden'; })()"), 20);
+
             report["ceilingCard"] = Trim(ceilingText, 220);
             report["ceilingShownOnCard"] = ceilingText.Contains("stopped responding");
 

@@ -256,6 +256,12 @@ function statusPill(skill) {
   return `<div class="pill ${skill.status}">${esc(t()[skill.status])}</div>`;
 }
 
+// "Nothing had to be decided: every step did what the skill says" is the truth about a run that ran. A run that stopped
+// before its first step - a failure written by the check, a value that could not be written - has no steps to have done
+// anything, and saying so there would contradict the failure printed above it. The section is left out instead.
+const showWhy = (skill, decisions, learned) =>
+  !hasRun(skill) || (skill.stepsRan ?? 0) > 0 || decisions.length > 0 || learned.length > 0;
+
 function card(skill, index) {
   // A run that stopped has no time to show; printing 0 ms would read as "instant" instead of "did not finish".
   // A skill that has never run says so once, in the badge: repeating it under the name spends a line on nothing.
@@ -355,10 +361,10 @@ function panel(skill) {
       <div class="t">${esc(t().stepsTitle)}</div>
       <div class="steplist" style="margin-top:8px">${steps}</div>
     </div>
-    <div class="assert">
+    ${showWhy(skill, decisions, learned) ? `<div class="assert">
       <div class="t">${esc(t().whyTitle)}</div>
       <ul>${decisions || `<li>${esc(hasRun(skill) ? t().noDecisionsNeeded : t().noDecisions)}</li>`}</ul>
-    </div>
+    </div>` : ""}
     ${learned ? `<div class="assert"><div class="t">${esc(t().learnedTitle)}</div><ul>${learned}</ul></div>` : ""}
     <div class="assert">
       <div class="t">${esc(t().assertionsTitle)}</div>

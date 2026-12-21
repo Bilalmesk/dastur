@@ -56,6 +56,9 @@ public sealed class UiBridge
                 // Whether this skill has ever run, so the panel can tell "nothing decided yet" from "nothing needed
                 // deciding": a skill that has run with no decisions is a skill whose steps all did what they say.
                 hasRun = last is not null,
+                // Whether the last run got as far as a step. A failure that happened before the first step is not a run
+                // whose steps did what the skill says, and the panel says nothing about decisions for it.
+                stepsRan = last?.Steps.Count ?? 0,
                 status = StatusOf(last),
                 statusText = StatusText(last),
                 lastRun = last is null ? "" : When(last.StartedAt),

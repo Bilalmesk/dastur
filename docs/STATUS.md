@@ -109,6 +109,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
+- a run that stopped before its first step does not claim its steps did what the skill says: the panel leaves the
+  "why it went there" section out rather than printing *"every step did what the skill says"* under a failure that never
+  reached a step, which is what the installed picture on `a744cf2` showed it doing;
 - the picture of the installed window is taken after the page has said it drew, not after the screen stopped changing:
   the two are different, and a window that has not painted yet is perfectly still - the photograph on `d70bc35` was of a
   blank white window for exactly that reason;
