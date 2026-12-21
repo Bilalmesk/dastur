@@ -335,6 +335,12 @@ jobs:
               throw "a run from outside the window did not appear on the shelf showing its own $($bgJson.outsideRunRecordedMs) ms: before '$($bgJson.cardBeforeOutsideRun)' after '$($bgJson.cardAfterOutsideRun)'"
             }
             Say "a run from the command line showed up on the shelf without touching the window, after $($bgJson.outsideRunWaitedMs) ms, showing its own $($bgJson.outsideRunRecordedMs) ms: '$($bgJson.cardAfterOutsideRun)'"
+            # The shelf follows the record on disk. It used to re-read on a thirty-second timer, so a run that had
+            # already happened could be invisible for half a minute - which is the shelf saying "not run yet" about
+            # something that ran. Six seconds is the bar; anything above it means the window is back on a timer.
+            if ($bgJson.outsideRunWaitedMs -gt 6000) {
+              throw "the card took $($bgJson.outsideRunWaitedMs) ms to show a run that had already happened; the shelf is meant to follow the record on disk, not a timer"
+            }
             # The total says how slow the run was; the steps say why. Without them a twenty-second run reads as the
             # app being slow when it may be waiting on the program it opened, and nobody can tell which.
             if (-not $bgJson.outsideRunSteps -or $bgJson.outsideRunSteps.Count -lt 1) {

@@ -63,6 +63,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   and the programs that were open, which is the part a person can check against their own screen. An earlier run named
   one window by a path (`C:\ProgramData\GitHub\HostedComputeAgent\hosted-compu...`), which is why it now names the
   program behind each window and leaves anything with a path in it out;
+- the shelf follows the record on disk: the window watches its library folder and re-reads when anything changes, so a
+  run that happened somewhere else shows up in about a second instead of whenever a half-minute timer next fired. The
+  check measures that latency and fails above six seconds;
 - a run started outside the window appears on the shelf without anyone touching it, showing its own number: the card
   reads the run's milliseconds rather than the last run the window did itself. An earlier version of this check
   compared two card texts cut at 80 characters and passed on the cut while the card still showed the old number - and

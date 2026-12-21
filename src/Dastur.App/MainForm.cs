@@ -51,6 +51,8 @@ public sealed class MainForm : Form
     private volatile bool _stopRequested;
     private readonly NotifyIcon _tray = new();
     private System.Windows.Forms.Timer? _refresh;
+    private FileSystemWatcher? _watch;
+    private int _refreshQueued;
     private bool _reallyExit;
     private bool _toldAboutTray;
 
@@ -208,15 +210,30 @@ public sealed class MainForm : Form
         // yet" after the 09:00 run is a shelf a person stops trusting. The window re-reads the history while it is
         // open, so a run from anywhere shows up without the person touching anything.
         _refresh = new System.Windows.Forms.Timer { Interval = 30_000 };
-        _refresh.Tick += (_, _) =>
-        {
-            if (!Visible || _stopRequested) return;
-            // A skill on a key or a schedule runs when nobody is watching, so a failure there is the one nobody would
-            // ever notice: the shelf keeps showing the last thing that worked.
-            TellAboutFailures();
-            try { Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement }); } catch { }
-        };
+        _refresh.Tick += (_, _) => RefreshFromDisk();
         _refresh.Start();
+
+        // And the moment something actually changes on disk. A timer alone means a run that happened somewhere else -
+        // a hotkey with the window closed, a scheduled run, the command line - shows up whenever the next tick falls,
+        // which is up to half a minute of the shelf saying "not run yet" about something that already ran. The record
+        // is on disk, so the disk says when it changed; the timer stays as the backstop for anything the watcher misses.
+        try
+        {
+            _watch = new FileSystemWatcher(_library.Root)
+            {
+                IncludeSubdirectories = true,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.DirectoryName,
+            };
+            _watch.Created += (_, _) => RefreshSoon();
+            _watch.Changed += (_, _) => RefreshSoon();
+            _watch.Deleted += (_, _) => RefreshSoon();
+            _watch.Renamed += (_, _) => RefreshSoon();
+            _watch.EnableRaisingEvents = true;
+        }
+        catch
+        {
+            // A library on a path that cannot be watched is not a reason to refuse to open: the timer still runs.
+        }
 
         _web.CoreWebView2.WebMessageReceived += OnMessage;
         _web.CoreWebView2.Navigate("https://dastur.local/index.html");
@@ -1051,6 +1068,8 @@ public sealed class MainForm : Form
     public void Quit()
     {
         _reallyExit = true;
+        try { _watch?.Dispose(); _watch = null; } catch { }
+        try { _refresh?.Stop(); } catch { }
         try { _tray.Visible = false; } catch { }
         Close();
     }
@@ -1175,8 +1194,9 @@ public sealed class MainForm : Form
             var beforeCard = Trim(beforeText, 4000);
             while (refreshWaited < 45_000)
             {
-                await Task.Delay(2000);
-                refreshWaited += 2000;
+                // Read often enough that the number is the shelf's own latency rather than the check's polling.
+                await Task.Delay(250);
+                refreshWaited += 250;
                 var now = await _web.CoreWebView2.ExecuteScriptAsync(
                     "(document.querySelector('.card')||{}).innerText || ''");
                 changed = Trim(now, 4000);
@@ -1932,6 +1952,45 @@ public sealed class MainForm : Form
         {
             File.WriteAllText(path + ".error.txt", ex.ToString());
             Captured?.Invoke(path + ".error.txt");
+        }
+    }
+
+    /// <summary>
+    /// Re-reads the shelf and the history, and tells the person about anything that failed while they were not looking.
+    /// Called when the files change and on the slow timer, so the window is right whether or not the change came from
+    /// this window.
+    /// </summary>
+    private void RefreshFromDisk()
+    {
+        try
+        {
+            // A skill on a key or a schedule runs when nobody is watching, so a failure there is the one nobody would
+            // ever notice: the shelf keeps showing the last thing that worked.
+            TellAboutFailures();
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+        }
+        catch
+        {
+            // The window is closing, or the page is not there yet: the next change or tick will do it.
+        }
+    }
+
+    /// <summary>One refresh per burst: a run writes several files, and the page does not need the state for each.</summary>
+    private void RefreshSoon()
+    {
+        if (Interlocked.Exchange(ref _refreshQueued, 1) == 1) return;
+        try
+        {
+            BeginInvoke(new Action(async () =>
+            {
+                await Task.Delay(250);
+                Interlocked.Exchange(ref _refreshQueued, 0);
+                RefreshFromDisk();
+            }));
+        }
+        catch
+        {
+            Interlocked.Exchange(ref _refreshQueued, 0);
         }
     }
 
