@@ -206,6 +206,17 @@ public sealed class ReplayEngine
         {
             case StepKind.Launch:
                 if (string.IsNullOrEmpty(step.Text)) return (StepStatus.Failed, "launch step has no process");
+
+                // Starting a second copy of something that is already open is how a skill ends up with two identical
+                // windows and a control that cannot be told apart. A person pressing Run twice on a note skill wants
+                // one Notepad, not two, and the step says what it did.
+                if (_desktop.ProcessRunning(step.Text!))
+                {
+                    if (!string.IsNullOrEmpty(step.WindowTitle) && !WaitUntil(() => _resolver.WindowPresent(step.WindowTitle!), timeout, options))
+                        return (StepStatus.Failed, $"{step.Text} is already running but no window matching \"{step.WindowTitle}\" is on screen after {timeout} ms");
+                    return (StepStatus.Ok, "already running, so it was not started again");
+                }
+
                 try { _desktop.Launch(step.Text!); }
                 catch (Exception ex) { return (StepStatus.Failed, $"could not launch {step.Text}: {ex.Message}"); }
                 if (!string.IsNullOrEmpty(step.WindowTitle) && !WaitUntil(() => _resolver.WindowPresent(step.WindowTitle!), timeout, options))

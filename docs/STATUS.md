@@ -67,13 +67,14 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 240 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 242 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
 - the matcher: automation id over name, ambiguity, process and control-type rejection, ancestor tie-breaks,
   refusal to accept a control with nothing to identify it;
-- the replay engine against an in-memory desktop: verified runs, a skill with no steps failing with "there is
+- the replay engine against an in-memory desktop: a launch step that finds the program already running says so and
+  starts nothing, verified runs, a skill with no steps failing with "there is
   nothing to run" rather than verifying in a millisecond, a missing control failing at its step and
   stopping, an ambiguous control never being clicked, a failed assertion failing a run whose steps all ran,
   missing parameters failing before anything is typed, the coordinate fallback being off unless asked for,

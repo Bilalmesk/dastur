@@ -267,4 +267,53 @@ public class EngineTests
         Assert.Contains("no steps", result.Reason);
         Assert.Empty(result.Steps);
     }
+
+    [Fact]
+    public void A_skill_that_launches_something_already_open_does_not_open_a_second_one()
+    {
+        // Two identical windows is how a step ends up ambiguous, and a person pressing Run twice wants one Notepad.
+        var desktop = new FakeDesktop { Processes = { "notepad" } };
+        var resolver = new FakeResolver { Windows = { "Untitled - Notepad" } };
+        var engine = new ReplayEngine(resolver, new FakeInput(), desktop);
+        var skill = new Skill
+        {
+            Id = "note-1",
+            Name = "note",
+            Steps =
+            {
+                new Step { Index = 0, Kind = StepKind.Launch, Text = "notepad.exe", WindowTitle = "notepad" },
+            },
+            Assertions = { new Assertion { Kind = AssertionKind.ProcessRunning, Value = "notepad" } },
+        };
+
+        var result = engine.Run(skill);
+
+        Assert.True(result.Verified);
+        var step = Assert.Single(result.Steps);
+        Assert.Contains("already running", step.Detail);
+        Assert.Equal(0, desktop.Launched.Count);
+    }
+
+    [Fact]
+    public void A_skill_that_launches_something_not_open_starts_it()
+    {
+        var desktop = new FakeDesktop();
+        var resolver = new FakeResolver { Windows = { "Untitled - Notepad" } };
+        var engine = new ReplayEngine(resolver, new FakeInput(), desktop);
+        var skill = new Skill
+        {
+            Id = "note-2",
+            Name = "note",
+            Steps =
+            {
+                new Step { Index = 0, Kind = StepKind.Launch, Text = "notepad.exe", WindowTitle = "notepad" },
+            },
+            Assertions = { new Assertion { Kind = AssertionKind.ProcessRunning, Value = "notepad" } },
+        };
+
+        var result = engine.Run(skill);
+
+        Assert.True(result.Verified);
+        Assert.Single(desktop.Launched);
+    }
 }
