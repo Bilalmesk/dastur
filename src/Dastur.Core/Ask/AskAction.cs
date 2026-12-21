@@ -86,6 +86,12 @@ public sealed class AskStep
 
     /// <summary>How long the step took on the screen. Zero when it was never taken, which is not the same as instant.</summary>
     public int Ms { get; set; }
+
+    /// <summary>
+    /// Which window was in front when the app judged this step. The app looks at whatever is in front, and a run that
+    /// says the word was not on the screen has to say which screen it read.
+    /// </summary>
+    public string? WindowAtCheck { get; set; }
     public string? Detail { get; set; }
     /// <summary>
     /// What the model answered when asked, after this step, whether the task was finished. Kept because a run that

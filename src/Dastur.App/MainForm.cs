@@ -819,6 +819,7 @@ public sealed class MainForm : Form
                             {
                                 index = st.Index + 1,
                                 said = st.EvidenceSaid ?? "",
+                                window = st.WindowAtCheck ?? "",
                                 done = st.Executed,
                             }).ToList(),
                         });
@@ -840,7 +841,8 @@ public sealed class MainForm : Form
                         evidence = result.Evidence ?? "",
                         stepEvidence = result.Steps.Select(st => new
                         {
-                            index = st.Index + 1, said = st.EvidenceSaid ?? "", done = st.Executed,
+                            index = st.Index + 1, said = st.EvidenceSaid ?? "", window = st.WindowAtCheck ?? "",
+                            done = st.Executed,
                         }).ToList(),
                     });
                     ComeBack();

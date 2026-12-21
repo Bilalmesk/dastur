@@ -424,6 +424,7 @@ public sealed class AskSession
 
         if (_evidence.Of != GoalEvidence.Kind.ScreenText || _controls is null) return null;
 
+        if (_steps.Count > 0) _steps[^1].WindowAtCheck = _foreground()?.Title ?? "";
         var controls = _controls();
         // Only an ask that quoted words has anything that has to arrive before the save.
         if (_contentAt < 0 && _evidence.Content.Count > 0 && _evidence.ContentOnScreen(controls, out _))
