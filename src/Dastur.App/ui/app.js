@@ -281,7 +281,6 @@ function card(skill, index) {
       ${skill.hotkey ? `<span class="key ${skill.hotkeyProblem ? "taken" : ""}" title="${esc(skill.hotkeyProblem || "")}">${esc(chord(skill.hotkey))}${skill.hotkeyProblem ? " · " + esc(t().taken) : ""}</span>` : ""}
       ${skill.schedule ? `<span class="sched">${esc(skill.schedule)}${skill.scheduleNext ? " · " + esc(skill.scheduleNext) : ""}</span>` : ""}
     </div>
-    <div class="bar"><i style="width:${Math.min(100, (skill.ms / 2000) * 100)}%"></i></div>
   </div>`;
 }
 

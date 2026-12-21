@@ -70,8 +70,6 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .thumb b{position:absolute;inset-inline-end:5px;bottom:4px;font-size:9.5px;color:#9AA0A6;font-weight:600;font-variant-numeric:tabular-nums}
 .foot{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);gap:8px}
 .key{font-family:Consolas,monospace;font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#3D4247;background:#FCFBF8;direction:ltr;unicode-bidi:isolate}
-.bar{height:3px;border-radius:2px;background:#EDEAE2;overflow:hidden;margin-top:10px}
-.bar i{display:block;height:100%;background:var(--accent);width:0}
 
 .panel{width:392px;border-inline-start:1px solid var(--line);background:#FBFAF7;display:flex;flex-direction:column;min-height:0;flex:none}
 .panel .ph{padding:18px 20px 14px;border-bottom:1px solid var(--line)}

@@ -109,6 +109,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
+- every card carried a thin bar along its bottom, filled in proportion to how long the run took out of two seconds -
+  with no label and no scale, a 5 ms run drew an empty grey line with a dot at the left end, which reads as a drawing
+  fault. The card already says the time in milliseconds, so the bar is gone;
 - the mark beside a run in the panel's last-runs list follows the run: a failed run has a red cross, a paused one a
   dash, and only a run that worked has the green tick - the picture on `daff252` had a green tick beside "Failed";
 - a run that stopped before its first step does not claim its steps did what the skill says: the panel leaves the
