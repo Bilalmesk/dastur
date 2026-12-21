@@ -109,6 +109,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
+- the ask check's deadline was three minutes, below the slowest real ask measured on a runner (448 s): it killed the
+  window mid-run and reported its own deadline as though the app had failed. The check now waits twelve minutes, its
+  backstop is fourteen, the job's give-up is fifteen, and the app photographs the Ask view when it comes back so the
+  screen a person watches has been looked at;
 - every card carried a thin bar along its bottom, filled in proportion to how long the run took out of two seconds -
   with no label and no scale, a 5 ms run drew an empty grey line with a dot at the left end, which reads as a drawing
   fault. The card already says the time in milliseconds, so the bar is gone;

@@ -1689,7 +1689,11 @@ public sealed class MainForm : Form
             // With a model, the window says "working it out" at once and the answer comes much later. The check waits
             // for the answer - "kept" or "not kept" - not for the first thing the window says, which is why the first
             // version of this recorded 518 ms and the progress line as though it were the result.
-            var patience = configured ? 180_000 : 30_000;
+            // The slowest measured ask on a runner took 448,156 ms, so three minutes was a deadline below a real run:
+            // the check killed the window while the model was still working, and reported its own deadline as though
+            // the app had failed. The session stops itself at fifteen minutes; this waits past the slowest real run and
+            // short of that ceiling, so a stuck ask still reports itself rather than being killed.
+            var patience = configured ? 720_000 : 30_000;
             var said = "";
             var progress = "";
             var waited = 0;
@@ -1723,6 +1727,23 @@ public sealed class MainForm : Form
             var stepsText = await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.getElementById('askSteps')||{}).innerText || ''");
             report["askSteps"] = Trim(stepsText.Replace("\r", " ").Replace("\n", " | "), 800);
+
+            // The window gets out of the way while the model works, so the picture has to be taken after it comes back.
+            // Nobody has looked at the Ask view with a real model: a photograph is the only way to see what a person
+            // watching this actually gets, and every layout fault so far was invisible in the code and plain in a picture.
+            report["windowBackMs"] = await WaitUntil(() => Task.FromResult(WindowState == FormWindowState.Normal), 30_000);
+            await Task.Delay(900);
+            try
+            {
+                var shot = new Dastur.Windows.ScreenCapture().Capture();
+                if (shot is not null)
+                {
+                    var shotPath = Path.ChangeExtension(path, null) + "-ask.png";
+                    File.WriteAllBytes(shotPath, shot);
+                    report["picture"] = Path.GetFileName(shotPath);
+                }
+            }
+            catch (Exception ex) { report["pictureError"] = ex.Message; }
 
             report["ok"] = true;
             report["askSaid"] = said;

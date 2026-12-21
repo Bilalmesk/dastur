@@ -87,13 +87,14 @@ internal static class Program
 
         if (askTo is not null)
         {
-            // A model takes tens of seconds to work a screen out; with no model the answer is immediate. The window
-            // gets long enough for the slower of the two, and the check still writes down how long it actually took.
-            var askTimeout = new System.Windows.Forms.Timer { Interval = 240_000 };
+            // The slowest real ask measured on a runner took 448 seconds, and the session stops itself at fifteen
+            // minutes. This is the backstop above both: a check that hangs has to report itself, and it must not fire
+            // before the window's own sentence can.
+            var askTimeout = new System.Windows.Forms.Timer { Interval = 840_000 };
             askTimeout.Tick += (_, _) =>
             {
                 askTimeout.Stop();
-                File.WriteAllText(askTo + ".json", "{\"ok\":false,\"error\":\"the ask check did not finish within 240 seconds\"}");
+                File.WriteAllText(askTo + ".json", "{\"ok\":false,\"error\":\"the ask check did not finish within 14 minutes\"}");
                 form.Quit();
             };
             askTimeout.Start();
