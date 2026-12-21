@@ -1174,7 +1174,9 @@ public sealed class MainForm : Form
             }
             await Task.Delay(1000);
 
-            const int ceilingMs = 400;
+            // Below any real run: the slowest measured four-step run is 1540 ms and the fastest is a few hundred, so a
+            // ceiling of 150 ms proves the cut-off without depending on how slow the skill happens to be on the day.
+            const int ceilingMs = 150;
             var ceilingClock = System.Diagnostics.Stopwatch.StartNew();
             if (skill is not null) RunSkill(skill.Id, "app", ceilingMs);
             var ceilingWaited = ceilingClock.ElapsedMilliseconds;

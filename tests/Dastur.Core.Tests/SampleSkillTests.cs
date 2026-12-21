@@ -47,6 +47,18 @@ public class SampleSkillTests
     }
 
     [Fact]
+    public void The_first_skill_does_not_leave_a_save_dialog_open_on_the_persons_screen()
+    {
+        // Saving with ctrl+s and no path opens Save As - a window the skill did not expect, sitting there after the run
+        // says it worked. The first card types the note and leaves the saving to the person.
+        var skill = SampleSkill.For(new SampleEditor("notepad", "Document", "Text Editor", "15"), Now);
+
+        Assert.DoesNotContain(skill.Steps, s => s.Kind == StepKind.Keys);
+        Assert.DoesNotContain(skill.Assertions, a => a.Kind == AssertionKind.FileExists);
+        Assert.Equal(3, skill.Steps.Count);
+    }
+
+    [Fact]
     public void The_sample_has_one_stable_name_and_id_so_seeding_twice_does_not_make_two_cards()
     {
         var first = SampleSkill.For(new SampleEditor("notepad", "Document", "Text Editor", "15"), Now);

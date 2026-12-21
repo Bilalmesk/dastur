@@ -58,7 +58,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 239 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 240 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -93,7 +93,8 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
   touched by it;
 - the first skill a person sees: written from the control the machine has (a `Document` with an automation id, or an
   `Edit` without one), it validates, it asserts the process and the text rather than a window title that changes with
-  the Notepad version, it keeps one id so seeding twice makes one card, and it survives the round trip through the file;
+  the Notepad version, it keeps one id so seeding twice makes one card, it does not leave a Save As dialog open (no
+  ctrl+s in a first card), and it survives the round trip through the file;
 - a file in the library folder that is not a skill is not listed as one (a settings file kept there put a phantom
   card on the shelf with no name and no steps, which the installer check found);
 - the model a person types into the window: it survives a restart, an address typed without a scheme gets one,

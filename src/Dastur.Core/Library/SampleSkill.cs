@@ -55,8 +55,10 @@ public static class SampleSkill
                     TimeoutMs = 15000,
                 },
                 new Step { Index = 2, Kind = StepKind.SetText, Target = target, Text = Note, WindowTitle = Process, TimeoutMs = 5000 },
-                new Step { Index = 3, Kind = StepKind.Keys, Target = target, Keys = new List<string> { "ctrl", "s" }, WindowTitle = Process, TimeoutMs = 5000 },
             },
+            // No ctrl+s: saving opens a Save As dialog, which is a window the skill did not expect and the first thing a
+            // person would see it leave on their screen. The first card shows what the app does - it types the note -
+            // and leaves the file for them to save.
             Assertions =
             {
                 new Assertion { Kind = AssertionKind.ProcessRunning, Value = Process },
