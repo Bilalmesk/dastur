@@ -109,6 +109,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
+- the ask's evidence decision now has a real-window test: a model that only ever presses Save, a real target, the app
+  typing the person's own words, and the run having to end `Done` because the status line said "Saved". It prints every
+  step's evidence, so a failure says what the app saw instead of only that it failed;
 - the app called a run stuck after the task had worked: on the runner it typed the words, the save wrote them to the
   file, the field was cleared, the status line said "Saved" - and the app, which requires the quoted words to be on
   screen, found an empty field and stopped. A save that works usually clears the field it saved. The app now counts
