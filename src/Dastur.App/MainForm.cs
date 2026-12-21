@@ -67,6 +67,7 @@ public sealed class MainForm : Form
     private bool _backgroundDone;
     private volatile bool _stopRequested;
     private readonly NotifyIcon _tray = new();
+    private ContextMenuStrip? _trayMenu;
     private System.Windows.Forms.Timer? _refresh;
     private FileSystemWatcher? _watch;
     private FileSystemWatcher? _parentWatch;
@@ -143,14 +144,20 @@ public sealed class MainForm : Form
         _tray.Icon = System.Drawing.SystemIcons.Application;
         _tray.Text = "Dastur";
         _tray.Visible = true;
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("Open Dastur", null, (_, _) =>
-        {
-            Show();
-            WindowState = FormWindowState.Normal;
-            Activate();
-        });
-        menu.Items.Add("Quit Dastur", null, (_, _) => Quit());
+        // The skills are in the tray too: a program that is always available should let a person see what they have
+        // and run one without remembering a key or opening the window.
+        var menu = TrayMenu.Build(
+            _library.List(),
+            skill => _library.HotkeyFor(skill.Id),
+            skill => RunSkill(skill.Id, trigger: "tray"),
+            () =>
+            {
+                Show();
+                WindowState = FormWindowState.Normal;
+                Activate();
+            },
+            Quit);
+        _trayMenu = menu;
         // A warning that cannot be acted on is half a warning: clicking it opens the window on the skill it was about.
         _tray.BalloonTipClicked += (_, _) =>
         {
@@ -2362,6 +2369,33 @@ public sealed class MainForm : Form
     /// Called when the files change and on the slow timer, so the window is right whether or not the change came from
     /// this window.
     /// </summary>
+    /// <summary>Rebuilds the tray menu from the shelf. Cheap, and called whenever the shelf changes.</summary>
+    private void RefreshTray()
+    {
+        try
+        {
+            var skills = _library.List();
+            var old = _trayMenu;
+            _trayMenu = TrayMenu.Build(
+                skills,
+                skill => _library.HotkeyFor(skill.Id),
+                skill => RunSkill(skill.Id, trigger: "tray"),
+                () =>
+                {
+                    Show();
+                    WindowState = FormWindowState.Normal;
+                    Activate();
+                },
+                Quit);
+            _tray.ContextMenuStrip = _trayMenu;
+            old?.Dispose();
+        }
+        catch
+        {
+            // A shelf that cannot be read is the window's problem to report; the tray keeps the menu it had.
+        }
+    }
+
     private void RefreshFromDisk()
     {
         // The backstop also re-arms the watcher, so a folder that came back while nothing was watching is followed again
@@ -2372,6 +2406,9 @@ public sealed class MainForm : Form
             // A skill on a key or a schedule runs when nobody is watching, so a failure there is the one nobody would
             // ever notice: the shelf keeps showing the last thing that worked.
             TellAboutFailures();
+            // The tray lists the skills, so it follows the shelf the same way the window does: a skill taught or kept
+            // while the window is closed has to be in the menu without restarting the program.
+            RefreshTray();
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
         }
         catch

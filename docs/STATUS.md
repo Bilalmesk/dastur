@@ -119,6 +119,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- the tray menu lists the skills, each with its key beside it, and one click runs it: it held "Open Dastur" and
+  "Quit Dastur" and nothing else, so a person with skills on hotkeys had no way to see them, and a person who had not
+  memorised a key had no way to run one without opening the window. The menu is rebuilt whenever the shelf changes, so
+  a skill taught or kept while the window is closed appears without restarting the program;
 - a kept skill's name now holds the whole clause: the runner's ask was kept as "Put your text into the body field",
   which names the field and drops the button the task presses. Names run to twelve words and 56 characters, and a
   dash is a clause break like a comma - "press Save note - you will know it worked" was leaving a name ending in " -";
