@@ -35,8 +35,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   the check wrote this failure to prove one reaches you"* - and says it again on the next look: no;
 - a fresh install opens with a skill on the shelf, written for the Notepad on that machine: the window's own report says
   *"wrote \"notepad note\" for the Document this Notepad has (#15)"*, the file is `%LOCALAPPDATA%\Dastur\skills\notepad-note.json`
-  with 4 steps, and that skill runs `VERIFIED in 1825 ms` - launch 34 ms, wait 93 ms, type 197 ms, ctrl+s 151 ms, with
-  `ProcessRunning("notepad")` and the note's text both holding;
+  with 3 steps, and that skill runs `VERIFIED in 566 ms` - launch 43 ms, wait 129 ms, type 250 ms, with
+  `ProcessRunning("notepad")` and the note's text both holding. It does not press ctrl+s: an earlier version did, and the
+  Save As dialog it opened was still on screen after the run said it worked;
 - a run that cannot finish ends and says why: the check runs the window's own run path with a **400 ms** ceiling, the
   run is cut off after **434 ms**, the record is `failed`, and the card reads, verbatim: *"it stopped responding after
   under a second, after step 3 (type into Document \"Text Editor\" #15 in notepad) finished, so the run was ended.
