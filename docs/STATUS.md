@@ -109,6 +109,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
+- the Windows suite was filtered by naming the classes to include, so the new real-window ask test ran nowhere and the
+  run reported "13 tests, 13 passed" as though it had. The filter now names only the two exceptions (the replay on a
+  different machine, and the live-model test), so a new class runs by default, and `scripts/check-workflows.py` fails
+  when the inclusion form comes back and a class is in none of the filters;
 - the ask's evidence decision now has a real-window test: a model that only ever presses Save, a real target, the app
   typing the person's own words, and the run having to end `Done` because the status line said "Saved". It prints every
   step's evidence, so a failure says what the app saw instead of only that it failed;

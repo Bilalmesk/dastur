@@ -55,9 +55,14 @@ jobs:
           $env:DASTUR_SKILL_PATH = ""
           $env:DASTUR_WINDOW_SHOT = Join-Path $env:RUNNER_TEMP "dastur-window.png"
           $log = Join-Path $env:RUNNER_TEMP "timings.txt"
+          # Everything except the two that cannot run here: the replay on a different machine is a separate step, and
+          # LiveModelTests needs a model on the machine. This used to be a list of the classes to include, which meant
+          # a new test class ran nowhere - AskEvidenceTests sat in the repository for a run without being run at all.
+          # A rule that names every class has to be edited to add one; a rule that names only the exceptions runs the
+          # new one by default.
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `
             --no-build `
-            --filter "(FullyQualifiedName~EndToEndTests|FullyQualifiedName~HotkeyTests|FullyQualifiedName~ScheduledRunTests|FullyQualifiedName~WindowTests|FullyQualifiedName~TeachTests)&FullyQualifiedName!~A_skill_recorded_in_another_run" `
+            --filter "FullyQualifiedName!~A_skill_recorded_in_another_run&FullyQualifiedName!~LiveModelTests" `
             --blame-hang-timeout 5m `
             --logger "console;verbosity=detailed" 2>&1 | Tee-Object -FilePath $log
           $code = $LASTEXITCODE

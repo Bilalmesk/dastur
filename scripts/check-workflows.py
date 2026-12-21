@@ -84,6 +84,34 @@ def main() -> int:
             if not os.path.exists(os.path.join(ROOT, "scripts", script)):
                 problems.append(f"{name}: names scripts/{script}, which is not in the repository")
 
+    # A Windows test class that no filter runs is a test that is not a test. The suite is filtered per class, and a
+    # class added without editing the filter ran nowhere: AskEvidenceTests sat in the repository for a whole run
+    # without being run once. Either the filter lists the classes to include - and then every class has to be in it -
+    # or it lists only the exceptions, and a new class runs by default.
+    suite = os.path.join(ROOT, "tests", "Dastur.Windows.Tests")
+    if os.path.isdir(suite):
+        classes = set()
+        for name in os.listdir(suite):
+            if not name.endswith(".cs"):
+                continue
+            with open(os.path.join(suite, name), encoding="utf-8") as handle:
+                classes.update(re.findall(r"public class (\w+Tests)\b", handle.read()))
+
+        build = ""
+        build_path = os.path.join(WORKFLOWS, "build.yml")
+        if os.path.exists(build_path):
+            with open(build_path, encoding="utf-8") as handle:
+                build = handle.read()
+
+        # The exclusion form runs every class it does not name, so nothing can be missed silently. Only the inclusion
+        # form needs checking, and it needs it for every class.
+        if "FullyQualifiedName!~" not in build:
+            for name in sorted(classes):
+                if name not in build:
+                    problems.append(
+                        f"build.yml: the Windows tests are filtered by name and '{name}' is in none of the filters, "
+                        f"so it never runs")
+
     for problem in problems:
         print(f"workflows: {problem}", file=sys.stderr)
     if problems:
