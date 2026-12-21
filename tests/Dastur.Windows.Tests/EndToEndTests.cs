@@ -109,7 +109,12 @@ public class EndToEndTests
         var skill = Teach();
         KillLeftovers();
 
-        var save = skill.Steps.First(s => s.Kind == StepKind.Invoke);
+        // Named rather than found with First(): a teach that recorded no button at all is a different failure from a
+        // run that found the button when it should not have, and the message has to say which one happened.
+        var save = skill.Steps.FirstOrDefault(s => s.Kind == StepKind.Invoke)
+                   ?? throw new InvalidOperationException(
+                       "teaching the task recorded no button to press, so there is nothing to break: " +
+                       string.Join(" | ", skill.Steps.Select(s => s.Describe())));
         save.Target!.Name = "Save everything";
         save.Target.AutomationId = "no-such-button";
 

@@ -111,23 +111,79 @@ public sealed class ScriptedRecorder : IDisposable
         });
     }
 
-    /// <summary>Clicks a control at its centre with real mouse input, then records what was under the cursor.</summary>
+    /// <summary>
+    /// Clicks a control at its centre with real mouse input, then records what was under the cursor.
+    ///
+    /// A window that has only just appeared is still laying itself out, so a click sent at the control's position can
+    /// land on the form behind it - and the compiler then records a focus on a pane where the person pressed a button.
+    /// A person clicks what they see and tries again if nothing happens, so this does too: it looks at what the click
+    /// actually landed on, clicks again if it was not the control, and says what it found if it never gets there.
+    /// </summary>
     public void Click(ElementTarget target)
     {
         var found = Find(target);
-        var bounds = found.Target.LastBounds ?? throw new InvalidOperationException($"{target.Describe()} has no bounds");
-        _input.Click(bounds.CenterX, bounds.CenterY);
-        Thread.Sleep(150);
+        ElementTarget? under = null;
 
-        var under = _observer.ElementAt(bounds.CenterX, bounds.CenterY) ?? found.Target;
+        for (var attempt = 0; attempt < 4; attempt++)
+        {
+            var bounds = found.Target.LastBounds ?? throw new InvalidOperationException($"{target.Describe()} has no bounds");
+            _input.Click(bounds.CenterX, bounds.CenterY);
+            Thread.Sleep(150);
+
+            under = _observer.ElementAt(bounds.CenterX, bounds.CenterY);
+            if (under is not null && LandedOn(under, found.Target)) break;
+
+            // It moved while it was being clicked, or it is not drawn yet: find it again and try once more.
+            under = null;
+            Thread.Sleep(200);
+            found = Find(target);
+        }
+
+        if (under is null || !LandedOn(under, found.Target))
+            throw new InvalidOperationException(
+                $"the click on {target.Describe()} landed on {under?.Describe() ?? "nothing"}, so it was not recorded");
+
+        // A click on a button's own words is a click on the button: what gets recorded is the control, not the text
+        // inside it, or the skill would be taught to click a label.
+        var recorded = string.Equals(under.ControlType, found.Target.ControlType, StringComparison.OrdinalIgnoreCase)
+                       && (SameId(under, found.Target) || SameName(under, found.Target))
+            ? under
+            : found.Target;
+
         _recording.Events.Add(new RecordedEvent
         {
             Kind = EventKind.Click,
-            Element = under,
+            Element = recorded,
             Window = _observer.ForegroundWindow(),
             TsMs = _clock.ElapsedMilliseconds,
         });
     }
+
+    /// <summary>Whether a click at this point landed on the control that was meant, or on something inside it.</summary>
+    private static bool LandedOn(ElementTarget under, ElementTarget wanted)
+    {
+        if (Same(under, wanted)) return true;
+        foreach (var ancestor in under.Path)
+        {
+            if (!string.Equals(ancestor.ControlType, wanted.ControlType, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!string.IsNullOrEmpty(wanted.Name) && string.Equals(ancestor.Name, wanted.Name, StringComparison.Ordinal)) return true;
+            if (!string.IsNullOrEmpty(wanted.AutomationId)
+                && string.Equals(ancestor.AutomationId, wanted.AutomationId, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    private static bool Same(ElementTarget a, ElementTarget b) =>
+        string.Equals(a.ControlType, b.ControlType, StringComparison.OrdinalIgnoreCase)
+        && (SameId(a, b) || SameName(a, b));
+
+    private static bool SameId(ElementTarget a, ElementTarget b) =>
+        !string.IsNullOrEmpty(a.AutomationId) && !string.IsNullOrEmpty(b.AutomationId)
+        && string.Equals(a.AutomationId, b.AutomationId, StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameName(ElementTarget a, ElementTarget b) =>
+        !string.IsNullOrEmpty(a.Name) && !string.IsNullOrEmpty(b.Name)
+        && string.Equals(a.Name, b.Name, StringComparison.Ordinal);
 
     private FoundElement Find(ElementTarget target)
     {
