@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using FlaUI.UIA3;
 using Dastur.Core.Model;
@@ -44,10 +46,33 @@ public sealed class UiaObserver : IDisposable
     /// The controls in the window in front, as a list a model can choose from by number. Only things a person
     /// could name are offered: a control with no name and no automation id is not something a model should pick.
     /// </summary>
-    public IReadOnlyList<ElementTarget> Controls(int max = 400)
+    public IReadOnlyList<ElementTarget> Controls(int max = 400) => ControlsOf(GetForegroundWindow(), max);
+
+    /// <summary>
+    /// The controls of the window this program has in front, rather than of whatever window happens to be in front.
+    ///
+    /// The ask works on one program, and the app gets out of the way while it does. Reading "the window in front" then
+    /// depends on which window Windows picked - the terminal, the app coming back, anything - and a run that judged the
+    /// wrong screen said a task had failed while its file held the words. The program is the stable thing; the window in
+    /// front is not.
+    /// </summary>
+    public IReadOnlyList<ElementTarget> ControlsFor(string process, int max = 400)
+    {
+        if (string.IsNullOrWhiteSpace(process)) return Controls(max);
+        var wanted = Path.GetFileNameWithoutExtension(process.Trim());
+        foreach (var window in Win32Windows.Visible())
+        {
+            var owner = Uia.Safe(() => Process.GetProcessById(window.Pid).ProcessName) ?? "";
+            if (!string.Equals(owner, wanted, StringComparison.OrdinalIgnoreCase)) continue;
+            if (string.IsNullOrWhiteSpace(window.Title)) continue;
+            return ControlsOf(window.Handle, max);
+        }
+        return Controls(max);
+    }
+
+    private IReadOnlyList<ElementTarget> ControlsOf(IntPtr hwnd, int max)
     {
         var list = new List<ElementTarget>();
-        var hwnd = GetForegroundWindow();
         if (hwnd == IntPtr.Zero) return list;
 
         var root = Uia.Safe(() => _automation.FromHandle(hwnd));

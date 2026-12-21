@@ -755,7 +755,7 @@ public sealed class MainForm : Form
                         _askWindowSeen = (window?.Title ?? "") + " / " + (window?.Process ?? "");
                         return window;
                     },
-                    _ => capture.Capture(), ReadControls);
+                    _ => capture.Capture(), ReadControls, process => observer.ControlsFor(process));
 
                 IReadOnlyList<Dastur.Core.Model.ElementTarget>? seen = null;
                 IReadOnlyList<Dastur.Core.Model.ElementTarget> ReadControls()

@@ -440,6 +440,39 @@ public class AskTests
     }
 
     [Fact]
+    public void The_ask_judges_the_program_it_is_working_on_not_whatever_window_is_in_front()
+    {
+        // The installed app gets out of the way while it works, and reading "the window in front" then depends on which
+        // window Windows picked. On the runner the run found the words on screen and never found the word the person
+        // named, because it was reading a screen that was not the program's. The program is the stable thing.
+        var resolver = new FakeResolver { Windows = { "Untitled - Notepad" } };
+        resolver.Elements.Add(Body());
+        resolver.Elements.Add(Save());
+        resolver.Elements.Add(StatusLine());
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        // What is in front is not the program: a window with a "Saved" line and none of the person's words.
+        IReadOnlyList<ElementTarget> inFront = new List<ElementTarget>
+        {
+            new() { Process = "terminal", ControlType = "Text", Name = "Saved" },
+        };
+
+        var session = new AskSession(resolver, new FakeDesktop(), new AskOptions { MaxSteps = 6 },
+            () => Window, null, () => inFront, _ => Snapshot(resolver));
+
+        var i = 0;
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => (i++ % 2) == 0
+                ? new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello from a model" }
+                : new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.True(result.Status == AskStatus.Done,
+            string.Join(" || ", result.Steps.Select(st => $"{st.Index}:{st.Action.Kind}:{st.EvidenceSaid}")));
+        Assert.Contains("Saved to", result.Message);
+    }
+
+    [Fact]
     public void A_save_that_clears_the_field_and_says_saved_is_the_save_working()
     {
         // The runner, exactly: the app typed the words, the save wrote them to the file, the field was cleared, the

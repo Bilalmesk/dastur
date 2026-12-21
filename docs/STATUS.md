@@ -116,6 +116,11 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask's evidence decision now has a real-window test: a model that only ever presses Save, a real target, the app
   typing the person's own words, and the run having to end `Done` because the status line said "Saved". It prints every
   step's evidence, so a failure says what the app saw instead of only that it failed;
+- the app judged whatever window was in front, and while it works it gets out of the way, so on the runner it read a
+  screen that was not the program's: the words were found, the person's word for success was not, and the run was
+  called stuck. The ask now judges the window of **the program it is working on**, by process, and falls back to the
+  window in front only when that program has no window to read. A test holds it: a decoy window in front with a
+  "Saved" line and none of the person's words, and the program's own screen behind it, has to end `Done`;
 - that fix is proved against a real window and **not yet proved in the installed app**: on `42f838d` the window still
   said "not kept", and the run's own record says why - at the save after the words went in it found the quoted words on
   the screen and did not find the word "saved" - while the same decision on the same target app in the Windows suite

@@ -48,6 +48,21 @@ public sealed class AskSession
     private readonly Func<WindowInfo?> _foreground;
     private readonly Func<string, byte[]?> _screenshot;
     private readonly Func<IReadOnlyList<ElementTarget>>? _controls;
+    private readonly Func<string, IReadOnlyList<ElementTarget>>? _controlsOf;
+
+    /// <summary>The program the run started on. Every screen it judges is that program's, not whatever is in front.</summary>
+    private string _workingProcess = "";
+
+    /// <summary>The screen the run is looking at: the working program's window when that is known, else the front one.</summary>
+    private IReadOnlyList<ElementTarget> Screen()
+    {
+        if (_controlsOf is not null && !string.IsNullOrWhiteSpace(_workingProcess))
+        {
+            var list = _controlsOf(_workingProcess);
+            if (list.Count > 0) return list;
+        }
+        return _controls?.Invoke() ?? Array.Empty<ElementTarget>();
+    }
     private readonly Recording _recording;
 
     /// <summary>What the ask said success would look like, once it has been read out of the person's words.</summary>
@@ -84,7 +99,10 @@ public sealed class AskSession
         AskOptions? options = null,
         Func<WindowInfo?>? foreground = null,
         Func<string, byte[]?>? screenshot = null,
-        Func<IReadOnlyList<ElementTarget>>? controls = null)
+        Func<IReadOnlyList<ElementTarget>>? controls = null,
+        // The controls of the program the ask is working on, by process name. A person is asking about one program;
+        // which window happens to be in front is the machine's business, not the run's.
+        Func<string, IReadOnlyList<ElementTarget>>? controlsOf = null)
     {
         _resolver = resolver;
         _desktop = desktop;
@@ -92,6 +110,7 @@ public sealed class AskSession
         _foreground = foreground ?? (() => null);
         _screenshot = screenshot ?? (_ => null);
         _controls = controls;
+        _controlsOf = controlsOf;
         _recording = new Recording
         {
             Machine = desktop.MachineName,
@@ -107,8 +126,10 @@ public sealed class AskSession
         Func<bool>? shouldStop = null, Func<long>? elapsedMs = null)
     {
         _evidence = GoalEvidence.From(goal);
-        _before = _evidence.Of == GoalEvidence.Kind.ScreenText && _controls is not null
-            ? ScreenBefore.Of(_controls())
+        _workingProcess = _foreground()?.Process ?? "";
+        var atStart = Screen();
+        _before = _evidence.Of == GoalEvidence.Kind.ScreenText && atStart.Count > 0
+            ? ScreenBefore.Of(atStart)
             : null;
         var done = new List<string>();
         var lastSignature = "";
@@ -422,10 +443,10 @@ public sealed class AskSession
             return null;
         }
 
-        if (_evidence.Of != GoalEvidence.Kind.ScreenText || _controls is null) return null;
+        if (_evidence.Of != GoalEvidence.Kind.ScreenText) return null;
 
         if (_steps.Count > 0) _steps[^1].WindowAtCheck = _foreground()?.Title ?? "";
-        var controls = _controls();
+        var controls = Screen();
         // Only an ask that quoted words has anything that has to arrive before the save.
         if (_contentAt < 0 && _evidence.Content.Count > 0 && _evidence.ContentOnScreen(controls, out _))
             _contentAt = step;
@@ -489,12 +510,12 @@ public sealed class AskSession
             return null;
         }
 
-        if (_controls is null) { _rescueWhy = "the app could not read the controls on this screen"; return null; }
+        if (Screen().Count == 0) { _rescueWhy = "the app could not read the controls on this screen"; return null; }
 
         // Two steps first: the model gets its own chance to type the words before the app does it for it.
         if (_steps.Count(st => st.Executed) < 2) return null;
 
-        var controls = _controls();
+        var controls = Screen();
         if (_evidence.ContentOnScreen(controls, out _))
         {
             _rescueWhy = "the words the ask quoted are already on the screen";
