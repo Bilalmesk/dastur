@@ -80,6 +80,19 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP "installer-proof.txt"
           function Say($m) { $m | Tee-Object -FilePath $log -Append | Write-Host }
 
+          # A fixed wait measures the machine, not the program. A check that sleeps and then looks passes on the machine
+          # it was written on and reports a defect on a faster or slower one. Wait for the thing itself, with a bound,
+          # and say how long it took - the same rule the recorder follows when it clicks.
+          function Wait-Until([scriptblock]$Condition, [string]$What, [int]$TimeoutMs = 15000, [int]$PollMs = 100) {
+            $clock = [System.Diagnostics.Stopwatch]::StartNew()
+            while ($clock.ElapsedMilliseconds -lt $TimeoutMs) {
+              if (& $Condition) { Say "waited $($clock.ElapsedMilliseconds) ms for $What"; return $true }
+              Start-Sleep -Milliseconds $PollMs
+            }
+            Say "waited $($clock.ElapsedMilliseconds) ms and $What never happened"
+            return $false
+          }
+
           try {
             $setup = Get-ChildItem dist -Filter "Dastur-Setup-*.exe" | Select-Object -First 1
             if (-not $setup) { throw "no installer was produced" }
@@ -105,7 +118,9 @@ jobs:
             Say "reading Notepad's controls, so the sample skill can be written for the Notepad that is here"
             $cli = Join-Path $target "cli\dastur.exe"
             $np = Start-Process notepad -PassThru
-            Start-Sleep -Seconds 4
+            if (-not (Wait-Until { ((& $cli tree notepad 2>&1 | Out-String) -match 'window "') } "Notepad's window to be there to read")) {
+              Say "  could not read the tree: Notepad's window never appeared"
+            }
             try {
               & $cli tree notepad 2>&1 | Select-Object -First 45 | ForEach-Object { Say "  $_" }
             } catch {
@@ -273,7 +288,9 @@ jobs:
             $env:DASTUR_TARGET_OUT = Join-Path $env:RUNNER_TEMP "dastur-taught-note.txt"
             Remove-Item $env:DASTUR_TARGET_OUT -ErrorAction SilentlyContinue
             $targetProc = Start-Process -FilePath $tt.FullName -PassThru
-            Start-Sleep -Seconds 4
+            if (-not (Wait-Until { (Get-Process -Id $targetProc.Id -ErrorAction SilentlyContinue).MainWindowHandle -ne 0 } "the test app's window")) {
+              throw "the test app never showed a window, so there was nothing to teach against"
+            }
 
             $teach = Join-Path $env:RUNNER_TEMP "selftest-teach"
             Remove-Item "$teach.json" -ErrorAction SilentlyContinue
@@ -361,9 +378,32 @@ jobs:
             }
             if ([string]::IsNullOrEmpty($proc.MainWindowTitle)) { throw "the installed app never showed a window" }
             Say "window title: $($proc.MainWindowTitle)"
-            Start-Sleep -Seconds 5
 
+            # The picture is taken when the screen has stopped changing, not after a fixed five seconds: what the check
+            # needs is a drawn page, and how long a page takes to draw is the machine's business.
             Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            function Get-ScreenHash {
+              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bm = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+              $gg = [System.Drawing.Graphics]::FromImage($bm)
+              $gg.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+              $ms = New-Object System.IO.MemoryStream
+              $bm.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+              $gg.Dispose(); $bm.Dispose()
+              $hash = [System.BitConverter]::ToString([System.Security.Cryptography.SHA256]::HashData($ms.ToArray()))
+              $ms.Dispose()
+              return $hash
+            }
+            $previous = ""
+            $stableAfter = 0
+            $stableClock = [System.Diagnostics.Stopwatch]::StartNew()
+            while ($stableClock.ElapsedMilliseconds -lt 20000) {
+              $now = Get-ScreenHash
+              if ($previous -and $now -eq $previous) { $stableAfter = $stableClock.ElapsedMilliseconds; break }
+              $previous = $now
+              Start-Sleep -Milliseconds 400
+            }
+            Say "the screen stopped changing after $stableAfter ms, and that is the picture taken"
             $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
             $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -374,14 +414,15 @@ jobs:
             Say "screen picture: $shot ($((Get-Item $shot).Length) bytes)"
 
             Say "closing it and uninstalling"
-            if (-not $proc.HasExited) { $proc.CloseMainWindow() | Out-Null; Start-Sleep -Seconds 3 }
+            if (-not $proc.HasExited) { $proc.CloseMainWindow() | Out-Null; [void](Wait-Until { $proc.HasExited } "the window to close" -TimeoutMs 10000 -PollMs 250) }
             if (-not $proc.HasExited) { $proc.Kill() }
 
             $uninstaller = Join-Path $target "unins000.exe"
             if (-not (Test-Path $uninstaller)) { throw "no uninstaller was installed" }
             Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
-            Start-Sleep -Seconds 2
-            if (Test-Path $exe) { throw "the uninstaller left $exe behind" }
+            if (-not (Wait-Until { -not (Test-Path $exe) } "the uninstaller to take $exe away" -TimeoutMs 20000 -PollMs 250)) {
+              throw "the uninstaller left $exe behind"
+            }
             Say "uninstalled cleanly"
           }
           catch {

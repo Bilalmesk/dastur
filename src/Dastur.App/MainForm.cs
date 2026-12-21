@@ -889,7 +889,10 @@ public sealed class MainForm : Form
             report["targetRunning"] = target is not null;
 
             await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('teachTop').click()");
-            await Task.Delay(900);
+            var teachBarAfter = await WaitForPage(
+                "((document.getElementById('teaching')||{}).hidden === false) ? 'recording' : 'not-recording'",
+                v => v.Contains("recording") && !v.Contains("not-recording"));
+            report["teachingBarAfterMs"] = teachBarAfter;
             var recording = await _web.CoreWebView2.ExecuteScriptAsync(
                 "((document.getElementById('teaching')||{}).hidden === false) ? 'recording' : 'not-recording'");
             report["teachingBar"] = Trim(recording, 20);
@@ -1078,7 +1081,8 @@ public sealed class MainForm : Form
 
             // The close button, not Quit(): this is the thing a person does after teaching a skill.
             Close();
-            await Task.Delay(1200);
+            var hidAfter = await WaitUntil(() => Task.FromResult(!Visible), 10_000, 100);
+            report["windowHiddenAfterMs"] = hidAfter;
             report["windowVisibleAfterClose"] = Visible;
 
             var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
@@ -1112,7 +1116,10 @@ public sealed class MainForm : Form
             Show();
             WindowState = FormWindowState.Normal;
             Activate();
-            await Task.Delay(1500);
+            // Waited for, not slept at: the card has to be drawn before it can be read, and how long that takes is the
+            // machine's business.
+            report["cardReadyAfterMs"] = await WaitForPage(
+                "(document.querySelector('.card')||{}).innerText || ''", v => v.Trim().Length > 10);
             // The whole card is compared, not only its time line: a run that failed leaves the time line reading like
             // any other run, and the card is what a person actually looks at.
             var beforeText = await _web.CoreWebView2.ExecuteScriptAsync(
@@ -1224,19 +1231,33 @@ public sealed class MainForm : Form
 
                 var cli = Path.Combine(AppContext.BaseDirectory, "cli", "dastur.exe");
                 var libraryRoot = Path.GetFullPath(_library.Root);
-                var first = StartRun(cli, holdId, libraryRoot);
-                await Task.Delay(1200);
-                var second = StartRun(cli, holdId, libraryRoot);
-                var firstSaid = first is null ? "" : (first.StandardOutput.ReadToEnd() + first.StandardError.ReadToEnd()).Trim();
-                var secondSaid = second is null ? "" : (second.StandardOutput.ReadToEnd() + second.StandardError.ReadToEnd()).Trim();
-                if (first is not null) first.WaitForExit(30_000);
-                if (second is not null) second.WaitForExit(30_000);
 
+                // The first run needs a moment to take the lease, and there is no signal for that from outside it. What
+                // is asserted is the refusal, so if the second one does not refuse the pair is tried again rather than
+                // the check reporting a guard that never got the chance to work.
+                var firstSaid = "";
+                var secondSaid = "";
+                var refused = false;
+                var pairs = 0;
+                while (pairs < 3 && !refused)
+                {
+                    pairs++;
+                    var first = StartRun(cli, holdId, libraryRoot);
+                    await Task.Delay(900);
+                    var second = StartRun(cli, holdId, libraryRoot);
+                    firstSaid = first is null ? "" : (first.StandardOutput.ReadToEnd() + first.StandardError.ReadToEnd()).Trim();
+                    secondSaid = second is null ? "" : (second.StandardOutput.ReadToEnd() + second.StandardError.ReadToEnd()).Trim();
+                    if (first is not null) first.WaitForExit(30_000);
+                    if (second is not null) second.WaitForExit(30_000);
+                    refused = secondSaid.Contains("already running", StringComparison.OrdinalIgnoreCase);
+                }
+
+                report["parallelAttempts"] = pairs;
                 report["parallelFirstSaid"] = Trim(firstSaid, 300);
                 report["parallelSecondSaid"] = Trim(secondSaid, 300);
                 // The second run has to say it stood aside, and it has to have written no record of its own: a refused
                 // run that still writes "failed" into the history is worse than no guard at all.
-                report["parallelRefused"] = secondSaid.Contains("already running", StringComparison.OrdinalIgnoreCase);
+                report["parallelRefused"] = refused;
                 report["parallelRunsRecorded"] = history.Read(holdId).Count;
 
                 _library.Delete(holdId);
@@ -1356,7 +1377,9 @@ public sealed class MainForm : Form
             // view. (The app sends "view" messages to the page; it does not accept them, which is why asking it to
             // switch did nothing at all.)
             await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('navAsk').click()");
-            await Task.Delay(400);
+            report["viewShownAfterMs"] = await WaitForPage(
+                "(document.getElementById('askview')||{}).offsetHeight > 0 ? 'ask' : 'not-ask'",
+                v => v.Contains("ask") && !v.Contains("not-ask"));
 
             var shown = await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.getElementById('askview')||{}).offsetHeight > 0 ? 'ask' : 'not-ask'");
@@ -1374,7 +1397,12 @@ public sealed class MainForm : Form
                 "n.dispatchEvent(new Event('input', { bubbles: true }));" +
                 "document.getElementById('modelSave').click();" +
                 "})()");
-            await Task.Delay(1500);
+            // Waited for, not slept at: the disk and the line the window shows are two things that happen after the
+            // press, and the check reads both.
+            report["modelSavedAfterMs"] = await WaitUntil(
+                () => Task.FromResult(Dastur.Core.Store.ModelSettings.Load(_library.Root).Model == typedName), 15_000);
+            report["modelLineAfterMs"] = await WaitForPage(
+                "(document.getElementById('modelState')||{}).innerText || ''", v => v.Contains(typedName));
 
             var savedModel = Dastur.Core.Store.ModelSettings.Load(_library.Root);
             var savedLine = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
@@ -1392,7 +1420,8 @@ public sealed class MainForm : Form
                 "document.getElementById('modelName').value = '';" +
                 "document.getElementById('modelSave').click();" +
                 "})()");
-            await Task.Delay(1500);
+            report["modelClearedAfterMs"] = await WaitUntil(
+                () => Task.FromResult(!Dastur.Core.Store.ModelSettings.Load(_library.Root).IsConfigured), 15_000);
             report["modelClearedToDisk"] = !Dastur.Core.Store.ModelSettings.Load(_library.Root).IsConfigured;
 
             // The goal is typed into the box the way a person types it, and Do it is pressed. What the model then does
@@ -1514,18 +1543,21 @@ public sealed class MainForm : Form
 
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "window.chrome.webview.postMessage({type:'rename',id:" + idJson + ",name:'Renamed from the window'})");
-                await Task.Delay(900);
+                report["renamedAfterMs"] = await WaitUntil(
+                    () => Task.FromResult(_library.Load(id).Name == "Renamed from the window"), 10_000);
                 var renamed = _library.Load(id).Name;
 
                 // A key and a time, set from the window the same way: the page posts what a press on the chip posts.
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "window.chrome.webview.postMessage({type:'hotkey',id:" + idJson + ",chord:'ctrl+alt+8'})");
-                await Task.Delay(700);
+                report["hotkeyAfterMs"] = await WaitUntil(
+                    () => Task.FromResult(_library.HotkeyFor(id) == "ctrl+alt+8"), 10_000);
                 var hotkey = _library.HotkeyFor(id);
 
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "window.chrome.webview.postMessage({type:'schedule',id:" + idJson + ",when:'daily 09:15'})");
-                await Task.Delay(1500);
+                report["scheduleAfterMs"] = await WaitUntil(
+                    () => Task.FromResult(_library.ReadIndex().Schedules.ContainsKey(id)), 15_000);
 
                 var scheduler = new WindowsScheduler();
                 var scheduled = _library.ReadIndex().Schedules.TryGetValue(id, out var when) ? when : "";
@@ -1717,7 +1749,8 @@ public sealed class MainForm : Form
                 // The shelf was drawn before that run happened. Hand the page the new state and read back what it says
                 // about a skill that has now run: the sentence under "why it went there" is the one worth checking.
                 Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
-                await Task.Delay(700);
+                report["badgeAfterMs"] = await WaitForPage(
+                    "(document.querySelector('.card .pill')||{}).innerText || ''", v => v.Trim().Length > 2);
                 var why = await _web.CoreWebView2.ExecuteScriptAsync(
                     "Array.from(document.querySelectorAll('#panelBody .assert')).map(e => e.innerText.replace(/\\s+/g,' ').trim()).join(' | ')");
                 var badge = await _web.CoreWebView2.ExecuteScriptAsync(
@@ -1727,7 +1760,8 @@ public sealed class MainForm : Form
 
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "window.chrome.webview.postMessage({type:'delete',id:" + idJson + "})");
-                await Task.Delay(1200);
+                report["cardsGoneAfterMs"] = await WaitForPage(
+                    "String(document.querySelectorAll('.card').length)", v => v.Trim('"').Trim() == "0");
 
                 var safe = new string(id.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '-').ToArray());
                 var cards = await _web.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('.card').length");
@@ -1799,6 +1833,28 @@ public sealed class MainForm : Form
     }
 
     /// <summary>The "Next Run Time:" value of a task query, so the report says when Windows thinks it will run.</summary>
+    /// <summary>
+    /// Waits for something to become true and says how long it took, or -1 when it never did.
+    ///
+    /// A fixed delay followed by one read measures the machine, not the app: on a slower runner the read comes too early
+    /// and the check reports a defect that is not there, and on a faster one it passes without proving anything. Every
+    /// check in this file waits for the thing itself now.
+    /// </summary>
+    private async Task<int> WaitUntil(Func<Task<bool>> condition, int timeoutMs = 10_000, int pollMs = 100)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < timeoutMs)
+        {
+            if (await condition()) return (int)clock.ElapsedMilliseconds;
+            await Task.Delay(pollMs);
+        }
+        return -1;
+    }
+
+    /// <summary>The same, for a read from the page: how long until the page's answer satisfied the test, or -1.</summary>
+    private Task<int> WaitForPage(string script, Func<string, bool> ok, int timeoutMs = 10_000, int pollMs = 100) =>
+        WaitUntil(async () => ok(await _web.CoreWebView2.ExecuteScriptAsync(script)), timeoutMs, pollMs);
+
     /// <summary>Starts a command-line run of a skill with its output captured, for a check that needs two at once.</summary>
     private static System.Diagnostics.Process? StartRun(string cli, string skillId, string? libraryRoot = null)
     {

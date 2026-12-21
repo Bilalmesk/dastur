@@ -362,8 +362,15 @@ public class LiveModelTests
             var found = observer.FindWindow("Dastur.TestTarget", "Dastur Target");
             if (found is not null)
             {
-                try { found.Value.Element.SetForeground(); } catch { }
-                Thread.Sleep(200);
+                // In front before anything is typed at it, and waited for rather than assumed: a keystroke goes to
+                // whichever window is in front at that moment.
+                for (var attempt = 0; attempt < 50; attempt++)
+                {
+                    var front = observer.ForegroundWindow();
+                    if (front?.Title?.Contains("Dastur Target", StringComparison.OrdinalIgnoreCase) == true) return;
+                    try { found.Value.Element.SetForeground(); } catch { }
+                    Thread.Sleep(100);
+                }
                 return;
             }
             Thread.Sleep(100);

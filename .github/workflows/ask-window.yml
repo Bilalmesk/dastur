@@ -148,7 +148,16 @@ jobs:
             Select-Object -First 1
           if (-not $app) { throw "the test target was not built" }
           $targetProc = Start-Process -FilePath $app.FullName -PassThru
-          Start-Sleep -Seconds 4
+          # Wait for the window rather than sleeping at it: what the ask needs is a window to act on, and how long that
+          # takes is the machine's business.
+          $windowClock = [System.Diagnostics.Stopwatch]::StartNew()
+          while ($windowClock.ElapsedMilliseconds -lt 20000 -and (Get-Process -Id $targetProc.Id -ErrorAction SilentlyContinue).MainWindowHandle -eq 0) {
+            Start-Sleep -Milliseconds 100
+          }
+          if ((Get-Process -Id $targetProc.Id -ErrorAction SilentlyContinue).MainWindowHandle -eq 0) {
+            throw "the test app never showed a window, so there was nothing to ask it to act on"
+          }
+          Write-Host "waited $($windowClock.ElapsedMilliseconds) ms for the test app's window"
 
           # The words are in quotes because that is how a person says which words they mean, and it is the only way
           # the app can know them: "the words it put in quotes" is the rule the ask's evidence works from.

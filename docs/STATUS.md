@@ -1025,6 +1025,19 @@ written down because it keeps being the thing that works:
 
 > A check drives the thing a person drives, and it looks at what a person would see.
 
+And the corollary that cost four red commits in one morning:
+
+> A check that samples at a fixed moment is measuring the machine, not the program. Speed it up or slow it down and it
+> reports the change as a defect.
+
+Making a command-line run go from 20,334 ms to 344 ms broke four checks in a row, none of them about the app: a click
+sent at a button's position while a window was still laying itself out, two tests driving one desktop because one class
+was not in the shared collection, a Stop press timed against a run that had already finished, and a page read 200 ms
+after the button that appears at its first step. Every one was a fixed sleep or a single look. They now all wait for the
+thing itself, with a bound, and print how long they waited - `Wait-Until` in the workflow checks, `WaitUntil` and
+`WaitForPage` in the window's own checks, `WaitForEvents` in the tests. The numbers they print are in the evidence, so a
+slow machine shows up as a slow machine rather than as a defect.
+
 Two examples from tonight, both of which passed while proving nothing. A check asked the app to switch to the Ask view
 by posting a message; the app sends view messages to the page and does not accept them, so the view never opened and the
 check was testing a message with no handler. Another read a scheduled task's command line from a listing that does not

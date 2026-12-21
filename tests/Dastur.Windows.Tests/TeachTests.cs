@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Dastur.Core.Capture;
 using Dastur.Core.Compile;
 using Dastur.Core.Library;
 using Dastur.Core.Model;
@@ -41,6 +42,24 @@ public class TeachTests
         if (File.Exists(OutputFile)) File.Delete(OutputFile);
     }
 
+    /// <summary>
+    /// Waits until the recording holds what it is waiting for, and says how long that took. A sleep followed by one read
+    /// measures the machine: the hook delivers events on its own thread, so a fixed pause is right on the machine it was
+    /// written on and too short on a slower one.
+    /// </summary>
+    private static int WaitForEvents(HookRecorder recorder, Func<IReadOnlyList<RecordedEvent>, bool> done,
+        string what, int timeoutMs = 10000)
+    {
+        var clock = Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < timeoutMs)
+        {
+            if (done(recorder.Recording.Events)) return (int)clock.ElapsedMilliseconds;
+            Thread.Sleep(100);
+        }
+        throw new TimeoutException($"the hook never recorded {what} within {timeoutMs} ms; it recorded: " +
+                                   string.Join("; ", recorder.Recording.Events.Take(20).Select(e => e.Kind.ToString())));
+    }
+
     private static FoundElement WaitFor(ElementTarget want, UiaResolver resolver, int timeoutMs = 20000)
     {
         var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
@@ -70,18 +89,19 @@ public class TeachTests
 
         var field = WaitFor(body, resolver);
         Assert.True(resolver.Focus(field, out var focused), "could not put the cursor in the field: " + focused);
-        Thread.Sleep(250);
+        WaitForEvents(recorder, events => events.Any(e => e.Kind == EventKind.ElementFocus), "the field being focused");
 
         // Real typing and a real click, so the hook is what sees them, exactly as it would for a person.
         var input = new WinInput();
         input.TypeText(Note);
-        Thread.Sleep(250);
+        WaitForEvents(recorder, events => events.Any(e => e.Kind == EventKind.KeyText), "the typing");
 
         var button = WaitFor(save, resolver);
         var bounds = button.Target.LastBounds;
         Assert.NotNull(bounds);
         input.Click(bounds!.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
-        Thread.Sleep(600);
+        // The click is the last thing the hook has to deliver, and the file it writes is the proof it arrived.
+        WaitForEvents(recorder, events => events.Any(e => e.Kind == EventKind.Click), "the click");
 
         recorder.Stop();
         var recording = recorder.Recording;
