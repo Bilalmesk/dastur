@@ -72,6 +72,9 @@ public sealed class MainForm : Form
     /// <summary>What the window has told the person about, kept so a check can see it happened.</summary>
     public IReadOnlyList<string> NotifiedFailures => _notifiedFailures;
     private readonly List<string> _notifiedFailures = new();
+
+    /// <summary>The skill the last notification was about, so clicking the notification opens that skill.</summary>
+    private string? _notifiedSkillId;
     private bool _editDone;
     private bool _askDone;
 
@@ -112,6 +115,14 @@ public sealed class MainForm : Form
             Activate();
         });
         menu.Items.Add("Quit Dastur", null, (_, _) => Quit());
+        // A warning that cannot be acted on is half a warning: clicking it opens the window on the skill it was about.
+        _tray.BalloonTipClicked += (_, _) =>
+        {
+            Show();
+            WindowState = FormWindowState.Normal;
+            Activate();
+            if (_notifiedSkillId is { Length: > 0 }) Post(new { type = "select", id = _notifiedSkillId });
+        };
         _tray.ContextMenuStrip = menu;
         _tray.DoubleClick += (_, _) =>
         {
@@ -1014,6 +1025,7 @@ public sealed class MainForm : Form
                 var sentence = Dastur.Core.History.RunWatch.Sentence(run);
                 said.Add(sentence);
                 _notifiedFailures.Add(sentence);
+                _notifiedSkillId = run.SkillId;
                 try
                 {
                     _tray.ShowBalloonTip(8000, "A skill did not work", sentence, ToolTipIcon.Warning);
@@ -1108,7 +1120,15 @@ public sealed class MainForm : Form
             {
                 try { notepad.Kill(); } catch { }
             }
-            await Task.Delay(1500);
+            // Wait for them to actually go: a Notepad that is still shutting down answers UI Automation slowly, and the
+            // run after it then takes twenty seconds instead of half a second, which looks like the app being slow.
+            var gone = 0;
+            while (gone < 6000 && System.Diagnostics.Process.GetProcessesByName("notepad").Length > 0)
+            {
+                await Task.Delay(500);
+                gone += 500;
+            }
+            report["notepadGoneAfterMs"] = gone;
 
             try
             {

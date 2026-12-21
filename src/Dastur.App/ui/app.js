@@ -715,6 +715,16 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     }
   }
 
+  if (message?.type === "select") {
+    // A notification about a failed skill opens the window on that skill rather than on whatever was selected.
+    const at = (state.skills || []).findIndex((x) => x.id === message.id);
+    if (at >= 0) {
+      selected = at;
+      show("skills");
+      render();
+    }
+  }
+
   if (message?.type === "model-saved") {
     const line = document.getElementById("modelState");
     if (message.ok === false) {
