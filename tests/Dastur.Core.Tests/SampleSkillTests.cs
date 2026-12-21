@@ -79,3 +79,43 @@ public class SampleSkillTests
         }
     }
 }
+
+/// <summary>Where the shelf is when nobody says. A desktop program keeps it in the person's profile, not in whatever
+/// directory it happened to be started from.</summary>
+public class LibraryRootTests
+{
+    [Fact]
+    public void The_default_shelf_is_in_the_persons_own_profile()
+    {
+        var had = Environment.GetEnvironmentVariable("DASTUR_LIBRARY");
+        try
+        {
+            Environment.SetEnvironmentVariable("DASTUR_LIBRARY", null);
+
+            var root = Dastur.Core.Library.SkillLibrary.DefaultRoot();
+
+            Assert.EndsWith(Path.Combine("Dastur", "skills"), root);
+            Assert.True(Path.IsPathRooted(root), $"the default shelf is relative: {root}");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DASTUR_LIBRARY", had);
+        }
+    }
+
+    [Fact]
+    public void What_the_environment_says_wins()
+    {
+        var had = Environment.GetEnvironmentVariable("DASTUR_LIBRARY");
+        try
+        {
+            Environment.SetEnvironmentVariable("DASTUR_LIBRARY", "/tmp/a-shelf-of-my-own");
+
+            Assert.Equal("/tmp/a-shelf-of-my-own", Dastur.Core.Library.SkillLibrary.DefaultRoot());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DASTUR_LIBRARY", had);
+        }
+    }
+}

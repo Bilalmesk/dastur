@@ -45,7 +45,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 228 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 230 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -70,6 +70,8 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
   index file a person can read;
 - history: a healed run is recorded as healed, evidence paths are kept per step, and the history is
   append-only;
+- where the shelf is when nobody says: the person's own profile, not the directory the program was started from, and
+  an environment variable still wins;
 - the first skill a person sees: written from the control the machine has (a `Document` with an automation id, or an
   `Edit` without one), it validates, it asserts the process and the text rather than a window title that changes with
   the Notepad version, it keeps one id so seeding twice makes one card, and it survives the round trip through the file;

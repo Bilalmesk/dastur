@@ -24,6 +24,21 @@ public sealed class SkillLibrary
 
     public SkillLibrary(string root) => _root = root;
 
+    /// <summary>
+    /// Where a person's skills live when nobody says otherwise: their own profile, not wherever the program happened
+    /// to be started from. The window used a relative "skills", so a copy launched from a shortcut kept its shelf in
+    /// the shortcut's working directory - a different shelf depending on how it was opened, which is the kind of thing
+    /// nobody discovers until their skills "disappear".
+    /// </summary>
+    public static string DefaultRoot()
+    {
+        var said = Environment.GetEnvironmentVariable("DASTUR_LIBRARY");
+        if (!string.IsNullOrWhiteSpace(said)) return said;
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(profile)) profile = Environment.CurrentDirectory;
+        return Path.Combine(profile, "Dastur", "skills");
+    }
+
     public string Root => _root;
     public string IndexPath => Path.Combine(_root, "library.json");
 

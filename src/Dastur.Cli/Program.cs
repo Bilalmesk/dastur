@@ -84,7 +84,7 @@ public static partial class Program
               dastur observe --on
                   Watch for a task you repeat three times and offer to make it a skill. Off unless you ask.
 
-            THE LIBRARY  (--library <dir>, default "skills")
+            THE LIBRARY  (--library <dir>, default %LOCALAPPDATA%\Dastur\skills - the same shelf the window uses)
               dastur list
                   Every skill with its hotkey and how its last run went.
               dastur rename <id> "a better name"
@@ -111,7 +111,7 @@ public static partial class Program
         return Usage();
     }
 
-    private static SkillLibrary Library(string[] args) => new(Arg(args, "--library") ?? "skills");
+    private static SkillLibrary Library(string[] args) => new(Arg(args, "--library") ?? SkillLibrary.DefaultRoot());
 
     private static int Record(string[] args)
     {
