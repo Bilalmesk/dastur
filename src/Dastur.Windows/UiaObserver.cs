@@ -75,6 +75,33 @@ public sealed class UiaObserver : IDisposable
             .ToList();
 
 
+    /// <summary>
+    /// Finds the window of the process that was just started, by its id rather than by its name. A process that is on
+    /// its way out still has windows for a moment, and matching by name can hand back the one that is closing instead
+    /// of the one that was just opened - a click at its coordinates then lands on nothing.
+    /// </summary>
+    public (FlaUI.Core.AutomationElements.AutomationElement Element, WindowInfo Info)? FindWindow(int pid, string titleContains)
+    {
+        foreach (var found in Win32Windows.Visible())
+        {
+            if (found.Pid != pid) continue;
+            var title = found.Title;
+            if (!title.Contains(titleContains, StringComparison.OrdinalIgnoreCase)) continue;
+
+            var w = Uia.Safe(() => _automation.FromHandle(found.Handle));
+            if (w is null) continue;
+            var bounds = Uia.Safe(() => w.Properties.BoundingRectangle.ValueOrDefault);
+            return (w, new WindowInfo
+            {
+                Process = Win32Windows.ProcessNameOf(pid),
+                Title = title,
+                ClassName = Uia.Safe(() => w.Properties.ClassName.ValueOrDefault) ?? "",
+                Bounds = bounds.Width > 0 ? new Bounds { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height } : null,
+            });
+        }
+        return null;
+    }
+
     /// <summary>Finds a top-level window of a process whose title contains the given text.</summary>
     public (FlaUI.Core.AutomationElements.AutomationElement Element, WindowInfo Info)? FindWindow(string process, string titleContains)
     {

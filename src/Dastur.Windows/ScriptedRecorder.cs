@@ -57,12 +57,16 @@ public sealed class ScriptedRecorder : IDisposable
             TsMs = _clock.ElapsedMilliseconds,
         });
 
-        Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+        using var started = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
 
         var start = _clock.ElapsedMilliseconds;
         while (_clock.ElapsedMilliseconds - start < timeoutMs)
         {
-            var found = _observer.FindWindow(exeName, windowTitleContains);
+            // The process that was just started, not any process with that name: a leftover instance on its way out
+            // still answers to the name for a moment, and its window is not the one to click in.
+            var found = started is not null
+                ? _observer.FindWindow(started.Id, windowTitleContains)
+                : _observer.FindWindow(exeName, windowTitleContains);
             if (found is not null)
             {
                 var (element, info) = found.Value;
@@ -87,6 +91,7 @@ public sealed class ScriptedRecorder : IDisposable
     /// <summary>Focuses a control and types into it with real keystrokes, then records the text as one run.</summary>
     public void TypeInto(ElementTarget target, string text)
     {
+        BringForward();
         var found = Find(target);
         _resolver.Focus(found, out _);
         Thread.Sleep(80);
@@ -121,6 +126,7 @@ public sealed class ScriptedRecorder : IDisposable
     /// </summary>
     public void Click(ElementTarget target)
     {
+        BringForward();
         var found = Find(target);
         ElementTarget? under = null;
 
@@ -133,15 +139,23 @@ public sealed class ScriptedRecorder : IDisposable
             under = _observer.ElementAt(bounds.CenterX, bounds.CenterY);
             if (under is not null && LandedOn(under, found.Target)) break;
 
-            // It moved while it was being clicked, or it is not drawn yet: find it again and try once more.
+            // It moved while it was being clicked, or something came in front of it: bring it forward, find it again
+            // and try once more. A person would do the same rather than click into a window that is not on top.
             under = null;
             Thread.Sleep(200);
+            BringForward();
             found = Find(target);
         }
 
         if (under is null || !LandedOn(under, found.Target))
+        {
+            var bounds = found.Target.LastBounds;
+            var where = bounds is null ? "no known position" : $"{bounds.CenterX},{bounds.CenterY} on a {_recording.ScreenWidth}x{_recording.ScreenHeight} screen";
+            var front = _observer.ForegroundWindow();
             throw new InvalidOperationException(
-                $"the click on {target.Describe()} landed on {under?.Describe() ?? "nothing"}, so it was not recorded");
+                $"the click on {target.Describe()} at {where} landed on {under?.Describe() ?? "nothing"}, " +
+                $"so it was not recorded; the window in front was \"{front?.Title ?? "none"}\"");
+        }
 
         // A click on a button's own words is a click on the button: what gets recorded is the control, not the text
         // inside it, or the skill would be taught to click a label.
@@ -184,6 +198,25 @@ public sealed class ScriptedRecorder : IDisposable
     private static bool SameName(ElementTarget a, ElementTarget b) =>
         !string.IsNullOrEmpty(a.Name) && !string.IsNullOrEmpty(b.Name)
         && string.Equals(a.Name, b.Name, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Puts the window this recording is about in front before touching it. A click and a keystroke go wherever the
+    /// desktop is at that moment, and something coming to the front mid-recording turns a click on a button into a
+    /// click on whatever covered it.
+    /// </summary>
+    private void BringForward()
+    {
+        var wanted = _recording.Events.LastOrDefault(e => e.Window is not null)?.Window?.Title;
+        if (string.IsNullOrEmpty(wanted)) return;
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var front = _observer.ForegroundWindow();
+            if (front?.Title is { } title && title.Contains(wanted, StringComparison.OrdinalIgnoreCase)) return;
+            _resolver.FocusWindow(wanted);
+            Thread.Sleep(120);
+        }
+    }
 
     private FoundElement Find(ElementTarget target)
     {
