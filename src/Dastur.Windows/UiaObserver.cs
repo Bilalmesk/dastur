@@ -56,17 +56,29 @@ public sealed class UiaObserver : IDisposable
     /// wrong screen said a task had failed while its file held the words. The program is the stable thing; the window in
     /// front is not.
     /// </summary>
-    public IReadOnlyList<ElementTarget> ControlsFor(string process, int max = 400)
+    public IReadOnlyList<ElementTarget> ControlsFor(string process, string? title = null, int max = 400)
     {
         if (string.IsNullOrWhiteSpace(process)) return Controls(max);
         var wanted = Path.GetFileNameWithoutExtension(process.Trim());
+
+        var mine = new List<(nint Handle, string Title, int Pid)>();
         foreach (var window in Win32Windows.Visible())
         {
-            var owner = Uia.Safe(() => Process.GetProcessById(window.Pid).ProcessName) ?? "";
-            if (!string.Equals(owner, wanted, StringComparison.OrdinalIgnoreCase)) continue;
             if (string.IsNullOrWhiteSpace(window.Title)) continue;
-            return ControlsOf(window.Handle, max);
+            var owner = Uia.Safe(() => Process.GetProcessById(window.Pid).ProcessName) ?? "";
+            if (string.Equals(owner, wanted, StringComparison.OrdinalIgnoreCase)) mine.Add(window);
         }
+
+        // The window the run started on, by its own title, before any other window of the same program: a program can
+        // have several top-level windows, and the one a person was looking at is the one they asked about.
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            foreach (var window in mine)
+                if (string.Equals(window.Title, title!.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return ControlsOf(window.Handle, max);
+        }
+
+        if (mine.Count > 0) return ControlsOf(mine[0].Handle, max);
         return Controls(max);
     }
 

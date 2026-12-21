@@ -48,17 +48,17 @@ public sealed class AskSession
     private readonly Func<WindowInfo?> _foreground;
     private readonly Func<string, byte[]?> _screenshot;
     private readonly Func<IReadOnlyList<ElementTarget>>? _controls;
-    private readonly Func<string, IReadOnlyList<ElementTarget>>? _controlsOf;
+    private readonly Func<WindowInfo, IReadOnlyList<ElementTarget>>? _controlsOf;
 
-    /// <summary>The program the run started on. Every screen it judges is that program's, not whatever is in front.</summary>
-    private string _workingProcess = "";
+    /// <summary>The window the run started on. Every screen it judges is that window's, not whatever is in front.</summary>
+    private WindowInfo? _workingWindow;
 
     /// <summary>The screen the run is looking at: the working program's window when that is known, else the front one.</summary>
     private IReadOnlyList<ElementTarget> Screen()
     {
-        if (_controlsOf is not null && !string.IsNullOrWhiteSpace(_workingProcess))
+        if (_controlsOf is not null && _workingWindow is not null)
         {
-            var list = _controlsOf(_workingProcess);
+            var list = _controlsOf(_workingWindow);
             if (list.Count > 0) return list;
         }
         return _controls?.Invoke() ?? Array.Empty<ElementTarget>();
@@ -100,9 +100,9 @@ public sealed class AskSession
         Func<WindowInfo?>? foreground = null,
         Func<string, byte[]?>? screenshot = null,
         Func<IReadOnlyList<ElementTarget>>? controls = null,
-        // The controls of the program the ask is working on, by process name. A person is asking about one program;
+        // The controls of the window the ask is working on. A person is asking about one program and one window in it;
         // which window happens to be in front is the machine's business, not the run's.
-        Func<string, IReadOnlyList<ElementTarget>>? controlsOf = null)
+        Func<WindowInfo, IReadOnlyList<ElementTarget>>? controlsOf = null)
     {
         _resolver = resolver;
         _desktop = desktop;
@@ -126,7 +126,7 @@ public sealed class AskSession
         Func<bool>? shouldStop = null, Func<long>? elapsedMs = null)
     {
         _evidence = GoalEvidence.From(goal);
-        _workingProcess = _foreground()?.Process ?? "";
+        _workingWindow = _foreground();
         var atStart = Screen();
         _before = _evidence.Of == GoalEvidence.Kind.ScreenText && atStart.Count > 0
             ? ScreenBefore.Of(atStart)

@@ -116,6 +116,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask's evidence decision now has a real-window test: a model that only ever presses Save, a real target, the app
   typing the person's own words, and the run having to end `Done` because the status line said "Saved". It prints every
   step's evidence, so a failure says what the app saw instead of only that it failed;
+- the pinning is by the window the run started on, matched by its own title before any other window of the same
+  program, because a program can have more than one top-level window and the first one found is not always the one a
+  person was looking at;
 - the app judged whatever window was in front, and while it works it gets out of the way, so on the runner it read a
   screen that was not the program's: the words were found, the person's word for success was not, and the run was
   called stuck. The ask now judges the window of **the program it is working on**, by process, and falls back to the
