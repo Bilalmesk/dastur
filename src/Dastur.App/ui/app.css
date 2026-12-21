@@ -122,6 +122,9 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .live .n.bad{background:var(--failed-soft,#FDECEC);color:var(--failed)}
 .live .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .live .ms{margin-inline-start:auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+/* A step the app refused: it happened, and it is not one of the steps that were kept. Dimmed, not hidden. */
+.live li.refused{opacity:.45}
+.live li.refused .t{text-decoration:line-through}
 
 /* Teaching: the bar says what is happening and gives the two things a person needs, a name and a way to stop. */
 .teaching{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:0 32px 18px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:0}

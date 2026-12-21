@@ -796,6 +796,8 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     const list = document.getElementById("askSteps");
     list.hidden = false;
     const line = document.createElement("li");
+    // A step the app refused stays in the list, dimmed: it happened, and it is not one of the steps that were kept.
+    if (message.refused) line.className = "refused";
     line.innerHTML = `<span class="n ${message.ok ? "ok" : "bad"}">${message.index}</span>` +
       `<span class="t">${esc(message.plain || message.text || "")}</span>` +
       // A step that was never measured shows no time: "0 ms" reads as instant, and nothing about that step was instant.

@@ -804,6 +804,9 @@ public sealed class MainForm : Form
                         // The window reads the plain sentence; the machine's description of the control stays in the
                         // record, because an automation id is not something a person should ever have to read.
                         plain = Dastur.Core.Ask.AskText.Plainly(said.Action),
+                        // A step the app refused was still taken, so it is in the list - but it is not one of the
+                        // steps that were kept, and a person counting rows against "2 steps" deserves to see which.
+                        refused = said.Refused is not null,
                         text = (said.Executed ? "" : "stopped: ") + said.Action.Kind + " " +
                                (said.Action.Target?.Describe() ?? said.Action.Text ?? ""),
                         ok = said.Executed,

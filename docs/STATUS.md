@@ -116,6 +116,11 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask's evidence decision now has a real-window test: a model that only ever presses Save, a real target, the app
   typing the person's own words, and the run having to end `Done` because the status line said "Saved". It prints every
   step's evidence, so a failure says what the app saw instead of only that it failed;
+- the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
+  84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
+  plain and timed;
+- a refused step now stays in the list dimmed and struck through: the line says "2 steps" while four rows were drawn,
+  and a person counting rows against that number deserves to see which of them were kept;
 - the program name was read as a file name: `GetFileNameWithoutExtension("Dastur.TestTarget")` is "Dastur", so the run
   matched **this app's own process** and judged Dastur's window - a title bar and three buttons - while the target's
   field and Save button were the thing it was working on. That is what every "there is no field on this screen" meant;
