@@ -58,8 +58,20 @@ public sealed class FakeResolver : IElementResolver
         : Values.TryGetValue(element.Target.Name ?? "", out var typed) ? typed
         : null;
 
-    public bool WindowPresent(string titleOrProcess) =>
-        Windows.Any(w => w.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase));
+    private int _windowChecks;
+
+    /// <summary>How many times the engine asked whether a window was up, so a wait's own record can be tested.</summary>
+    public int WindowChecks => _windowChecks;
+
+    /// <summary>Pretend the window only shows up on this ask, so a wait that had to poll can be tested.</summary>
+    public int WindowAppearsOnCheck { get; set; }
+
+    public bool WindowPresent(string titleOrProcess)
+    {
+        _windowChecks++;
+        if (WindowAppearsOnCheck > 0 && _windowChecks < WindowAppearsOnCheck) return false;
+        return Windows.Any(w => w.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase));
+    }
 
     public IReadOnlyList<string> WindowTitles() => Windows;
 

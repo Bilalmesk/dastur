@@ -212,15 +212,24 @@ public sealed class ReplayEngine
                 // one Notepad, not two, and the step says what it did.
                 if (_desktop.ProcessRunning(step.Text!))
                 {
-                    if (!string.IsNullOrEmpty(step.WindowTitle) && !WaitUntil(() => _resolver.WindowPresent(step.WindowTitle!), timeout, options))
-                        return (StepStatus.Failed, $"{step.Text} is already running but no window matching \"{step.WindowTitle}\" is on screen after {timeout} ms");
+                    if (!string.IsNullOrEmpty(step.WindowTitle))
+                    {
+                        var already = WaitUntil(() => _resolver.WindowPresent(step.WindowTitle!), timeout, options);
+                        if (!already.Ok)
+                            return (StepStatus.Failed, $"{step.Text} is already running but no window matching \"{step.WindowTitle}\" is on screen after {timeout} ms");
+                    }
                     return (StepStatus.Ok, "already running, so it was not started again");
                 }
 
                 try { _desktop.Launch(step.Text!); }
                 catch (Exception ex) { return (StepStatus.Failed, $"could not launch {step.Text}: {ex.Message}"); }
-                if (!string.IsNullOrEmpty(step.WindowTitle) && !WaitUntil(() => _resolver.WindowPresent(step.WindowTitle!), timeout, options))
-                    return (StepStatus.Failed, $"launched {step.Text} but no window matching \"{step.WindowTitle}\" appeared within {timeout} ms");
+                if (!string.IsNullOrEmpty(step.WindowTitle))
+                {
+                    var shown = WaitUntil(() => _resolver.WindowPresent(step.WindowTitle!), timeout, options);
+                    if (!shown.Ok)
+                        return (StepStatus.Failed, $"launched {step.Text} but no window matching \"{step.WindowTitle}\" appeared within {timeout} ms");
+                    return (StepStatus.Ok, shown.Describe($"launched {step.Text} and its window was there", ""));
+                }
                 return (StepStatus.Ok, "launched");
 
             case StepKind.Wait:
@@ -293,19 +302,28 @@ public sealed class ReplayEngine
                 _clock.Sleep(int.TryParse(wait.Value, out var ms) ? ms : 0);
                 return (StepStatus.Ok, "waited");
             case WaitKind.WindowPresent:
-                return WaitUntil(() => _resolver.WindowPresent(wait.Value ?? ""), timeout, options)
-                    ? (StepStatus.Ok, $"window \"{wait.Value}\" appeared")
-                    : (StepStatus.Failed, $"window \"{wait.Value}\" did not appear within {timeout} ms");
+            {
+                var shown = WaitUntil(() => _resolver.WindowPresent(wait.Value ?? ""), timeout, options);
+                return shown.Ok
+                    ? (StepStatus.Ok, shown.Describe($"the window \"{wait.Value}\" appeared", ""))
+                    : (StepStatus.Failed, shown.Describe("", $"the window \"{wait.Value}\" did not appear within {timeout} ms"));
+            }
             case WaitKind.ElementPresent:
+            {
                 if (wait.Target is null) return (StepStatus.Failed, "element wait has no target");
-                return WaitUntil(() => _resolver.IsPresent(wait.Target!), timeout, options)
-                    ? (StepStatus.Ok, "element appeared")
-                    : (StepStatus.Failed, $"{wait.Target!.Describe()} did not appear within {timeout} ms");
+                var there = WaitUntil(() => _resolver.IsPresent(wait.Target!), timeout, options);
+                return there.Ok
+                    ? (StepStatus.Ok, there.Describe("the control appeared", ""))
+                    : (StepStatus.Failed, there.Describe("", $"{wait.Target!.Describe()} did not appear within {timeout} ms"));
+            }
             case WaitKind.ElementGone:
+            {
                 if (wait.Target is null) return (StepStatus.Failed, "element wait has no target");
-                return WaitUntil(() => !_resolver.IsPresent(wait.Target!), timeout, options)
-                    ? (StepStatus.Ok, "element went away")
-                    : (StepStatus.Failed, $"{wait.Target!.Describe()} stayed on screen for {timeout} ms");
+                var gone = WaitUntil(() => !_resolver.IsPresent(wait.Target!), timeout, options);
+                return gone.Ok
+                    ? (StepStatus.Ok, gone.Describe("the control went away", ""))
+                    : (StepStatus.Failed, gone.Describe("", $"{wait.Target!.Describe()} stayed on screen for {timeout} ms"));
+            }
             default:
                 return (StepStatus.Failed, $"unknown wait kind {wait.Kind}");
         }
@@ -356,7 +374,7 @@ public sealed class ReplayEngine
                 if (step.WindowTitle is { Length: > 0 } windowTitle)
                     _resolver.FocusWindow(windowTitle);
 
-                if (WaitUntil(() => ElementMatcher.Choose(wanted, _resolver.Find(wanted)).Element is not null, timeout, options))
+                if (WaitUntil(() => ElementMatcher.Choose(wanted, _resolver.Find(wanted)).Element is not null, timeout, options).Ok)
                 {
                     var appeared = ElementMatcher.Choose(wanted, _resolver.Find(wanted)).Element!;
                     var itAppeared = decision.Reason + ", and it appeared";
@@ -540,15 +558,36 @@ public sealed class ReplayEngine
         LastBounds = target.LastBounds,
     });
 
-    private bool WaitUntil(Func<bool> condition, int timeoutMs, RunOptions options)
+    /// <summary>
+    /// Polls until the condition holds or the time is up, and says how it went: how many times it asked and how long
+    /// the slowest ask took. A wait that took twenty seconds is two very different things depending on that answer -
+    /// forty slow asks means the thing was late, one slow ask means asking was what took the time - and a record that
+    /// only carries the total cannot tell them apart.
+    /// </summary>
+    private WaitResult WaitUntil(Func<bool> condition, int timeoutMs, RunOptions options)
     {
         var start = _clock.NowMs;
+        var checks = 0;
+        var longest = 0L;
         while (true)
         {
-            if (condition()) return true;
-            if (_clock.NowMs - start >= timeoutMs) return false;
+            var askedAt = _clock.NowMs;
+            var ok = condition();
+            var took = _clock.NowMs - askedAt;
+            checks++;
+            if (took > longest) longest = took;
+            if (ok) return new WaitResult(true, checks, longest, _clock.NowMs - start);
+            if (_clock.NowMs - start >= timeoutMs) return new WaitResult(false, checks, longest, _clock.NowMs - start);
             _clock.Sleep(options.PollMs);
         }
+    }
+
+    private sealed record WaitResult(bool Ok, int Checks, long LongestCheckMs, long ElapsedMs)
+    {
+        /// <summary>How the wait went, in words a person can read in the record.</summary>
+        public string Describe(string happened, string never) =>
+            (Ok ? $"{happened} after {ElapsedMs} ms" : never)
+            + $" ({Checks} check{(Checks == 1 ? "" : "s")}, the longest taking {LongestCheckMs} ms)";
     }
 
     /// <summary>

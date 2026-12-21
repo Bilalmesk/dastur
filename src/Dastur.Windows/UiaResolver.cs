@@ -163,34 +163,37 @@ public sealed class UiaResolver : IElementResolver, IDisposable
         return Uia.Safe(() => el.Properties.Name.ValueOrDefault);
     }
 
+    /// <summary>
+    /// Whether a window matching this title or program is on screen. Windows answers this, not UI Automation: the wait
+    /// for a window asks it every 25 ms, and a UI Automation walk of the whole desktop on each ask is both slow and
+    /// able to block behind another program, which turned a half-second skill into a twenty-second one.
+    /// </summary>
     public bool WindowPresent(string titleOrProcess)
     {
-        foreach (var title in WindowTitles())
-            if (title.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase)) return true;
-        AutomationElement[] roots;
-        try { roots = _automation.GetDesktop().FindAllChildren(); }
-        catch { return false; }
-        foreach (var w in roots)
+        if (string.IsNullOrEmpty(titleOrProcess)) return false;
+        foreach (var window in Win32Windows.Visible())
         {
-            var pid = Uia.Safe(() => w.Properties.ProcessId.ValueOrDefault);
-            if (string.Equals(Uia.ProcessName(pid), titleOrProcess, StringComparison.OrdinalIgnoreCase)) return true;
+            if (window.Title.Length > 0 && window.Title.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (SameProgram(titleOrProcess, window.Pid)) return true;
         }
         return false;
     }
 
-    public IReadOnlyList<string> WindowTitles()
+    /// <summary>A title or program written with or without its extension still names the same program.</summary>
+    private static bool SameProgram(string wanted, int pid)
     {
-        var titles = new List<string>();
-        AutomationElement[] roots;
-        try { roots = _automation.GetDesktop().FindAllChildren(); }
-        catch { return titles; }
-        foreach (var w in roots)
-        {
-            var name = Uia.Safe(() => w.Properties.Name.ValueOrDefault);
-            if (!string.IsNullOrWhiteSpace(name)) titles.Add(name);
-        }
-        return titles;
+        var name = Win32Windows.ProcessNameOf(pid);
+        if (name.Length == 0) return false;
+        return string.Equals(name, wanted, StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name + ".exe", wanted, StringComparison.OrdinalIgnoreCase);
     }
+
+    public IReadOnlyList<string> WindowTitles() =>
+        Win32Windows.Visible()
+            .Select(w => w.Title)
+            .Where(title => !string.IsNullOrWhiteSpace(title))
+            .ToList();
 
     /// <summary>
     /// Every control in a window, as the automation tree sees it: control type, name, automation id and class. This is

@@ -35,7 +35,8 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   as a skill, with the words it was asked for in the file the save wrote;
 - the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
 - each step of the last run shows what it cost in the panel, so a slow run explains itself instead of leaving a person
-  to guess whether Dastur or the program it opened was slow;
+  to guess whether Dastur or the program it opened was slow: the photograph of the window on `6447bf0` shows `40 ms`
+  under the step that run recorded, and nothing at all under the steps it never reached, rather than a made-up zero;
 - a skill that fails on its key or its schedule reaches the person, once, and clicking that warning opens the window on
   the skill it was about: the check writes a scheduled failure the way
   a run would, and the window's own report carries the sentence it said - *"notepad note did not work on its schedule:
@@ -58,7 +59,14 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   compared two card texts cut at 80 characters and passed on the cut while the card still showed the old number - and
   when it was tightened the window turned out to have stopped refreshing its history entirely, because registering the
   hotkeys disposed the refresh timer. Both are fixed: the card now reads `21489 ms` - the command-line run's own
-  number - where it had been stuck on `1540 ms`, and the check requires that number rather than any change;
+  number - where it had been stuck on `1540 ms`, and the check requires that number rather than any change. The same
+  run on `6447bf0` took **20334 ms**, and the step record now says where: launch **38 ms**, wait for the window
+  **20050 ms**, type **142 ms**. The same skill takes 251 ms when Notepad is already open, so twenty of those seconds
+  are spent waiting for a window to appear. What that record does not yet say is whether Notepad was late or whether
+  asking was what took the time - so the wait now records how many times it checked and how long the longest check
+  took, and the window question no longer goes through UI Automation at all, which walks every window on the desktop
+  and can block behind one busy program. The next run says which of the two it was; until it does, this file does not
+  claim the app is fast or slow here;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
 - every state of the window has been photographed on every push: empty, never-run, has-run, Ask, a run in progress, and
@@ -70,7 +78,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 242 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 247 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -82,7 +90,8 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
   stopping, an ambiguous control never being clicked, a failed assertion failing a run whose steps all ran,
   missing parameters failing before anything is typed, the coordinate fallback being off unless asked for,
   a window wait timing out with the right message, no sleeping when everything is already present, and
-  per-step timings;
+  per-step timings; a wait recording how many times it asked and how long the longest ask took, on the way in and on
+  the way out;
 - the skill file: JSON round-trip, stable output, and the validation that refuses a skill which cannot
   verify itself;
 - key chord parsing: `ctrl+s`, modifiers in order, every named key and `f1`-`f24`, and a refusal for an
