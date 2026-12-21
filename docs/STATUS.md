@@ -116,6 +116,11 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask's evidence decision now has a real-window test: a model that only ever presses Save, a real target, the app
   typing the person's own words, and the run having to end `Done` because the status line said "Saved". It prints every
   step's evidence, so a failure says what the app saw instead of only that it failed;
+- that fix is proved against a real window and **not yet proved in the installed app**: on `42f838d` the window still
+  said "not kept", and the run's own record says why - at the save after the words went in it found the quoted words on
+  the screen and did not find the word "saved" - while the same decision on the same target app in the Windows suite
+  finds it. The difference is which screen the app is reading while it runs, and the run now records that window and
+  those controls so the next run says it instead of leaving it to be guessed;
 - the app called a run stuck after the task had worked: on the runner it typed the words, the save wrote them to the
   file, the field was cleared, the status line said "Saved" - and the app, which requires the quoted words to be on
   screen, found an empty field and stopped. A save that works usually clears the field it saved. The app now counts
