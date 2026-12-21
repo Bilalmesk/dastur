@@ -12,11 +12,15 @@ name: ask in the window
 
 on:
   workflow_dispatch:
-  # A change to this file is a change to a proof that costs ten minutes; it runs once to show the change works, and
-  # every other push is left alone.
+  # This job costs ten minutes, so it does not run on every push. It runs when the thing it proves changes: this file,
+  # the ask engine, or the Ask view's page.
   push:
     paths:
       - '.github/workflows/ask-window.yml'
+      # A change to what Ask does, or to what the Ask view draws, is a change to this proof: the engine tests say the
+      # steps are right, and only this job says a real model, in the installed window, gets a real task done.
+      - 'src/Dastur.Core/Ask/**'
+      - 'src/Dastur.App/ui/app.js'
   schedule:
     # The answer the window gives is "Kept as ..." or "It was not kept: ..."; the progress line is neither, and the
 # report also carries every action the window drew, because an answer alone cannot say what the run actually did, and
