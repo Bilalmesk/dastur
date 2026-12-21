@@ -189,6 +189,17 @@ jobs:
           # 1.5x that, so a 50% regression fails; the 260 s deadline above is only the give-up point.
           if ($json.askMs -gt 100041) { throw "the window took $($json.askMs) ms, over 1.5x the 66694 ms baseline" }
 
+          # The step list is what a person reads in the window: no automation id, class name, extension or folder in it.
+          # The app's own rule, checked on the real screen with a real model rather than in a unit test.
+          if ($json.askSteps) {
+            foreach ($bad in @("#", "WindowsForms10", ".exe", "app.0.")) {
+              if ($json.askSteps.Contains($bad)) {
+                throw "the Ask step list printed '$bad' in it: $($json.askSteps)"
+              }
+            }
+          }
+          Say "the Ask step list the window drew: $($json.askSteps)"
+
           # The window says what it kept; the file says whether the words it was asked for were really put there.
           if (-not (Test-Path $note)) { throw "the window said '$($json.askSaid)' but nothing was saved to $note" }
           $written = Get-Content $note -Raw
