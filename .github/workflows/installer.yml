@@ -325,6 +325,14 @@ jobs:
             }
             Say "that run's steps: $($bgJson.outsideRunSteps -join ' | ')"
             Say "the slowest of them: $($bgJson.outsideRunSlowest)"
+            # Two runs of the same skill at once is how a person ends up with two Notepads and half a sentence in each.
+            if (-not $bgJson.parallelRefused) {
+              throw "a second run of the same skill did not stand aside: first '$($bgJson.parallelFirstSaid)' second '$($bgJson.parallelSecondSaid)'"
+            }
+            if ($bgJson.parallelRunsRecorded -ne 1) {
+              throw "two runs of the same skill left $($bgJson.parallelRunsRecorded) records; the one that stood aside should have left none: '$($bgJson.parallelSecondSaid)'"
+            }
+            Say "a second run of the same skill stood aside: '$($bgJson.parallelSecondSaid)', and the record has $($bgJson.parallelRunsRecorded) run"
             if (-not $bgJson.ceilingRecorded) {
               throw "a run cut off by its ceiling wrote no such record: status '$($bgJson.ceilingStatus)' reason '$($bgJson.ceilingReason)' card '$($bgJson.ceilingCard)'"
             }

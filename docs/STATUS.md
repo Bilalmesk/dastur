@@ -34,6 +34,11 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - The Ask box answers: **506 ms** with no model, saying so in a sentence; and with a real 3b model **66,694 ms**, kept
   as a skill, with the words it was asked for in the file the save wrote;
 - the sample skill replays on the runner's own Notepad in **2119 ms** with both assertions held;
+- a second run of the same skill stands aside instead of racing the first: the check starts two command lines on one
+  skill at once, the second says *"\"hold the line\" is already running, so this one did not start"*, and the history
+  has one record rather than two. The lease is per skill per library, it holds across processes because a scheduled run
+  has its own, and a refused run writes nothing: a "failed" record for a run that never started would be a lie about
+  the work;
 - each step of the last run shows what it cost in the panel, so a slow run explains itself instead of leaving a person
   to guess whether Dastur or the program it opened was slow: the photograph of the window on `6447bf0` shows `40 ms`
   under the step that run recorded, and nothing at all under the steps it never reached, rather than a made-up zero;
@@ -82,7 +87,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 247 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 252 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
@@ -95,7 +100,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
   missing parameters failing before anything is typed, the coordinate fallback being off unless asked for,
   a window wait timing out with the right message, no sleeping when everything is already present, and
   per-step timings; a wait recording how many times it asked and how long the longest ask took, on the way in and on
-  the way out;
+  the way out; one run of a skill at a time, with a second run standing aside and a refused run not being a failure;
 - the skill file: JSON round-trip, stable output, and the validation that refuses a skill which cannot
   verify itself;
 - key chord parsing: `ctrl+s`, modifiers in order, every named key and `f1`-`f24`, and a refusal for an

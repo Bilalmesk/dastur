@@ -813,6 +813,13 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     live.scrollTop = live.scrollHeight;
   }
 
+  if (message?.type === "busy") {
+    // It is already running, so nothing was touched. The sentence says that; a status word would not.
+    const line = document.getElementById("lastResult");
+    line.className = "lastresult bad";
+    line.textContent = message.reason ?? "";
+  }
+
   if (message?.type === "ran") {
     document.getElementById("run").hidden = false;
     document.getElementById("stopRun").hidden = true;

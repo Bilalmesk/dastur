@@ -160,10 +160,16 @@ public sealed class RunResult
     /// on and what was on the screen, so a run that never got anywhere is not confused with one that worked.
     /// </summary>
     public bool TimedOut { get; init; }
+
+    /// <summary>
+    /// Another run of this skill already had it, so this one did not start and nothing was touched. Not a failure: the
+    /// skill is being run, which is what the person asked for, and saying "failed" here would be a lie about the work.
+    /// </summary>
+    public bool Busy { get; init; }
     /// <summary>True when a step was rewritten by the healer during this run.</summary>
     public bool Healed { get; init; }
     public List<Healing.HealRecord> Healing { get; init; } = new();
-    public string Status => Verified ? (Healed ? "verified-healed" : "verified") : (Paused ? "paused" : "failed");
+    public string Status => Busy ? "busy" : Verified ? (Healed ? "verified-healed" : "verified") : (Paused ? "paused" : "failed");
     public int? FailedStep { get; init; }
     public string? FailedAt { get; init; }
     public string? Reason { get; init; }

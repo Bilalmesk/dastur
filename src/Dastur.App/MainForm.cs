@@ -576,15 +576,19 @@ public sealed class MainForm : Form
                     ms = step.ElapsedMs,
                 }))),
                 ceilingMs: ceilingMs);
-            BeginInvoke(new Action(() => Post(new
-            {
-                type = "ran",
-                id,
-                status = result.Status,
-                verified = result.Verified,
-                ms = result.TotalMs,
-                reason = result.Reason,
-            })));
+            // A run that stood aside for one already going says so in its own words: the status word would read
+            // "busy" on the line where a person expects to see whether their skill worked.
+            BeginInvoke(new Action(() => Post(result.Busy
+                ? new { type = "busy", id, reason = result.Reason }
+                : new
+                {
+                    type = "ran",
+                    id,
+                    status = result.Status,
+                    verified = result.Verified,
+                    ms = result.TotalMs,
+                    reason = result.Reason,
+                })));
         }
         catch (Exception ex)
         {
@@ -1194,6 +1198,54 @@ public sealed class MainForm : Form
             report["outsideRunSlowest"] = slowest is null ? "" : $"{slowest.Index + 1}. {slowest.Step} {slowest.ElapsedMs} ms";
             report["outsideRunOneStepDominates"] = Dastur.Core.History.RunTiming.OneStepDominates(outsideRecord);
 
+            // Two runs of the same skill at once is how a person ends up with two Notepads and half a sentence in each:
+            // a hotkey pressed twice, or a schedule firing while they are already running it. The lease is per skill
+            // and holds across processes, so this starts two command lines on the same skill at once and reads both.
+            try
+            {
+                var holdId = "hold-the-line-for-the-check";
+                _library.Save(new Dastur.Core.Model.Skill
+                {
+                    Id = holdId,
+                    Name = "hold the line",
+                    Steps =
+                    {
+                        new Dastur.Core.Model.Step
+                        {
+                            Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                            Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.Delay, Value = "4000" },
+                        },
+                    },
+                    Assertions =
+                    {
+                        new Dastur.Core.Model.Assertion { Kind = Dastur.Core.Model.AssertionKind.FileExists, Value = _library.IndexPath },
+                    },
+                });
+
+                var cli = Path.Combine(AppContext.BaseDirectory, "cli", "dastur.exe");
+                var libraryRoot = Path.GetFullPath(_library.Root);
+                var first = StartRun(cli, holdId, libraryRoot);
+                await Task.Delay(1200);
+                var second = StartRun(cli, holdId, libraryRoot);
+                var firstSaid = first is null ? "" : (first.StandardOutput.ReadToEnd() + first.StandardError.ReadToEnd()).Trim();
+                var secondSaid = second is null ? "" : (second.StandardOutput.ReadToEnd() + second.StandardError.ReadToEnd()).Trim();
+                if (first is not null) first.WaitForExit(30_000);
+                if (second is not null) second.WaitForExit(30_000);
+
+                report["parallelFirstSaid"] = Trim(firstSaid, 300);
+                report["parallelSecondSaid"] = Trim(secondSaid, 300);
+                // The second run has to say it stood aside, and it has to have written no record of its own: a refused
+                // run that still writes "failed" into the history is worse than no guard at all.
+                report["parallelRefused"] = secondSaid.Contains("already running", StringComparison.OrdinalIgnoreCase);
+                report["parallelRunsRecorded"] = history.Read(holdId).Count;
+
+                _library.Delete(holdId);
+            }
+            catch (Exception ex)
+            {
+                report["parallelError"] = ex.Message;
+            }
+
             // A run that will never finish has to end and say why, on the card, where a person looks. This is the
             // window's own run path with a ceiling no run can meet: the record has to be a failure naming the step and
             // the windows that were open, and the card has to show that instead of the last run's time.
@@ -1706,6 +1758,25 @@ public sealed class MainForm : Form
     }
 
     /// <summary>The "Next Run Time:" value of a task query, so the report says when Windows thinks it will run.</summary>
+    /// <summary>Starts a command-line run of a skill with its output captured, for a check that needs two at once.</summary>
+    private static System.Diagnostics.Process? StartRun(string cli, string skillId, string? libraryRoot = null)
+    {
+        if (!File.Exists(cli)) return null;
+        var start = new System.Diagnostics.ProcessStartInfo(cli)
+        {
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, RedirectStandardError = true,
+        };
+        start.ArgumentList.Add("run");
+        start.ArgumentList.Add(skillId);
+        if (libraryRoot is not null)
+        {
+            start.ArgumentList.Add("--library");
+            start.ArgumentList.Add(libraryRoot);
+        }
+        return System.Diagnostics.Process.Start(start);
+    }
+
     private static string Trim(string jsonQuoted, int max)
     {
         // ExecuteScriptAsync hands back a JSON string literal; the text is what a person would read.

@@ -249,7 +249,8 @@ public static partial class Program
         else
             PrintResult(result);
 
-        return result.Verified ? 0 : result.Paused ? 3 : 1;
+        // A run that stood aside for one already going is not a failure: the skill is running, which is what was asked.
+        return result.Busy ? 0 : result.Verified ? 0 : result.Paused ? 3 : 1;
     }
 
     /// <summary>

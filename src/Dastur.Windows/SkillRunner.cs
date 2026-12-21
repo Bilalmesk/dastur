@@ -24,6 +24,17 @@ public sealed class SkillRunner
         foreach (var parameter in skill.Parameters)
             parameters[parameter.Name] = values?.TryGetValue(parameter.Name, out var given) == true ? given : parameter.Sample;
 
+        // Two of the same run at once is how a person ends up with two Notepads and half a sentence in each: a hotkey
+        // pressed twice, or a schedule firing while they are already running it. The second one says so and touches
+        // nothing rather than racing the first.
+        using var lease = SingleRun.TryEnter(_library.Root, skill.Id);
+        if (!lease.Held)
+            return new RunResult
+            {
+                Busy = true,
+                Reason = $"\"{skill.Name}\" is already running, so this one did not start",
+            };
+
         var startedAt = DateTimeOffset.UtcNow;
         var history = new SkillHistory(Path.Combine(_library.Root, "history"));
 

@@ -61,6 +61,20 @@ public static partial class Program
             Consultant = ModelPolicyConsultant.FromEnvironment(),
         };
 
+        // The same lease the window takes. A schedule fires on its own process and does not know a person just pressed
+        // the hotkey; the second run says so instead of driving the same window at the same time.
+        using var lease = SingleRun.TryEnter(library.Root, skill.Id);
+        if (!lease.Held)
+        {
+            var busy = new RunResult
+            {
+                Busy = true,
+                Reason = $"\"{skill.Name}\" is already running, so this one did not start",
+            };
+            Console.WriteLine($"{DateTimeOffset.Now:HH:mm:ss} {skill.Name} ({settings.Trigger}): {busy.Reason}");
+            return busy;
+        }
+
         var startedAt = DateTimeOffset.UtcNow;
         var history = new SkillHistory(Path.Combine(library.Root, "history"));
         var timedOut = false;
