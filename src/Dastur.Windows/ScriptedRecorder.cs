@@ -69,8 +69,10 @@ public sealed class ScriptedRecorder : IDisposable
                 : _observer.FindWindow(exeName, windowTitleContains);
             if (found is not null)
             {
-                var (element, info) = found.Value;
-                try { element.SetForeground(); } catch { }
+                var (_, info) = found.Value;
+                // Windows itself, and then check it worked: a window that is not in front takes no clicks, and a
+                // recording of a click that went to another program is worse than a recording that failed.
+                Win32Windows.BringToFront(Win32Windows.Find(started?.Id ?? 0, windowTitleContains));
                 Thread.Sleep(150);
                 _recording.Events.Add(new RecordedEvent
                 {
@@ -209,11 +211,15 @@ public sealed class ScriptedRecorder : IDisposable
         var wanted = _recording.Events.LastOrDefault(e => e.Window is not null)?.Window?.Title;
         if (string.IsNullOrEmpty(wanted)) return;
 
-        for (var attempt = 0; attempt < 5; attempt++)
+        for (var attempt = 0; attempt < 6; attempt++)
         {
-            var front = _observer.ForegroundWindow();
-            if (front?.Title is { } title && title.Contains(wanted, StringComparison.OrdinalIgnoreCase)) return;
-            _resolver.FocusWindow(wanted);
+            if (Win32Windows.ForegroundTitle().Contains(wanted, StringComparison.OrdinalIgnoreCase)) return;
+            foreach (var window in Win32Windows.Visible())
+            {
+                if (!window.Title.Contains(wanted, StringComparison.OrdinalIgnoreCase)) continue;
+                Win32Windows.BringToFront(window.Handle);
+                break;
+            }
             Thread.Sleep(120);
         }
     }

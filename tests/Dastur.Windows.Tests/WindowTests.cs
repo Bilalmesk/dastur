@@ -13,6 +13,11 @@ namespace Dastur.Windows.Tests;
 /// Opens the real window on a real Windows desktop, waits for the page to draw the library, and writes a picture
 /// of it. The screenshot is the evidence; the card count is read out of the page so a blank window cannot pass.
 /// </summary>
+// In the same collection as the tests that drive the desktop: this one opens a full window, and while it is open a
+// click meant for another program lands on it instead. Running it alongside them is how a taught skill ended up with
+// no button in it - the click went to this window, and a page drawn by WebView2 answers "what is at this point" with
+// nothing at all.
+[Collection("desktop")]
 public class WindowTests
 {
     private static SkillLibrary Seeded()

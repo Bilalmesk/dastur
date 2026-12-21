@@ -90,12 +90,15 @@ public sealed class UiaResolver : IElementResolver, IDisposable
                           || SameProgram(titleOrProcess, window.Pid);
             if (!matches) continue;
 
+            // Windows puts it in front. Going through the automation element's Focus() asks the other program to do
+            // it and can be refused or silently ignored, and a window that is not in front takes no clicks.
+            if (Win32Windows.BringToFront(window.Handle)) return true;
+
             AutomationElement? element = null;
             try { element = _automation.FromHandle(window.Handle); }
             catch { element = null; }
             if (element is null) continue;
 
-            try { element.Focus(); return true; } catch { }
             try { element.SetForeground(); return true; } catch { }
         }
 
