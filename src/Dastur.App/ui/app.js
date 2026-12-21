@@ -307,14 +307,21 @@ function panel(skill) {
   const assertions = skill.assertionText.map((a) => `<li><span class="tick">✓</span>${text(a)}</li>`).join("");
   const history = skill.history.map((h) => `<li><span class="tick ${h.status === "healed" ? "heal" : ""}">✓</span>${esc(when(h.atIso))} · ${esc(t()[h.status])}${h.ms > 0 ? ` · <span class="num ltr">${h.ms} ms</span>` : ""}</li>`).join("");
 
-  const decisions = (skill.decisions || []).map((d) => `<li>
-      <span class="tick">•</span><span class="num ltr">${d.step}</span> · ${esc(d.rule)}
-      · <span class="num ltr">${Math.round(d.confidence * 100)}%</span>${d.learned ? " · " + esc(t().learnedTitle.toLowerCase()) : ""}
-      <small>${esc(d.reason)}</small></li>`).join("");
+  // The head of the line is what happened to the step; the sentence under it says why. Laid out as one block so the
+  // tick stays beside the head instead of floating between two wrapped lines.
+  const decisions = (skill.decisions || []).map((d) => `<li class="decision">
+      <span class="tick">•</span>
+      <div class="d">
+        <span class="head"><span class="num ltr">${d.step}</span> · ${esc(d.rule)} · <span class="num ltr">${Math.round(d.confidence * 100)}%</span>${d.learned ? " · " + esc(t().learnedTitle.toLowerCase()) : ""}</span>
+        <small>${esc(d.reason)}</small>
+      </div></li>`).join("");
 
-  const learned = (skill.learned || []).map((l) => `<li>
-      <span class="tick heal">✦</span><span class="num ltr">${l.step}</span> · ${esc(l.why)}
-      <small>${esc(l.consultant)} · <span class="num ltr">${Math.round(l.confidence * 100)}%</span></small></li>`).join("");
+  const learned = (skill.learned || []).map((l) => `<li class="decision">
+      <span class="tick heal">✦</span>
+      <div class="d">
+        <span class="head"><span class="num ltr">${l.step}</span> · ${esc(l.why)}</span>
+        <small>${esc(l.consultant)} · <span class="num ltr">${Math.round(l.confidence * 100)}%</span></small>
+      </div></li>`).join("");
 
   const keyText = skill.hotkey
     ? chord(skill.hotkey) + (skill.hotkeyProblem ? " · " + t().taken : "")

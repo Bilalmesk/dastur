@@ -99,6 +99,12 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .assert ul{list-style:none;margin-top:7px;display:flex;flex-direction:column;gap:6px}
 .assert li{font-size:12.5px;color:#2A2E33;display:flex;gap:8px;align-items:center}
+/* A decision is a head line with the reason under it, and the tick belongs beside the head, not between two lines. */
+.assert li.decision{align-items:flex-start}
+.assert li.decision .tick{margin-top:2px}
+.assert li.decision .d{min-width:0;display:flex;flex-direction:column;gap:2px}
+.assert li.decision .head{line-height:1.35}
+.assert li.decision .d small{color:var(--muted);font-size:11.5px;line-height:1.4}
 .tick{width:14px;height:14px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:9px;font-weight:800;flex:none}
 .tick.heal{background:var(--healed-soft);color:var(--healed)}
 .empty{padding:40px 20px;color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
