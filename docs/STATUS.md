@@ -785,6 +785,17 @@ It took three runs to get there, and the first two are worth recording because t
    killed the window before replaying. That one was the test's fault and it says something true about taught skills:
    a skill taught from a window that is already there expects that window to still be there.
 
+## A taught sentence that came back as its tail
+
+`d45b124` went red on the runner in that same teach test, and the product was wrong again. The compiler kept typing
+in one field as one step only while the keystrokes arrived less than 1.5 seconds apart; the runner typed the sentence
+slowly enough that it split into **three set-text steps**, and a set-text step sets the field's whole value. Replaying
+that skill would have put the last fragment in the field and saved the tail of what the person typed.
+
+The fix is that nothing about the clock decides where a step ends: one run of typing into one field is one step, and
+what ends it is something else happening - a click, a focus, a hotkey, another window. The same recording now compiles
+the same way on a fast machine and a slow one, which is what the compiler's own description always claimed.
+
 ## What the Windows runner caught that a code review did not
 
 Two defects in the hotkey listener, both found by the first run that executed it rather than read it:
