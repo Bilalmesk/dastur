@@ -48,7 +48,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   has its own, and a refused run writes nothing: a "failed" record for a run that never started would be a lie about
   the work;
 - a run in progress says so on the card of the skill that is running, whichever way it was started, and the live list
-  under the panel shows each step as a sentence rather than as the engine's description of it;
+  under the panel shows each step as a sentence rather than as the engine's description of it. The check reads the page
+  back after it posts the steps - the card's badge says Running, three steps are listed, the Run button is gone - and
+  then photographs it. Before this the live picture was of the Activity view: the check was claiming a picture of a run
+  in progress that did not contain one;
 - each step reads as a sentence in the panel - "open notepad", "type into \"Text Editor\" in notepad", "press ctrl+s" -
   with the exact description the engine uses underneath it, in smaller type. The plain line is what a person reading
   their own skill needs; the control type, automation id and program are still there for whoever checks the step;

@@ -38,6 +38,11 @@ public sealed class MainForm : Form
     /// <summary>How many cards the page drew, read from the page itself rather than assumed.</summary>
     public int? CardCount { get; private set; }
 
+    /// <summary>What the page said about a run in progress, read back after the picture's messages were sent.</summary>
+    public string LiveBadge { get; private set; } = "";
+    public string LiveSteps { get; private set; } = "";
+    public string LiveRunHidden { get; private set; } = "";
+
     /// <summary>How many events the last recording caught: the number that says whether a hand was seen at all.</summary>
     public int? LastRecordedEvents { get; private set; }
 
@@ -330,11 +335,33 @@ public sealed class MainForm : Form
                         timer.Dispose();
 
                         // The picture of a run in progress is what proves the page shows steps as they happen: the
-                        // same messages the app posts during a real run, sent here and photographed.
+                        // same messages the app posts during a real run, sent here and photographed. The other states
+                        // are walked through first and then left behind, because the picture the check keeps is the
+                        // last one: it has to show the run, on the shelf, not whichever view the walk finished on.
                         if (_liveDemo)
                         {
-                            // The id is the skill the shelf is showing, so the picture proves the card of the skill that
-                            // is running says so, not only that the panel lists steps.
+                            // The teaching bar, so the walk includes what a person sees when they press "Teach a
+                            // skill": what is happening, a place to name it, and a way to stop.
+                            Post(new { type = "teaching", on = true });
+                            await Task.Delay(300);
+                            Post(new { type = "teaching", on = false });
+
+                            // The front door: what a person sees when they ask for something in words.
+                            Post(new { type = "view", view = "ask" });
+                            await Task.Delay(200);
+                            Post(new { type = "ask-step", index = 1, text = "setText Edit \"Body\"", ok = true, ms = 41 });
+                            Post(new { type = "ask-step", index = 2, text = "click Button \"Save note\"", ok = true, ms = 63 });
+                            await Task.Delay(300);
+
+                            // What has run, which on a fresh install is honestly one run.
+                            Post(new { type = "view", view = "activity" });
+                            await Task.Delay(300);
+
+                            // And back to the shelf, where a run is going: the card of the skill that is running says
+                            // so, and the steps appear under the panel as they happen.
+                            Post(new { type = "view", view = "skills" });
+                            await Task.Delay(200);
+
                             var liveId = _library.List().FirstOrDefault()?.Id ?? "";
                             var steps = new[]
                             {
@@ -343,22 +370,16 @@ public sealed class MainForm : Form
                                 new { type = "step", id = liveId, index = 3, plain = "type into \"Text editor\" in notepad", text = "type into Document \"Text editor\" in notepad", ok = true, ms = 38 },
                             };
                             foreach (var step in steps) Post(step);
-
-                            // And the teaching bar, so the picture shows what a person sees when they press
-                            // "Teach a skill": what is happening, a place to name it, and a way to stop.
-                            Post(new { type = "teaching", on = true });
                             await Task.Delay(300);
 
-                            // Then the front door: what a person sees when they ask for something in words.
-                            Post(new { type = "view", view = "ask" });
-                            await Task.Delay(200);
-                            Post(new { type = "ask-step", index = 1, text = "setText Edit \"Body\"", ok = true, ms = 41 });
-                            Post(new { type = "ask-step", index = 2, text = "click Button \"Save note\"", ok = true, ms = 63 });
-                            await Task.Delay(300);
-
-                            // And the third view: what has run, which on a fresh install is honestly empty.
-                            Post(new { type = "view", view = "activity" });
-                            await Task.Delay(300);
+                            // Read back what the page says, so the report carries the fact the picture shows: the card
+                            // of the running skill says Running, and the steps are listed under it.
+                            LiveBadge = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                                "(document.querySelector('.card .pill.running')||{}).innerText || ''"), 40);
+                            LiveSteps = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                                "String(document.querySelectorAll('#live li').length)"), 10);
+                            LiveRunHidden = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                                "String((document.getElementById('run')||{}).hidden === true)"), 10);
                         }
 
                         await CaptureAsync(_captureTo);

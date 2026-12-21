@@ -194,6 +194,18 @@ jobs:
             $liveJson = $liveSaid | ConvertFrom-Json
             if (-not $liveJson.pageLoaded) { throw "the installed app did not draw its page for the live run: $($liveJson.error)" }
             if (-not (Test-Path $live)) { throw "the live selftest wrote no picture" }
+            # A run in progress has to be visible on the shelf, not only in the panel: the card of the skill that is
+            # running says so, and its steps are listed under it.
+            if ($liveJson.liveBadge -notmatch "Running") {
+              throw "the card of the skill that is running does not say so: '$($liveJson.liveBadge)'"
+            }
+            if ([int]$liveJson.liveSteps -lt 3) {
+              throw "the run in progress listed $($liveJson.liveSteps) step(s) instead of 3"
+            }
+            if ($liveJson.liveRunButtonHidden -ne "true") {
+              throw "the Run button was still showing while a run was going"
+            }
+            Say "the running card says '$($liveJson.liveBadge)' and the panel lists $($liveJson.liveSteps) steps as they happen"
             Say "the run-in-progress picture: $live ($((Get-Item $live).Length) bytes)"
 
             # Rename and delete from the window, on a fresh copy of the shelf: the app posts the same messages a click
