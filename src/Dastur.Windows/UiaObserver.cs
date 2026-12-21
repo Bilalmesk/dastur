@@ -69,16 +69,26 @@ public sealed class UiaObserver : IDisposable
             if (string.Equals(owner, wanted, StringComparison.OrdinalIgnoreCase)) mine.Add(window);
         }
 
-        // The window the run started on, by its own title, before any other window of the same program: a program can
-        // have several top-level windows, and the one a person was looking at is the one they asked about.
+        // A program can have several top-level windows, and not all of them hold anything: a WinForms program has
+        // windows that are visible to Windows and empty to UI Automation. So the window with the right title is tried
+        // first, then every other window of the program, and the first one that actually has controls is the answer.
+        // Returning the first window found - empty - made the run judge nothing at all.
         if (!string.IsNullOrWhiteSpace(title))
         {
             foreach (var window in mine)
                 if (string.Equals(window.Title, title!.Trim(), StringComparison.OrdinalIgnoreCase))
-                    return ControlsOf(window.Handle, max);
+                {
+                    var titled = ControlsOf(window.Handle, max);
+                    if (titled.Count > 0) return titled;
+                }
         }
 
-        if (mine.Count > 0) return ControlsOf(mine[0].Handle, max);
+        foreach (var window in mine)
+        {
+            var list = ControlsOf(window.Handle, max);
+            if (list.Count > 0) return list;
+        }
+
         return Controls(max);
     }
 
