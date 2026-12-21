@@ -21,6 +21,7 @@ on:
       # steps are right, and only this job says a real model, in the installed window, gets a real task done.
       - 'src/Dastur.Core/Ask/**'
       - 'src/Dastur.App/ui/app.js'
+      - 'src/Dastur.App/MainForm.cs'
   schedule:
     # The answer the window gives is "Kept as ..." or "It was not kept: ..."; the progress line is neither, and the
 # report also carries every action the window drew, because an answer alone cannot say what the run actually did, and

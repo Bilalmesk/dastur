@@ -789,6 +789,16 @@ public sealed class MainForm : Form
                             // and "failed: " before a sentence a person can act on only makes it look like a crash.
                             reason = result.Message ?? "it stopped",
                             detail = result.Detail ?? "",
+                            // What the app decided to look for, and what it saw at each step. The window does not show
+                            // it; the check reads it, because a run that says "not kept" has to be diagnosable from the
+                            // run rather than from a person watching it.
+                            evidence = result.Evidence ?? "",
+                            steps = result.Steps.Select(st => new
+                            {
+                                index = st.Index + 1,
+                                said = st.EvidenceSaid ?? "",
+                                done = st.Executed,
+                            }).ToList(),
                         });
                         ComeBack();
                     }));
@@ -805,6 +815,11 @@ public sealed class MainForm : Form
                         name = promotion.Skill?.Name ?? "",
                         steps = promotion.Skill?.Steps.Count ?? 0,
                         reason = promotion.Promoted ? "" : promotion.Reason,
+                        evidence = result.Evidence ?? "",
+                        stepEvidence = result.Steps.Select(st => new
+                        {
+                            index = st.Index + 1, said = st.EvidenceSaid ?? "", done = st.Executed,
+                        }).ToList(),
                     });
                     ComeBack();
                 }));
@@ -1755,6 +1770,10 @@ public sealed class MainForm : Form
 
             report["ok"] = true;
             report["askSaid"] = said;
+            report["askEvidence"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.body.dataset.askEvidence || '')"), 400);
+            report["askStepEvidence"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.body.dataset.askStepEvidence || '')"), 1200);
             report["askProgress"] = progress;
             report["askMs"] = answerMs;
             // The total is however many turns the model needed, which changes from run to run with the same code. The

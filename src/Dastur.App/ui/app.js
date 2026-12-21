@@ -815,6 +815,10 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
       : `${t().notKept}: ${message.reason ?? ""}`;
     document.getElementById("askGo").disabled = false;
+    // Kept where the check can read it: what the app decided success would look like, and what it saw at each step.
+    // Never shown - a person gets the sentence - but a run that says "not kept" has to be diagnosable from the run.
+    document.body.dataset.askEvidence = message.evidence ?? "";
+    document.body.dataset.askStepEvidence = JSON.stringify(message.stepEvidence ?? message.steps ?? []);
     if (message.kept && window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
   }
 
