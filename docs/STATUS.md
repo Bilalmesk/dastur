@@ -46,7 +46,8 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   reads the run's milliseconds rather than the last run the window did itself. An earlier version of this check
   compared two card texts cut at 80 characters and passed on the cut while the card still showed the old number - and
   when it was tightened the window turned out to have stopped refreshing its history entirely, because registering the
-  hotkeys disposed the refresh timer. Both are fixed; the check now requires the number;
+  hotkeys disposed the refresh timer. Both are fixed: the card now reads `21489 ms` - the command-line run's own
+  number - where it had been stuck on `1540 ms`, and the check requires that number rather than any change;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
 - every state of the window has been photographed on every push: empty, never-run, has-run, Ask, a run in progress, and
