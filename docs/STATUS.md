@@ -803,6 +803,9 @@ The fix is that nothing about the clock decides where a step ends: one run of ty
 what ends it is something else happening - a click, a focus, a hotkey, another window. The same recording now compiles
 the same way on a fast machine and a slow one, which is what the compiler's own description always claimed.
 
+`10c6ae2` proves it: the same hand-typed sentence compiled into **23 events -> 2 steps** - one set-text step holding
+all seventeen characters - and replayed **verified in 151 ms** with the note in the file.
+
 ## What the Windows runner caught that a code review did not
 
 Two defects in the hotkey listener, both found by the first run that executed it rather than read it:
