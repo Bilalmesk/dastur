@@ -47,6 +47,8 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   has one record rather than two. The lease is per skill per library, it holds across processes because a scheduled run
   has its own, and a refused run writes nothing: a "failed" record for a run that never started would be a lie about
   the work;
+- a run in progress says so on the card of the skill that is running, whichever way it was started, and the live list
+  under the panel shows each step as a sentence rather than as the engine's description of it;
 - each step reads as a sentence in the panel - "open notepad", "type into \"Text Editor\" in notepad", "press ctrl+s" -
   with the exact description the engine uses underneath it, in smaller type. The plain line is what a person reading
   their own skill needs; the control type, automation id and program are still there for whoever checks the step;

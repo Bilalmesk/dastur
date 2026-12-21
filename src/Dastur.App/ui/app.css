@@ -60,6 +60,9 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .pill.healed{color:var(--healed);background:var(--healed-soft)}
 .pill.failed{color:var(--failed);background:var(--failed-soft)}
 .pill.paused,.pill.never{color:#4A5057;background:var(--idle-soft)}
+/* A run that is going says so on its card, so the shelf answers "what is happening" without opening anything. */
+.pill.running{color:var(--accent);background:var(--accent-soft)}
+.pill.running::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-inline-end:5px;vertical-align:1px}
 .strip{display:flex;gap:6px;margin:12px 0 10px}
 .thumb{flex:1;height:40px;border-radius:7px;border:1px solid var(--line);background:linear-gradient(180deg,#FCFBF8,#F4F1EA);position:relative;overflow:hidden}
 .thumb::before{content:"";position:absolute;inset-inline:6px;top:7px;height:4px;border-radius:2px;background:#E2DDD1}

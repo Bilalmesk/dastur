@@ -184,6 +184,9 @@ let confirming = null;
 let pendingSelect = null;
 let state = { skills: [] };
 let selected = null;
+// Which skill is running right now, so its card says so: a run started from a key or from outside the window sends its
+// steps too, and the card is where a person looks for "what is happening".
+let runningId = null;
 
 const t = () => strings[lang];
 // Times are formatted here rather than in the engine, so the words around a number are in the same language as
@@ -264,7 +267,7 @@ function card(skill, index) {
   return `<div class="card ${index === selected ? "sel" : ""}" data-i="${index}">
     <div class="top">
       <div><h3>${esc(skill.name)}</h3>${meta ? `<div class="meta">${meta}</div>` : ""}${why}</div>
-      ${statusPill(skill)}
+      ${skill.id === runningId ? `<div class="pill running">${esc(t().running)}</div>` : statusPill(skill)}
     </div>
     <div class="foot">
       <span>${esc(t().steps(skill.steps))} · ${esc(t().assertions(skill.assertions))}</span>
@@ -783,7 +786,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     list.hidden = false;
     const line = document.createElement("li");
     line.innerHTML = `<span class="n ${message.ok ? "ok" : "bad"}">${message.index}</span>` +
-      `<span class="t">${esc(message.text)}</span>` +
+      `<span class="t">${esc(message.plain || message.text || "")}</span>` +
       `<span class="ms ltr">${message.ms} ms</span>`;
     list.append(line);
     list.scrollTop = list.scrollHeight;
@@ -804,6 +807,11 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   }
 
   if (message?.type === "step") {
+    // The card of the skill that is running says so, whichever way the run was started.
+    if (message.id && message.id !== runningId) {
+      runningId = message.id;
+      render();
+    }
     // A run that is going can be stopped, and the button says so while it is going: a person watching it go wrong
     // should not have to close the window to get their desktop back.
     document.getElementById("run").hidden = true;
@@ -821,6 +829,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   }
 
   if (message?.type === "busy") {
+    runningId = null;
     // It is already running, so nothing was touched. The sentence says that; a status word would not.
     const line = document.getElementById("lastResult");
     line.className = "lastresult bad";
@@ -828,6 +837,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   }
 
   if (message?.type === "ran") {
+    runningId = null;
     document.getElementById("run").hidden = false;
     document.getElementById("stopRun").hidden = true;
     const line = document.getElementById("lastResult");

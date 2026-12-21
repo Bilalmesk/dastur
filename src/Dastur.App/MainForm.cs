@@ -333,12 +333,14 @@ public sealed class MainForm : Form
                         // same messages the app posts during a real run, sent here and photographed.
                         if (_liveDemo)
                         {
+                            // The id is the skill the shelf is showing, so the picture proves the card of the skill that
+                            // is running says so, not only that the panel lists steps.
+                            var liveId = _library.List().FirstOrDefault()?.Id ?? "";
                             var steps = new[]
                             {
-                                new { type = "step", index = 1, text = "open notepad", ok = true, ms = 41 },
-                                new { type = "step", index = 2, text = "type into Edit \"Text editor\"", ok = true, ms = 63 },
-                                new { type = "step", index = 3, text = "click Button \"Save note\"", ok = true, ms = 38 },
-                                new { type = "step", index = 4, text = "press ctrl+s", ok = true, ms = 12 },
+                                new { type = "step", id = liveId, index = 1, plain = "open notepad", text = "launch notepad.exe", ok = true, ms = 41 },
+                                new { type = "step", id = liveId, index = 2, plain = "wait for notepad to open", text = "wait WindowPresent notepad", ok = true, ms = 63 },
+                                new { type = "step", id = liveId, index = 3, plain = "type into \"Text editor\" in notepad", text = "type into Document \"Text editor\" in notepad", ok = true, ms = 38 },
                             };
                             foreach (var step in steps) Post(step);
 
@@ -587,8 +589,12 @@ public sealed class MainForm : Form
                 BeginInvoke(new Action(() => Post(new
                 {
                     type = "step",
+                    // Which skill this step belongs to: a run started from a key or from outside the window sends steps
+                    // too, and the card that is running is the one a person wants to see it on.
+                    id,
                     index = step.Index,
                     text = step.Step,
+                    plain = step.Plain,
                     ok = step.Ok,
                     ms = step.ElapsedMs,
                 }))),

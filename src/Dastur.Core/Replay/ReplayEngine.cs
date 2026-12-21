@@ -73,6 +73,7 @@ public sealed class ReplayEngine
             {
                 Index = step.Index,
                 Step = step.Describe(),
+                Plain = step.Plainly(),
                 Ok = status == StepStatus.Ok,
                 ElapsedMs = _clock.NowMs - stepStart,
                 Detail = detail,

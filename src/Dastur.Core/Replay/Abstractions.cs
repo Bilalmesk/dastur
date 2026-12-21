@@ -144,6 +144,8 @@ public sealed class StepOutcome
 {
     public int Index { get; set; }
     public string Step { get; set; } = "";
+    /// <summary>The same step in the words a person uses, so a live list can show it while it runs.</summary>
+    public string Plain { get; set; } = "";
     public bool Ok { get; set; }
     public long ElapsedMs { get; set; }
     public string? Detail { get; set; }
