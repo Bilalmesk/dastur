@@ -69,6 +69,8 @@ public sealed class UiBridge
                 stepDetail = skill.Steps.Select(s => new
                 {
                     index = s.Index + 1,
+                    // The plain line is what a person reads; the exact one sits under it for whoever needs it.
+                    plain = s.Plainly(),
                     text = s.Describe(),
                     note = s.Destructive ? "changes something" : s.Healed is { Count: > 0 } ? "repaired by the healer" : "",
                     state = s.Healed is { Count: > 0 } ? "heal" : "ok",

@@ -47,6 +47,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   has one record rather than two. The lease is per skill per library, it holds across processes because a scheduled run
   has its own, and a refused run writes nothing: a "failed" record for a run that never started would be a lie about
   the work;
+- each step reads as a sentence in the panel - "open notepad", "type into \"Text Editor\" in notepad", "press ctrl+s" -
+  with the exact description the engine uses underneath it, in smaller type. The plain line is what a person reading
+  their own skill needs; the control type, automation id and program are still there for whoever checks the step;
 - each step of the last run shows what it cost in the panel, so a slow run explains itself instead of leaving a person
   to guess whether Dastur or the program it opened was slow: the photograph of the window on `6447bf0` shows `40 ms`
   under the step that run recorded, and nothing at all under the steps it never reached, rather than a made-up zero;
@@ -98,7 +101,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 257 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 261 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;

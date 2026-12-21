@@ -52,6 +52,48 @@ public sealed class Step
     /// <summary>Every rewrite a healer made to this step, newest last, so it can be reverted.</summary>
     public List<HealEntry>? Healed { get; set; }
 
+    /// <summary>
+    /// The step in the words a person uses, for the window. The exact description below it is what the engine works
+    /// from - a control type, an automation id, the program - and it is there for whoever needs to check what the step
+    /// really does; it is not what somebody reading their own skill should have to parse first.
+    /// </summary>
+    public string Plainly()
+    {
+        var what = Target?.Name;
+        if (string.IsNullOrWhiteSpace(what)) what = Target?.AutomationId;
+        var where = Target?.Process is { Length: > 0 } process ? $" in {Program(process)}" : "";
+        var control = string.IsNullOrWhiteSpace(what) ? "it" : $"\"{what}\"";
+
+        return Kind switch
+        {
+            StepKind.Launch => $"open {Program(Text)}",
+            StepKind.Invoke => $"press {control}{where}",
+            StepKind.Focus => $"put the cursor in {control}{where}",
+            StepKind.SetText => $"type into {control}{where}",
+            StepKind.Click => $"click {control}{where}",
+            StepKind.Keys => $"press {string.Join("+", Keys ?? new List<string>())}",
+            StepKind.Wait => Wait?.Kind switch
+            {
+                WaitKind.WindowPresent => $"wait for {Program(Wait.Value)} to open",
+                WaitKind.ElementPresent => $"wait for {Wait.Target?.Name ?? "it"} to appear",
+                WaitKind.ElementGone => $"wait for {Wait.Target?.Name ?? "it"} to go away",
+                _ => "wait a moment",
+            },
+            _ => Kind.ToString(),
+        };
+    }
+
+    /// <summary>A program as a person writes it: no extension, no path.</summary>
+    private static string Program(string? process)
+    {
+        if (string.IsNullOrWhiteSpace(process)) return "it";
+        var name = process.Trim();
+        var slash = name.LastIndexOfAny(new[] { '\\', '/' });
+        if (slash >= 0 && slash < name.Length - 1) name = name[(slash + 1)..];
+        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+        return name;
+    }
+
     public string Describe()
     {
         return Kind switch
