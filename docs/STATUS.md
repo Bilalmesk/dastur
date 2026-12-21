@@ -119,6 +119,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- a tray click runs the skill **off the UI thread**: a run drives another window and blocks while it waits, and a
+  menu item that blocked would freeze the window and hold the menu open for as long as the run takes;
+- the kept name now holds the whole clause on the runner: **`Kept as "Put your text into the body field and press Save
+  note" · 2 steps`**, 4 steps drawn, slowest 104 ms;
 - the tray menu lists the skills, each with its key beside it, and one click runs it: it held "Open Dastur" and
   "Quit Dastur" and nothing else, so a person with skills on hotkeys had no way to see them, and a person who had not
   memorised a key had no way to run one without opening the window. The menu is rebuilt whenever the shelf changes, so

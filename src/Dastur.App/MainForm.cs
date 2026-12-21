@@ -149,7 +149,9 @@ public sealed class MainForm : Form
         var menu = TrayMenu.Build(
             _library.List(),
             skill => _library.HotkeyFor(skill.Id),
-            skill => RunSkill(skill.Id, trigger: "tray"),
+            // Off the UI thread: a run drives another window and blocks while it waits, and a menu item that blocks
+            // would freeze the window and hold the menu open for as long as the run takes.
+            skill => _ = Task.Run(() => RunSkill(skill.Id, trigger: "tray")),
             () =>
             {
                 Show();
@@ -2379,7 +2381,9 @@ public sealed class MainForm : Form
             _trayMenu = TrayMenu.Build(
                 skills,
                 skill => _library.HotkeyFor(skill.Id),
-                skill => RunSkill(skill.Id, trigger: "tray"),
+                // Off the UI thread: a run drives another window and blocks while it waits, and a menu item that blocks
+            // would freeze the window and hold the menu open for as long as the run takes.
+            skill => _ = Task.Run(() => RunSkill(skill.Id, trigger: "tray")),
                 () =>
                 {
                     Show();
