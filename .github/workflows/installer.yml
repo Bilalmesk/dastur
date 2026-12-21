@@ -403,6 +403,15 @@ jobs:
               throw "two runs of the same skill left $($bgJson.parallelRunsRecorded) records; the one that stood aside should have left none: '$($bgJson.parallelSecondSaid)'"
             }
             Say "a second run of the same skill stood aside: '$($bgJson.parallelSecondSaid)', and the record has $($bgJson.parallelRunsRecorded) run"
+            # A skill that outlives the program it was taught against says what is wrong, not what the loader said.
+            if (-not $bgJson.missingPlain) {
+              throw "a skill whose program is not installed said '$($bgJson.missingSaid)' - it has to name the program and say it is not on this machine, with none of the operating system's own words in it"
+            }
+            if (-not $bgJson.notRunningPlain) {
+              throw "a skill waiting for a window of a program that is not running said '$($bgJson.notRunningSaid)'"
+            }
+            Say "a skill whose program is not here said: '$($bgJson.missingSaid)'"
+            Say "a skill waiting for a program that is not running said: '$($bgJson.notRunningSaid)'"
             if (-not $bgJson.ceilingRecorded) {
               throw "a run cut off by its ceiling wrote no such record: status '$($bgJson.ceilingStatus)' reason '$($bgJson.ceilingReason)' card '$($bgJson.ceilingCard)'"
             }

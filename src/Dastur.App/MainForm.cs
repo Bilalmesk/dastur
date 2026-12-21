@@ -1345,6 +1345,69 @@ public sealed class MainForm : Form
                 report["parallelError"] = ex.Message;
             }
 
+            // A skill that outlives the program it was taught against. The sentence has to name the program and say it is
+            // not on this machine: the operating system's own words - "The system cannot find the file specified" - send
+            // a person looking at the wrong thing.
+            try
+            {
+                var cliPath = Path.Combine(AppContext.BaseDirectory, "cli", "dastur.exe");
+                var libraryRootForMissing = Path.GetFullPath(_library.Root);
+
+                var missingId = "no-such-program-for-the-check";
+                _library.Save(new Dastur.Core.Model.Skill
+                {
+                    Id = missingId,
+                    Name = "a program that is not here",
+                    Steps =
+                    {
+                        new Dastur.Core.Model.Step
+                        {
+                            Index = 0, Kind = Dastur.Core.Model.StepKind.Launch,
+                            Text = "no-such-program-here.exe", WindowTitle = "no-such-program-here", TimeoutMs = 2000,
+                        },
+                    },
+                    Assertions =
+                    {
+                        new Dastur.Core.Model.Assertion { Kind = Dastur.Core.Model.AssertionKind.ProcessRunning, Value = "no-such-program-here" },
+                    },
+                });
+                var missingSaid = RunCliAndRead(cliPath, missingId, libraryRootForMissing);
+                report["missingSaid"] = Trim(missingSaid, 300);
+                report["missingPlain"] = missingSaid.Contains("is not on this machine", StringComparison.OrdinalIgnoreCase)
+                    && !missingSaid.Contains("system cannot find", StringComparison.OrdinalIgnoreCase)
+                    && !missingSaid.Contains("HRESULT", StringComparison.OrdinalIgnoreCase);
+                _library.Delete(missingId);
+
+                var waitingId = "wait-for-a-program-that-is-not-running";
+                _library.Save(new Dastur.Core.Model.Skill
+                {
+                    Id = waitingId,
+                    Name = "wait for something that is not running",
+                    Steps =
+                    {
+                        new Dastur.Core.Model.Step
+                        {
+                            Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                            Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.WindowPresent, Value = "no-such-program-here" },
+                            TimeoutMs = 2000,
+                        },
+                    },
+                    Assertions =
+                    {
+                        new Dastur.Core.Model.Assertion { Kind = Dastur.Core.Model.AssertionKind.ProcessRunning, Value = "no-such-program-here" },
+                    },
+                });
+                var waitingSaid = RunCliAndRead(cliPath, waitingId, libraryRootForMissing);
+                report["notRunningSaid"] = Trim(waitingSaid, 300);
+                report["notRunningPlain"] = waitingSaid.Contains("is not running", StringComparison.OrdinalIgnoreCase)
+                    && waitingSaid.Contains("open it", StringComparison.OrdinalIgnoreCase);
+                _library.Delete(waitingId);
+            }
+            catch (Exception ex)
+            {
+                report["missingError"] = ex.Message;
+            }
+
             // A run that will never finish has to end and say why, on the card, where a person looks. This is the
             // window's own run path with a ceiling no run can meet: the record has to be a failure naming the step and
             // the windows that were open, and the card has to show that instead of the last run's time.
@@ -2028,6 +2091,16 @@ public sealed class MainForm : Form
     /// <summary>The same, for a read from the page: how long until the page's answer satisfied the test, or -1.</summary>
     private Task<int> WaitForPage(string script, Func<string, bool> ok, int timeoutMs = 10_000, int pollMs = 100) =>
         WaitUntil(async () => ok(await _web.CoreWebView2.ExecuteScriptAsync(script)), timeoutMs, pollMs);
+
+    /// <summary>Runs a skill from the command line and returns everything it said, for a check that reads the sentence.</summary>
+    private static string RunCliAndRead(string cli, string skillId, string libraryRoot)
+    {
+        var process = StartRun(cli, skillId, libraryRoot);
+        if (process is null) return "";
+        var said = (process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd()).Trim();
+        process.WaitForExit(60_000);
+        return said;
+    }
 
     /// <summary>Starts a command-line run of a skill with its output captured, for a check that needs two at once.</summary>
     private static System.Diagnostics.Process? StartRun(string cli, string skillId, string? libraryRoot = null)
