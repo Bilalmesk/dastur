@@ -315,9 +315,9 @@ jobs:
             if ($bgJson.hotkeyRunTrigger -ne "hotkey") { throw "the key did not run the skill with the window closed: $bgSaid" }
             Say "the window closed, $($bgJson.chord) still ran '$($bgJson.skill)': $($bgJson.hotkeyRunStatus) after $($bgJson.hotkeyRunWaitedMs) ms"
             if (-not $bgJson.outsideRunShownWithoutTouching) {
-              throw "a run from outside the window did not appear on the shelf: before '$($bgJson.cardBeforeOutsideRun)' after '$($bgJson.cardAfterOutsideRun)'"
+              throw "a run from outside the window did not appear on the shelf showing its own $($bgJson.outsideRunRecordedMs) ms: before '$($bgJson.cardBeforeOutsideRun)' after '$($bgJson.cardAfterOutsideRun)'"
             }
-            Say "a run from the command line showed up on the shelf without touching the window, after $($bgJson.outsideRunWaitedMs) ms: '$($bgJson.cardAfterOutsideRun)'"
+            Say "a run from the command line showed up on the shelf without touching the window, after $($bgJson.outsideRunWaitedMs) ms, showing its own $($bgJson.outsideRunRecordedMs) ms: '$($bgJson.cardAfterOutsideRun)'"
             if (-not $bgJson.ceilingRecorded) {
               throw "a run cut off by its ceiling wrote no such record: status '$($bgJson.ceilingStatus)' reason '$($bgJson.ceilingReason)' card '$($bgJson.ceilingCard)'"
             }

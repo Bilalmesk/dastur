@@ -1134,22 +1134,33 @@ public sealed class MainForm : Form
             }
             catch { }
 
+            // The whole card text is kept: comparing two strings cut at 80 characters is how a check passes on the
+            // cut rather than on the change.
             var changed = "";
             var refreshWaited = 0;
+            var beforeCard = Trim(beforeText, 4000);
             while (refreshWaited < 45_000)
             {
                 await Task.Delay(2000);
                 refreshWaited += 2000;
                 var now = await _web.CoreWebView2.ExecuteScriptAsync(
                     "(document.querySelector('.card')||{}).innerText || ''");
-                changed = Trim(now, 80);
-                if (changed != Trim(beforeText, 80)) break;
+                changed = Trim(now, 4000);
+                if (changed != beforeCard) break;
             }
 
-            report["cardBeforeOutsideRun"] = Trim(beforeText, 120);
-            report["cardAfterOutsideRun"] = Trim(changed, 120);
-            report["outsideRunShownWithoutTouching"] = Trim(changed, 120) != Trim(beforeText, 120);
+            report["cardBeforeOutsideRun"] = Trim(beforeText, 200);
+            report["cardAfterOutsideRun"] = Trim(changed, 200);
             report["outsideRunWaitedMs"] = refreshWaited;
+
+            // "The text changed" is too weak: two card texts cut at 120 characters differ in the cut, and a check that
+            // passes on that proves nothing. What proves it is the card showing the outside run's own number - the
+            // milliseconds that run took, which only the new record can carry.
+            var outsideRecord = skill is null ? null : history.Read(skill.Id).LastOrDefault();
+            report["outsideRunRecordedMs"] = outsideRecord?.TotalMs ?? 0;
+            report["outsideRunShownWithoutTouching"] = outsideRecord is not null
+                && changed != beforeText
+                && changed.Contains($"{outsideRecord.TotalMs} ms", StringComparison.Ordinal);
 
             // A run that will never finish has to end and say why, on the card, where a person looks. This is the
             // window's own run path with a ceiling no run can meet: the record has to be a failure naming the step and
