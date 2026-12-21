@@ -68,31 +68,25 @@ public sealed class UiaObserver : IDisposable
         return list;
     }
 
-    public IReadOnlyList<string> TopLevelTitles()
-    {
-        var titles = new List<string>();
-        var roots = Uia.Safe(() => _automation.GetDesktop().FindAllChildren());
-        if (roots is null) return titles;
-        foreach (var w in roots)
-        {
-            var name = Uia.Safe(() => w.Properties.Name.ValueOrDefault);
-            if (!string.IsNullOrWhiteSpace(name)) titles.Add(name);
-        }
-        return titles;
-    }
+    public IReadOnlyList<string> TopLevelTitles() =>
+        Win32Windows.Visible()
+            .Select(w => w.Title)
+            .Where(title => !string.IsNullOrWhiteSpace(title))
+            .ToList();
 
 
     /// <summary>Finds a top-level window of a process whose title contains the given text.</summary>
     public (FlaUI.Core.AutomationElements.AutomationElement Element, WindowInfo Info)? FindWindow(string process, string titleContains)
     {
-        var roots = Uia.Safe(() => _automation.GetDesktop().FindAllChildren());
-        if (roots is null) return null;
-        foreach (var w in roots)
+        foreach (var found in Win32Windows.Visible())
         {
-            var pid = Uia.Safe(() => w.Properties.ProcessId.ValueOrDefault);
-            if (!string.Equals(Uia.ProcessName(pid), process, StringComparison.OrdinalIgnoreCase)) continue;
-            var title = Uia.Safe(() => w.Properties.Name.ValueOrDefault) ?? "";
+            if (!string.Equals(Win32Windows.ProcessNameOf(found.Pid), process, StringComparison.OrdinalIgnoreCase)) continue;
+            var title = found.Title;
             if (!title.Contains(titleContains, StringComparison.OrdinalIgnoreCase)) continue;
+
+            var w = Uia.Safe(() => _automation.FromHandle(found.Handle));
+            if (w is null) continue;
+            var pid = found.Pid;
             var bounds = Uia.Safe(() => w.Properties.BoundingRectangle.ValueOrDefault);
             return (w, new WindowInfo
             {

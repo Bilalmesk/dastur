@@ -35,22 +35,24 @@ public sealed class UiaResolver : IElementResolver, IDisposable
         return results;
     }
 
-    private IEnumerable<AutomationElement> CandidateWindows(ElementTarget want)
+    /// <summary>
+    /// The top-level windows as automation elements, taken one handle at a time from Windows. This is the same reason
+    /// the window question left UI Automation: asking the desktop for all its children asks every window on the machine
+    /// for its children, and one busy program can hold that call for twenty seconds. A handle costs nothing.
+    /// </summary>
+    private IEnumerable<AutomationElement> Windows(string? process = null)
     {
-        AutomationElement[] roots;
-        try { roots = _automation.GetDesktop().FindAllChildren(); }
-        catch { roots = Array.Empty<AutomationElement>(); }
-
-        foreach (var w in roots)
+        foreach (var window in Win32Windows.Visible())
         {
-            if (!string.IsNullOrEmpty(want.Process))
-            {
-                var pid = Uia.Safe(() => w.Properties.ProcessId.ValueOrDefault);
-                if (!string.Equals(Uia.ProcessName(pid), want.Process, StringComparison.OrdinalIgnoreCase)) continue;
-            }
-            yield return w;
+            if (!string.IsNullOrEmpty(process) && !SameProgram(process, window.Pid)) continue;
+            AutomationElement? element = null;
+            try { element = _automation.FromHandle(window.Handle); }
+            catch { element = null; }
+            if (element is not null) yield return element;
         }
     }
+
+    private IEnumerable<AutomationElement> CandidateWindows(ElementTarget want) => Windows(want.Process);
 
     /// <summary>Walks up from a control to its window and reads that window's rectangle.</summary>
     public Bounds? WindowBoundsOf(FoundElement element)
@@ -82,22 +84,19 @@ public sealed class UiaResolver : IElementResolver, IDisposable
     /// </summary>
     public bool FocusWindow(string titleOrProcess)
     {
-        AutomationElement[] windows;
-        try { windows = _automation.GetDesktop().FindAllChildren(); }
-        catch { return false; }
-
-        foreach (var window in windows)
+        foreach (var window in Win32Windows.Visible())
         {
-            if (Uia.Safe(() => window.Properties.ControlType.ValueOrDefault) != ControlType.Window) continue;
-
-            var title = Uia.Safe(() => window.Properties.Name.ValueOrDefault) ?? "";
-            var process = Uia.ProcessName(Uia.Safe(() => window.Properties.ProcessId.ValueOrDefault));
-            var matches = title.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase) ||
-                          string.Equals(process, titleOrProcess, StringComparison.OrdinalIgnoreCase);
+            var matches = window.Title.Contains(titleOrProcess, StringComparison.OrdinalIgnoreCase)
+                          || SameProgram(titleOrProcess, window.Pid);
             if (!matches) continue;
 
-            try { window.Focus(); return true; } catch { }
-            try { window.SetForeground(); return true; } catch { }
+            AutomationElement? element = null;
+            try { element = _automation.FromHandle(window.Handle); }
+            catch { element = null; }
+            if (element is null) continue;
+
+            try { element.Focus(); return true; } catch { }
+            try { element.SetForeground(); return true; } catch { }
         }
 
         return false;
@@ -203,18 +202,20 @@ public sealed class UiaResolver : IElementResolver, IDisposable
     public IReadOnlyList<string> Describe(string processOrTitle, int maxNodes = 400)
     {
         var lines = new List<string>();
-        AutomationElement[] roots;
-        try { roots = _automation.GetDesktop().FindAllChildren(); }
-        catch { return lines; }
-
-        foreach (var window in roots)
+        foreach (var found in Win32Windows.Visible())
         {
-            var pid = Uia.Safe(() => window.Properties.ProcessId.ValueOrDefault);
-            var process = Uia.ProcessName(pid);
-            var title = Uia.Safe(() => window.Properties.Name.ValueOrDefault) ?? "";
-            var matches = string.Equals(process, processOrTitle, StringComparison.OrdinalIgnoreCase) ||
-                          title.Contains(processOrTitle, StringComparison.OrdinalIgnoreCase);
+            var matches = SameProgram(processOrTitle, found.Pid)
+                          || found.Title.Contains(processOrTitle, StringComparison.OrdinalIgnoreCase);
             if (!matches) continue;
+
+            AutomationElement? window = null;
+            try { window = _automation.FromHandle(found.Handle); }
+            catch { window = null; }
+            if (window is null) continue;
+
+            var process = Win32Windows.ProcessNameOf(found.Pid);
+            var title = found.Title;
+            var pid = found.Pid;
 
             lines.Add($"window \"{title}\" ({process}, {pid})");
             AutomationElement[] descendants;
