@@ -809,6 +809,11 @@ The fix is that nothing about the clock decides where a step ends: one run of ty
 what ends it is something else happening - a click, a focus, a hotkey, another window. The same recording now compiles
 the same way on a fast machine and a slow one, which is what the compiler's own description always claimed.
 
+The time limit was only half of it. The runner then showed the same sentence split into three steps with the clock
+gone: the hook reports a window focus, and the field being focused again, while a person is still typing into that same
+field, and each of those ended the run. A focus event is not a change of place on its own; typing into a different
+control ends the run, and that is the only thing that matters: where the keys go.
+
 It took two attempts, and the first one is worth recording. `717b982` carries that fix's message and only a
 documentation change: the edit was lost before the commit, so main kept the time limit while its own STATUS said the
 time limit was gone. The run on `10c6ae2` then went green - **23 events -> 2 steps, replayed verified in 151 ms** -

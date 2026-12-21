@@ -1757,6 +1757,14 @@ public sealed class MainForm : Form
             report["askSaid"] = said;
             report["askProgress"] = progress;
             report["askMs"] = answerMs;
+            // The total is however many turns the model needed, which changes from run to run with the same code. The
+            // app's own time is per step, and that is the number a bar can hold without measuring the model.
+            // Read from the list the window drew, not from the engine's own numbers: this is the evidence a person has.
+            report["askSlowestStepMs"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const ms = [...document.querySelectorAll('#askSteps .ms')]" +
+                ".map(e => parseInt(e.textContent) || 0); return ms.length ? String(Math.max(...ms)) : '0'; })()"), 12);
+            report["askStepCount"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.querySelectorAll('#askSteps li').length)"), 6);
             var stopAfter = await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const b = document.getElementById('askStop'); return b && !b.hidden ? 'shown' : 'hidden'; })()");
             report["stopButtonAfterAnswer"] = Trim(stopAfter, 20);

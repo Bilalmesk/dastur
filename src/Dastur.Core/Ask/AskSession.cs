@@ -184,11 +184,14 @@ public sealed class AskSession
                 // One last chance for the app to do the part it knows how to do, before the run is called stuck: the
                 // words the ask quoted are the app's to type, and a model pressing Save without them is exactly the
                 // case that exists for.
+                var rescueClock = System.Diagnostics.Stopwatch.StartNew();
                 var lastChance = RescueQuotedContent(i);
+                rescueClock.Stop();
                 if (lastChance is not null)
                 {
                     var typing = new AskStep
                     {
+                        Ms = (int)rescueClock.ElapsedMilliseconds,
                         Index = _steps.Count,
                         Action = new AskAction
                         {

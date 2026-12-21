@@ -181,12 +181,12 @@ public sealed class SkillCompiler
                     });
                     break;
 
+                // A focus event is not a change of place on its own. The hook reports the window coming forward, and
+                // the field being focused again, while a person is still typing into that same field; flushing here
+                // split one sentence into three steps on the runner. Typing into a different control already ends the
+                // run through the element check below, which is the only thing that matters: where the keys go.
                 case EventKind.WindowFocus:
-                    FlushText();
-                    break;
-
                 case EventKind.ElementFocus:
-                    FlushText();
                     break;
 
                 case EventKind.KeyText:

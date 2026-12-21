@@ -49,6 +49,14 @@ public class CompilerTests
         Window = new WindowInfo { Process = "app", Title = window },
     };
 
+    private static RecordedEvent Focus(long ts, ElementTarget? el, string window = "Notepad") => new()
+    {
+        TsMs = ts,
+        Kind = el is null ? EventKind.WindowFocus : EventKind.ElementFocus,
+        Element = el,
+        Window = new WindowInfo { Process = "app", Title = window },
+    };
+
     private static RecordedEvent Text(long ts, ElementTarget el, string text, string window = "Notepad") => new()
     {
         TsMs = ts,
@@ -89,6 +97,25 @@ public class CompilerTests
 
         var typed = Assert.Single(skill.Steps, s => s.Kind == StepKind.SetText);
         Assert.Equal("firstsecond", typed.Text);
+    }
+
+    [Fact]
+    public void A_focus_event_in_the_middle_of_typing_does_not_split_the_sentence()
+    {
+        // The runner recorded exactly this: three characters, a window focus with no control in it, another character,
+        // the same field focused again, and the rest of the sentence. One field, one run of typing, one step.
+        var edit = Build.Edit("Body", "body");
+        var recording = Rec(
+            Text(100, edit, "hel"),
+            Focus(200, null),
+            Text(300, edit, "lo "),
+            Focus(400, edit),
+            Text(500, edit, "there"));
+
+        var skill = new SkillCompiler().Compile(recording, new CompileOptions { Name = "focus" });
+
+        var typed = Assert.Single(skill.Steps, s => s.Kind == StepKind.SetText);
+        Assert.Equal("hello there", typed.Text);
     }
 
     [Fact]

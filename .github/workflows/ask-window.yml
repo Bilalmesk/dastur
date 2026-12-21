@@ -185,9 +185,17 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($json.askSaid)) { throw "the window said nothing after Do it: $said" }
           if ($json.askSaid -match "no model") { throw "the window said there was no model: $said" }
 
-          # Baseline: 66,694 ms on the runner at c370088 for a model to work this task out in the window. The bar is
-          # 1.5x that, so a 50% regression fails; the 260 s deadline above is only the give-up point.
-          if ($json.askMs -gt 100041) { throw "the window took $($json.askMs) ms, over 1.5x the 66694 ms baseline" }
+          # The total ask time is the model's, not the app's: it is however many turns that model needed, and the same
+          # code takes 51 s or 152 s depending on whether the model wanders. Holding the window to a total-time bar
+          # measured the model, not the program.
+          #
+          # What the app owns is the time each step takes on the screen. Measured on the runner: 56-70 ms per click.
+          # The bar is 1500 ms - not 1.5x, because this guards a person-visible pause between steps rather than a
+          # week-on-week regression - and the total is printed so a slow model is still visible in the log.
+          if ([int]$json.askSlowestStepMs -gt 1500) {
+            throw "one step took $($json.askSlowestStepMs) ms on the screen, over the 1500 ms bar (measured 56-70 ms): $said"
+          }
+          Say "the ask took $($json.askMs) ms in total over $($json.askStepCount) step(s); the slowest step was $($json.askSlowestStepMs) ms (bar 1500 ms, measured 56-70 ms)"
 
           # The step list is what a person reads in the window: no automation id, class name, extension or folder in it.
           # The app's own rule, checked on the real screen with a real model rather than in a unit test.
