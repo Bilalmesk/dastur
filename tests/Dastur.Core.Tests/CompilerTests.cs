@@ -75,19 +75,20 @@ public class CompilerTests
     }
 
     [Fact]
-    public void A_pause_in_typing_starts_a_new_step()
+    public void A_pause_in_typing_does_not_split_one_field_into_two_steps()
     {
+        // The same recording compiled on a fast machine and a slow one has to come out the same. Splitting here was
+        // worse than untidy: a set-text step sets the field's whole value, so two fragments replayed leave only the
+        // second one in the field, and the skill saves the tail of what the person typed.
         var edit = Build.Edit("Body", "body");
         var recording = Rec(
             Text(100, edit, "first"),
             Text(5000, edit, "second"));
 
-        var skill = new SkillCompiler().Compile(recording, new CompileOptions { Name = "paused", MergeTextMs = 1000 });
+        var skill = new SkillCompiler().Compile(recording, new CompileOptions { Name = "paused" });
 
-        var typed = skill.Steps.Where(s => s.Kind == StepKind.SetText).ToList();
-        Assert.Equal(2, typed.Count);
-        Assert.Equal("first", typed[0].Text);
-        Assert.Equal("second", typed[1].Text);
+        var typed = Assert.Single(skill.Steps, s => s.Kind == StepKind.SetText);
+        Assert.Equal("firstsecond", typed.Text);
     }
 
     [Fact]

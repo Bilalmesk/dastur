@@ -803,8 +803,12 @@ The fix is that nothing about the clock decides where a step ends: one run of ty
 what ends it is something else happening - a click, a focus, a hotkey, another window. The same recording now compiles
 the same way on a fast machine and a slow one, which is what the compiler's own description always claimed.
 
-`10c6ae2` proves it: the same hand-typed sentence compiled into **23 events -> 2 steps** - one set-text step holding
-all seventeen characters - and replayed **verified in 151 ms** with the note in the file.
+It took two attempts, and the first one is worth recording. `717b982` carries that fix's message and only a
+documentation change: the edit was lost before the commit, so main kept the time limit while its own STATUS said the
+time limit was gone. The run on `10c6ae2` then went green - **23 events -> 2 steps, replayed verified in 151 ms** -
+because the runner happened to type fast enough that run, not because anything had changed. A green run after a fix
+that did not land is the worst kind: it says the bug is gone. The change itself is in the commit that follows, and the
+number to trust is the teach test's own count of set-text steps, which is now one by construction.
 
 ## What the Windows runner caught that a code review did not
 

@@ -12,8 +12,6 @@ public sealed class CompileOptions
     public List<Assertion> Assertions { get; set; } = new();
     /// <summary>A gap longer than this between two events becomes a wait for the next thing to appear.</summary>
     public int SettleMs { get; set; } = 400;
-    /// <summary>Typing on the same control with less than this between keystrokes stays one step.</summary>
-    public int MergeTextMs { get; set; } = 1500;
     public int LaunchTimeoutMs { get; set; } = 15000;
     public bool LiftPathsAutomatically { get; set; } = true;
     /// <summary>What the person asked for, in their words, when a model worked the task out. Used to write a slot's prompt.</summary>
@@ -193,8 +191,11 @@ public sealed class SkillCompiler
 
                 case EventKind.KeyText:
                     if (string.IsNullOrEmpty(e.Text)) break;
-                    if (pendingTarget is null || !SameTarget(pendingTarget, e.Element) ||
-                        e.TsMs - pendingStart > options.MergeTextMs)
+                    // One run of typing into one field is one step, however slowly the person types. A time limit here
+                    // split a sentence into three steps on a slow machine, and each step sets the field's whole value:
+                    // replaying it left only the tail of the sentence in the field. What ends a run is something else
+                    // happening - a click, a focus, a chord, a new window - not the clock.
+                    if (pendingTarget is null || !SameTarget(pendingTarget, e.Element))
                     {
                         FlushText();
                         pendingTarget = e.Element;
