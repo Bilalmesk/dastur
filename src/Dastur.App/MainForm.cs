@@ -738,6 +738,16 @@ public sealed class MainForm : Form
         // ends, whether it worked or not.
         _askStop = false;
         var asked = System.Diagnostics.Stopwatch.StartNew();
+        // The window the person was looking at when they pressed Do it. Taken before the app gets out of the way,
+        // because after that the window in front is whatever Windows picks - which on the runner was the app itself,
+        // and the run then judged its own window instead of the one it was working on.
+        Dastur.Core.Model.WindowInfo? working = null;
+        try
+        {
+            using var look = new UiaObserver();
+            working = look.ForegroundWindow();
+        }
+        catch { }
         WindowState = FormWindowState.Minimized;
 
         _ = Task.Run(() =>
@@ -755,7 +765,8 @@ public sealed class MainForm : Form
                         _askWindowSeen = (window?.Title ?? "") + " / " + (window?.Process ?? "");
                         return window;
                     },
-                    _ => capture.Capture(), ReadControls, window => observer.ControlsFor(window.Process ?? "", window.Title));
+                    _ => capture.Capture(), ReadControls,
+                    window => observer.ControlsFor(window.Process ?? "", window.Title), working);
 
                 IReadOnlyList<Dastur.Core.Model.ElementTarget>? seen = null;
                 IReadOnlyList<Dastur.Core.Model.ElementTarget> ReadControls()

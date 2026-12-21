@@ -102,7 +102,10 @@ public sealed class AskSession
         Func<IReadOnlyList<ElementTarget>>? controls = null,
         // The controls of the window the ask is working on. A person is asking about one program and one window in it;
         // which window happens to be in front is the machine's business, not the run's.
-        Func<WindowInfo, IReadOnlyList<ElementTarget>>? controlsOf = null)
+        Func<WindowInfo, IReadOnlyList<ElementTarget>>? controlsOf = null,
+        // The window the person was looking at when they asked. The app gets out of the way to let the model work, so
+        // by the time the run starts the window in front can be the app's own; this is the window that matters.
+        WindowInfo? workingWindow = null)
     {
         _resolver = resolver;
         _desktop = desktop;
@@ -111,6 +114,7 @@ public sealed class AskSession
         _screenshot = screenshot ?? (_ => null);
         _controls = controls;
         _controlsOf = controlsOf;
+        _workingWindow = workingWindow;
         _recording = new Recording
         {
             Machine = desktop.MachineName,
@@ -126,7 +130,7 @@ public sealed class AskSession
         Func<bool>? shouldStop = null, Func<long>? elapsedMs = null)
     {
         _evidence = GoalEvidence.From(goal);
-        _workingWindow = _foreground();
+        _workingWindow ??= _foreground();
         var atStart = Screen();
         _before = _evidence.Of == GoalEvidence.Kind.ScreenText && atStart.Count > 0
             ? ScreenBefore.Of(atStart)

@@ -457,8 +457,10 @@ public class AskTests
             new() { Process = "terminal", ControlType = "Text", Name = "Saved" },
         };
 
+        // The window the person was looking at, given to the run: the app gets out of the way, and by the time the run
+        // starts the window in front can be the app's own.
         var session = new AskSession(resolver, new FakeDesktop(), new AskOptions { MaxSteps = 6 },
-            () => Window, null, () => inFront, _ => Snapshot(resolver));
+            () => Window, null, () => inFront, _ => Snapshot(resolver), Window);
 
         var i = 0;
         var result = session.Run(
