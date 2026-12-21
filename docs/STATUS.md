@@ -66,16 +66,15 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   hotkeys disposed the refresh timer. Both are fixed: the card now reads `21489 ms` - the command-line run's own
   number - where it had been stuck on `1540 ms`, and the check requires that number rather than any change. The same
   run on `6447bf0` took **20334 ms**, and the step record now says where: launch **38 ms**, wait for the window
-  **20050 ms**, type **142 ms**. On `f3eec00`, with the window question answered by Windows instead of UI Automation,
+  **20050 ms**, type **142 ms**. On `f0074ab`, with window handles instead of a UI Automation walk of the whole
+  desktop, the same run from the same cold command line took **344 ms**: launch **39 ms**, wait **36 ms**, type
+  **158 ms**. The twenty seconds was never the app's work - it was UI Automation being asked about every window on the
+  machine, twice per run, once for the window and once for the first control. On `f3eec00`, with the window question answered by Windows instead of UI Automation,
   the same run took **20437 ms** and the twenty seconds had moved into the next step: launch **46 ms**, wait **40 ms**,
-  type **20208 ms**. That is the same desktop walk in the element finder, which every step that finds a control pays
-  once per process; it now takes one window handle at a time too, so the run's first control lookup is a handle rather
-  than a walk of the whole machine. The same skill takes 251 ms when Notepad is already open, so twenty of those seconds
+  type **20208 ms** - the same desktop walk, in the element finder. The same skill takes 251 ms when Notepad is already open, so twenty of those seconds
   are spent waiting for a window to appear. What that record does not yet say is whether Notepad was late or whether
   asking was what took the time - so the wait now records how many times it checked and how long the longest check
-  took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more.
-  The run after that is what decides whether the app is now fast from the command line; until it lands, this file does
-  not claim it is;
+  took, and neither the window question nor the first control lookup goes through a walk of the whole desktop any more;
 - a model typed into the window is saved beside the skills folder and read back: `self-test-model` at
   `http://127.0.0.1:9/v1`, the window saying *"Saved · Ask will use self-test-model"*, and clearing it clears it;
 - every state of the window has been photographed on every push: empty, never-run, has-run, Ask, a run in progress, and

@@ -426,6 +426,14 @@ public static partial class Program
 
     private static void PrintResult(RunResult result)
     {
+        // A run that stood aside for one already going has nothing to report about steps, and printing "stopped at:"
+        // with nothing after it would read as a broken run rather than as a run that never started.
+        if (result.Busy)
+        {
+            Console.WriteLine($"{result.Reason} (another run of it is going, so nothing was touched)");
+            return;
+        }
+
         foreach (var s in result.Steps)
             Console.WriteLine($"{(s.Ok ? "ok  " : "FAIL")} {s.Index}. {s.Step}  {s.ElapsedMs} ms  {s.Detail}");
         foreach (var a in result.Assertions)
