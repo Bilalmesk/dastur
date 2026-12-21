@@ -52,6 +52,14 @@ public sealed class MainForm : Form
 
     private readonly string? _editTo;
     private readonly string? _askTo;
+
+    /// <summary>
+    /// What the ask last saw when it looked: the window in front, and the controls it was given. Written because a run
+    /// that says "not kept" for a task that worked has to be diagnosable from the run, and "the word was not on the
+    /// screen" is only useful with the screen beside it.
+    /// </summary>
+    private string _askWindowSeen = "";
+    private string _askScreenSeen = "";
     private readonly string? _askGoal;
     private readonly string? _teachTo;
     private bool _teachDone;
@@ -741,13 +749,27 @@ public sealed class MainForm : Form
                 var capture = new ScreenCapture();
                 var model = new AskModel(options);
                 var session = new AskSession(resolver, new WinDesktop(), new AskOptions(),
-                    () => observer.ForegroundWindow(), _ => capture.Capture(), () => observer.Controls());
+                    () =>
+                    {
+                        var window = observer.ForegroundWindow();
+                        _askWindowSeen = (window?.Title ?? "") + " / " + (window?.Process ?? "");
+                        return window;
+                    },
+                    _ => capture.Capture(), ReadControls);
 
                 IReadOnlyList<Dastur.Core.Model.ElementTarget>? seen = null;
+                IReadOnlyList<Dastur.Core.Model.ElementTarget> ReadControls()
+                {
+                    var list = observer.Controls();
+                    _askScreenSeen = string.Join(" | ", list.Take(40).Select(c => (c.Name ?? "?") + "=" + (c.Value ?? "")));
+                    return list;
+                }
+
                 AskAction Next(AskContext context)
                 {
                     var window = observer.ForegroundWindow();
-                    var controls = observer.Controls();
+                    _askWindowSeen = (window?.Title ?? "") + " / " + (window?.Process ?? "");
+                    var controls = ReadControls();
                     if (seen is not null)
                         context.AlreadyDone.Add("the screen now shows: " + ScreenDiff.Between(seen, controls));
                     seen = controls;
@@ -1770,6 +1792,8 @@ public sealed class MainForm : Form
 
             report["ok"] = true;
             report["askSaid"] = said;
+            report["askWindowSeen"] = Trim(_askWindowSeen, 160);
+            report["askScreenSeen"] = Trim(_askScreenSeen, 900);
             report["askEvidence"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.body.dataset.askEvidence || '')"), 400);
             report["askStepEvidence"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
