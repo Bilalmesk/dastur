@@ -82,12 +82,18 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .dot.healed{background:var(--healed)} .dot.failed{background:var(--failed)} .dot.paused,.dot.never{background:var(--idle)}
 .panel .body{padding:14px 20px;overflow:auto}
 .steplist{display:flex;flex-direction:column;gap:9px}
-.step{display:flex;gap:10px;align-items:center}
+/* The number sits on the first line of the step, not halfway down it: a step is two lines now, and a number floating
+   between them reads as if it belonged to neither. */
+.step{display:flex;gap:10px;align-items:flex-start}
+.step .n{margin-top:1px}
 .step .n{width:20px;height:20px;border-radius:6px;background:var(--idle-soft);color:#4A5057;font-size:11px;font-weight:650;display:grid;place-items:center;flex:none;font-variant-numeric:tabular-nums}
 .step .n.ok{background:var(--accent-soft);color:var(--accent)}
 .step .n.heal{background:var(--healed-soft);color:var(--healed)}
-.step .what{font-size:12.5px;color:#2A2E33;min-width:0}
-.step .what small{display:block;color:var(--muted);font-size:11.5px}
+.step .what{font-size:12.5px;color:#2A2E33;min-width:0;line-height:1.35}
+/* The plain sentence is the step; the exact description under it is for whoever checks the step, so it is smaller and
+   quieter rather than competing with it. */
+.step .what small{display:block;color:var(--faint);font-size:11px;line-height:1.3;margin-top:2px}
+.step .what small.ltr{letter-spacing:0}
 .assert{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .assert .t{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--faint);text-transform:uppercase}
 html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
