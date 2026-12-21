@@ -26,6 +26,8 @@ public sealed class MainForm : Form
     private readonly string? _captureTo;
     private readonly string? _watchTestTo;
     private bool _watchTestDone;
+    private readonly string? _shownTo;
+    private bool _shownWritten;
     private readonly bool _liveDemo;
     private bool _captured;
     private bool _hotkeysReady;
@@ -90,7 +92,7 @@ public sealed class MainForm : Form
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
-        string? watchTo = null)
+        string? watchTo = null, string? shownTo = null)
     {
         _teachTo = teachTo;
         _backgroundTo = backgroundTo;
@@ -101,6 +103,7 @@ public sealed class MainForm : Form
         _bridge = new UiBridge(library);
         _captureTo = captureTo;
         _watchTestTo = watchTo;
+        _shownTo = shownTo;
         _liveDemo = liveDemo;
 
         Text = "Dastur";
@@ -351,6 +354,21 @@ public sealed class MainForm : Form
                         await ProveAskAsync(_askTo);
                     };
                     askTimer.Start();
+                }
+
+                // The page has its data, so it has drawn. A picture can be taken now; a blank window is still, and a
+                // check that waits for stillness photographs it before anything is on it.
+                if (_shownTo is not null && !_shownWritten)
+                {
+                    _shownWritten = true;
+                    try
+                    {
+                        var dir = Path.GetDirectoryName(Path.GetFullPath(_shownTo));
+                        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                        File.WriteAllText(_shownTo + ".json",
+                            "{\"shown\":true,\"cards\":" + (CardCount ?? -1) + "}");
+                    }
+                    catch { }
                 }
 
                 if (_watchTestTo is not null && !_watchTestDone)

@@ -26,10 +26,13 @@ internal static class Program
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
         var watchTo = Arg(args, "--selfwatch");
+        // Says the page has drawn, and stays open: a picture of the window has to be taken after the page is there, and
+        // a blank white window is perfectly still, so "the screen stopped changing" is not the same as "it has drawn".
+        var shownTo = Arg(args, "--shown");
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
         if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
-        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo);
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo);
 
         if (editTo is not null)
         {

@@ -441,7 +441,11 @@ jobs:
             Say "Activity said why a run failed, in $($bgJson.activityReasonAfterMs) ms: '$($bgJson.activitySaid)'"
 
             Say "launching it the way a person would"
-            $proc = Start-Process -FilePath $exe -PassThru
+            # Launched with --shown so the picture is taken after the page has drawn. The screen going still is not the
+            # same thing: a window that has not painted yet is perfectly still, and the picture was of a blank window.
+            $shown = Join-Path $env:RUNNER_TEMP "selftest-shown"
+            Remove-Item "$shown.json" -ErrorAction SilentlyContinue
+            $proc = Start-Process -FilePath $exe -ArgumentList "--shown", $shown -PassThru
             $deadline = (Get-Date).AddSeconds(60)
             while ((Get-Date) -lt $deadline) {
               Start-Sleep -Milliseconds 500
@@ -451,6 +455,10 @@ jobs:
             }
             if ([string]::IsNullOrEmpty($proc.MainWindowTitle)) { throw "the installed app never showed a window" }
             Say "window title: $($proc.MainWindowTitle)"
+            if (-not (Wait-Until { Test-Path "$shown.json" } "the page to draw" -TimeoutMs 60000 -PollMs 200)) {
+              throw "the installed app never said its page had drawn, so a picture of it would prove nothing"
+            }
+            Say "the page said it had drawn: $(Get-Content "$shown.json" -Raw)"
 
             # The picture is taken when the screen has stopped changing, not after a fixed five seconds: what the check
             # needs is a drawn page, and how long a page takes to draw is the machine's business.
