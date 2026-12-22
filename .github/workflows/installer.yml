@@ -257,10 +257,10 @@ jobs:
               throw "something in the Arabic window does not fit or has a mark off its line: $($arabicSaid.layoutAudit)"
             }
             if ($arabicSaid.layoutAuditProbe -notmatch "audit-probe-wide") {
-              throw "the layout audit did not see words too wide for their box in the Arabic page, so it measures nothing there: '$($arabicSaid.layoutAuditProbe)'"
+              throw "the layout audit did not see words too wide for their box in the Arabic page, so it measures nothing there: '$($arabicSaid.layoutAuditProbe)' (it $($arabicSaid.layoutAuditLooked))"
             }
             if ($arabicSaid.layoutAuditProbe -notmatch "off the line") {
-              throw "the layout audit did not see a mark off its line in the Arabic page, so it measures nothing there: '$($arabicSaid.layoutAuditProbe)'"
+              throw "the layout audit did not see a mark off its line in the Arabic page, so it measures nothing there: '$($arabicSaid.layoutAuditProbe)' (it $($arabicSaid.layoutAuditLooked))"
             }
             if ($arabicSaid.layoutAuditRestored -ne "clean") {
               throw "the Arabic window did not come back clean after the audit's probe was taken away: $($arabicSaid.layoutAuditRestored)"
@@ -314,10 +314,10 @@ jobs:
               throw "something in the window does not fit or has a mark off its line: $($json.layoutAudit)"
             }
             if ($json.layoutAuditProbe -notmatch "audit-probe-wide") {
-              throw "the layout audit did not see words too wide for their box when the page was given some, so it measures nothing: '$($json.layoutAuditProbe)'"
+              throw "the layout audit did not see words too wide for their box when the page was given some, so it measures nothing: '$($json.layoutAuditProbe)' (it $($json.layoutAuditLooked))"
             }
             if ($json.layoutAuditProbe -notmatch "off the line") {
-              throw "the layout audit did not see a mark 30 px above its words when the page was given one, so it measures nothing: '$($json.layoutAuditProbe)'"
+              throw "the layout audit did not see a mark 30 px above its words when the page was given one, so it measures nothing: '$($json.layoutAuditProbe)' (it $($json.layoutAuditLooked))"
             }
             if ($json.layoutAuditRestored -ne "clean") {
               throw "the window did not come back clean after the audit's own probe was taken away: $($json.layoutAuditRestored)"

@@ -2849,6 +2849,12 @@ public sealed class MainForm : Form
             //
             // The reading and its probe happen inside one script: the page redraws itself from the app's state between
             // two round trips, so a false state made in one call is gone before the next one reads it.
+            // Waited for, not sampled: the audit of a page that has not been laid out yet is an audit of nothing, and
+            // it reads as "clean". The Arabic window applies its language after the page loads, so this is not a
+            // hypothetical race - it is the one that made the Arabic leg report nothing to find.
+            await WaitForPageTo("layoutAudit", "String((document.querySelector('main.main') || {}).offsetHeight || 0)",
+                v => int.TryParse(v.Trim().Trim('"'), out var h) && h > 0, 10_000, 0,
+                "the window never laid out a view, so there was nothing to measure");
             var audit = await _web.CoreWebView2.ExecuteScriptAsync(LayoutAuditScript);
             try
             {
@@ -2856,6 +2862,8 @@ public sealed class MainForm : Form
                 LayoutAudit = Join(doc.RootElement.GetProperty("clean"));
                 LayoutAuditProbe = Join(doc.RootElement.GetProperty("probe"));
                 LayoutAuditRestored = Join(doc.RootElement.GetProperty("restored"));
+                LayoutAuditLooked = doc.RootElement.TryGetProperty("looked", out var looked)
+                    ? looked.GetString() ?? "" : "";
             }
             catch (Exception ex)
             {
@@ -2946,6 +2954,9 @@ public sealed class MainForm : Form
     /// <summary>And the reading after those two were taken away again: a check that borrows the page has to give it back.</summary>
     public string LayoutAuditRestored { get; private set; } = "";
 
+    /// <summary>How many views were on screen and where the probe went, so a red says why it saw nothing.</summary>
+    public string LayoutAuditLooked { get; private set; } = "";
+
     private static string Join(JsonElement list)
     {
         var parts = new List<string>();
@@ -2966,14 +2977,17 @@ public sealed class MainForm : Form
         "   const r = document.createRange(); r.selectNodeContents(n);" +
         "   Array.from(r.getClientRects()).forEach((b) => { if (b.width > 0 && b.height > 0) out.push(b); }); }" +
         "  return out; };" +
-        " const audit = () => {" +
+        // The roots are given, so the same audit measures the window and, when a probe is put in the page, the probe's
+        // own subtree: a reading that only looks at three known ids cannot say whether it measured nothing because the
+        // window is clean or because it was looking somewhere else.
+        " const audit = (roots) => {" +
         "  const bad = [];" +
         "  const name = (el) => { const id = el.id ? '#' + el.id : '';" +
         "   const cls = typeof el.className === 'string' && el.className.trim()" +
         "    ? '.' + el.className.trim().split(/\\s+/).join('.') : '';" +
         "   return (el.tagName.toLowerCase() + id + cls).slice(0, 48); };" +
-        "  for (const vid of ['skillsview', 'askview', 'activityview']) {" +
-        "   const root = document.getElementById(vid); if (!root || !root.offsetHeight) continue;" +
+        "  for (const root of roots) {" +
+        "   if (!root || !root.offsetHeight) continue;" +
         // Words are measured against the box that holds them from the words themselves, not from scrollWidth: in a
         // right-to-left box the overflow goes the other way and scrollWidth reports nothing, which is the one direction
         // Arabic needs. An inline's box hugs its own words, so only the block-shaped boxes are measured.
@@ -2988,24 +3002,28 @@ public sealed class MainForm : Form
         "    const top = Math.min(...t.map((r) => r.top)), bottom = Math.max(...t.map((r) => r.bottom));" +
         "    const outX = Math.max(b.left - left, right - b.right);" +
         "    const outY = Math.max(b.top - top, bottom - b.bottom);" +
-        "    if (outX > 2) bad.push(vid + ' ' + name(el) + ' holds words ' + Math.round(outX) + ' px outside its box');" +
-        "    else if (outY > 2) bad.push(vid + ' ' + name(el) + ' holds words ' + Math.round(outY) + ' px below its box'); });" +
+        "    if (outX > 2) bad.push(name(root) + ' ' + name(el) + ' holds words ' + Math.round(outX) + ' px outside its box');" +
+        "    else if (outY > 2) bad.push(name(root) + ' ' + name(el) + ' holds words ' + Math.round(outY) + ' px below its box'); });" +
         "   root.querySelectorAll('.dot, .tick').forEach((m) => {" +
         "    if (m.innerText.trim()) return; const host = m.parentElement; if (!host) return;" +
         "    const b = texts(host); if (!b.length) return;" +
         "    const c = m.getBoundingClientRect();" +
         "    const off = Math.abs((c.top + c.bottom) / 2 - (b[0].top + b[0].bottom) / 2);" +
-        "    if (off > 4) bad.push(vid + ' ' + name(m) + ' is ' + Math.round(off) + ' px off the line of the words beside it'); }); }" +
+        "    if (off > 4) bad.push(name(root) + ' ' + name(m) + ' is ' + Math.round(off) + ' px off the line of the words beside it'); }); }" +
         "  return bad; };" +
-        " const out = { clean: audit() };" +
+        " const views = ['skillsview', 'askview', 'activityview']" +
+        "  .map((i) => document.getElementById(i)).filter((e) => e && e.offsetHeight);" +
+        " const out = { clean: audit(views) };" +
         // Two faults, put in on purpose: words that cannot fit their box, and a mark thirty pixels above its words.
-        " const host = ['skillsview', 'askview', 'activityview']" +
-        "  .map((i) => document.getElementById(i)).find((e) => e && e.offsetHeight) || document.body;" +
+        " const host = views[0] || document.body;" +
         " const probe = document.createElement('div'); probe.id = 'audit-probe';" +
         " probe.innerHTML = \"<div id='audit-probe-wide' style='width:40px'>\" +" +
         "  \"<span style='white-space:nowrap'>a sentence that cannot fit in forty pixels</span></div>\" +" +
         "  \"<div><span class='dot failed'></span><span style='display:inline-block;margin-top:30px'>words</span></div>\";" +
-        " host.appendChild(probe); out.probe = audit(); probe.remove(); out.restored = audit();" +
+        " host.appendChild(probe); out.probe = audit([probe]); probe.remove(); out.restored = audit(views);" +
+        // Where it looked, so a red says whether the window was clean or the audit was blind.
+        " out.looked = 'views ' + views.length + ' in ' + host.tagName.toLowerCase() +" +
+        "  (host.id ? '#' + host.id : '') + ', probe ' + out.probe.length + ' finding(s)';" +
         " return JSON.stringify(out); })()";
 
     /// <summary>Which language the window was opened in, so a picture of it says which one it is.</summary>
