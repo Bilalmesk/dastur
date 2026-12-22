@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dastur</title>
 <link rel="stylesheet" href="app.css">
+<!-- Before the app's own script, so a fault in it is caught rather than drawn as an empty screen: the panel was blank
+     for four commits because a draw threw and nothing said so. -->
+<script>
+  window.__pageErrors = [];
+  window.addEventListener("error", function (e) {
+    window.__pageErrors.push((e.message || "error") + " at " + (e.filename || "?") + ":" + (e.lineno || 0));
+  });
+</script>
 </head>
 <body>
   <div class="titlebar">

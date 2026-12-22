@@ -438,6 +438,16 @@ function panel(skill) {
   }).join("");
 
   const assertions = skill.assertionText.map((a) => `<li><span class="tick">✓</span>${text(a)}</li>`).join("");
+
+  // The button on a step that stopped the run: pressing it starts pointing at the control this step should use. It
+  // lives here, where the panel's body and the skill are both in scope - in the shelf's render it was neither, and the
+  // page threw on every draw, which left the whole panel blank and the shelf looking fine.
+  body.querySelectorAll(".pick").forEach((el) => el.addEventListener("click", () => {
+    const stepIndex = Number(el.dataset.step);
+    pickedFor = { id: skill.id, index: stepIndex, target: "", said: "", found: false, picking: true };
+    panel(skill);
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "pick", id: skill.id, index: String(stepIndex) });
+  }));
   // A green tick beside "Failed" is the window saying two things at once. The mark follows the run.
   const mark = (status) => status === "failed" ? `<span class="tick failed">✕</span>`
     : status === "paused" ? `<span class="tick paused">–</span>`
@@ -869,13 +879,6 @@ function renderShelf() {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); }
     });
   });
-  body.querySelectorAll(".pick").forEach((el) => el.addEventListener("click", () => {
-    const stepIndex = Number(el.dataset.step);
-    pickedFor = { id: skill.id, index: stepIndex, target: "", said: "", found: false, picking: true };
-    panel(skill);
-    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "pick", id: skill.id, index: String(stepIndex) });
-  }));
-
   // What they pointed at, offered as a change to that one step. The step is rewritten, not annotated: a skill that
   // collects "use this instead" overrides stops being readable, and what it used before is in that run's history.
   if (pickedFor && pickedFor.id === skill.id && !pickedFor.picking) {

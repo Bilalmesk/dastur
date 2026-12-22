@@ -1693,3 +1693,23 @@ requires that another round produces no card at all. The numbers from that run a
 
 The card is drawn from the app's own state, so a switch that says "watching" is a switch the app is watching behind,
 and the suggestion is read back from the page rather than from a field the check set.
+
+## The panel was blank for four commits, and the red run that hid it
+
+`fc93736` moved the step-repair button's listener into the shelf's render, where neither the panel's body nor the
+skill was in scope. The page threw on every draw. The shelf still looked right - cards, counts, the invitation - and
+the panel beside it drew nothing at all, which reads as a layout choice rather than a fault.
+
+It was caught by the Arabic block of the installer check, four commits later, as `the panel and the chosen card do not
+name the same skill: 'notepad note|'` - the card's name and an empty panel title. The English window had the same hole
+and no check that would have said so.
+
+Fixed by moving the listener into `panel()`, where both are in scope. And the reason it took four commits is that a
+page that throws says nothing, so the page now keeps its own errors (`window.__pageErrors`), the app reports them in its
+selftest, and the installer check refuses a window whose page threw. The instrument is proved in the same report: an
+error is dispatched on purpose and has to be caught (`pageErrorProbe`), because an empty list that would be empty
+whatever happened proves nothing.
+
+Main was red from `1d6eb17` (20:34) to `60f28f5` (20:49) on the panel-found check reading the wrong report, and stayed
+red through `fc93736`, `e72a96e`, `58bc150` and `a1b5338` on the blank panel - four commits landed on a red main. The
+rule from here is that a red run stops the next commit rather than joining a queue.

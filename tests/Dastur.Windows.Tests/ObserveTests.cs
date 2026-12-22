@@ -263,11 +263,22 @@ public class ObserveTests
         string said = "";
         while (clock.ElapsedMilliseconds < timeoutMs)
         {
-            said = Said(form.ScriptAsync(js).GetAwaiter().GetResult());
+            try
+            {
+                said = Said(form.ScriptAsync(js).GetAwaiter().GetResult());
+            }
+            catch (Exception ex)
+            {
+                // The page is not there yet: that is a wait, not a failure, and the sentence below is the one that has
+                // to explain what never happened.
+                said = "(" + ex.GetType().Name + ": " + ex.Message + ")";
+            }
+
             if (done(said)) return (int)clock.ElapsedMilliseconds;
             Thread.Sleep(200);
         }
 
-        throw new TimeoutException($"{failure} (the page last said: {said})");
+        throw new TimeoutException($"{failure} (the page last said: {said}; the watch said: " +
+                                   string.Join(" | ", form.WatchNotes.TakeLast(6)) + ")");
     }
 }

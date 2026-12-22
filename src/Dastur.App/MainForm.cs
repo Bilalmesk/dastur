@@ -1213,6 +1213,11 @@ public sealed class MainForm : Form
     private void Offer(Dastur.Core.Capture.Recording task)
     {
         var outcome = _observer?.Observe(task);
+        // What the watch decided and why, kept so a check that sees no card can say which of the two it was: a task it
+        // has not seen enough times, or a repeat it could not turn into a skill that checks itself.
+        if (outcome is not null && !outcome.Proposed && !string.IsNullOrWhiteSpace(outcome.Skipped))
+            lock (_watchNotes) _watchNotes.Add(outcome.Skipped);
+
         if (outcome is null || !outcome.Proposed || outcome.Proposal is null) return;
 
         var proposal = outcome.Proposal;
@@ -1245,6 +1250,14 @@ public sealed class MainForm : Form
 
     /// <summary>Whether the watch is running. Read by a check, which cannot see a global hook from outside.</summary>
     public bool Watching => _observing;
+
+    /// <summary>What the watch decided about the tasks it saw, in its own words. Read by a check when no card appears.</summary>
+    public IReadOnlyList<string> WatchNotes
+    {
+        get { lock (_watchNotes) return _watchNotes.ToList(); }
+    }
+
+    private readonly List<string> _watchNotes = new();
 
     /// <summary>
     /// Runs a line of the page's own script and answers what it said, for a check that presses what a person presses.
@@ -3455,6 +3468,20 @@ public sealed class MainForm : Form
             // row that is one line high.
             // The panel has to be about the card that is chosen. Two names that disagree is the window contradicting
             // itself on its first screen, and it is the first thing a person sees.
+            // What the page threw while drawing, in its own words. A window whose script threw once draws a column of
+            // nothing and looks like a layout choice; the panel was blank for four commits exactly that way.
+            PageErrors = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const e = window.__pageErrors || []; return e.length ? e.join(' | ') : 'none'; })()"), 400);
+
+            // The instrument is only worth having if it catches something, so one error is dispatched and taken back
+            // out: an empty list that would be empty whatever happened proves nothing.
+            PageErrorProbe = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const before = (window.__pageErrors || []).length;" +
+                " window.dispatchEvent(new ErrorEvent('error', { message: 'a fault written on purpose', filename: 'probe', lineno: 1 }));" +
+                " const caught = (window.__pageErrors || []).length > before;" +
+                " if (window.__pageErrors) window.__pageErrors.length = before;" +
+                " return caught ? 'caught' : 'missed'; })()"), 20);
+
             PanelAgreesWithCard = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const c = document.querySelector('.card.sel h3');" +
                 " const p = document.getElementById('panelTitle');" +
@@ -3634,6 +3661,12 @@ public sealed class MainForm : Form
 
     /// <summary>The chosen card's name and the panel's name, side by side: they have to be the same.</summary>
     public string PanelAgreesWithCard { get; private set; } = "";
+
+    /// <summary>What the page threw while drawing, or "none". Read so a blank screen can say why it is blank.</summary>
+    public string PageErrors { get; private set; } = "";
+
+    /// <summary>Whether the page-error instrument caught an error written on purpose: "caught" or "missed".</summary>
+    public string PageErrorProbe { get; private set; } = "";
 
     /// <summary>What the rail's labels measure at the size the window was photographed at.</summary>
     public string RailAudit { get; private set; } = "";

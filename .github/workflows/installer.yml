@@ -209,6 +209,15 @@ jobs:
             # Printed here rather than after the views loop, so a capture that failed explains itself before anything
             # downstream complains about the empty name it left behind.
             if (Test-Path "$proof.error.txt") { Say "the window picture failed: $(Get-Content "$proof.error.txt" -Raw)" }
+            # The English window is the one most people meet, so its page is read for its own errors too: a draw that
+            # threw leaves a column of nothing that looks like a layout choice.
+            $englishSaid = Get-Content $report -Raw | ConvertFrom-Json
+            if ($englishSaid.pageErrors -and $englishSaid.pageErrors -ne "none") {
+              throw "the window's page threw while drawing: '$($englishSaid.pageErrors)'"
+            }
+            if ($englishSaid.pageErrorProbe -ne "caught") {
+              throw "the window's page-error list did not catch an error written on purpose ('$($englishSaid.pageErrorProbe)'), so an empty list from it means nothing"
+            }
 
             # The other two screens, photographed the same way. Only the shelf had ever been looked at, and a view
             # nobody has seen is a view with whatever faults nobody has seen.
@@ -240,6 +249,12 @@ jobs:
             if ($arabicSaid.lang -ne "ar") { throw "the window was asked for Arabic and opened in '$($arabicSaid.lang)'" }
             if (-not $arabicSaid.pageLoaded) { throw "the Arabic window did not draw: $($arabicSaid.error)" }
             Say "the Arabic window drew and was photographed, with $($arabicSaid.cards) card(s) in it"
+            # A page that threw while drawing is not a layout choice: it is a window with a hole in it, and the hole
+            # reads as intentional. The app reports the page's own errors, so this is the fault itself and not a
+            # symptom of it.
+            if ($arabicSaid.pageErrors -and $arabicSaid.pageErrors -ne "none") {
+              throw "the Arabic window's page threw while drawing: '$($arabicSaid.pageErrors)'"
+            }
             # The panel is about the chosen card, or the window contradicts itself on its first screen.
             $pair = ($arabicSaid.panelAgreesWithCard -split '\|')
             if ($pair.Count -ne 2 -or $pair[0] -ne $pair[1]) {
