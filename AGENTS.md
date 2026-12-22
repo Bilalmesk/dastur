@@ -1,0 +1,45 @@
+# Working on Dastur
+
+For anyone - person or agent - changing this repository. `docs/STATUS.md` is the honest ledger of what has actually been
+run and what has not. `docs/NOTES.md` is why the code looks the way it does. Read both before you change anything; this
+file is only the rule that keeps the other two true.
+
+## Nothing is proved until it has been seen to fail
+
+**A check must be shown to fail before it is trusted.** Construct the broken state, require the failure, restore, require
+clean. A check that has only ever been seen green is not evidence, it is a formality - and it fails silently, because a
+check that confirms instead of detects looks exactly like one that works.
+
+This is the rule the whole repository turns on, and it was written after five checks in one day were trusted without it.
+Each cost a Windows run to discover:
+
+- a 700 ms delay that then asserted on a moment, instead of waiting for a condition;
+- a warning keyed to half of a 15-second bound, which could never fire;
+- a wait for a window title on a window that has no title;
+- a wait for a window handle on a window that has no handle;
+- a `Contains` for `"reason":"shown"` on a page whose answer comes back JSON-escaped, so the text in hand had
+  backslashes in it and the condition could never hold.
+
+The same discipline catches the instrument, not only the assertion. The window's own layout audit was green in English
+and blind in Arabic, because `scrollWidth` does not report overflow that leaves a box on the other side. It was found
+only because the audit was required to report a fault that had been put there on purpose.
+
+Where the broken state can be made in the page, the check makes it itself, inside one script: the page redraws from the
+app's state between two round trips, so a false state made in one call is gone before the next one reads it.
+
+## Other rules that came from being wrong
+
+- **A wait that returns at its bound has failed**, whatever state it then reads. `20038 ms of a 20000 ms bound` is a
+  condition that cannot hold wearing a number. Every wait in the proof goes through one helper that throws at the bound
+  with its own sentence.
+- **A condition asks for a plain token, never for a quoted fragment.** `ExecuteScriptAsync` returns the script's result
+  JSON-escaped.
+- **A failure message names the condition, not a number.** If it says "after 3 steps" or "expected 1", the check does not
+  know what it was waiting for.
+- **An assertion keys on something that identifies the thing** - an id, a count, a hash - never on words, which repeat.
+- **A screenshot is evidence about layout, not about text.** Read the full window for shape, a native-resolution crop for
+  words, and measure a label against its box rather than squinting at it.
+- **Push only through `scripts/land.sh`**, which builds and tests before it pushes. A red commit on `main` is fixed by a
+  new commit on top, never by a rewrite, and said out loud in the next report.
+- **Never claim a Windows feature works without a run that shows it.** Every number in `docs/STATUS.md` came from a green
+  run whose evidence is on a `ci-*` branch.
