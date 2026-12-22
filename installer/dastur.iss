@@ -36,6 +36,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: checkedonce
+; A hotkey that stops working after a reboot is a hotkey a person cannot trust, and the tray is where a failure while
+; they were not looking reaches them. So the app starts with Windows unless they say otherwise, and the box is on the
+; wizard for anyone who would rather it did not.
+Name: "startupicon"; Description: "Start {#AppName} when Windows starts"; GroupDescription: "Startup:"; Flags: checkedonce
 
 [Files]
 Source: "..\publish\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -45,6 +49,7 @@ Source: "..\publish\cli\*"; DestDir: "{app}\cli"; Flags: ignoreversion recursesu
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: startupicon
 
 [Run]
 ; The first skill is written by the app on its first run, not here: an elevated setup with a hidden window is the

@@ -131,6 +131,14 @@ jobs:
             $shortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Dastur.lnk"
             Say "desktop shortcut present: $(Test-Path $shortcut)"
             if (-not (Test-Path $shortcut)) { throw "the desktop shortcut was asked for and is not there" }
+            # A hotkey that stops working after a reboot is a hotkey nobody can trust, and the tray is where a failure
+            # while they were not looking reaches them: the app has to start with Windows unless they untick it.
+            $startup = Join-Path ([Environment]::GetFolderPath("Startup")) "Dastur.lnk"
+            Say "startup shortcut present: $(Test-Path $startup)"
+            if (-not (Test-Path $startup)) { throw "Dastur was not put in the Startup folder, so a hotkey would stop working after a reboot" }
+            $startupTarget = (New-Object -ComObject WScript.Shell).CreateShortcut($startup).TargetPath
+            Say "startup shortcut points at: $startupTarget"
+            if ($startupTarget -ne $exe) { throw "the startup shortcut points at '$startupTarget' instead of '$exe'" }
 
             # The app is asked to prove it drew: it captures its own page and writes one line about itself, or says
             # why it could not start. This is the difference between "a window appeared" and "it works".
@@ -596,7 +604,8 @@ jobs:
             if (-not (Wait-Until { -not (Test-Path $exe) } "the uninstaller to take $exe away" -TimeoutMs 20000 -PollMs 250)) {
               throw "the uninstaller left $exe behind"
             }
-            Say "uninstalled cleanly"
+            if (Test-Path $startup) { throw "the uninstaller left Dastur in the Startup folder, so Windows would try to start a program that is gone" }
+            Say "uninstalled cleanly, and nothing of it starts with Windows any more"
           }
           catch {
             Say "FAILED: $($_.Exception.Message)"
