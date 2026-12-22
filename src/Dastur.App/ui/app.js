@@ -817,6 +817,9 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     const runIt = document.getElementById("askRun");
     runIt.hidden = !message.kept;
     runIt.dataset.id = message.kept ? (message.id ?? "") : "";
+    // Which skill it was, so pressing Run can put the person on that skill's own card and panel rather than on the
+    // shelf with something else selected.
+    runIt.dataset.name = message.kept ? (message.name ?? "") : "";
     state.className = "askstate " + (message.kept ? "good" : "bad");
     state.textContent = message.kept
       ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
@@ -912,10 +915,14 @@ document.getElementById("find").addEventListener("input", () => {
 document.getElementById("askRun").addEventListener("click", () => {
   const id = document.getElementById("askRun").dataset.id;
   if (!id || !window.chrome?.webview) return;
-  document.getElementById("askRun").hidden = true;
+  const button = document.getElementById("askRun");
+  button.hidden = true;
   window.chrome.webview.postMessage({ type: "run", id });
   // A run is drawn on the shelf: the card says Running and its steps arrive one by one. Leaving the person on the Ask
-  // view after pressing Run would show them nothing at all while their task happened.
+  // view after pressing Run would show them nothing at all while their task happened - and the panel has to be about
+  // the skill that is running, not about whichever one happened to be selected.
+  pendingSelect = button.dataset.name || null;
+  window.chrome.webview.postMessage({ type: "state" });
   show("skills");
 });
 

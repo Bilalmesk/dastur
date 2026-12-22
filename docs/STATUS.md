@@ -119,6 +119,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- pressing Run also selects the skill it kept, so the panel is about the skill that is running: the shelf was showing
+  the card with another skill's panel beside it, which is the window contradicting itself. The job fails when the panel
+  names nothing after the press;
 - the installed run of `d2fb7b3` proves both: **"the installed app drew its page, with 1 skill card(s) in it"** - the
   capture path still waits for the sample - and **"the tray icon is the program's own, from the file beside it"**;
 - the first skill a person sees is written **after** the window is up: reading this machine's Notepad editor took a

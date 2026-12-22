@@ -234,6 +234,12 @@ jobs:
               throw "pressing Run left the person on '$($json.viewAfterRunPress)' instead of the shelf"
             }
             Say "pressing Run showed the shelf after $($json.viewSwitchMs) ms: $($json.viewAfterRunPress)"
+            # The panel has to be about the skill that was just kept: a shelf showing one card and another skill's
+            # panel is the window contradicting itself.
+            if ([string]::IsNullOrWhiteSpace($json.panelAfterRunPress)) {
+              throw "after pressing Run the panel named no skill: '$($json.panelAfterRunPress)'"
+            }
+            Say "the panel after pressing Run is about: $($json.panelAfterRunPress)"
           }
 
           # The step list is what a person reads in the window: no automation id, class name, extension or folder in it.

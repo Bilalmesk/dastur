@@ -1868,6 +1868,12 @@ public sealed class MainForm : Form
                 report["viewAfterRunPress"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "(document.getElementById('askview').hidden ? 'ask-hidden' : 'ask-shown') + ',' + " +
                     "(document.querySelector('main.main').hidden ? 'skills-hidden' : 'skills-shown')"), 40);
+                // And the panel has to be about the skill that was just kept: a shelf showing one skill's card and
+                // another skill's panel is the window contradicting itself.
+                await WaitUntil(async () => Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('panelTitle') || {}).textContent || ''"), 80).Length > 0, 5_000);
+                report["panelAfterRunPress"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('panelTitle') || {}).textContent || ''"), 120);
             }
             report["askWaitedMs"] = waitedMs;
         }
