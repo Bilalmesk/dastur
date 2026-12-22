@@ -1142,18 +1142,11 @@ public sealed class MainForm : Form
                 // count instead of saying that the field it meant to type into was never there.
                 var field = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
                 Bounds? fieldBounds = null;
-                var fieldWaited = 0;
-                while (fieldWaited < 15_000)
+                report["fieldFoundAfterMs"] = await WaitFor("taughtField", 15_000, () =>
                 {
                     fieldBounds = ElementMatcher.Choose(field, resolver.Find(field)).Element?.Target.LastBounds;
-                    if (fieldBounds is not null) break;
-                    await Task.Delay(250);
-                    fieldWaited += 250;
-                }
-                report["fieldFoundAfterMs"] = fieldWaited;
-                if (fieldBounds is null)
-                    throw new InvalidOperationException(
-                        "the body field never appeared in Dastur.TestTarget, so the recording would have caught a click and nothing else");
+                    return Task.FromResult(fieldBounds is not null);
+                }, "the body field never appeared in Dastur.TestTarget, so the recording would have caught a click and nothing else", 250);
 
                 new WinInput().Click(fieldBounds.CenterX, fieldBounds.CenterY);
                 await Task.Delay(300);
@@ -1162,17 +1155,11 @@ public sealed class MainForm : Form
 
                 var save = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Button", AutomationId = "save" };
                 Bounds? saveBounds = null;
-                var saveWaited = 0;
-                while (saveWaited < 10_000)
+                report["saveFoundAfterMs"] = await WaitFor("taughtSave", 10_000, () =>
                 {
                     saveBounds = ElementMatcher.Choose(save, resolver.Find(save)).Element?.Target.LastBounds;
-                    if (saveBounds is not null) break;
-                    await Task.Delay(250);
-                    saveWaited += 250;
-                }
-                report["saveFoundAfterMs"] = saveWaited;
-                if (saveBounds is null)
-                    throw new InvalidOperationException("the Save button never appeared in Dastur.TestTarget");
+                    return Task.FromResult(saveBounds is not null);
+                }, "the Save button never appeared in Dastur.TestTarget", 250);
 
                 new WinInput().Click(saveBounds.CenterX, saveBounds.CenterY);
                 await Task.Delay(700);
@@ -1247,6 +1234,10 @@ public sealed class MainForm : Form
             report["ok"] = false;
             report["error"] = ex.Message;
         }
+
+        // Every bounded wait this proof made, with the time it took and whether it used half its bound: a run that only
+        // just made it is a run that will fail on a slower machine.
+        report["waits"] = Waits();
 
         try
         {
@@ -2495,6 +2486,43 @@ public sealed class MainForm : Form
     /// and the check reports a defect that is not there, and on a faster one it passes without proving anything. Every
     /// check in this file waits for the thing itself now.
     /// </summary>
+    /// <summary>
+    /// Waits for a condition, bounded, and says what never became true if it does not. Every wait a check makes should go
+    /// through this: a fixed delay followed by a read is a race with a comment on it, and the failure it produces is
+    /// always a number downstream - a step count, a length - rather than the thing that never arrived.
+    ///
+    /// The observed time is recorded, and a wait that used half its bound or more is marked: a run that only just made
+    /// it is a run that will fail on a slower machine, and that should be visible as a number rather than as luck.
+    /// </summary>
+    private async Task<int> WaitFor(string name, int boundMs, Func<Task<bool>> condition, string neverHappened,
+        int pollMs = 100)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < boundMs)
+        {
+            if (await condition())
+            {
+                var ms = (int)clock.ElapsedMilliseconds;
+                _waits.Add(new WaitRecord(name, ms, boundMs));
+                return ms;
+            }
+            await Task.Delay(pollMs);
+        }
+        throw new InvalidOperationException($"{neverHappened} (waited {boundMs} ms for it)");
+    }
+
+    private Task<int> WaitForPageTo(string name, string script, Func<string, bool> ok, int boundMs, string neverHappened) =>
+        WaitFor(name, boundMs, async () => ok(await _web.CoreWebView2.ExecuteScriptAsync(script)), neverHappened);
+
+    private sealed record WaitRecord(string Name, int Ms, int Bound);
+
+    private readonly List<WaitRecord> _waits = new();
+
+    /// <summary>What every bounded wait in this proof took, so a slow runner is a number rather than a mystery.</summary>
+    private object[] Waits() => _waits
+        .Select(w => (object)new { name = w.Name, ms = w.Ms, bound = w.Bound, halfOrMore = w.Ms * 2 >= w.Bound })
+        .ToArray();
+
     private async Task<int> WaitUntil(Func<Task<bool>> condition, int timeoutMs = 10_000, int pollMs = 100)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();

@@ -23,6 +23,29 @@ The rule under all three: **key the assertion on something that identifies the t
 a count, a pointer, a hash - and make sure the check can fail at all. Words, text and presentation repeat. A run has
 an identity; its words can repeat.
 
+## A check waits for a condition, never samples a moment
+
+Four checks failed in one day, and every one of them was the same thing from a different side: a fixed delay, a read,
+then an assertion on the read. A fixed delay followed by a read is a race with a comment on it.
+
+The only form that does not race is: wait for a condition, bounded, then assert on the condition. So a check in the app
+goes through `WaitFor(name, bound, condition, neverHappened)`, which polls until the condition holds, records how long
+it took, and throws the sentence naming what never became true. No bare delay followed by a read, anywhere.
+
+Three rules come with it:
+
+- **The failure message names the condition that never became true**, never a downstream number. If a check's message
+  is a count, a length or a step total, the check does not know what it was waiting for. All four of today's failures
+  printed a number.
+- **A bound is a number with a reason.** 700 ms was a guess. Take the bound from the slowest legitimate run, record the
+  observed time on every success, and treat a run that used half its bound as a warning: it is the run that fails on a
+  slower machine.
+- **A numeric failure message in a check is a finding**, in review, before the run happens.
+
+This matters more here than anywhere: Dastur's claim is that a replay is deterministic and verified. A harness that
+fails on sampling moments is that promise failing in its own house, and it teaches everyone to distrust red, which is
+the one habit that makes a verification tool useless.
+
 Two questions to ask of any new check before it lands:
 
 1. What exactly is being identified here, and can two different situations produce this same reading?
