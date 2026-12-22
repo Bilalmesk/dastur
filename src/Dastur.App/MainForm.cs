@@ -386,19 +386,20 @@ public sealed class MainForm : Form
                     askTimer.Start();
                 }
 
-                // The page has its data, so it has drawn. A picture can be taken now; a blank window is still, and a
-                // check that waits for stillness photographs it before anything is on it.
+                // The page has its data. Whether it has drawn is the page's answer, asked for below, not a guess made
+                // here: this report used to say "shown" with -1 cards before the shelf had rendered anything, and the
+                // picture was taken on the strength of it. A blank window is perfectly still.
                 if (_shownTo is not null && !_shownWritten)
                 {
                     _shownWritten = true;
-                    try
+                    var shownTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    shownTimer.Tick += async (_, _) =>
                     {
-                        var dir = Path.GetDirectoryName(Path.GetFullPath(_shownTo));
-                        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                        File.WriteAllText(_shownTo + ".json",
-                            "{\"shown\":true,\"cards\":" + (CardCount ?? -1) + "}");
-                    }
-                    catch { }
+                        shownTimer.Stop();
+                        shownTimer.Dispose();
+                        await ProveShownAsync(_shownTo);
+                    };
+                    shownTimer.Start();
                 }
 
                 if (_watchTestTo is not null && !_watchTestDone)
@@ -2385,6 +2386,51 @@ public sealed class MainForm : Form
         }
 
         return "";
+    }
+
+    /// <summary>
+    /// Says the page has drawn, and how many cards are on it, only once the page says so itself. The number is the
+    /// count it rendered, never a placeholder: a report that says "shown" with -1 cards is a report a check can pass
+    /// on while the window is empty.
+    /// </summary>
+    private async Task ProveShownAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var drawn = await WaitForPage("document.body.dataset.drawn",
+                v => int.TryParse(Trim(v, 20), out _), 20_000);
+            if (drawn < 0)
+            {
+                report["shown"] = false;
+                report["error"] = "the page never said it had drawn, so a picture of it would prove nothing";
+            }
+            else
+            {
+                var count = await _web.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('.card').length");
+                if (int.TryParse(count, out var cards)) CardCount = cards;
+                report["shown"] = true;
+                report["cards"] = CardCount ?? -1;
+                report["drawnMs"] = drawn;
+                report["view"] = ViewCaptured;
+            }
+        }
+        catch (Exception ex)
+        {
+            report["shown"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", System.Text.Json.JsonSerializer.Serialize(report));
+        }
+        catch
+        {
+            // Nothing about the app should fail because it could not write its own report.
+        }
     }
 
     private async Task CaptureAsync(string path)

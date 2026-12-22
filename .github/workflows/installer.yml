@@ -491,7 +491,16 @@ jobs:
             if (-not (Wait-Until { Test-Path "$shown.json" } "the page to draw" -TimeoutMs 60000 -PollMs 200)) {
               throw "the installed app never said its page had drawn, so a picture of it would prove nothing"
             }
-            Say "the page said it had drawn: $(Get-Content "$shown.json" -Raw)"
+            $shownSaid = Get-Content "$shown.json" -Raw
+            Say "the page said it had drawn: $shownSaid"
+            # "Shown" with no number of cards is how a blank window passed this check once: the report was written
+            # before the shelf had rendered anything. The count has to be a real one, from the page.
+            $shownJson = $shownSaid | ConvertFrom-Json
+            if (-not $shownJson.shown) { throw "the page never said it had drawn: $shownSaid" }
+            if ($null -eq $shownJson.cards -or [int]$shownJson.cards -lt 1) {
+              throw "the page said it had drawn with '$($shownJson.cards)' cards on the shelf: $shownSaid"
+            }
+            Say "the page drew its shelf with $($shownJson.cards) card(s) in $($shownJson.drawnMs) ms, by its own account"
 
             # The picture is taken when the screen has stopped changing, not after a fixed five seconds: what the check
             # needs is a drawn page, and how long a page takes to draw is the machine's business.

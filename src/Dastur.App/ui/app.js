@@ -573,7 +573,14 @@ function renderRuns() {
     </li>`).join("");
 }
 
+// The page says when it has drawn, so the app's "the page has drawn" report is the page's own answer instead of a
+// guess made the moment the data was handed over. Set on every render, after the shelf is actually in the document.
 function render() {
+  renderShelf();
+  document.body.dataset.drawn = String(state.skills.length);
+}
+
+function renderShelf() {
   const grid = document.getElementById("grid");
   const sub = document.getElementById("sub");
   renderModel();
