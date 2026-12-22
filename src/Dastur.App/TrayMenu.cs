@@ -17,7 +17,9 @@ public static class TrayMenu
     /// <summary>What the menu says, in order: the labels a person reads.</summary>
     /// <summary>The three words the menu needs beyond the skills' own names, in the language the window is in.</summary>
     private static (string Open, string Quit, string Startup) Words(bool arabic) =>
-        arabic ? ("افتح دستور", "إغلاق دستور", "التشغيل مع ويندوز") : ("Open Dastur", "Quit Dastur", "Start with Windows");
+        arabic
+            ? ($"افتح {Brand.Name(true)}", $"إغلاق {Brand.Name(true)}", "التشغيل مع ويندوز")
+            : ($"Open {Brand.Name(false)}", $"Quit {Brand.Name(false)}", "Start with Windows");
 
     public static IReadOnlyList<string> Labels(IReadOnlyList<Skill> skills, Func<Skill, string?> keyOf,
         bool arabic = false, bool? startWithWindows = null)

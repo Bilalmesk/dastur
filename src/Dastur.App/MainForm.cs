@@ -141,7 +141,7 @@ public sealed class MainForm : Form
         _viewTo = viewTo;
         _liveDemo = liveDemo;
 
-        Text = "Dastur";
+        Text = Brand.Name(_lang == "ar");
 
         // Where the window opens: where it was last time if that is still a place a person can reach, otherwise a size
         // that fits this screen. 1440x900 in the middle of a 1024x768 screen - which is what this used to do on the
@@ -172,7 +172,7 @@ public sealed class MainForm : Form
         var (trayIcon, iconSource) = AppIcon();
         _tray.Icon = trayIcon;
         TrayIconSource = iconSource;
-        _tray.Text = "Dastur";
+        _tray.Text = Brand.Name(_lang == "ar");
         _tray.Visible = true;
         // The skills are in the tray too: a program that is always available should let a person see what they have
         // and run one without remembering a key or opening the window.
@@ -3225,6 +3225,23 @@ public sealed class MainForm : Form
                 " ' row' + Math.round(it.getBoundingClientRect().height) + ' ' + cs.overflow + '/' + cs.textOverflow; });" +
                 " return 'rail ' + (rail ? Math.round(rail.getBoundingClientRect().width) : -1) + 'px: ' + parts.join(' | '); })()"), 400);
 
+            // The switch names the language it switches to, not the one you are in: a button that reads the current
+            // language is the one control people get stuck on. Read in both modes so the rule is checked, not assumed.
+            LangButton = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('lang')||{}).innerText || ''"), 40);
+
+            // The rule is that the language decides: Arabic mode says اسأل and دستور, English mode says Ask and Dastur, and
+            // no surface may say one while another says the other. That is enforced here rather than trusted: every
+            // Arabic string the window can show is called with sample arguments and read for the Latin spelling, so a
+            // ninth string added later cannot land in the wrong form without this failing.
+            LatinInArabic = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const bad = []; const ar = strings.ar;" +
+                " for (const k of Object.keys(ar)) {" +
+                "  let v; try { v = typeof ar[k] === 'function' ? ar[k]('X', 1, 'Y') : ar[k]; } catch { v = ''; }" +
+                "  if (typeof v !== 'string') continue;" +
+                "  if (/\\bAsk\\b|Dastur/.test(v)) bad.push(k + ': ' + v.slice(0, 60)); }" +
+                " return bad.length ? bad.join(' | ') : 'none'; })()"), 300);
+
             // The next slot on the shelf, drawn as an invitation rather than left as a void: a shelf with one skill on it
             // was a card and then nothing, which reads as a page that failed to load. And the invitation must not be
             // counted as a skill, or every count of cards in this proof would be wrong by one.
@@ -3377,6 +3394,12 @@ public sealed class MainForm : Form
 
     /// <summary>Words wider or taller than the box holding them, and marks off the line of their words: "clean" or a list.</summary>
     public string LayoutAudit { get; private set; } = "";
+
+    /// <summary>What the language switch says in this window's language.</summary>
+    public string LangButton { get; private set; } = "";
+
+    /// <summary>Arabic strings that spell a name in Latin letters, which the language rule forbids: "none" or a list.</summary>
+    public string LatinInArabic { get; private set; } = "";
 
     /// <summary>What the next slot on the shelf says, and whether it was counted as a skill.</summary>
     public string AddTile { get; private set; } = "";

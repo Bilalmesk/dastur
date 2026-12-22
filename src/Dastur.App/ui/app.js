@@ -6,7 +6,11 @@ const strings = {
     brand: "Dastur",
     find: "Find a skill",
     skills: "Skills",
+    // The rule: the language decides. Arabic mode says اسأل and دستور; English mode says Ask and Dastur. Sentences are
+    // built from these two names rather than typed with the other language's spelling, so a new sentence cannot land in
+    // the wrong form.
     ask: "Ask",
+    featureAsk: "Ask",
     activity: "Activity",
     settings: "Settings",
     openLibrary: "Open the folder",
@@ -50,7 +54,7 @@ const strings = {
     modelNoAnswer: "Nothing answered at that address, so check that the model is running and that the address is right.",
     modelNoName: "Give the model a name first: the address alone does not say which model to ask.",
     modelWhere: "Where one comes from: Ollama or LM Studio, on this PC. Start it, then copy the address and the model name it shows.",
-    modelSet: "Ask will use",
+    modelSet: (name) => `Ask will use ${name}`,
     modelUnset: "No model yet",
     modelHint: "Skills run without a model. Ask needs one: a server that speaks the OpenAI chat shape, on this PC or one you point it at.",
     askPlaceholder: "Put the words hello into the note and save it",
@@ -113,6 +117,7 @@ const strings = {
     find: "ابحث عن مهارة",
     skills: "المهارات",
     ask: "اسأل",
+    featureAsk: "اسأل",
     activity: "السجل",
     settings: "الإعدادات",
     openLibrary: "افتح المجلد",
@@ -157,9 +162,9 @@ const strings = {
     modelNoAnswer: "لم يُجب شيء على هذا العنوان، فتأكد أن النموذج يعمل وأن العنوان صحيح.",
     modelNoName: "أعطِ النموذج اسماً أولاً: العنوان وحده لا يقول أي نموذج تسأل.",
     modelWhere: "من أين يأتي النموذج: Ollama أو LM Studio على هذا الجهاز. شغّله، ثم انسخ العنوان واسم النموذج الذي يعرضه.",
-    modelSet: "سيستخدم Ask",
+    modelSet: (name) => `سيستخدم ${name}`,
     modelUnset: "لا يوجد نموذج بعد",
-    modelHint: "المهارات تعمل بلا نموذج. أما Ask فيحتاج نموذجاً: خادم يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
+    modelHint: "المهارات تعمل بلا نموذج. أما اسأل فيحتاج نموذجاً: خادم يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
     askPlaceholder: "اكتب كلمة «hello» في الملاحظة ثم احفظها",
     askEmpty: "اكتب ما تريد إنجازه، واذكر الكلمات بين علامتي تنصيص.",
     askGo: "نفّذ",
@@ -669,7 +674,7 @@ function renderModel() {
   const model = state.model || { url: "", name: "", configured: false };
   if (document.activeElement !== url) url.value = model.url || "";
   if (document.activeElement !== name) name.value = model.name || "";
-  const status = model.configured ? `${t().modelSet} ${model.name}` : t().modelUnset;
+  const status = model.configured ? t().modelSet(model.name) : t().modelUnset;
   if (modelTestNote.text) {
     line.className = "mstate" + (modelTestNote.ok ? " ok" : " bad");
     line.textContent = modelTestNote.text;

@@ -262,6 +262,14 @@ jobs:
             if ($arabicSaid.bands -notmatch "3:3 خطوات\|3 تحقّقات") { throw "the Arabic window counts three things as '$($arabicSaid.bands)'" }
             if ($arabicSaid.bands -notmatch "11:11 خطوة\|11 تحقّقاً") { throw "the Arabic window counts eleven things as '$($arabicSaid.bands)'" }
             if ($arabicSaid.shelfSub -ne "مهارة واحدة") { throw "the Arabic shelf says it is holding '$($arabicSaid.shelfSub)'" }
+            if ($arabicSaid.langButton -ne "English") { throw "in Arabic the language switch says '$($arabicSaid.langButton)' instead of the language it switches to" }
+            Say "the language switch names where it goes in both modes: العربية in English, English in Arabic"
+            # The language decides: Arabic mode says اسأل and دستور, and no Arabic string spells either in Latin letters.
+            # A rule that is only a convention is a rule that drifts with the ninth string; this one fails the run.
+            if ($arabicSaid.latinInArabic -ne "none") {
+              throw "an Arabic string spells a name in Latin letters: $($arabicSaid.latinInArabic)"
+            }
+            Say "no Arabic string spells Ask or Dastur in Latin letters"
             Say "the Arabic window counts in bands: $($arabicSaid.bands), and the shelf says '$($arabicSaid.shelfSub)'"
             # The same audit, in a mirrored window: a label that fits in English can overflow in Arabic, and a mark
             # that is on its line left-to-right can sit between two lines right-to-left.
@@ -363,6 +371,8 @@ jobs:
             if ($json.bands -notmatch "1:1 step\|1 assertion") { throw "the window counts one thing as '$($json.bands)'" }
             if ($json.bands -notmatch "2:2 steps\|2 assertions") { throw "the window counts two things as '$($json.bands)'" }
             if ($json.shelfSub -ne "1 skill") { throw "the shelf says it is holding '$($json.shelfSub)'" }
+            # The switch names where it goes, not where you are.
+            if ($json.langButton -ne "العربية") { throw "in English the language switch says '$($json.langButton)' instead of the language it switches to" }
             # The next slot is an invitation, not a void, and it is not a skill: a shelf with one skill on it was a card
             # and then nothing, which reads as a page that failed to load.
             if ($json.addTile -notmatch "Teach another skill") {
