@@ -102,6 +102,36 @@ jobs:
             $exe = Join-Path $target "Dastur.exe"
 
             Say "installing silently"
+            # The wizard's Arabic text is the one thing a silent install never shows. A non-silent one draws it, so the
+            # wizard is opened in Arabic, photographed, and closed before the real install. If this session has no
+            # interactive desktop the title never appears and the proof says so, rather than a picture standing in for a
+            # claim.
+            $wizardShot = Join-Path $env:RUNNER_TEMP "setup-wizard.png"
+            $wizard = Start-Process -FilePath $setup.FullName -ArgumentList "/LANG=arabic" -PassThru
+            $wizardDeadline = (Get-Date).AddSeconds(60)
+            while ((Get-Date) -lt $wizardDeadline) {
+              Start-Sleep -Milliseconds 500
+              $wizard.Refresh()
+              if ($wizard.HasExited) { break }
+              if (-not [string]::IsNullOrEmpty($wizard.MainWindowTitle)) { break }
+            }
+            if ($wizard.HasExited) {
+              Say "the installer's wizard exited on its own here, so its Arabic is not photographed"
+            } else {
+              Say "the installer's wizard window is titled: '$($wizard.MainWindowTitle)'"
+              Start-Sleep -Seconds 2
+              Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+              $wb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $wbm = New-Object System.Drawing.Bitmap $wb.Width, $wb.Height
+              $wgg = [System.Drawing.Graphics]::FromImage($wbm)
+              $wgg.CopyFromScreen($wb.Location, [System.Drawing.Point]::Empty, $wb.Size)
+              $wbm.Save($wizardShot, [System.Drawing.Imaging.ImageFormat]::Png)
+              $wgg.Dispose(); $wbm.Dispose()
+              Say "the wizard was photographed: $wizardShot"
+              $wizard.Kill()
+              Start-Sleep -Seconds 2
+            }
+
             # Installed in Arabic, because the installer is the first thing a person meets and the window it installs is
             # bilingual. Everything below then proves that an install driven in Arabic produces a working program.
             Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LANG=arabic", "/LOG=$env:RUNNER_TEMP\setup.log" -Wait
@@ -462,10 +492,13 @@ jobs:
             if (-not $teachJson.kept) { throw "the taught skill was not kept: $teachSaid" }
             if ($teachJson.taughtSteps -lt 2) { throw "the taught skill has $($teachJson.taughtSteps) step(s): $teachSaid" }
             if ($teachJson.replayStatus -ne "verified") { throw "the taught skill did not replay: $teachSaid" }
-            # A wait that used half its bound is a warning, not a pass with a note: it is the run that fails next time.
-            $slowWaits = @($teachJson.waits | Where-Object { $_.halfOrMore })
-            foreach ($w in $slowWaits) { Say "WARNING: waiting for $($w.name) took $($w.ms) ms of its $($w.bound) ms bound" }
-            foreach ($w in $teachJson.waits) { Say "waited for $($w.name): $($w.ms) ms of $($w.bound) ms" }
+            # The bound is a ceiling and the baseline is what the wait took on the run that established it: more than
+            # five times that is a regression worth saying out loud. A warning keyed to half a fifteen-second ceiling
+            # could never fire, and a warning that cannot fire is decoration.
+            foreach ($w in $teachJson.waits) { Say "waited for $($w.name): $($w.ms) ms, baseline $($w.baseline) ms, ceiling $($w.bound) ms" }
+            foreach ($w in @($teachJson.waits | Where-Object { $_.slow })) {
+              Say "WARNING: waiting for $($w.name) took $($w.ms) ms, more than five times its $($w.baseline) ms baseline"
+            }
             if ($teachJson.selectedCard -ne "Save a note from a taught hand") { throw "the window is not showing the skill it just taught: $($teachJson.selectedCard)" }
             Say "taught '$($teachJson.taughtId)' with $($teachJson.taughtSteps) steps in $($teachJson.teachMs) ms; replaying it verified in $($teachJson.replayMs) ms, and the window is showing it"
             if (-not $targetProc.HasExited) { $targetProc.Kill() }
@@ -710,6 +743,7 @@ jobs:
             ${{ runner.temp }}/selftest-ask.png
             ${{ runner.temp }}/selftest-arabic.png
             ${{ runner.temp }}/selftest-tray.png
+            ${{ runner.temp }}/setup-wizard.png
             ${{ runner.temp }}/selftest.png
             ${{ runner.temp }}/selftest.png.json
             ${{ runner.temp }}/selftest.png.error.txt

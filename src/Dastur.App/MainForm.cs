@@ -1142,7 +1142,7 @@ public sealed class MainForm : Form
                 // count instead of saying that the field it meant to type into was never there.
                 var field = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
                 Bounds? fieldBounds = null;
-                report["fieldFoundAfterMs"] = await WaitFor("taughtField", 15_000, () =>
+                report["fieldFoundAfterMs"] = await WaitFor("taughtField", 15_000, 68, () =>
                 {
                     fieldBounds = ElementMatcher.Choose(field, resolver.Find(field)).Element?.Target.LastBounds;
                     return Task.FromResult(fieldBounds is not null);
@@ -1155,7 +1155,7 @@ public sealed class MainForm : Form
 
                 var save = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Button", AutomationId = "save" };
                 Bounds? saveBounds = null;
-                report["saveFoundAfterMs"] = await WaitFor("taughtSave", 10_000, () =>
+                report["saveFoundAfterMs"] = await WaitFor("taughtSave", 10_000, 49, () =>
                 {
                     saveBounds = ElementMatcher.Choose(save, resolver.Find(save)).Element?.Target.LastBounds;
                     return Task.FromResult(saveBounds is not null);
@@ -2494,8 +2494,8 @@ public sealed class MainForm : Form
     /// The observed time is recorded, and a wait that used half its bound or more is marked: a run that only just made
     /// it is a run that will fail on a slower machine, and that should be visible as a number rather than as luck.
     /// </summary>
-    private async Task<int> WaitFor(string name, int boundMs, Func<Task<bool>> condition, string neverHappened,
-        int pollMs = 100)
+    private async Task<int> WaitFor(string name, int boundMs, int baselineMs, Func<Task<bool>> condition,
+        string neverHappened, int pollMs = 100)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         while (clock.ElapsedMilliseconds < boundMs)
@@ -2503,7 +2503,7 @@ public sealed class MainForm : Form
             if (await condition())
             {
                 var ms = (int)clock.ElapsedMilliseconds;
-                _waits.Add(new WaitRecord(name, ms, boundMs));
+                _waits.Add(new WaitRecord(name, ms, boundMs, baselineMs));
                 return ms;
             }
             await Task.Delay(pollMs);
@@ -2511,16 +2511,27 @@ public sealed class MainForm : Form
         throw new InvalidOperationException($"{neverHappened} (waited {boundMs} ms for it)");
     }
 
-    private Task<int> WaitForPageTo(string name, string script, Func<string, bool> ok, int boundMs, string neverHappened) =>
-        WaitFor(name, boundMs, async () => ok(await _web.CoreWebView2.ExecuteScriptAsync(script)), neverHappened);
+    private Task<int> WaitForPageTo(string name, string script, Func<string, bool> ok, int boundMs, int baselineMs,
+        string neverHappened) =>
+        WaitFor(name, boundMs, baselineMs, async () => ok(await _web.CoreWebView2.ExecuteScriptAsync(script)), neverHappened);
 
-    private sealed record WaitRecord(string Name, int Ms, int Bound);
+    private sealed record WaitRecord(string Name, int Ms, int Bound, int BaselineMs);
 
     private readonly List<WaitRecord> _waits = new();
 
     /// <summary>What every bounded wait in this proof took, so a slow runner is a number rather than a mystery.</summary>
+    /// <summary>
+    /// The bound is a ceiling - the point past which the check gives up - and the baseline is what the wait actually took
+    /// on the run that established it. A wait that takes more than five times its baseline is a regression worth saying
+    /// out loud; a warning keyed to half a fifteen-second ceiling could never fire, and a warning that cannot fire is
+    /// decoration.
+    /// </summary>
     private object[] Waits() => _waits
-        .Select(w => (object)new { name = w.Name, ms = w.Ms, bound = w.Bound, halfOrMore = w.Ms * 2 >= w.Bound })
+        .Select(w => (object)new
+        {
+            name = w.Name, ms = w.Ms, bound = w.Bound, baseline = w.BaselineMs,
+            slow = w.BaselineMs > 0 && w.Ms > w.BaselineMs * 5,
+        })
         .ToArray();
 
     private async Task<int> WaitUntil(Func<Task<bool>> condition, int timeoutMs = 10_000, int pollMs = 100)
