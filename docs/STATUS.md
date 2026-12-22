@@ -119,6 +119,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- the README starts with the installer: a person landing on the repository saw prose and no way to get the program. The
+  link is the installer from the latest run that passed on a clean Windows machine (verified now: HTTP 200, 71,676,224
+  bytes), with the two things a person needs before running it - it is not code-signed, and the link is a build, not a
+  release;
 - pressing that button shows the shelf: a run is drawn there - the card says Running and the steps arrive one by one -
   and leaving the person on the Ask view would show them nothing at all while their task happened. The ask job now
   fails when pressing Run does not land on the shelf, and says how long it took;

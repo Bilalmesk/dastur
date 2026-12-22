@@ -2,6 +2,14 @@
 
 Teach a Windows task once. Replay it forever.
 
+**[Download the installer](https://github.com/Bilalmesk/dastur/raw/ci-installer-evidence/artifacts_installer-evidence_dastur_dastur_dist_Dastur-Setup-0.1.0.exe)**
+(Windows 10 or 11, 64-bit, about 70 MB). Run it, and Dastur is in the Start menu with a tray icon.
+
+Two things worth knowing before you run it. The build is not code-signed, so Windows shows "Windows protected your PC"
+the first time: **More info**, then **Run anyway**. And this link points at the installer built by the latest run that
+passed on a clean Windows machine - it is the current build, not a release, and it is replaced every time the tests
+pass.
+
 Dastur watches you do a task, turns what you did into a short list of steps with named parameters and
 assertions, and then replays it deterministically. No model is in the loop when a skill runs, so a replay
 takes milliseconds instead of minutes, costs nothing, and does the same thing every time. When a control
