@@ -692,6 +692,14 @@ jobs:
             if ($teachJson.selectedCard -ne "Save a note from a taught hand") { throw "the window is not showing the skill it just taught: $($teachJson.selectedCard)" }
             Say "taught '$($teachJson.taughtId)' with $($teachJson.taughtSteps) steps in $($teachJson.teachMs) ms; replaying it verified in $($teachJson.replayMs) ms, and the window is showing it"
             if (-not $targetProc.HasExited) { $targetProc.Kill() }
+
+            # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
+            # should have used, and the control has to be on the screen for a person to point at. The background check
+            # runs the app without a window of its own to open, so this one is started here and taken away after.
+            $repairTarget = Start-Process -FilePath $tt.FullName -PassThru
+            if (-not (Wait-Until { (Get-Process -Id $repairTarget.Id -ErrorAction SilentlyContinue).MainWindowHandle -ne 0 } "the test app's window for the repair check")) {
+              throw "the test app never showed a window, so there is no control to point at"
+            }
             $env:DASTUR_LIBRARY = $skills
 
             # The window is not the program. Closing it has to leave the keys working, because that is what a person
@@ -709,6 +717,9 @@ jobs:
             $bgSaid = Get-Content "$bg.json" -Raw
             Say "background check said: $bgSaid"
             $bgJson = $bgSaid | ConvertFrom-Json
+            # The window the repair check pointed at is not needed now, and leaving it open would put a stray window in
+            # every picture taken after this point.
+            if (-not $repairTarget.HasExited) { $repairTarget.Kill() }
             if (-not $bgJson.ok) { throw "the background check failed: $($bgJson.error)" }
             if ($bgJson.windowVisibleAfterClose) { throw "closing the window did not hide it: $bgSaid" }
             if ($bgJson.hotkeysRegistered -lt 1) { throw "no hotkey was registered: $bgSaid" }
