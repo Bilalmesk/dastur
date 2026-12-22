@@ -119,6 +119,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- the Ask and Activity views are photographed by the installed check now, the way the shelf always has been: only the
+  shelf had ever been looked at, and a view nobody has seen is a view with whatever faults nobody has seen. The app
+  takes a picture of the view it was asked for (`--view`), waits for that view to be the one showing, and the report
+  says which view it photographed so the picture and the report cannot disagree;
 - pressing Run also selects the skill it kept, so the panel is about the skill that is running: the shelf was showing
   the card with another skill's panel beside it, which is the window contradicting itself. The job fails when the panel
   names nothing after the press;

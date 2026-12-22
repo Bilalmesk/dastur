@@ -27,6 +27,9 @@ public sealed class MainForm : Form
     private readonly string? _watchTestTo;
     private bool _watchTestDone;
     private readonly string? _shownTo;
+
+    /// <summary>The view a picture is taken of: the shelf, Ask, or Activity. Empty means the shelf.</summary>
+    private readonly string? _viewTo;
     private bool _shownWritten;
     private readonly bool _liveDemo;
     private bool _captured;
@@ -101,7 +104,7 @@ public sealed class MainForm : Form
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
-        string? watchTo = null, string? shownTo = null)
+        string? watchTo = null, string? shownTo = null, string? viewTo = null)
     {
         _teachTo = teachTo;
         _backgroundTo = backgroundTo;
@@ -113,6 +116,7 @@ public sealed class MainForm : Form
         _captureTo = captureTo;
         _watchTestTo = watchTo;
         _shownTo = shownTo;
+        _viewTo = viewTo;
         _liveDemo = liveDemo;
 
         Text = "Dastur";
@@ -2387,6 +2391,23 @@ public sealed class MainForm : Form
     {
         try
         {
+            // A picture of a view that has not been opened is a picture of the shelf. The view is opened first, and
+            // waited for, because a picture of a page mid-switch proves nothing about either screen.
+            if (!string.IsNullOrWhiteSpace(_viewTo))
+            {
+                Post(new { type = "view", view = _viewTo });
+                var shown = _viewTo switch
+                {
+                    "ask" => "document.getElementById('askview')",
+                    "activity" => "document.getElementById('activityview')",
+                    _ => "document.querySelector('main.main')",
+                };
+                await WaitUntil(async () => Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const el = " + shown + "; return el && el.hidden === false ? 'shown' : ''; })()"), 10) == "shown",
+                    10_000);
+                ViewCaptured = _viewTo!;
+            }
+
             var count = await _web.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('.card').length");
             if (int.TryParse(count, out var cards)) CardCount = cards;
 
@@ -2453,6 +2474,9 @@ public sealed class MainForm : Form
     /// <summary>Where the tray icon came from: the icon file beside the program, the program's own icon, or Windows'.
     /// Read by the installed check, because a tray with a generic icon is a program a person cannot pick out.</summary>
     public string TrayIconSource { get; private set; } = "generic";
+
+    /// <summary>Which view the picture was taken of, so the report and the picture agree.</summary>
+    public string ViewCaptured { get; private set; } = "skills";
 
     /// <summary>Rebuilds the tray menu from the shelf. Cheap, and called whenever the shelf changes.</summary>
     private void RefreshTray()

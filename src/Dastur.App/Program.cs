@@ -29,10 +29,13 @@ internal static class Program
         // Says the page has drawn, and stays open: a picture of the window has to be taken after the page is there, and
         // a blank white window is perfectly still, so "the screen stopped changing" is not the same as "it has drawn".
         var shownTo = Arg(args, "--shown");
+        // Which view a picture is taken of. The shelf, Ask and Activity are three different screens, and only the
+        // shelf has ever been photographed.
+        var viewTo = Arg(args, "--view");
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
         if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
-        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo);
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo);
 
         if (editTo is not null)
         {
@@ -111,6 +114,7 @@ internal static class Program
                     : "{\"pageLoaded\":true,\"cards\":" + (form.CardCount ?? -1) + ",\"seeded\":\"" + Escape(form.Seeded) + "\"" +
                       ",\"live\":" + (liveDemo ? "true" : "false") +
                       ",\"trayIcon\":\"" + Escape(form.TrayIconSource) + "\"" +
+                      ",\"view\":\"" + Escape(form.ViewCaptured) + "\"" +
                       ",\"liveBadge\":\"" + Escape(form.LiveBadge) + "\"" +
                       ",\"liveSteps\":\"" + Escape(form.LiveSteps) + "\"" +
                       ",\"liveRunButtonHidden\":\"" + Escape(form.LiveRunHidden) + "\"" +

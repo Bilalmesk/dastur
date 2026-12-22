@@ -143,6 +143,22 @@ jobs:
             while ((Get-Date) -lt $deadline -and -not (Test-Path $report)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $report)) { throw "the app never wrote its selftest report" }
 
+            # The other two screens, photographed the same way. Only the shelf had ever been looked at, and a view
+            # nobody has seen is a view with whatever faults nobody has seen.
+            $views = @("activity", "ask")
+            foreach ($view in $views) {
+              $viewShot = Join-Path $env:RUNNER_TEMP "selftest-$view.png"
+              $viewReport = "$viewShot.json"
+              Remove-Item $viewReport -ErrorAction SilentlyContinue
+              Start-Process -FilePath $exe -ArgumentList "--selftest", $viewShot, "--view", $view | Out-Null
+              $viewDeadline = (Get-Date).AddSeconds(150)
+              while ((Get-Date) -lt $viewDeadline -and -not (Test-Path $viewReport)) { Start-Sleep -Seconds 2 }
+              if (-not (Test-Path $viewReport)) { throw "the app never wrote its $view report" }
+              $viewSaid = Get-Content $viewReport -Raw | ConvertFrom-Json
+              if ($viewSaid.view -ne $view) { throw "the picture was taken of '$($viewSaid.view)' instead of '$view'" }
+              Say "the $view view drew and was photographed"
+            }
+
             $said = Get-Content $report -Raw
             Say "selftest said: $said"
             $json = $said | ConvertFrom-Json
@@ -541,6 +557,8 @@ jobs:
             ${{ runner.temp }}/installer-proof.txt
             ${{ runner.temp }}/setup.log
             ${{ runner.temp }}/dastur-installed.png
+            ${{ runner.temp }}/selftest-activity.png
+            ${{ runner.temp }}/selftest-ask.png
             ${{ runner.temp }}/selftest.png
             ${{ runner.temp }}/selftest.png.json
             ${{ runner.temp }}/selftest.png.error.txt
