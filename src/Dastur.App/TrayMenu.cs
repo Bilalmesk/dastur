@@ -15,7 +15,12 @@ namespace Dastur.App;
 public static class TrayMenu
 {
     /// <summary>What the menu says, in order: the labels a person reads.</summary>
-    public static IReadOnlyList<string> Labels(IReadOnlyList<Skill> skills, Func<Skill, string?> keyOf)
+    /// <summary>The three words the menu needs beyond the skills' own names, in the language the window is in.</summary>
+    private static (string Open, string Quit, string Startup) Words(bool arabic) =>
+        arabic ? ("افتح دستور", "إغلاق دستور", "التشغيل مع ويندوز") : ("Open Dastur", "Quit Dastur", "Start with Windows");
+
+    public static IReadOnlyList<string> Labels(IReadOnlyList<Skill> skills, Func<Skill, string?> keyOf,
+        bool arabic = false, bool? startWithWindows = null)
     {
         var labels = new List<string>();
         foreach (var skill in skills)
@@ -23,15 +28,20 @@ public static class TrayMenu
             var key = keyOf(skill) ?? "";
             labels.Add(key.Length > 0 ? $"{skill.Name}    {key}" : skill.Name);
         }
+        var words = Words(arabic);
         if (skills.Count > 0) labels.Add("-");
-        labels.Add("Open Dastur");
-        labels.Add("Quit Dastur");
+        // A tick beside it when the app starts with Windows, because an item that cannot show its own state is a
+        // switch a person has to guess at.
+        if (startWithWindows is { } on) labels.Add((on ? "[x] " : "[ ] ") + words.Startup);
+        if (startWithWindows is not null) labels.Add("-");
+        labels.Add(words.Open);
+        labels.Add(words.Quit);
         return labels;
     }
 
     /// <summary>The menu itself. A skill whose file cannot be read is left out rather than shown as a dead item.</summary>
     public static ContextMenuStrip Build(IReadOnlyList<Skill> skills, Func<Skill, string?> keyOf, Action<Skill> run,
-        Action open, Action quit)
+        Action open, Action quit, bool arabic = false, bool? startWithWindows = null, Action? toggleStartup = null)
     {
         var menu = new ContextMenuStrip();
 
@@ -44,9 +54,17 @@ public static class TrayMenu
             menu.Items.Add(item);
         }
 
+        var words = Words(arabic);
         if (skills.Count > 0) menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem("Open Dastur", null, (_, _) => open()));
-        menu.Items.Add(new ToolStripMenuItem("Quit Dastur", null, (_, _) => quit()));
+        if (startWithWindows is { } on)
+        {
+            var startup = new ToolStripMenuItem(words.Startup) { Checked = on, CheckOnClick = false };
+            startup.Click += (_, _) => toggleStartup?.Invoke();
+            menu.Items.Add(startup);
+            menu.Items.Add(new ToolStripSeparator());
+        }
+        menu.Items.Add(new ToolStripMenuItem(words.Open, null, (_, _) => open()));
+        menu.Items.Add(new ToolStripMenuItem(words.Quit, null, (_, _) => quit()));
         return menu;
     }
 }

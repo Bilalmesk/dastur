@@ -28,6 +28,12 @@ public sealed class ModelSettings
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Model);
 
     /// <summary>
+    /// Which language the window is in, "en" or "ar". It lives here because a person chooses it once and expects it to
+    /// stay chosen - and because the tray, which is not the window, has to speak the same language.
+    /// </summary>
+    public string Language { get; set; } = "";
+
+    /// <summary>
     /// Beside the skills folder, never inside it. The library lists every .json in its own folder as a skill, so a
     /// settings file kept there appeared on the shelf as a skill with no name and no steps, and pressing its key ran
     /// nothing. Found by the installer check, not by reading the code.

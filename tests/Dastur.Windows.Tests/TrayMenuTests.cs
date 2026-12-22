@@ -1,3 +1,4 @@
+using System.Linq;
 using Dastur.App;
 using Dastur.Core.Model;
 using Xunit;
@@ -31,6 +32,35 @@ public class TrayMenuTests
         var labels = TrayMenu.Labels(Array.Empty<Skill>(), _ => null);
 
         Assert.Equal(new[] { "Open Dastur", "Quit Dastur" }, labels);
+    }
+
+    /// <summary>
+    /// The tray is not the window, and a program that is half in one language is a program a person has to translate for
+    /// themselves. The three words the menu adds to the skills' own names follow the window.
+    /// </summary>
+    [Fact]
+    public void The_tray_speaks_the_language_the_window_is_in()
+    {
+        var labels = TrayMenu.Labels(Array.Empty<Skill>(), _ => null, arabic: true, startWithWindows: true);
+
+        Assert.Equal(new[] { "[x] التشغيل مع ويندوز", "-", "افتح دستور", "إغلاق دستور" }, labels);
+    }
+
+    /// <summary>
+    /// An item that cannot show its own state is a switch a person has to guess at, and one that cannot change the
+    /// thing it shows is a switch that lies.
+    /// </summary>
+    [Fact]
+    public void The_startup_switch_shows_its_state_and_toggles_it()
+    {
+        var toggles = 0;
+        using var menu = TrayMenu.Build(Array.Empty<Skill>(), _ => null, _ => { }, () => { }, () => { },
+            arabic: false, startWithWindows: false, toggleStartup: () => toggles++);
+
+        var item = menu.Items.OfType<ToolStripMenuItem>().First(i => i.Text == "Start with Windows");
+        Assert.False(item.Checked);
+        item.PerformClick();
+        Assert.Equal(1, toggles);
     }
 
     [Fact]

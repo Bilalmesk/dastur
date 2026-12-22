@@ -1055,6 +1055,9 @@ document.getElementById("askGo").addEventListener("click", () => {
 document.getElementById("lang").addEventListener("click", () => {
   lang = lang === "en" ? "ar" : "en";
   applyLanguage();
+  // The app keeps the choice and moves the tray into it: the tray is not the window, and a program that is half in one
+  // language is a program a person has to translate for themselves.
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "lang", lang });
 });
 
 document.getElementById("openLibrary").addEventListener("click", () => {

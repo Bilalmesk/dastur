@@ -106,7 +106,7 @@ public sealed class MainForm : Form
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null)
     {
-        _lang = lang == "ar" ? "ar" : "en";
+        _lang = lang is "ar" or "en" ? lang : (Dastur.Core.Store.ModelSettings.Load(library.Root).Language == "ar" ? "ar" : "en");
         _teachTo = teachTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
@@ -167,7 +167,7 @@ public sealed class MainForm : Form
                 WindowState = FormWindowState.Normal;
                 Activate();
             },
-            Quit);
+            Quit, _lang == "ar", StartupLink.IsOn(), ToggleStartup);
         _trayMenu = menu;
         // A warning that cannot be acted on is half a warning: clicking it opens the window on the skill it was about.
         _tray.BalloonTipClicked += (_, _) =>
@@ -324,6 +324,25 @@ public sealed class MainForm : Form
 
         switch (type)
         {
+            case "lang":
+                // A person who switches the window to Arabic expects the tray to be Arabic too, and to still be Arabic
+                // tomorrow. The choice is kept with their settings, and the tray is rebuilt in it.
+                try
+                {
+                    using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+                    var chosen = doc.RootElement.TryGetProperty("lang", out var l) ? l.GetString() ?? "" : "";
+                    if (chosen is "ar" or "en" && chosen != _lang)
+                    {
+                        _lang = chosen;
+                        var settings = Dastur.Core.Store.ModelSettings.Load(_library.Root);
+                        settings.Language = chosen;
+                        settings.Save(_library.Root);
+                        RefreshTray();
+                    }
+                }
+                catch (JsonException) { }
+                break;
+
             case "state":
                 // The first time the page asks for its data, the app also takes ownership of the hotkeys and reads the
                 // schedule times: both need the window to exist, and both change what the page is told.
@@ -2686,7 +2705,18 @@ public sealed class MainForm : Form
     /// <summary>Which language the window was opened in, so a picture of it says which one it is.</summary>
     public string PageLanguage => _lang;
 
-    private readonly string _lang = "en";
+    private string _lang = "en";
+
+    /// <summary>
+    /// Turns "start with Windows" on or off, and rebuilds the menu so the tick tells the truth about what happened
+    /// rather than about what was asked for.
+    /// </summary>
+    private void ToggleStartup()
+    {
+        var wanted = !StartupLink.IsOn();
+        StartupLink.Set(wanted);
+        RefreshTray();
+    }
 
     /// <summary>Rebuilds the tray menu from the shelf. Cheap, and called whenever the shelf changes.</summary>
     private void RefreshTray()
@@ -2707,7 +2737,7 @@ public sealed class MainForm : Form
                     WindowState = FormWindowState.Normal;
                     Activate();
                 },
-                Quit);
+                Quit, _lang == "ar", StartupLink.IsOn(), ToggleStartup);
             _tray.ContextMenuStrip = _trayMenu;
             old?.Dispose();
         }
