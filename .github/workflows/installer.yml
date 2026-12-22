@@ -581,6 +581,15 @@ jobs:
             $teachJson = $teachSaid | ConvertFrom-Json
             if (-not $teachJson.ok) { throw "the teach check failed: $($teachJson.error)" }
             if ($teachJson.teachingBar -ne "recording") { throw "pressing Teach did not start a recording: $teachSaid" }
+            # A person who presses Teach and works in another window has the Stop button behind this one, so the bar has
+            # to name a key that works from there, and the key has to actually end the lesson.
+            if ($teachJson.teachBarSaid -notmatch "Ctrl Alt Q") {
+              throw "the recording bar does not name the key that stops it: '$($teachJson.teachBarSaid)'"
+            }
+            if ($teachJson.teachKeyAfterLesson -ne "bar hidden") {
+              throw "the recording bar was still on screen after the key ended the lesson: '$($teachJson.teachKeyAfterLesson)'"
+            }
+            Say "the bar said '$($teachJson.teachBarSaid)' and the key it names ended the lesson in $($teachJson.teachStoppedByKeyAfterMs) ms"
             if (-not $teachJson.kept) { throw "the taught skill was not kept: $teachSaid" }
             if ($teachJson.taughtSteps -lt 2) { throw "the taught skill has $($teachJson.taughtSteps) step(s): $teachSaid" }
             if ($teachJson.replayStatus -ne "verified") { throw "the taught skill did not replay: $teachSaid" }

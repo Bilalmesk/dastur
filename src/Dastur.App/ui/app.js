@@ -29,7 +29,7 @@ const strings = {
     none: "Nothing on the shelf yet.",
     teachHint: "Show me a task once and it becomes a skill you can run, hotkey or schedule.",
     teach: "Teach a skill",
-    teaching: "Recording. Do the task in the other window, then press Stop.",
+    teaching: "Recording. Do the task in the other window, then press {key} to stop.",
     stop: "Stop",
     nameLabel: "Name this skill",
     taken: "taken",
@@ -117,7 +117,7 @@ const strings = {
     none: "لا توجد مهارات بعد.",
     teachHint: "أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.",
     teach: "علّم مهارة",
-    teaching: "يُسجَّل الآن. نفّذ المهمة في النافذة الأخرى ثم اضغط إيقاف.",
+    teaching: "يُسجَّل الآن. نفّذ المهمة في النافذة الأخرى، ثم اضغط {key} للإيقاف.",
     stop: "إيقاف",
     nameLabel: "اسم المهارة",
     taken: "محجوز",
@@ -235,6 +235,12 @@ const allowedKeys = ["enter", "tab", "esc", "space", "backspace", "delete", "ins
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+// The bar says which key ends the lesson, because the person reading it is usually in another window by then and the
+// Stop button is behind this one. The app sends the key when a lesson starts; without it the bar still reads as a
+// sentence rather than a template.
+let teachStopKey = "";
+const teachingText = () => t().teaching.replace("{key}", teachStopKey || t().stop);
+
 function applyLanguage() {
   document.documentElement.lang = lang;
   document.documentElement.dir = t().dir;
@@ -249,6 +255,7 @@ function applyLanguage() {
   document.querySelectorAll("[data-t]").forEach((el) => {
     if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") return;
     const key = el.dataset.t;
+    if (key === "teaching") { el.textContent = teachingText(); return; }
     el.textContent = t()[key] ?? key;
   });
   render();
@@ -809,6 +816,14 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   if (message?.type === "teaching") {
     const bar = document.getElementById("teaching");
     bar.hidden = !message.on;
+    teachStopKey = message.stopKey || "";
+    document.getElementById("teachWhat").textContent = teachingText();
+    // A key that was refused is said out loud: a bar that names a key which does nothing is worse than no key.
+    if (message.on && message.stopProblem) {
+      const line = document.getElementById("lastResult");
+      line.className = "lastresult bad";
+      line.textContent = message.stopProblem;
+    }
     if (message.on) document.getElementById("teachName").focus();
   }
 

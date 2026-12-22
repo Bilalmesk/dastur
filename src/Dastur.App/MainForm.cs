@@ -37,6 +37,16 @@ public sealed class MainForm : Form
     private bool _captured;
     private bool _hotkeysReady;
     private HookRecorder? _teaching;
+
+    /// <summary>
+    /// The key that ends a lesson from anywhere. A person who presses Teach and then works in another window has no way
+    /// back to the Stop button without leaving what they are doing, and the command line has had this chord since the
+    /// first recorder. The same chord in both places, so one habit covers both.
+    /// </summary>
+    private const string TeachStopChord = "ctrl+alt+q";
+
+    /// <summary>Why the stop key could not be registered, when it could not be: the bar says it rather than going quiet.</summary>
+    private string _teachStopProblem = "";
     private GlobalHotkeys? _hotkeys;
     private readonly Dictionary<string, string> _hotkeyProblems = new();
     private readonly Dictionary<string, string> _scheduleNext = new();
@@ -1032,7 +1042,24 @@ public sealed class MainForm : Form
         {
             _teaching = new HookRecorder();
             _teaching.Start();
-            Post(new { type = "teaching", on = true });
+            _teachStopProblem = "";
+            // The key first, then the bar: the bar says which key stops this, so it must not say a key that was refused.
+            if (_hotkeys is null)
+            {
+                try
+                {
+                    _hotkeys = new GlobalHotkeys();
+                    _hotkeys.Start();
+                }
+                catch (Exception ex)
+                {
+                    _hotkeys = null;
+                    _teachStopProblem = "the stop key could not be listened for: " + ex.Message;
+                }
+            }
+            if (_hotkeys is not null && !_hotkeys.Register(TeachStopChord, StopTeachingByKey))
+                _teachStopProblem = _hotkeys.LastError ?? $"{TeachStopChord} is already taken, so it cannot stop this";
+            Post(new { type = "teaching", on = true, stopKey = Chord(TeachStopChord), stopProblem = _teachStopProblem });
         }
         catch (Exception ex)
         {
@@ -1041,11 +1068,37 @@ public sealed class MainForm : Form
         }
     }
 
+    /// <summary>
+    /// The lesson ends from the keyboard, wherever the person is: the same thing the Stop button does, with the name
+    /// they have typed so far, so pressing the key instead of the button is not a way to lose the name.
+    /// </summary>
+    private void StopTeachingByKey()
+    {
+        BeginInvoke(new Action(async () =>
+        {
+            var name = "";
+            try
+            {
+                name = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('teachName')||{}).value || ''"), 80);
+            }
+            catch { }
+            StopTeaching(string.IsNullOrWhiteSpace(name) ? null : name);
+        }));
+    }
+
+    /// <summary>"ctrl+alt+q" as a person reads it: "Ctrl Alt Q".</summary>
+    private static string Chord(string chord) =>
+        string.Join(" ", chord.Split('+', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Length == 1 ? part.ToUpperInvariant() : char.ToUpperInvariant(part[0]) + part[1..]));
+
     private void StopTeaching(string? name)
     {
         var recorder = _teaching;
         if (recorder is null) return;
         _teaching = null;
+        // The key was for this lesson only.
+        try { _hotkeys?.Unregister(TeachStopChord); } catch { }
         LastRecordedEvents = recorder.Recording.Events.Count;
 
         try { recorder.Stop(); } catch { }
@@ -1116,6 +1169,29 @@ public sealed class MainForm : Form
             // The window a person would be working in: the small test app with a field and a Save button.
             var target = System.Diagnostics.Process.GetProcessesByName("Dastur.TestTarget").FirstOrDefault();
             report["targetRunning"] = target is not null;
+
+            // A lesson ends from the keyboard, wherever the person is. The Stop button is behind this window, and the
+            // person teaching is in the other one: this starts a lesson, reads what the bar says, presses the key the
+            // way a hand would, and requires the lesson to end. It runs first so the lesson that is proved properly is
+            // the last thing that happens.
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('teachTop').click()");
+            await WaitForPage("((document.getElementById('teaching')||{}).hidden === false) ? 'recording' : 'not-recording'",
+                v => v.Contains("recording") && !v.Contains("not-recording"));
+            report["teachBarSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('teachWhat')||{}).innerText || ''"), 160);
+            if (target is not null && target.MainWindowHandle != IntPtr.Zero)
+            {
+                SetForegroundWindow(target.MainWindowHandle);
+                await Task.Delay(300);
+            }
+            new WinInput().PressKeys(new[] { "ctrl", "alt", "q" });
+            report["teachStoppedByKeyAfterMs"] = await WaitFor("teachStopKey", 5_000, 0, async () =>
+                    Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "((document.getElementById('teaching')||{}).hidden === true) ? 'stopped' : 'recording'"), 20) == "stopped",
+                "pressing the key the bar names during a lesson did not end it, so a person in another window has no way " +
+                "to stop a recording but to come back and find this window", 50);
+            report["teachKeyAfterLesson"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const b = document.getElementById('teaching'); return b.hidden ? 'bar hidden' : 'bar still there'; })()"), 30);
 
             await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('teachTop').click()");
             var teachBarAfter = await WaitForPage(

@@ -103,6 +103,36 @@ public sealed class GlobalHotkeys : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Takes a chord back. Teaching registers a key only while a lesson is being recorded, and a key that outlived the
+    /// lesson would be a key that stops nothing and cannot be used for anything else.
+    /// </summary>
+    public bool Unregister(string chord)
+    {
+        var parsed = HotkeyChord.Parse(chord);
+        var control = _control;
+        if (control is null || control.IsDisposed) return false;
+
+        int id = 0;
+        lock (_gate)
+        {
+            foreach (var pair in _handlers)
+                if (pair.Value.Chord.Equals(parsed)) { id = pair.Key; break; }
+        }
+        if (id == 0) return false;
+
+        try
+        {
+            control.Invoke(new Action(() => UnregisterHotKey(control.Handle, id)));
+        }
+        catch
+        {
+            // The listener has gone; the chord went with it.
+        }
+        lock (_gate) _handlers.Remove(id);
+        return true;
+    }
+
     private void Loop()
     {
         _control = new HotkeyControl();
