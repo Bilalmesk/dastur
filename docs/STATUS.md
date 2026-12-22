@@ -119,6 +119,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- "the page has drawn" is the page's own answer now: it marks itself drawn at the end of its render with the number of
+  skills it put on the shelf, and the app waits for that, with a bound, instead of reporting "shown" with -1 cards the
+  moment it handed the data over. The installer check requires a real card count from that report, so a blank window
+  can no longer pass as a drawn one;
 - the Ask and Activity views are photographed by the installed check now, the way the shelf always has been: only the
   shelf had ever been looked at, and a view nobody has seen is a view with whatever faults nobody has seen. The app
   takes a picture of the view it was asked for (`--view`), waits for that view to be the one showing, and the report
