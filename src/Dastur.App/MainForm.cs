@@ -2201,10 +2201,18 @@ public sealed class MainForm : Form
             // that reads whichever card happened to be chosen before the probe existed proves nothing about the probe.
             // The card is pressed the way a person presses it.
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            // textContent, not innerText: innerText is what is *rendered*, and a card that exists but is not being
+            // painted - behind another view, mid-redraw - answers with nothing at all, which reads exactly like a card
+            // that was never drawn. What this asks is whether the card is in the page, and that is textContent.
             report["repairCardAfterMs"] = await WaitForPage(
-                "(() => { const c = Array.from(document.querySelectorAll('.card')).find(x => x.innerText.includes('repair probe'));" +
+                "(() => { const c = Array.from(document.querySelectorAll('.card')).find(x => (x.textContent || '').includes('repair probe'));" +
                 " if (!c) return 'no card'; c.click(); return 'clicked'; })()",
                 v => v == "clicked", 20_000);
+            report["repairCardAnswer"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const all = Array.from(document.querySelectorAll('.card'));" +
+                " return JSON.stringify({ count: all.length," +
+                " texts: all.map(x => (x.textContent || '').slice(0, 40))," +
+                " inners: all.map(x => (x.innerText || '').slice(0, 40)) }); })()"), 500);
 
             // When that fails, the useful thing is what the page looked like: which view was showing, what the search
             // box held, and the names of the cards that were there. A card inside a hidden view has no innerText at
@@ -2235,9 +2243,10 @@ public sealed class MainForm : Form
                 100);
 
             Post(new { type = "run", id = "repair-probe" });
+            report["repairProbeInLibrary"] = _library.List().Any(sk => sk.Id == "repair-probe");
             report["repairFailedAfterMs"] = await WaitForPage(
-                "(() => { const c = Array.from(document.querySelectorAll('.card')).find(x => x.innerText.includes('repair probe'));" +
-                " return c ? c.innerText : 'no card'; })()",
+                "(() => { const c = Array.from(document.querySelectorAll('.card')).find(x => (x.textContent || '').includes('repair probe'));" +
+                " return c ? (c.textContent || '') : 'no card'; })()",
                 v => v.Contains("Failed", StringComparison.OrdinalIgnoreCase),
                 30_000);
             report["repairPickOffered"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(

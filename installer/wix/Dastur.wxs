@@ -36,7 +36,8 @@
          nothing to change - the app is the same program whatever is ticked in the wizard. -->
     <Icon Id="DasturIcon" SourceFile="..\..\src\Dastur.App\dastur.ico" />
     <Property Id="ARPPRODUCTICON" Value="DasturIcon" />
-    <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- ARPNOMODIFY is set by the WixUI dialog set itself; setting it here again is a duplicate property and the
+         package does not build. -->
     <Property Id="ARPHELPLINK" Value="https://github.com/Bilalmesk/dastur" />
 
     <!-- Per user, so the wizard never asks for an administrator password: %LOCALAPPDATA%\Programs\Dastur. -->
