@@ -257,6 +257,9 @@ jobs:
             Say "every rail label fits its box on one line in Arabic"
             # The same audit, in a mirrored window: a label that fits in English can overflow in Arabic, and a mark
             # that is on its line left-to-right can sit between two lines right-to-left.
+            if ([int]$arabicSaid.layoutAuditSeen -lt 20) {
+              throw "the layout audit measured $($arabicSaid.layoutAuditSeen) box(es) in the Arabic window, so its clean reading means nothing: '$($arabicSaid.layoutAuditLooked)'"
+            }
             if ($arabicSaid.layoutAudit -ne "clean") {
               throw "something in the Arabic window does not fit or has a mark off its line: $($arabicSaid.layoutAudit)"
             }
@@ -321,8 +324,14 @@ jobs:
             # lines, header buttons adrift. The window now audits itself for the class - words wider than the box that
             # holds them, a mark off the line of its words - and the audit is shown two faults it has to catch before
             # its clean reading is believed.
+            if ([int]$json.layoutAuditSeen -lt 20) {
+              throw "the layout audit measured $($json.layoutAuditSeen) box(es) in the window, so its clean reading means nothing: '$($json.layoutAuditLooked)'"
+            }
             if ($json.layoutAudit -ne "clean") {
               throw "something in the window does not fit or has a mark off its line: $($json.layoutAudit)"
+            }
+            if ([int]$json.layoutAuditProbeSeen -lt 2) {
+              throw "the layout audit measured $($json.layoutAuditProbeSeen) box(es) of the fault put in the page, so it never looked at it: '$($json.layoutAuditLooked)'"
             }
             if ($json.layoutAuditProbe -notmatch "audit-probe-wide") {
               throw "the layout audit did not see words too wide for their box when the page was given some, so it measures nothing: '$($json.layoutAuditProbe)' (it $($json.layoutAuditLooked))"

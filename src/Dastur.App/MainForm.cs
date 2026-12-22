@@ -2862,21 +2862,21 @@ public sealed class MainForm : Form
             try
             {
                 await WaitForPageTo("layoutAudit",
-                    "(() => { const m = document.querySelector('main.main');" +
-                    " return (document.readyState === 'complete' && m && m.offsetHeight > 0) ? 'laid-out' : 'not-yet'; })()",
+                    "(() => { const b = document.body;" +
+                    " return (document.readyState === 'complete' && b && b.offsetHeight > 0) ? 'laid-out' : 'not-yet'; })()",
                     v => v.Contains("laid-out", StringComparison.Ordinal), 45_000, 0,
-                    "the window never laid out a view, so there was nothing to measure");
+                    "the window never laid out a page, so there was nothing to measure");
             }
             catch (InvalidOperationException)
             {
                 var why = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "(() => { const m = document.querySelector('main.main');" +
-                    " const vs = ['skillsview', 'askview', 'activityview'].map((i) => {" +
-                    "  const e = document.getElementById(i); return i + ':' + (e ? Math.round(e.offsetHeight) : 'missing'); });" +
+                    " const vs = ['#grid', '#activityview', '#askview'].map((s) => {" +
+                    "  const e = document.querySelector(s); return s + ':' + (e ? Math.round(e.offsetHeight) : 'missing'); });" +
                     " return 'readyState ' + document.readyState + ', main ' + (m ? Math.round(m.offsetHeight) : 'missing') +" +
-                    "  ', views ' + vs.join(' ') + ', body ' + document.body.offsetHeight; })()"), 300);
+                    "  ', ' + vs.join(' ') + ', body ' + document.body.offsetHeight; })()"), 300);
                 throw new InvalidOperationException(
-                    "the window never laid out a view, so there was nothing to measure: " + why);
+                    "the window never laid out a page, so there was nothing to measure: " + why);
             }
             var audit = await _web.CoreWebView2.ExecuteScriptAsync(LayoutAuditScript);
             try
@@ -2887,6 +2887,10 @@ public sealed class MainForm : Form
                 LayoutAuditRestored = Join(doc.RootElement.GetProperty("restored"));
                 LayoutAuditLooked = doc.RootElement.TryGetProperty("looked", out var looked)
                     ? looked.GetString() ?? "" : "";
+                LayoutAuditSeen = doc.RootElement.TryGetProperty("seen", out var seen) && seen.TryGetInt32(out var boxes)
+                    ? boxes.ToString() : "";
+                LayoutAuditProbeSeen = doc.RootElement.TryGetProperty("probeSeen", out var probeSeen) && probeSeen.TryGetInt32(out var probed)
+                    ? probed.ToString() : "";
                 LayoutAuditOldHead = doc.RootElement.TryGetProperty("oldHead", out var oldHead)
                     ? Join(oldHead) : "";
                 LayoutAuditRestoredHead = doc.RootElement.TryGetProperty("restoredHead", out var restoredHead)
@@ -2984,6 +2988,12 @@ public sealed class MainForm : Form
     /// <summary>How many views were on screen and where the probe went, so a red says why it saw nothing.</summary>
     public string LayoutAuditLooked { get; private set; } = "";
 
+    /// <summary>How many boxes the audit actually measured. Zero is the number that means it was looking at nothing.</summary>
+    public string LayoutAuditSeen { get; private set; } = "";
+
+    /// <summary>And how many boxes of the fault it put in the page it measured.</summary>
+    public string LayoutAuditProbeSeen { get; private set; } = "";
+
     /// <summary>The same audit on the panel head as it was before the fix, which it has to complain about.</summary>
     public string LayoutAuditOldHead { get; private set; } = "";
 
@@ -3010,15 +3020,16 @@ public sealed class MainForm : Form
         "   const r = document.createRange(); r.selectNodeContents(n);" +
         "   Array.from(r.getClientRects()).forEach((b) => { if (b.width > 0 && b.height > 0) out.push(b); }); }" +
         "  return out; };" +
-        // The roots are given, so the same audit measures the window and, when a probe is put in the page, the probe's
-        // own subtree: a reading that only looks at three known ids cannot say whether it measured nothing because the
-        // window is clean or because it was looking somewhere else.
+        " const name = (el) => { const id = el.id ? '#' + el.id : '';" +
+        "  const cls = typeof el.className === 'string' && el.className.trim()" +
+        "   ? '.' + el.className.trim().split(/\\s+/).join('.') : '';" +
+        "  return (el.tagName.toLowerCase() + id + cls).slice(0, 48); };" +
+        // The roots are given, so the same audit measures the whole window and, when a fault is put in the page, that
+        // fault. What it looked at is counted, because an audit that measured nothing reports exactly what a clean
+        // window reports - which is how this one spent an afternoon calling itself clean without looking at anything:
+        // the shelf has no container of its own, so a list of three ids matched nothing on the screen a person sees.
         " const audit = (roots) => {" +
-        "  const bad = [];" +
-        "  const name = (el) => { const id = el.id ? '#' + el.id : '';" +
-        "   const cls = typeof el.className === 'string' && el.className.trim()" +
-        "    ? '.' + el.className.trim().split(/\\s+/).join('.') : '';" +
-        "   return (el.tagName.toLowerCase() + id + cls).slice(0, 48); };" +
+        "  const bad = []; let seen = 0;" +
         "  for (const root of roots) {" +
         "   if (!root || !root.offsetHeight) continue;" +
         // Words are measured against the box that holds them from the words themselves, not from scrollWidth: in a
@@ -3029,34 +3040,34 @@ public sealed class MainForm : Form
         "    if (cs.position === 'absolute' || cs.position === 'fixed') return;" +
         "    if (cs.display === 'inline') return;" +
         "    if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') return;" +
-        "    const t = texts(el); if (!t.length) return;" +
+        "    const t = texts(el); if (!t.length) return; seen++;" +
         "    const b = el.getBoundingClientRect();" +
         "    const left = Math.min(...t.map((r) => r.left)), right = Math.max(...t.map((r) => r.right));" +
         "    const top = Math.min(...t.map((r) => r.top)), bottom = Math.max(...t.map((r) => r.bottom));" +
         "    const outX = Math.max(b.left - left, right - b.right);" +
         "    const outY = Math.max(b.top - top, bottom - b.bottom);" +
-        "    if (outX > 2) bad.push(name(root) + ' ' + name(el) + ' holds words ' + Math.round(outX) + ' px outside its box');" +
-        "    else if (outY > 2) bad.push(name(root) + ' ' + name(el) + ' holds words ' + Math.round(outY) + ' px below its box'); });" +
+        "    if (outX > 2) bad.push(name(el) + ' holds words ' + Math.round(outX) + ' px outside its box');" +
+        "    else if (outY > 2) bad.push(name(el) + ' holds words ' + Math.round(outY) + ' px below its box'); });" +
         "   root.querySelectorAll('.dot, .tick').forEach((m) => {" +
         "    if (m.innerText.trim()) return; const host = m.parentElement; if (!host) return;" +
-        "    const b = texts(host); if (!b.length) return;" +
+        "    const b = texts(host); if (!b.length) return; seen++;" +
         "    const c = m.getBoundingClientRect();" +
         "    const off = Math.abs((c.top + c.bottom) / 2 - (b[0].top + b[0].bottom) / 2);" +
-        "    if (off > 4) bad.push(name(root) + ' ' + name(m) + ' is ' + Math.round(off) + ' px off the line of the words beside it'); }); }" +
-        "  return bad; };" +
-        " const views = ['skillsview', 'askview', 'activityview']" +
-        "  .map((i) => document.getElementById(i)).filter((e) => e && e.offsetHeight);" +
-        " const out = { clean: audit(views) };" +
+        "    if (off > 4) bad.push(name(m) + ' is ' + Math.round(off) + ' px off the line of the words beside it'); }); }" +
+        "  return { bad: bad, seen: seen }; };" +
+        " const out = {};" +
+        // The whole window: a hidden view's text has no rects, so it measures itself as nothing rather than as a fault.
+        " const clean = audit([document.body]); out.clean = clean.bad; out.seen = clean.seen;" +
         // Two faults, put in on purpose: words that cannot fit their box, and a mark thirty pixels above its words.
-        " const host = views[0] || document.body;" +
         " const probe = document.createElement('div'); probe.id = 'audit-probe';" +
         " probe.innerHTML = \"<div id='audit-probe-wide' style='width:40px'>\" +" +
         "  \"<span style='white-space:nowrap'>a sentence that cannot fit in forty pixels</span></div>\" +" +
         "  \"<div><span class='dot failed'></span><span style='display:inline-block;margin-top:30px'>words</span></div>\";" +
-        " host.appendChild(probe); out.probe = audit([probe]); probe.remove(); out.restored = audit(views);" +
+        " document.body.appendChild(probe);" +
+        " const p = audit([probe]); out.probe = p.bad; out.probeSeen = p.seen; probe.remove();" +
+        " out.restored = audit([document.body]).bad;" +
         // And the layout the app actually had before the panel-head fix: the dot, the verdict and the reason as three
-        // items of one flex row, which is what put the dot between two lines. The real classes, the real fault, so the
-        // instrument is shown a page it has to complain about rather than only one it has to call clean.
+        // items of one flex row, which is what put the dot between two lines.
         " const head = document.getElementById('panelVerdict');" +
         " if (head) { const kept = head.innerHTML;" +
         "  head.style.display = 'flex'; head.style.alignItems = 'center'; head.style.gap = '8px';" +
@@ -3064,11 +3075,9 @@ public sealed class MainForm : Form
         "   \"<span>Failed in 5 ms \u00b7 2 assertions</span>\" +" +
         "   \"<div class='why'>the check wrote this failure to prove one reaches you, and this sentence is long\" +" +
         "   \" enough that it cannot sit on one line beside the verdict it belongs to</div>\";" +
-        "  out.oldHead = audit([head]);" +
-        "  head.innerHTML = kept; head.removeAttribute('style'); out.restoredHead = audit([head]); }" +
-        // Where it looked, so a red says whether the window was clean or the audit was blind.
-        " out.looked = 'views ' + views.length + ' in ' + host.tagName.toLowerCase() +" +
-        "  (host.id ? '#' + host.id : '') + ', probe ' + out.probe.length + ' finding(s)';" +
+        "  out.oldHead = audit([head]).bad;" +
+        "  head.innerHTML = kept; head.removeAttribute('style'); out.restoredHead = audit([head]).bad; }" +
+        " out.looked = 'body ' + document.body.offsetHeight + 'px, ' + clean.seen + ' boxes measured, probe ' + p.seen;" +
         " return JSON.stringify(out); })()";
 
     /// <summary>Which language the window was opened in, so a picture of it says which one it is.</summary>
