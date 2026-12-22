@@ -1614,6 +1614,11 @@ public sealed class MainForm : Form
             report["runWhysShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const r = " + openable + "; return String(r ? r.querySelectorAll('.rs .why').length : 0); })()"), 10);
 
+            // Nothing on this view may be wider than the view. A reason that runs off the right edge is a reason a
+            // person cannot read, and the picture showed one doing it while the text was in the page all along.
+            report["activityOverflow"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const a = document.getElementById('activityview'); return String(a.scrollWidth - a.clientWidth); })()"), 10);
+
             // A picture of it, because the shape of this is the point and code does not show shape.
             try
             {

@@ -470,6 +470,10 @@ jobs:
               throw "the steps of a run said nothing about why each click went where it went: '$($bgJson.runOpenedSaid)'"
             }
             Say "opening a run in Activity showed its $($bgJson.runStepsShown) step(s), each with its time and why it went there, in $($bgJson.runOpenedAfterMs) ms: '$($bgJson.runOpenedSaid)'"
+            if ([int]$bgJson.activityOverflow -gt 1) {
+              throw "the Activity view is $($bgJson.activityOverflow) px wider than the window, so its text runs off the edge"
+            }
+            Say "the opened run fits the window: nothing on it is wider than the view"
             # A run that stopped before its first step has no steps that did what the skill says, so the panel leaves that
             # section out rather than contradicting the failure printed above it.
             if ($bgJson.whyAfterNoStepRun -ne "hidden") {
