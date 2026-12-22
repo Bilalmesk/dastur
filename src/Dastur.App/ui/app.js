@@ -549,6 +549,12 @@ function show(next) {
   document.getElementById("askview").hidden = next !== "ask";
   if (!skills) document.getElementById("teaching").hidden = true;
 
+  // The guidance appears when the view does, not only once someone has typed: a first-time person opening Ask should
+  // know what a usable sentence looks like before writing one, rather than after being told their sentence was not it.
+  if (next === "ask" && window.chrome?.webview) {
+    window.chrome.webview.postMessage({ type: "goal-check", goal: document.getElementById("askGoal").value || "" });
+  }
+
   document.querySelectorAll(".rail .nav").forEach((el) => el.classList.remove("active"));
   document.getElementById(next === "ask" ? "navAsk" : next === "activity" ? "navActivity" : "navSkills")
     .classList.add("active");

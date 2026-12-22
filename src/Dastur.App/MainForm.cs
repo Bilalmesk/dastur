@@ -1823,6 +1823,13 @@ public sealed class MainForm : Form
             // An example is not a value. The goal box and the model fields used to carry their examples in the same ink
             // as real text, so a person could not tell whether the words in the box were theirs or whether a model was
             // set up. The placeholder's colour is read here, and the box has to be empty behind it.
+            // The guidance is on screen before anything is typed, not only after: a first-time person should know what
+            // a usable sentence looks like before writing one.
+            report["goalHintBeforeTyping"] = await WaitForPage(
+                "(document.getElementById('askHint')||{}).innerText || ''", v => v.Trim().Length > 20, 5_000);
+            report["goalHintSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('askHint')||{}).innerText || ''"), 200);
+
             report["askGoalEmpty"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "String(document.getElementById('askGoal').value === '')"), 10);
             report["goalInkSameAsExample"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(

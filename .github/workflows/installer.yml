@@ -380,6 +380,10 @@ jobs:
             if ($askJson.viewShown -ne "ask") { throw "the Ask view did not open: $askSaid" }
             # An example is not a value: an empty box with its example in a lighter ink is how a person can tell that
             # the words on the screen are not theirs yet, and that no model is set up.
+            if ($askJson.goalHintBeforeTyping -lt 0) {
+              throw "the Ask view showed no guidance until something was typed, so a first-time person has nothing to go on: '$($askJson.goalHintSaid)'"
+            }
+            Say "the Ask view says what it needs before anything is typed, in $($askJson.goalHintBeforeTyping) ms: '$($askJson.goalHintSaid)'"
             if ($askJson.askGoalEmpty -ne "true") {
               throw "the goal box was not empty when the view opened, so its example could be run as the person's words: $askSaid"
             }

@@ -879,6 +879,12 @@ a policy rule that asks the person when a proposal comes from a different applic
 target names no process. `HealingTests.A_control_in_another_application_is_never_applied_without_the_person` holds it,
 and the stand-in resolver now honours the application filter instead of handing back every control on the desktop.
 
+## The Ask view says what it needs before anything is typed
+
+The guidance appeared only once someone started typing, which is after the point it would have helped: a first-time
+person opened Ask, saw an empty box and an example, and had to guess what a usable sentence looks like. It is on screen
+when the view opens now, and the installed check fails if it is not there within five seconds.
+
 ## What is running, from any view
 
 A run started by a hotkey while the person is reading Activity is still a run they should be able to see, and the shelf
@@ -897,8 +903,15 @@ window - افتح دستور, إغلاق دستور, التشغيل مع وين�
 it is still theirs tomorrow and the tray moves into it without a restart. Two Windows tests hold the words and the
 startup switch.
 
-What is not proved: the tray's appearance. Its labels are tested as strings and the startup shortcut is proved by the
-installer check, but no picture of an open tray menu exists, and saying it looks right would be a claim without one.
+The tray's appearance was unproved and is now photographed: the app opens its own menu, waits for it to paint and
+photographs its bounds. On the installed build (4178e1f) it reports `notepad note | | Start with Windows | | Open Dastur
+| Quit Dastur at 177x104, shown: True`, and the picture shows exactly that, the tick on "Start with Windows" included,
+because the installer had just put the shortcut there. That tick is the switch telling the truth about the shortcut
+rather than about a click.
+
+The first attempt at that picture cost a red run: the app photographed the menu and then kept running, so a second
+Dastur held its own .exe and the uninstaller could not take the program away. It closes itself now, and the job clears
+anything left over, because a look is not a gate.
 
 ## The Arabic window, photographed on Windows
 
