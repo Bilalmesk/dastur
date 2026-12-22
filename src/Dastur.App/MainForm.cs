@@ -2229,6 +2229,18 @@ public sealed class MainForm : Form
                         shownAfter += 100;
                     }
                     report["stopShownAfterMs"] = shownAfter;
+
+                    // The title bar has to say what is running from any view, not only on the shelf: a run started by a
+                    // hotkey while the person is reading Activity is still a run they should be able to see. Read from
+                    // the Activity view, on purpose.
+                    Post(new { type = "view", view = "activity" });
+                    await Task.Delay(200);
+                    report["runningBadge"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const b = document.getElementById('running');" +
+                        " return b && !b.hidden ? b.innerText.trim() : ''; })()"), 80);
+                    report["runningBadgeShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const b = document.getElementById('running'); return String(!!b && !b.hidden); })()"), 10);
+                    Post(new { type = "view", view = "skills" });
                     await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('stopRun').click()");
 
                     var pauseWaited = 0;
@@ -2245,6 +2257,8 @@ public sealed class MainForm : Form
                 }
 
                 report["stopButtonWhileRunning"] = Trim(stopVisible, 20);
+                report["runningBadgeAfter"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const b = document.getElementById('running'); return String(!!b && !b.hidden); })()"), 10);
                 report["stopAttempts"] = attempts;
                 report["stopStatus"] = stopped?.Status ?? "";
                 report["stopReason"] = stopped?.Reason ?? "";

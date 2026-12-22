@@ -622,7 +622,28 @@ function renderRuns() {
 // guess made the moment the data was handed over. Set on every render, after the shelf is actually in the document.
 function render() {
   renderShelf();
+  renderRunning();
   document.body.dataset.drawn = String(state.skills.length);
+}
+
+// Which skill is going, in the title bar, so the answer to "what is it doing" does not depend on which view is open.
+// The word is the same one the card's pill uses, without the dots a pill can carry: this is a sentence with a name on
+// the end of it.
+function renderRunning() {
+  const box = document.getElementById("running");
+  const skill = (state.skills || []).find((s) => s.id === runningId);
+  if (!skill) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = `<span class="dot running"></span><span>${esc(t().running.replace(/\.+$/, ""))} ${esc(skill.name)}</span>`;
+  box.title = skill.name;
+  box.onclick = () => {
+    const at = (state.skills || []).findIndex((s) => s.id === runningId);
+    if (at >= 0) { selected = at; show("skills"); render(); }
+  };
 }
 
 function renderShelf() {
@@ -920,6 +941,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
 
   if (message?.type === "busy") {
     runningId = null;
+    renderRunning();
     // It is already running, so nothing was touched. The sentence says that; a status word would not.
     const line = document.getElementById("lastResult");
     line.className = "lastresult bad";
@@ -928,6 +950,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
 
   if (message?.type === "ran") {
     runningId = null;
+    renderRunning();
     document.getElementById("run").hidden = false;
     document.getElementById("stopRun").hidden = true;
     const line = document.getElementById("lastResult");

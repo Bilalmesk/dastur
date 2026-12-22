@@ -521,6 +521,17 @@ jobs:
             # The shelf has to work without a mouse: reachable by Tab, visible when it has the keyboard, and Enter opens
             # the skill. The selection is read before and after, because with one skill on the shelf the panel shows it
             # either way.
+            # The window says what is running from any view: the check read the badge while standing on Activity.
+            if ($editJson.runningBadgeShown -ne "true") {
+              throw "the window did not say what was running while the person was on another view: '$($editJson.runningBadge)'"
+            }
+            if ($editJson.runningBadge -notmatch "take your time") {
+              throw "the running badge named '$($editJson.runningBadge)' instead of the skill that was going"
+            }
+            if ($editJson.runningBadgeAfter -ne "false") {
+              throw "the running badge was still showing after the run had stopped"
+            }
+            Say "the window said '$($editJson.runningBadge)' from the Activity view, and nothing once the run stopped"
             if ($bgJson.cardTabIndex -ne "0") { throw "a card on the shelf cannot be reached with the keyboard: tabIndex '$($bgJson.cardTabIndex)'" }
             if ($bgJson.cardFocusRing -ne "ring") { throw "a card with the keyboard shows no ring, so a person cannot see where they are: '$($bgJson.cardFocusRing)'" }
             if ($bgJson.cardPressed -eq "only-one") { throw "the shelf had one card, so pressing Enter could not be told apart from what was already chosen" }
