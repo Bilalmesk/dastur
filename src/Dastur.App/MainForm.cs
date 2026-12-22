@@ -2197,7 +2197,15 @@ public sealed class MainForm : Form
             };
             _library.Save(probe);
 
-            // The probe has to be the card on screen before it is run: the panel is about the chosen card, and a check
+            // Run the probe the way the engine does, rather than by posting the page's own run message: this check is
+            // about what the panel offers for a step that failed, and the run itself is proved a dozen times over
+            // elsewhere. Waiting for the page to start it made this check depend on a message round trip that had
+            // nothing to do with what it measures.
+            var probeRun = new SkillRunner(_library).Run(_library.Load("repair-probe"), trigger: "check");
+            report["repairRunStatus"] = probeRun.Status;
+            report["repairRunReason"] = Trim(probeRun.Reason, 160);
+
+            // The probe has to be the card on screen before it is read: the panel is about the chosen card, and a check
             // that reads whichever card happened to be chosen before the probe existed proves nothing about the probe.
             // The card is pressed the way a person presses it.
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
@@ -2207,7 +2215,7 @@ public sealed class MainForm : Form
             report["repairCardAfterMs"] = await WaitForPage(
                 "(() => { const c = Array.from(document.querySelectorAll('.card')).find(x => (x.textContent || '').includes('repair probe'));" +
                 " if (!c) return 'no card'; c.click(); return 'clicked'; })()",
-                v => v == "clicked", 20_000);
+                v => v.Contains("clicked"), 20_000);
             report["repairCardAnswer"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const all = Array.from(document.querySelectorAll('.card'));" +
                 " return JSON.stringify({ count: all.length," +
@@ -2242,7 +2250,6 @@ public sealed class MainForm : Form
                 v => v.Contains("repair probe", StringComparison.OrdinalIgnoreCase), 15_000,
                 100);
 
-            Post(new { type = "run", id = "repair-probe" });
             report["repairProbeInLibrary"] = _library.List().Any(sk => sk.Id == "repair-probe");
             report["repairFailedAfterMs"] = await WaitForPage(
                 "(() => { const c = Array.from(document.querySelectorAll('.card')).find(x => (x.textContent || '').includes('repair probe'));" +

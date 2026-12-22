@@ -1085,8 +1085,16 @@ jobs:
           # whose log nobody can open is a build that fails for reasons nobody can act on.
           $log = Join-Path $env:RUNNER_TEMP "wix-build.txt"
           New-Item -ItemType Directory -Force dist | Out-Null
-          wix build installer\wix\Dastur.wxs -ext WixToolset.UI.wixext -culture en-US -o dist\Dastur-0.1.0.msi *>&1 |
-            Tee-Object -FilePath $log -Append
+          $dist = (Resolve-Path dist).Path
+          # Built from the .wxs file's own folder: every path inside it - the icon, the two bitmaps, the licence - is
+          # relative to where the compiler is run, not to the file, and building from the repository root had it looking
+          # for them all in the wrong place.
+          Push-Location installer\wix
+          try {
+            wix build Dastur.wxs -ext WixToolset.UI.wixext -culture en-US -o "$dist\Dastur-0.1.0.msi" *>&1 |
+              Tee-Object -FilePath $log -Append
+          }
+          finally { Pop-Location }
           $code = $LASTEXITCODE
           if ($code -ne 0) {
             $said = ((Get-Content $log -Raw) -replace "`r`n", " | ")

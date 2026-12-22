@@ -1773,3 +1773,16 @@ fails on a runner whose log nobody can open is a build that fails for reasons no
 
 The Inno Setup installer is still the one the download link points at until the package has been installed, run and
 removed on the runner.
+
+## A condition that asked for the quotes
+
+The repair check waited for the page to answer `clicked`, and compared the answer with `"clicked"`. `ExecuteScriptAsync`
+returns its result JSON-encoded, so what arrived was `"clicked"` - with the quotes - and the condition could never
+hold. It waited out its twenty seconds, clicked the card on every poll, and then went on to read a card whose run had
+never started, because the run message was posted after that wait.
+
+The same rule that was written down after the fifth check of the day: a condition asks for a plain token, never for a
+quoted fragment. It cost four runs to apply it here.
+
+The run of the probe is started by the engine now rather than by posting the page's own run message, because what this
+check measures is what the panel offers for a failed step, not the message round trip.
