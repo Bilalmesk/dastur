@@ -238,10 +238,14 @@ function applyLanguage() {
   document.documentElement.dir = t().dir;
   document.getElementById("brand").textContent = t().brand;
   document.getElementById("lang").textContent = lang === "en" ? "العربية" : "English";
-  document.querySelectorAll("input[data-t]").forEach((el) => {
+  // A textarea takes its example as a placeholder, the same as a text box. It used to fall through to the loop below,
+  // where the example was written into it as text: the goal box then opened holding "Put the words hello into the note
+  // and save it" as if the person had typed it, and Do it would have run the example as their words.
+  document.querySelectorAll("input[data-t],textarea[data-t]").forEach((el) => {
     el.placeholder = t()[el.dataset.t];
   });
   document.querySelectorAll("[data-t]").forEach((el) => {
+    if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") return;
     const key = el.dataset.t;
     el.textContent = t()[key] ?? key;
   });
