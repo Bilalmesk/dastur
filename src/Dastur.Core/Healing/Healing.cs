@@ -56,6 +56,34 @@ public static class HealPolicy
 {
     public const double MinimumConfidence = 0.6;
 
+    /// <summary>
+    /// Whether the proposal and what the step wanted share a word: "Save everything" and "Save note" do; "Save
+    /// everything" and "Show Hidden Icons" do not. Words shorter than three letters are ignored, so "OK" and "Go"
+    /// cannot corroborate anything on their own.
+    /// </summary>
+    public static bool Corroborated(ElementTarget wanted, ElementTarget proposed)
+    {
+        // The same name is the strongest corroboration there is, whatever its length: a button called "OK" is
+        // corroborated by a control called "OK".
+        if (!string.IsNullOrWhiteSpace(wanted.Name) && !string.IsNullOrWhiteSpace(proposed.Name) &&
+            string.Equals(wanted.Name.Trim(), proposed.Name.Trim(), StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var wantedWords = Words(wanted).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return Words(proposed).Any(wantedWords.Contains);
+    }
+
+    private static IEnumerable<string> Words(ElementTarget target)
+    {
+        foreach (var text in new[] { target.Name, target.AutomationId })
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            foreach (var word in text.Split(new[] { ' ', '-', '_', '.', '#', ':', '/', '\\', ',', '(', ')', '"' },
+                         StringSplitOptions.RemoveEmptyEntries))
+                if (word.Length >= 3) yield return word;
+        }
+    }
+
     public static (HealDecision Decision, string Reason) Judge(Step step, ElementTarget wanted, HealProposal? proposal,
         string? expectedProcess = null)
     {
@@ -87,6 +115,16 @@ public static class HealPolicy
 
         if (wanted.IsIdentifiable && !proposed.IsIdentifiable)
             return (HealDecision.AskThePerson, "the proposal has no name, automation id or class to find it by again");
+
+        // The number the model gives itself is not evidence. The one wrong proposal this app has ever had was the most
+        // confident of the three: "Show Hidden Icons" at 0.90 for a step that wanted "Save everything". So a proposal
+        // has to have something in common with what the step was looking for - a word in its name or its automation id
+        // - before it is applied without the person. A button that was renamed past all recognition is a change the
+        // person should see anyway.
+        if (!Corroborated(wanted, proposed))
+            return (HealDecision.AskThePerson,
+                $"nothing about \"{proposed.Name ?? proposed.AutomationId ?? "that control"}\" matches " +
+                $"\"{wanted.Name ?? wanted.AutomationId ?? "what the step wanted"}\", so it is your call");
 
         return (HealDecision.Act, $"confidence {proposal.Confidence:0.00}");
     }

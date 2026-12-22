@@ -900,7 +900,25 @@ in. The second (ab5022b) healed correctly on all three legs and failed on my own
 titles for text that lives in a control; 7d9da15 is the assertion the button's own file.
 
 What is still not measured: the healer's answers on a screen that has genuinely changed shape (a redesigned window,
-not a renamed button), and whether a 0.60-confidence proposal - the lowest the policy will take - is worth taking.
+not a renamed button).
+
+### The 0.60 question, answered
+
+The policy acted on any proposal at 0.60 or better. The evidence says that number does not separate right from wrong:
+the three correct heals came in at 0.95, 1.00 and 0.95, and the one wrong proposal this app has ever made came in at
+**0.90** - higher than every correct one but one. A floor would have to sit at the top of the range to catch it, and at
+that point it asks a person about every good heal as well.
+
+So confidence still gates at 0.60, and a proposal now has to be **corroborated** before it is applied without the
+person: it shares a word with what the step was looking for ("Save everything" and "Save note" do), or it carries the
+same name. "Save everything" and "Show Hidden Icons" share nothing, so that proposal is a question now instead of a
+click. The question names both controls, so the person can see what it found.
+
+The trade is deliberate: an application that renames a button past all recognition now asks the person rather than
+guessing. That is the right way round - a wrong click can hit Send or Delete, and asking costs a glance.
+
+`HealingTests` holds four cases: the tray proposal is asked, a corroborated proposal at exactly 0.60 is applied, an
+uncorroborated one at 0.60 is asked, and corroboration itself.
 
 ## Ran on the Windows runner
 

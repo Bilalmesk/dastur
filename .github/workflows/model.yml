@@ -17,6 +17,8 @@ on:
       - 'src/Dastur.Core/Ask/**'
       - 'src/Dastur.Core/Compile/**'
       - 'src/Dastur.Core/Replay/**'
+      # The healer is asked of a real model now, so a change to its rules is a change to what this job proves.
+      - 'src/Dastur.Core/Healing/**'
       - 'src/Dastur.Core/Learning/Promotion.cs'
       - 'tests/Dastur.Windows.Tests/LiveModelTests.cs'
       - '.github/workflows/model.yml'

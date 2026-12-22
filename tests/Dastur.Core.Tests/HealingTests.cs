@@ -56,6 +56,81 @@ public class HealingTests
         Assert.Equal("no-such-button", skill.Steps[1].Target!.AutomationId);
     }
 
+    /// <summary>
+    /// The one wrong proposal this project has ever had was also the most confident one: a vision model, asked for
+    /// "Save everything", chose Windows' own "Show Hidden Icons" at 0.90. The number a model gives itself is not
+    /// evidence, so a proposal now has to share a word with what the step was looking for before it is applied.
+    /// </summary>
+    [Fact]
+    public void The_most_confident_wrong_proposal_this_project_has_had_is_asked_not_applied()
+    {
+        var (engine, resolver, _, healer, _) = Rig();
+        resolver.Elements.Add(Build.Button("Show Hidden Icons", "SystemTrayIcon"));
+        healer.Answers.Enqueue(FakeHealer.Propose(Build.Button("Show Hidden Icons", "SystemTrayIcon"), confidence: 0.90));
+
+        var lost = new ElementTarget { ControlType = "Button", Name = "Save everything", AutomationId = "no-such-button" };
+        var skill = SkillWith(Build.Invoke(lost));
+        var result = engine.Run(skill);
+
+        var record = Assert.Single(result.Healing);
+        Assert.Equal("AskThePerson", record.Decision);
+        Assert.False(record.Applied);
+        Assert.Contains("Show Hidden Icons", record.Reason);
+        Assert.Contains("Save everything", record.Reason);
+        Assert.Equal("paused", result.Status);
+        Assert.Equal("no-such-button", skill.Steps[0].Target!.AutomationId);
+    }
+
+    [Fact]
+    public void A_proposal_that_shares_a_word_with_the_step_is_applied_at_the_lowest_confidence_the_policy_takes()
+    {
+        var (engine, resolver, _, healer, _) = Rig();
+        resolver.Elements.Add(Build.Button("Save note", "save"));
+        healer.Answers.Enqueue(FakeHealer.Propose(Build.Button("Save note", "save"),
+            confidence: HealPolicy.MinimumConfidence));
+
+        var skill = SkillWith(Build.Invoke(Build.Button("Save everything", "no-such-button")));
+        var result = engine.Run(skill);
+
+        var record = Assert.Single(result.Healing);
+        Assert.Equal("Act", record.Decision);
+        Assert.True(record.Applied);
+        Assert.Equal("verified-healed", result.Status);
+    }
+
+    [Fact]
+    public void A_proposal_at_the_floor_that_shares_nothing_with_the_step_is_asked()
+    {
+        var (engine, resolver, _, healer, _) = Rig();
+        resolver.Elements.Add(Build.Button("Continue", "next"));
+        healer.Answers.Enqueue(FakeHealer.Propose(Build.Button("Continue", "next"), confidence: 0.60));
+
+        var skill = SkillWith(Build.Invoke(Build.Button("Save everything", "no-such-button")));
+        var result = engine.Run(skill);
+
+        var record = Assert.Single(result.Healing);
+        Assert.Equal("AskThePerson", record.Decision);
+        Assert.False(record.Applied);
+        Assert.Equal("paused", result.Status);
+    }
+
+    [Fact]
+    public void Corroboration_is_a_shared_word_or_the_same_name()
+    {
+        Assert.True(HealPolicy.Corroborated(
+            new ElementTarget { Name = "Save everything" },
+            new ElementTarget { Name = "Save note" }));
+        Assert.True(HealPolicy.Corroborated(
+            new ElementTarget { Name = "OK" },
+            new ElementTarget { Name = "OK" }));
+        Assert.False(HealPolicy.Corroborated(
+            new ElementTarget { Name = "Go", AutomationId = "go" },
+            new ElementTarget { Name = "Cancel", AutomationId = "go2" }));
+        Assert.False(HealPolicy.Corroborated(
+            new ElementTarget { Name = "Save everything", AutomationId = "no-such-button" },
+            new ElementTarget { Name = "Show Hidden Icons", AutomationId = "SystemTrayIcon" }));
+    }
+
     [Fact]
     public void A_healed_run_is_verified_but_says_it_was_healed()
     {
