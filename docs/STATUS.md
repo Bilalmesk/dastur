@@ -119,6 +119,11 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- the first skill a person sees is written **after** the window is up: reading this machine's Notepad editor took a
+  moment, and the app used to do it before showing anything, so a first launch was up to twelve seconds with no window
+  at all - which reads as a program that did not start. The card lands a moment later and the shelf shows it. A check
+  that photographs the page still waits for it, because a picture of a shelf that is about to have a card proves
+  nothing;
 - the tray icon is Dastur's own, from `dastur.ico` beside the program, instead of the generic Windows application
   icon: the tray is how a person finds the program when the window is closed, and a row of generic icons is a row
   nobody can pick out. The installed check fails when the icon did not come from the file;

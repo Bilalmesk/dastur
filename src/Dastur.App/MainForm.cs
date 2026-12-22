@@ -209,13 +209,18 @@ public sealed class MainForm : Form
             // Not while a check is driving the window: those open their own programs, and a Notepad appearing under a
             // teaching check would be the app interfering with the thing it is being measured on.
             var checking = _editTo is not null || _askTo is not null || _teachTo is not null || _backgroundTo is not null;
-            if (!checking && _library.List().Count == 0)
-            {
-                var (wrote, said) = await Task.Run(() => SampleSeeder.Seed(_library, budget: TimeSpan.FromSeconds(12)));
-                if (wrote) _seeded = said;
-            }
+
+            // The first skill is written for the Notepad on this machine, and reading its editor takes a moment: the app
+            // used to do that before showing anything, so a person's first launch was a wait with no window at all -
+            // up to twelve seconds of nothing, which reads as a program that did not start. It is written after the
+            // window is up now, and the shelf shows the card when it lands. A check that photographs the page still
+            // waits for it, because a picture of a shelf that is about to have a card on it proves nothing.
+            var seedBeforePage = _captureTo is not null;
+            if (!checking && seedBeforePage) await SeedIfEmptyAsync();
 
             await StartPageAsync();
+
+            if (!checking && !seedBeforePage) await SeedIfEmptyAsync();
         }
         catch (Exception ex)
         {
@@ -2398,6 +2403,23 @@ public sealed class MainForm : Form
     /// Called when the files change and on the slow timer, so the window is right whether or not the change came from
     /// this window.
     /// </summary>
+    /// <summary>Writes the first skill for this machine's Notepad, if the shelf is empty. Says nothing when it does
+    /// not write one, which is every launch after the first.</summary>
+    private async Task SeedIfEmptyAsync()
+    {
+        try
+        {
+            if (_library.List().Count > 0) return;
+            var (wrote, said) = await Task.Run(() => SampleSeeder.Seed(_library, budget: TimeSpan.FromSeconds(12)));
+            if (wrote) _seeded = said;
+        }
+        catch
+        {
+            // A sample that could not be written is not a reason to fail to start: the shelf's own empty state says
+            // what to do next.
+        }
+    }
+
     /// <summary>
     /// The program's own icon for the tray, taken from the file that ships beside it, and the generic Windows one only
     /// when that file is missing - a tray with no icon is a program a person cannot find.
