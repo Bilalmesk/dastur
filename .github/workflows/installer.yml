@@ -546,6 +546,12 @@ jobs:
             if ($askJson.modelTestBadInk -notmatch "bad") {
               throw "the Test button's failure is not shown as a failure: '$($askJson.modelTestBadInk)'"
             }
+            if ([int]$askJson.modelTestBadWaitedMs -le 0) {
+              throw "the Test button never came back after asking an address that answers nothing, so the reading that follows it means nothing"
+            }
+            if ([int]$askJson.modelTestGoodWaitedMs -le 0) {
+              throw "the Test button never came back after asking the stub model, so the reading that follows it means nothing"
+            }
             if ($askJson.modelTestGoodOk -ne "true") {
               throw "the Test button did not say the stub model works: '$($askJson.modelTestGoodSaid)'"
             }

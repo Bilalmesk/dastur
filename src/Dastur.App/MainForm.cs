@@ -2064,8 +2064,10 @@ public sealed class MainForm : Form
             const string modelState = "(document.getElementById('modelState')||{}).innerText || ''";
             const string testBusy = "String(document.getElementById('modelTest').disabled)";
             await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('modelTest').click()");
-            report["modelTestBadBusy"] = await WaitForPage(testBusy, v => v.Trim() == "true", 5_000);
-            report["modelTestBadWaitedMs"] = await WaitForPage(testBusy, v => v.Trim() == "false", 40_000);
+            // The page answers with the word, quoted, so the condition looks for the word rather than comparing the
+            // escaped text to it: `v.Trim() == "false"` is never true, and the timing was -1 on a run that passed.
+            report["modelTestBadBusy"] = await WaitForPage(testBusy, v => v.Contains("true", StringComparison.Ordinal), 5_000);
+            report["modelTestBadWaitedMs"] = await WaitForPage(testBusy, v => v.Contains("false", StringComparison.Ordinal), 40_000);
             report["modelTestBadSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(modelState), 200);
             report["modelTestBadInk"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const el = document.getElementById('modelState');" +
@@ -2084,8 +2086,8 @@ public sealed class MainForm : Form
                     "(() => { const u = document.getElementById('modelUrl');" +
                     " u.focus(); u.value = '" + _stubModel + "';" +
                     " document.getElementById('modelTest').click(); })()");
-                report["modelTestGoodBusy"] = await WaitForPage(testBusy, v => v.Trim() == "true", 5_000);
-                report["modelTestGoodWaitedMs"] = await WaitForPage(testBusy, v => v.Trim() == "false", 40_000);
+                report["modelTestGoodBusy"] = await WaitForPage(testBusy, v => v.Contains("true", StringComparison.Ordinal), 5_000);
+                report["modelTestGoodWaitedMs"] = await WaitForPage(testBusy, v => v.Contains("false", StringComparison.Ordinal), 40_000);
                 report["modelTestGoodSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(modelState), 200);
                 report["modelTestGoodOk"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "String(document.getElementById('modelState').className.indexOf('ok') >= 0)"), 10);

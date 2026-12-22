@@ -1602,6 +1602,53 @@ that stops saying the key fails, which is the same rule as the layout audit appl
 The chord is registered when the lesson starts and taken back when it ends, so it is not left holding a key it no longer
 uses; if a skill already has it, the bar says that instead of naming a key that does nothing.
 
+## The model box can be tested, and the shelf invites the next one
+
+Ask is the app's headline and it needs a model. The window asked for an address and a name and offered nothing else, so a
+person found out whether the pair worked when a task failed at the end. There is a Test button now: it asks the address
+one small question in the same shape a run would, saves nothing, and answers in the window.
+
+Proven in the installed app on `47bf525`, both answers, against a stub model the check starts itself:
+
+```
+Test said 'Nothing answered at that address, so check that the model is running and that the address is right.'
+     with nothing there, and
+     'self-test-model answered in 31 ms, so this address works.' with a model
+```
+
+The check presses Test with nothing listening and requires the sentence and the red ink, then against the stub and
+requires the model's reply. Four engine tests cover the probe's three answers, so 293 tests now.
+
+Under the fields there is one line saying where a model comes from - Ollama or LM Studio on this PC, start it, copy the
+address and the name it shows - because the failure was that the app asked for something and offered nothing.
+
+And the shelf with one skill on it was a card and then nothing, which reads as a page that failed to load. The next slot
+is an invitation now, drawn as a dashed tile the size of a card, and it is deliberately not a card: it is not a skill, and
+every count of skills in the proof would have been wrong by one. The check requires it to be there, to be a button, and
+not to be counted.
+
+The layout audit found the first fault in the app on the run that introduced it: `span.plus holds words 3 px below its
+box` - line-height 1 on an 18 px glyph in a flex row leaves the glyph taller than the box the row gives it. Fixed with
+line-height 1.4.
+
+## The Arabic counts in bands
+
+Arabic counts one, two, three-to-ten, then the singular again, and one and two are said without a numeral. The window
+said `1 خطوات` for one and `2 خطوات` for two, `11 تحقّقات` at the top end, and `2 مهارات` on the shelf - wrong in a way
+nobody who does not read Arabic can see, which is why it survived a day of reading pictures.
+
+Fixed in the four places it showed, with الجدولة (scheduling) for "Runs" becoming متى تعمل, and "Cleared" no longer
+saying "deleted". The window now reports its own counts for one, two, three and eleven, in whichever language it is in, so
+the check reads what a person would read. Both languages assert all four bands on `47bf525`:
+
+```
+1:خطوة واحدة|تحقّق واحد ; 2:خطوتان|تحقّقان ; 3:3 خطوات|3 تحقّقات ; 11:11 خطوة|11 تحقّقاً
+the shelf says: مهارة واحدة
+```
+
+Two Arabic questions are still the owner's and are untouched until he answers: whether "Ask" stays Latin inside Arabic
+sentences, and which brand the tray carries.
+
 ## Known limits of week one
 
 - The keyboard hook has recorded synthesised input in the installed app - thirty-two events, two steps, replayed in
