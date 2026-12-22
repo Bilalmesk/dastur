@@ -208,11 +208,16 @@ jobs:
             if (-not (Test-Path $trayReport)) {
               Say "the tray menu did not report itself, so there is no picture of it"
             } else {
-              $traySaid = Get-Content $trayReport -Raw | ConvertFrom-Json
-              Say "tray menu said: $($trayReport)"
-              Say "tray menu: $($traySaid.items -join ' | ') at $($traySaid.width)x$($traySaid.height), shown: $($traySaid.shown) $($traySaid.error)"
-              if (-not $traySaid.shown) { Say "the tray menu could not be opened on this runner, so it is not photographed" }
+              try {
+                $traySaid = Get-Content $trayReport -Raw | ConvertFrom-Json
+                Say "tray menu: $($traySaid.items -join ' | ') at $($traySaid.width)x$($traySaid.height), shown: $($traySaid.shown) $($traySaid.error)"
+                if (-not $traySaid.shown) { Say "the tray menu could not be opened on this runner, so it is not photographed" }
+              } catch { Say "the tray menu's report could not be read: $_" }
             }
+            # The tray attempt is a look, not a gate: whatever it left behind is cleared before the rest of the job,
+            # because a second Dastur holding its own .exe would make the uninstaller fail at the end.
+            Get-Process Dastur -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 500
 
             $said = Get-Content $report -Raw
             Say "selftest said: $said"

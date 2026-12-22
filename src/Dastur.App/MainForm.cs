@@ -2613,6 +2613,10 @@ public sealed class MainForm : Form
         }
 
         try { File.WriteAllText(path + ".json", JsonSerializer.Serialize(report)); } catch { }
+
+        // The app closes itself afterwards: a second Dastur left running holds its own .exe, and the uninstaller at the
+        // end of the job cannot take away a file that is in use. That is what a check with no exit plan costs.
+        try { BeginInvoke(Close); } catch { }
     }
 
     /// <summary>
