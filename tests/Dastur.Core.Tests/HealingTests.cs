@@ -1,6 +1,7 @@
 using Dastur.Core.Healing;
 using Dastur.Core.Model;
 using Dastur.Core.Replay;
+using Dastur.Core.Targeting;
 using Xunit;
 
 namespace Dastur.Core.Tests;
@@ -140,12 +141,68 @@ public class HealingTests
     public void A_control_in_another_language_is_corroborated_by_where_it_stands()
     {
         var was = new ElementTarget { Name = "Save everything", AutomationId = "no-such-button", LastBounds = new Bounds { X = 100, Y = 200, Width = 140, Height = 32 } };
-        var arabicHere = new ElementTarget { Name = "حفظ", AutomationId = "save", LastBounds = new Bounds { X = 108, Y = 204, Width = 140, Height = 32 } };
+        // Its id is its own too, so the words corroborate nothing: only where it stands can.
+        var arabicHere = new ElementTarget { Name = "حفظ", AutomationId = "hifz-1", LastBounds = new Bounds { X = 108, Y = 204, Width = 140, Height = 32 } };
         // A control that shares nothing and stands nowhere near: "إلغاء" (cancel) with an id of its own, far away.
         var arabicElsewhere = new ElementTarget { Name = "إلغاء", AutomationId = "cancel", LastBounds = new Bounds { X = 500, Y = 400, Width = 140, Height = 32 } };
+        var alone = new List<FoundElement> { new(arabicHere, arabicHere) };
 
-        Assert.True(HealPolicy.Corroborated(was, arabicHere));
-        Assert.False(HealPolicy.Corroborated(was, arabicElsewhere));
+        Assert.True(HealPolicy.Corroborated(was, arabicHere, alone));
+        Assert.False(HealPolicy.Corroborated(was, arabicElsewhere, alone));
+        // Without the list of what is on screen there is nothing to be unique against, so position proves nothing.
+        Assert.False(HealPolicy.Corroborated(was, arabicHere));
+    }
+
+    /// <summary>
+    /// Save sits next to Delete, and the neighbour of the right control is often the destructive one. Two controls of
+    /// the same kind inside the radius is a coin toss, and a coin toss has to ask the person rather than pick the
+    /// nearer of the two.
+    /// </summary>
+    [Fact]
+    public void Two_controls_inside_the_radius_ask_the_person_instead_of_picking_the_nearer()
+    {
+        var (engine, resolver, _, healer, _) = Rig();
+        var was = new Bounds { X = 100, Y = 200, Width = 140, Height = 32 };
+        var right = Build.Button("Save everything", "save");
+        right.LastBounds = new Bounds { X = 108, Y = 204, Width = 140, Height = 32 };
+        var neighbour = Build.Button("Delete", "delete");
+        neighbour.LastBounds = new Bounds { X = 138, Y = 204, Width = 140, Height = 32 };   // 30 px away
+        resolver.Elements.Add(right);
+        resolver.Elements.Add(neighbour);
+
+        // The model picks the neighbour, and it is nearer to where the recorded control stood than the real one is not
+        // the point: with two of them inside the radius there is no corroboration at all.
+        healer.Answers.Enqueue(FakeHealer.Propose(neighbour, confidence: 0.95));
+
+        var lost = Build.Button("Save everything", "no-such-button");
+        lost.LastBounds = was;
+        var skill = SkillWith(Build.Invoke(lost));
+        var result = engine.Run(skill);
+
+        var record = Assert.Single(result.Healing);
+        Assert.Equal("AskThePerson", record.Decision);
+        Assert.False(record.Applied);
+        Assert.Equal("paused", result.Status);
+        Assert.Equal("no-such-button", skill.Steps[0].Target!.AutomationId);
+    }
+
+    [Fact]
+    public void One_control_inside_the_radius_corroborates_the_proposal()
+    {
+        var (engine, resolver, _, healer, _) = Rig();
+        var wanted = Build.Button("Save everything", "no-such-button");
+        wanted.LastBounds = new Bounds { X = 100, Y = 200, Width = 140, Height = 32 };
+        var renamed = Build.Button("Commit the file", "commit");
+        renamed.LastBounds = new Bounds { X = 108, Y = 204, Width = 140, Height = 32 };
+        resolver.Elements.Add(renamed);
+        healer.Answers.Enqueue(FakeHealer.Propose(renamed, confidence: 0.70));
+
+        var result = engine.Run(SkillWith(Build.Invoke(wanted)));
+
+        var record = Assert.Single(result.Healing);
+        Assert.Equal("Act", record.Decision);
+        Assert.True(record.Applied);
+        Assert.Equal("verified-healed", result.Status);
     }
 
     [Fact]

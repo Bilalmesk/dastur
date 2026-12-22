@@ -515,7 +515,7 @@ public sealed class ReplayEngine
             catch (Exception ex) { proposal = null; why += $"; the healer failed: {ex.Message}"; }
             var latency = _clock.NowMs - started;
 
-            var (decision, reason) = HealPolicy.Judge(step, wanted, proposal, expectedProcess);
+            var (decision, reason) = HealPolicy.Judge(step, wanted, proposal, expectedProcess, candidates);
             var record = new HealRecord
             {
                 StepIndex = step.Index,

@@ -61,7 +61,8 @@ public static class HealPolicy
     /// everything" and "Show Hidden Icons" do not. Words shorter than three letters are ignored, so "OK" and "Go"
     /// cannot corroborate anything on their own.
     /// </summary>
-    public static bool Corroborated(ElementTarget wanted, ElementTarget proposed)
+    public static bool Corroborated(ElementTarget wanted, ElementTarget proposed,
+        IReadOnlyList<FoundElement>? candidates = null)
     {
         // The same name is the strongest corroboration there is, whatever its length: a button called "OK" is
         // corroborated by a control called "OK".
@@ -72,18 +73,35 @@ public static class HealPolicy
         var wantedWords = Words(wanted).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (Words(proposed).Any(wantedWords.Contains)) return true;
 
-        // Position survives translation. A step recorded in English against a window that is now Arabic shares no word
-        // with the control it wants, but a control standing where the recorded one stood is very likely that control.
-        // The tolerance is generous because a window moves a little; a control that is nowhere near asks the person.
-        if (wanted.LastBounds is { } was && proposed.LastBounds is { } now)
-        {
-            var dx = Math.Abs(now.X - was.X);
-            var dy = Math.Abs(now.Y - was.Y);
-            if (dx <= PositionTolerancePx && dy <= PositionTolerancePx) return true;
-        }
-
-        return false;
+        // Position survives translation, and it is the only thing a step recorded in English and a window in Arabic
+        // have in common. It is also the most dangerous thing to trust on its own: Save sits next to Delete, and the
+        // neighbour of the right control is often the destructive one. So position only corroborates when exactly one
+        // control of that kind, in that application, stands inside the radius of where the recorded control stood. Two
+        // of them is a coin toss, and a coin toss asks the person.
+        return PositionCorroborates(wanted, proposed, candidates);
     }
+
+    private static bool PositionCorroborates(ElementTarget wanted, ElementTarget proposed,
+        IReadOnlyList<FoundElement>? candidates)
+    {
+        if (candidates is null || candidates.Count == 0) return false;
+        if (wanted.LastBounds is not { } was || proposed.LastBounds is not { } now) return false;
+        if (Distance(was, now) > PositionTolerancePx) return false;
+
+        var kind = proposed.ControlType ?? wanted.ControlType;
+        var near = candidates.Where(c =>
+                (string.IsNullOrEmpty(kind) || string.Equals(c.Target.ControlType, kind, StringComparison.OrdinalIgnoreCase)) &&
+                (string.IsNullOrEmpty(proposed.Process) ||
+                 string.Equals(c.Target.Process, proposed.Process, StringComparison.OrdinalIgnoreCase)) &&
+                c.Target.LastBounds is { } bounds && Distance(was, bounds) <= PositionTolerancePx)
+            .ToList();
+
+        return near.Count == 1 && near[0].Target.LastBounds is { } only &&
+               Math.Abs(only.X - now.X) <= 1 && Math.Abs(only.Y - now.Y) <= 1;
+    }
+
+    private static int Distance(Bounds a, Bounds b) =>
+        Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
     /// <summary>How far a proposed control may sit from where the step's control was and still corroborate it.</summary>
     public const int PositionTolerancePx = 60;
@@ -100,7 +118,7 @@ public static class HealPolicy
     }
 
     public static (HealDecision Decision, string Reason) Judge(Step step, ElementTarget wanted, HealProposal? proposal,
-        string? expectedProcess = null)
+        string? expectedProcess = null, IReadOnlyList<FoundElement>? candidates = null)
     {
         if (proposal?.Target is null)
             return (HealDecision.Refuse, "the healer proposed nothing");
@@ -136,7 +154,7 @@ public static class HealPolicy
         // has to have something in common with what the step was looking for - a word in its name or its automation id
         // - before it is applied without the person. A button that was renamed past all recognition is a change the
         // person should see anyway.
-        if (!Corroborated(wanted, proposed))
+        if (!Corroborated(wanted, proposed, candidates))
             return (HealDecision.AskThePerson,
                 $"nothing about \"{proposed.Name ?? proposed.AutomationId ?? "that control"}\" matches " +
                 $"\"{wanted.Name ?? wanted.AutomationId ?? "what the step wanted"}\", so it is your call");
