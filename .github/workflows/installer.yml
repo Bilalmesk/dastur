@@ -167,6 +167,20 @@ jobs:
               Say "the $view view drew and was photographed"
             }
 
+            # And the Arabic window, photographed the same way. It is bilingual, and a layout nobody has photographed
+            # on Windows is a layout with whatever faults nobody has seen: right-to-left is where a row breaks.
+            $arabicShot = Join-Path $env:RUNNER_TEMP "selftest-arabic.png"
+            $arabicReport = "$arabicShot.json"
+            Remove-Item $arabicReport -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $arabicShot, "--lang", "ar" | Out-Null
+            $arabicDeadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $arabicDeadline -and -not (Test-Path $arabicReport)) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path $arabicReport)) { throw "the app never wrote its Arabic report" }
+            $arabicSaid = Get-Content $arabicReport -Raw | ConvertFrom-Json
+            if ($arabicSaid.lang -ne "ar") { throw "the window was asked for Arabic and opened in '$($arabicSaid.lang)'" }
+            if (-not $arabicSaid.pageLoaded) { throw "the Arabic window did not draw: $($arabicSaid.error)" }
+            Say "the Arabic window drew and was photographed, with $($arabicSaid.cards) card(s) in it"
+
             $said = Get-Content $report -Raw
             Say "selftest said: $said"
             $json = $said | ConvertFrom-Json
@@ -627,6 +641,7 @@ jobs:
             ${{ runner.temp }}/dastur-installed.png
             ${{ runner.temp }}/selftest-activity.png
             ${{ runner.temp }}/selftest-ask.png
+            ${{ runner.temp }}/selftest-arabic.png
             ${{ runner.temp }}/selftest.png
             ${{ runner.temp }}/selftest.png.json
             ${{ runner.temp }}/selftest.png.error.txt

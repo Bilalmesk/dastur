@@ -32,10 +32,11 @@ internal static class Program
         // Which view a picture is taken of. The shelf, Ask and Activity are three different screens, and only the
         // shelf has ever been photographed.
         var viewTo = Arg(args, "--view");
+        var lang = Arg(args, "--lang");
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
         if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
-        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo);
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo, lang);
 
         if (editTo is not null)
         {
@@ -115,6 +116,7 @@ internal static class Program
                       ",\"live\":" + (liveDemo ? "true" : "false") +
                       ",\"trayIcon\":\"" + Escape(form.TrayIconSource) + "\"" +
                       ",\"view\":\"" + Escape(form.ViewCaptured) + "\"" +
+                      ",\"lang\":\"" + Escape(form.PageLanguage) + "\"" +
                       ",\"liveBadge\":\"" + Escape(form.LiveBadge) + "\"" +
                       ",\"liveSteps\":\"" + Escape(form.LiveSteps) + "\"" +
                       ",\"liveRunButtonHidden\":\"" + Escape(form.LiveRunHidden) + "\"" +

@@ -109,10 +109,10 @@ const strings = {
     stepsTitle: "الخطوات",
     assertionsTitle: "التحقّقات",
     historyTitle: "آخر التشغيلات",
-    whyTitle: "لماذا ذهب إلى هناك",
-    learnedTitle: "تعلّمه على هذه الشاشة",
+    whyTitle: "لماذا اختار ذلك",
+    learnedTitle: "تعلّمها على هذه الشاشة",
     noDecisions: "لا تشغيل بعد، فلم يُقرَّر شيء.",
-    noDecisionsNeeded: "لم يُحتَج إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
+    noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
     none: "لا توجد مهارات بعد.",
     teachHint: "أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.",
     teach: "علّم مهارة",
@@ -129,7 +129,7 @@ const strings = {
     modelTitle: "النموذج",
     modelSave: "حفظ",
     modelSaved: "تم الحفظ",
-    modelSavedEmpty: "تم المسح",
+    modelSavedEmpty: "تم الحذف",
     modelSet: "سيستخدم Ask",
     modelUnset: "لا يوجد نموذج بعد",
     modelHint: "المهارات تعمل بلا نموذج. أما Ask فيحتاج نموذجاً يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
@@ -150,9 +150,9 @@ const strings = {
     deleteAsk: (name) => `حذف "${name}"؟ سيُحذف معها اختصارها وموعدها.`,
     deleteGo: "احذفها",
     cancel: "أبقِها",
-    triggers: { manual: "يدويًا", app: "من النافذة", hotkey: "باختصار", schedule: "بموعد" },
+    triggers: { manual: "يدويًا", app: "من النافذة", hotkey: "باختصار", schedule: "بجدولة" },
     keyLabel: "الاختصار",
-    runsLabel: "الموعد",
+    runsLabel: "الجدولة",
     setKey: "اختر اختصارًا",
     pressKeys: "اضغط المفاتيح",
     removeKey: "أزِل",
@@ -165,7 +165,7 @@ const strings = {
     askNeedsWordsWhy: "حينها يستطيع التطبيق كتابتها والتحقق من النتيجة دون سؤال نموذج.",
     keySet: (c) => `تعمل بـ ${c}`,
     keyCleared: "لا اختصار لها الآن",
-    whenSet: (w) => `صارت تعمل ${w}`,
+    whenSet: (w) => `أصبحت تعمل ${w}`,
     whenCleared: "لم تعد تعمل وحدها",
     needsModifier: "أضف Ctrl أو Alt أو Shift",
     running: "قيد التشغيل...",
@@ -266,6 +266,20 @@ function statusPill(skill) {
 const showWhy = (skill, decisions, learned) =>
   !hasRun(skill) || (skill.stepsRan ?? 0) > 0 || decisions.length > 0 || learned.length > 0;
 
+// The schedule is written by the app as "every day at 09:00" or "every 60 minutes", in English. In an Arabic window a
+// sentence that switches language halfway is worse than an untranslated button, so it is said again in Arabic from the
+// same two shapes the app writes.
+function scheduleText(skill) {
+  if (!skill.schedule) return t().neverOnItsOwn;
+  const at = /every day at (\d{2}:\d{2})/.exec(skill.schedule);
+  const every = /every (\d+) minutes/.exec(skill.schedule);
+  if (lang === "ar") {
+    if (at) return `كل يوم الساعة ${at[1]}`;
+    if (every) return `كل ${every[1]} دقيقة`;
+  }
+  return skill.schedule;
+}
+
 function card(skill, index) {
   // A run that stopped has no time to show; printing 0 ms would read as "instant" instead of "did not finish".
   // A skill that has never run says so once, in the badge: repeating it under the name spends a line on nothing.
@@ -284,7 +298,7 @@ function card(skill, index) {
     <div class="foot">
       <span>${esc(t().steps(skill.steps))} · ${esc(t().assertions(skill.assertions))}</span>
       ${skill.hotkey ? `<span class="key ${skill.hotkeyProblem ? "taken" : ""}" title="${esc(skill.hotkeyProblem || "")}">${esc(chord(skill.hotkey))}${skill.hotkeyProblem ? " · " + esc(t().taken) : ""}</span>` : ""}
-      ${skill.schedule ? `<span class="sched">${esc(skill.schedule)}${skill.scheduleNext ? " · " + esc(skill.scheduleNext) : ""}</span>` : ""}
+      ${skill.schedule ? `<span class="sched">${esc(scheduleText(skill))}${skill.scheduleNext ? " · " + esc(skill.scheduleNext) : ""}</span>` : ""}
     </div>
   </div>`;
 }
@@ -345,7 +359,7 @@ function panel(skill) {
     ? chord(skill.hotkey) + (skill.hotkeyProblem ? " · " + t().taken : "")
     : t().setKey;
   const whenText = skill.schedule
-    ? skill.schedule + (skill.scheduleNext ? " · " + skill.scheduleNext : "")
+    ? scheduleText(skill) + (skill.scheduleNext ? " · " + skill.scheduleNext : "")
     : t().neverOnItsOwn;
   const sets = `<div class="sets">
       <div class="set"><span class="lab">${esc(t().keyLabel)}</span>
@@ -784,7 +798,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       line.className = "lastresult good";
       line.textContent = message.type === "hotkeySet"
         ? (message.chord ? t().keySet(chord(message.chord)) : t().keyCleared)
-        : (message.when ? t().whenSet(message.when) : t().whenCleared);
+        : (message.when ? t().whenSet(scheduleText({ schedule: message.when })) : t().whenCleared);
     }
   }
 

@@ -104,8 +104,9 @@ public sealed class MainForm : Form
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
-        string? watchTo = null, string? shownTo = null, string? viewTo = null)
+        string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null)
     {
+        _lang = lang == "ar" ? "ar" : "en";
         _teachTo = teachTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
@@ -303,7 +304,9 @@ public sealed class MainForm : Form
         }
 
         _web.CoreWebView2.WebMessageReceived += OnMessage;
-        _web.CoreWebView2.Navigate("https://dastur.local/index.html");
+        // The language is the page's own: it already reads ?lang= from the address, which is how the Arabic layout is
+        // previewed in a browser. A photograph of the Arabic window is worth more than a claim that it is bilingual.
+        _web.CoreWebView2.Navigate("https://dastur.local/index.html" + (_lang == "ar" ? "?lang=ar" : ""));
     }
 
     private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -2649,6 +2652,11 @@ public sealed class MainForm : Form
 
     /// <summary>Which view the picture was taken of, so the report and the picture agree.</summary>
     public string ViewCaptured { get; private set; } = "skills";
+
+    /// <summary>Which language the window was opened in, so a picture of it says which one it is.</summary>
+    public string PageLanguage => _lang;
+
+    private readonly string _lang = "en";
 
     /// <summary>Rebuilds the tray menu from the shelf. Cheap, and called whenever the shelf changes.</summary>
     private void RefreshTray()
