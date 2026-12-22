@@ -879,6 +879,20 @@ a policy rule that asks the person when a proposal comes from a different applic
 target names no process. `HealingTests.A_control_in_another_application_is_never_applied_without_the_person` holds it,
 and the stand-in resolver now honours the application filter instead of handing back every control on the desktop.
 
+## A hotkey that survives a reboot
+
+The installer puts Dastur in the person's Startup folder, with a visible box on the wizard to untick, because a hotkey
+that stops working after a reboot is a hotkey nobody can trust, and the tray is where a failure while they were not
+looking reaches them. The uninstaller takes it away again, so Windows never tries to start a program that is gone. No
+admin rights: it is the per-user Startup folder.
+
+The installed check proves the shortcut is there after installing, that it points at the installed program, and that
+it is gone after uninstalling.
+
+The shelf's own check for "a run from outside showed up" now waits on the run's id rather than the card's words: two
+runs that both take 262 ms with "just now" on both are the same words, and that check waited 45,000 ms for a change it
+could not see. On 7aca5c8 the same check reads **300 ms**, with the card showing the run's own 406 ms.
+
 ## The healer across languages, and the check that a run's identity, not its words
 
 `7688b78` added a leg where the window is Arabic and the step was recorded in English: the same button, its words
