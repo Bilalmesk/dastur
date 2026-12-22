@@ -120,6 +120,8 @@ internal static class Program
                       ",\"view\":\"" + Escape(form.ViewCaptured) + "\"" +
                       ",\"lang\":\"" + Escape(form.PageLanguage) + "\"" +
                       ",\"railAudit\":\"" + Escape(form.RailAudit) + "\"" +
+                      ",\"bands\":\"" + Escape(form.Bands) + "\"" +
+                      ",\"shelfSub\":\"" + Escape(form.ShelfSub) + "\"" +
                       ",\"layoutAudit\":\"" + Escape(form.LayoutAudit) + "\"" +
                       ",\"layoutAuditProbe\":\"" + Escape(form.LayoutAuditProbe) + "\"" +
                       ",\"layoutAuditRestored\":\"" + Escape(form.LayoutAuditRestored) + "\"" +

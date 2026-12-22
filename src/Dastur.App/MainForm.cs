@@ -2991,6 +2991,15 @@ public sealed class MainForm : Form
                 " ' row' + Math.round(it.getBoundingClientRect().height) + ' ' + cs.overflow + '/' + cs.textOverflow; });" +
                 " return 'rail ' + (rail ? Math.round(rail.getBoundingClientRect().width) : -1) + 'px: ' + parts.join(' | '); })()"), 400);
 
+            // What the window says for one, two, three and eleven. Arabic counts in bands and one and two are said
+            // without a numeral, and a count is the string a person reads most often on a shelf: "1 خطوات" is wrong in
+            // a way that is invisible to anyone who does not read Arabic, so the window says its own counts here and
+            // the check reads them in both languages.
+            Bands = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const f = t(); return [1, 2, 3, 11].map((n) => n + ':' + f.steps(n) + '|' + f.assertions(n)).join(' ; '); })()"), 300);
+            ShelfSub = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('sub')||{}).innerText || ''"), 60);
+
             // The two faults a picture keeps showing and the code never does: words wider than the box that holds them,
             // and a mark that is not on the line of the words it belongs to. This is the general form of every layout
             // defect found today by squinting at a screenshot - the clipped reason, the dot between two lines, the
@@ -3125,6 +3134,12 @@ public sealed class MainForm : Form
 
     /// <summary>Words wider or taller than the box holding them, and marks off the line of their words: "clean" or a list.</summary>
     public string LayoutAudit { get; private set; } = "";
+
+    /// <summary>The counts the window says for one, two, three and eleven things, in its own language.</summary>
+    public string Bands { get; private set; } = "";
+
+    /// <summary>What the shelf says it is holding, which is the count a person reads first.</summary>
+    public string ShelfSub { get; private set; } = "";
 
     /// <summary>The same reading with two faults put into the page on purpose, to show the audit can see them.</summary>
     public string LayoutAuditProbe { get; private set; } = "";

@@ -110,8 +110,10 @@ const strings = {
     paused: "متوقفة بانتظارك",
     failed: "فشل",
     never: "لم تُشغَّل بعد",
-    steps: (n) => `${n} خطوات`,
-    assertions: (n) => (n === 1 ? "تحقّق واحد" : n === 2 ? "تحقّقان" : `${n} تحقّقات`),
+    // Arabic counts in bands: one, two, three-to-ten, then the singular again. The file already did this for
+    // "minutes ago"; the counts that matter most were the ones that did not.
+    steps: (n) => (n === 1 ? "خطوة واحدة" : n === 2 ? "خطوتان" : n <= 10 ? `${n} خطوات` : `${n} خطوة`),
+    assertions: (n) => (n === 1 ? "تحقّق واحد" : n === 2 ? "تحقّقان" : n <= 10 ? `${n} تحقّقات` : `${n} تحقّقاً`),
     verdict: (status, ms) => status === "never" ? "لم تُشغَّل بعد" : `${strings.ar[status]} في ${ms} مللي ثانية`,
     stepsTitle: "الخطوات",
     assertionsTitle: "التحقّقات",
@@ -136,7 +138,7 @@ const strings = {
     modelTitle: "النموذج",
     modelSave: "حفظ",
     modelSaved: "تم الحفظ",
-    modelSavedEmpty: "تم الحذف",
+    modelSavedEmpty: "أُزيل",
     modelTest: "اختبار",
     modelTesting: "جارٍ السؤال...",
     modelTestOk: (name, ms) => `${name} أجاب في ${ms} مللي ثانية، فالعنوان يعمل.`,
@@ -146,12 +148,12 @@ const strings = {
     modelSet: "سيستخدم Ask",
     modelUnset: "لا يوجد نموذج بعد",
     modelHint: "المهارات تعمل بلا نموذج. أما Ask فيحتاج نموذجاً: خادم يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
-    askPlaceholder: "اكتب الكلمة في الملاحظة ثم احفظها",
+    askPlaceholder: "اكتب كلمة «hello» في الملاحظة ثم احفظها",
     askEmpty: "اكتب ما تريد إنجازه، واذكر الكلمات بين علامتي تنصيص.",
     askGo: "نفّذ",
     stopping: "جارٍ الإيقاف...",
     asking: "يُنجَز على الشاشة…",
-    asked: (status, steps) => `${status} بعد ${steps} خطوة`,
+    asked: (status, steps) => `${status} بعد ` + (steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${steps} خطوات` : `${steps} خطوة`),
     keptAs: (name) => `حُفظت باسم "${name}"`,
     notKept: "لم تُحفظ",
     empty: "",
@@ -166,7 +168,7 @@ const strings = {
     cancel: "أبقِها",
     triggers: { manual: "يدويًا", app: "من النافذة", hotkey: "باختصار", schedule: "بجدولة" },
     keyLabel: "الاختصار",
-    runsLabel: "الجدولة",
+    runsLabel: "متى تعمل",
     setKey: "اختر اختصارًا",
     pressKeys: "اضغط المفاتيح",
     removeKey: "أزِل",
@@ -701,9 +703,10 @@ function renderShelf() {
 
   // What he has, not where it lives: the folder is one press away, behind "Open the folder".
   const n = state.skills.length;
+  // Arabic counts in bands, and one and two are said without a numeral: "مهارة واحدة", not "1 مهارة واحدة".
   sub.textContent = lang === "en"
     ? `${n} ${n === 1 ? "skill" : "skills"}`
-    : `${n} ${n === 1 ? "مهارة" : "مهارات"}`;
+    : n === 1 ? "مهارة واحدة" : n === 2 ? "مهارتان" : n <= 10 ? `${n} مهارات` : `${n} مهارة`;
   const needle = (document.getElementById("find").value || "").trim().toLowerCase();
   // What the skill does, not only what it is called: a person looking for the one that saves their note types "save"
   // and expects to find it even when the skill is called something else.

@@ -255,6 +255,14 @@ jobs:
               if ([int]$Matches[3] -gt [int]$Matches[4] + 1) { throw "a rail label wraps inside a one-line row in Arabic: $part" }
             }
             Say "every rail label fits its box on one line in Arabic"
+            # Arabic counts in bands and says one and two without a numeral. "1 خطوات" is wrong in a way nobody who does
+            # not read Arabic can see, so the window says its own counts and the check reads them.
+            if ($arabicSaid.bands -notmatch "1:خطوة واحدة\|تحقّق واحد") { throw "the Arabic window counts one thing as '$($arabicSaid.bands)'" }
+            if ($arabicSaid.bands -notmatch "2:خطوتان\|تحقّقان") { throw "the Arabic window counts two things as '$($arabicSaid.bands)'" }
+            if ($arabicSaid.bands -notmatch "3:3 خطوات\|3 تحقّقات") { throw "the Arabic window counts three things as '$($arabicSaid.bands)'" }
+            if ($arabicSaid.bands -notmatch "11:11 خطوة\|11 تحقّقاً") { throw "the Arabic window counts eleven things as '$($arabicSaid.bands)'" }
+            if ($arabicSaid.shelfSub -ne "مهارة واحدة") { throw "the Arabic shelf says it is holding '$($arabicSaid.shelfSub)'" }
+            Say "the Arabic window counts in bands: $($arabicSaid.bands), and the shelf says '$($arabicSaid.shelfSub)'"
             # The same audit, in a mirrored window: a label that fits in English can overflow in Arabic, and a mark
             # that is on its line left-to-right can sit between two lines right-to-left.
             if ([int]$arabicSaid.layoutAuditSeen -lt 20) {
@@ -352,6 +360,10 @@ jobs:
             }
             Say "the audit calls the old two-column panel head out ('$($json.layoutAuditOldHead)') and the head put back clean"
             Say "nothing in the window is wider than its box and every mark sits on the line of its words, in $($json.lang)"
+            if ($json.bands -notmatch "1:1 step\|1 assertion") { throw "the window counts one thing as '$($json.bands)'" }
+            if ($json.bands -notmatch "2:2 steps\|2 assertions") { throw "the window counts two things as '$($json.bands)'" }
+            if ($json.shelfSub -ne "1 skill") { throw "the shelf says it is holding '$($json.shelfSub)'" }
+            Say "the window counts in English: $($json.bands), and the shelf says '$($json.shelfSub)'"
             # The installer writes the first skill itself, for the Notepad this machine actually has. A fresh install
             # with an empty shelf is the first five minutes going wrong, so the shelf is not allowed to be empty here.
             if ($json.cards -lt 1) {
