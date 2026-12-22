@@ -43,6 +43,10 @@ Three rules come with it:
   title, and a handle wait on a window with no handle. The helper throws at the bound with its own message; the two
   PowerShell waits in the installer throw too. This is the cheapest version of the rule there will ever be: one branch
   in one function, converting a judgement someone has to make into an error the code makes for you.
+- **The page answers in JSON, so a condition must ask for a plain word.** `ExecuteScriptAsync` returns the script's
+  result escaped, so `v.Contains("\"reason\":\"shown\"")` can never be true: the text in hand reads
+  `{\"verdict\":\"line\",...}` with backslashes in it. Ask the page for a bare token (`line|shown`) and compare that.
+  This cost a red run one commit after the rule about waits that cannot fire, which is the point: the shape recurs.
 - **A bound is a number with a reason.** 700 ms was a guess. Take the bound from the slowest legitimate run, record the
   observed time on every success, and treat a run that used half its bound as a warning: it is the run that fails on a
   slower machine.

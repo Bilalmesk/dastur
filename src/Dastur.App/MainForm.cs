@@ -1655,8 +1655,15 @@ public sealed class MainForm : Form
                 " return JSON.stringify(out); })()";
             // Waited for, not sampled: the panel has to be showing the failure's reason before the geometry of the
             // reason means anything, and a check that read it a moment early would measure an empty box and pass.
-            report["panelHeadWaitedMs"] = await WaitForPageTo("panelHead", headScript,
-                v => v.Contains("\"reason\":\"shown\"", StringComparison.Ordinal), 5_000, 0,
+            // The condition asks for a plain token rather than for a piece of the JSON: the page's answer comes back
+            // JSON-escaped, so a condition looking for `"reason":"shown"` with its quotes could never hold, and this
+            // check failed on the runner for exactly that - a wait that could not fire, one commit after the fix for
+            // waits that could not fire.
+            const string headReady = "(() => { const v = document.getElementById('panelVerdict');" +
+                " return (v.querySelector('.line') ? 'line' : 'no-line') + '|' +" +
+                " (v.querySelector('.why') ? 'shown' : 'none'); })()";
+            report["panelHeadWaitedMs"] = await WaitForPageTo("panelHead", headReady,
+                v => v.Contains("|shown", StringComparison.Ordinal), 5_000, 0,
                 "the panel of a skill whose last run failed never showed why it failed, so there was no head to read");
             report["panelHead"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(headScript), 300);
 
