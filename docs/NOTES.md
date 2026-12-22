@@ -30,13 +30,19 @@ then an assertion on the read. A fixed delay followed by a read is a race with a
 
 The only form that does not race is: wait for a condition, bounded, then assert on the condition. So a check in the app
 goes through `WaitFor(name, bound, condition, neverHappened)`, which polls until the condition holds, records how long
-it took, and throws the sentence naming what never became true. No bare delay followed by a read, anywhere.
+it took, and throws the sentence naming what never became true - including when the bound runs out, because a wait that
+returns at its bound has failed whatever it then reads. No bare delay followed by a read, anywhere.
 
 Three rules come with it:
 
 - **The failure message names the condition that never became true**, never a downstream number. If a check's message
   is a count, a length or a step total, the check does not know what it was waiting for. All four of today's failures
   printed a number.
+- **A wait that returns at its bound has failed, whatever it then reads.** `20038 ms of a 20000 ms bound` is a condition
+  that cannot hold wearing a number, and so is a screen that never stopped changing, a title wait on a window with no
+  title, and a handle wait on a window with no handle. The helper throws at the bound with its own message; the two
+  PowerShell waits in the installer throw too. This is the cheapest version of the rule there will ever be: one branch
+  in one function, converting a judgement someone has to make into an error the code makes for you.
 - **A bound is a number with a reason.** 700 ms was a guess. Take the bound from the slowest legitimate run, record the
   observed time on every success, and treat a run that used half its bound as a warning: it is the run that fails on a
   slower machine.

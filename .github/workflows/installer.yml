@@ -138,8 +138,9 @@ jobs:
             if ($wizard.HasExited) {
               Say "the installer's wizard exited on its own here, so its Arabic is not photographed"
             } elseif (-not $drawn) {
-              Say "the screen never changed after starting the wizard, so there is nothing to photograph"
               if (-not $wizard.HasExited) { $wizard.Kill() }
+              # A wait that returns at its bound has failed, whatever it then reads: this is an error, not a note.
+              throw "the screen never changed after starting the setup, so the wizard never drew (waited 20000 ms)"
             } else {
               Say "the wizard drew after $($wizardClock.ElapsedMilliseconds) ms and that is the picture taken"
               Start-Sleep -Seconds 2
@@ -720,6 +721,7 @@ jobs:
               $previous = $now
               Start-Sleep -Milliseconds 400
             }
+            if ($stableAfter -le 0) { throw "the screen never stopped changing in 20000 ms, so the picture would be of a moment" }
             Say "the screen stopped changing after $stableAfter ms, and that is the picture taken"
             $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
