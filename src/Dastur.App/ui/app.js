@@ -116,7 +116,7 @@ const strings = {
     watchOn: "Watching. It keeps a suggestion on this PC and nothing else, and it never runs anything by itself.",
     watchStart: "Watch for repeats",
     watchStop: "Stop watching",
-    offerTitle: (name) => `Keep "${name}" as a skill?`,
+    offerTitle: "Keep this as a skill?",
     offerWhy: (times, steps) => `You did this ${times} times. As a skill it is ${steps === 1 ? "1 step" : steps + " steps"}, and it can check itself.`,
     offerRefine: "This updates a skill you already have.",
     offerKeep: "Keep it",
@@ -236,7 +236,7 @@ const strings = {
     watchOn: "يراقب الآن. يحفظ الاقتراح على هذا الجهاز ولا شيء غيره، ولا يشغّل شيئاً من تلقاء نفسه.",
     watchStart: "راقب ما أكرّره",
     watchStop: "أوقِف المراقبة",
-    offerTitle: (name) => `أتحفظ «${name}» كمهارة؟`,
+    offerTitle: "أتحفظ هذه كمهارة؟",
     offerWhy: (times, steps) => `فعلت هذا ${times} مرات. كمهارة تصير ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? steps + " خطوات" : steps + " خطوة"}، وتستطيع أن تتحقّق من نفسها.`,
     offerRefine: "هذا يحدّث مهارة عندك بالفعل.",
     offerKeep: "احفظها",
@@ -796,7 +796,8 @@ function renderOffer() {
   currentOffer = pending;
   box.hidden = !pending;
   if (!pending) return;
-  document.getElementById("offerTitle").textContent = t().offerTitle(pending.name);
+  document.getElementById("offerTitle").textContent = t().offerTitle;
+  document.getElementById("offerName").textContent = pending.name;
   document.getElementById("offerWhy").textContent =
     t().offerWhy(pending.seen, pending.steps) + (pending.refines ? " " + t().offerRefine : "");
 }

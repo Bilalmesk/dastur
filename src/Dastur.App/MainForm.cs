@@ -2205,6 +2205,30 @@ public sealed class MainForm : Form
                 "(() => { const c = Array.from(document.querySelectorAll('.card')).find(x => x.innerText.includes('repair probe'));" +
                 " if (!c) return 'no card'; c.click(); return 'clicked'; })()",
                 v => v == "clicked", 20_000);
+
+            // When that fails, the useful thing is what the page looked like: which view was showing, what the search
+            // box held, and the names of the cards that were there. A card inside a hidden view has no innerText at
+            // all, which reads exactly like a card that was never drawn.
+            if (report["repairCardAfterMs"] is int and < 0)
+            {
+                report["repairCards"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "JSON.stringify({view: (document.getElementById('activityview')||{}).hidden === false ? 'activity' :" +
+                    " (document.getElementById('askview')||{}).hidden === false ? 'ask' : 'skills'," +
+                    " find: (document.getElementById('find')||{}).value || ''," +
+                    " cards: Array.from(document.querySelectorAll('.card h3')).map(e => e.innerText)," +
+                    " mainHidden: (document.querySelector('.main')||{}).hidden === true})"), 400);
+                try
+                {
+                    using var repairStream = new MemoryStream();
+                    await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, repairStream);
+                    File.WriteAllBytes(path + "-repair.png", repairStream.ToArray());
+                    report["repairShot"] = path + "-repair.png";
+                }
+                catch (Exception shotProblem)
+                {
+                    report["repairShot"] = "not taken: " + shotProblem.Message;
+                }
+            }
             report["repairChosenAfterMs"] = await WaitForPage(
                 "(document.getElementById('panelTitle')||{}).innerText || ''",
                 v => v.Contains("repair probe", StringComparison.OrdinalIgnoreCase), 15_000,
@@ -2265,6 +2289,23 @@ public sealed class MainForm : Form
                     v => v.Contains("Monday", StringComparison.Ordinal), 15_000);
             }
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+
+            // The shelf as it is now, photographed: the picture taken at install time is of a shelf that has not been
+            // given a set of days yet, so it cannot show the shape a person asked for. This one is taken by the check
+            // that set it, from the page itself rather than the screen, so it is the window at its own resolution
+            // whether or not anything is in front of it.
+            try
+            {
+                using var shelfStream = new MemoryStream();
+                await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shelfStream);
+                File.WriteAllBytes(path + ".png", shelfStream.ToArray());
+                report["weekdayShot"] = path + ".png";
+                report["weekdayShotBytes"] = shelfStream.Length;
+            }
+            catch (Exception shotProblem)
+            {
+                report["weekdayShot"] = "not taken: " + shotProblem.Message;
+            }
 
             // A green tick beside "Failed" is the window saying two things at once: the mark in the last-runs list has to
             // follow the run.

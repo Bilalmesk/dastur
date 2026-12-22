@@ -214,18 +214,24 @@ public class ObserveTests
                 v => v == "shown", 45_000,
                 $"the watch saw the same task {rounds} times and never offered to keep it");
             var title = Said(await form.ScriptAsync("document.getElementById('offerTitle').innerText"));
+            var name = Said(await form.ScriptAsync("document.getElementById('offerName').innerText"));
             var why = Said(await form.ScriptAsync("document.getElementById('offerWhy').innerText"));
-            _out.WriteLine($"the card appeared {offeredAfter} ms after the last round: {title} - {why}");
+            _out.WriteLine($"the card appeared {offeredAfter} ms after the last round: {title} {name} - {why}");
 
             // The card has to be about this task, three times over: a card that says something happened is not a
             // suggestion a person can act on.
             Assert.Contains(rounds.ToString(), why);
             Assert.False(string.IsNullOrWhiteSpace(title));
+            Assert.False(string.IsNullOrWhiteSpace(name), "the card does not name the task it is offering");
             Assert.NotEmpty(form.Offered);
 
             if (lang == "ar")
             {
                 Assert.True(HasArabic(title), "the card's title is not in Arabic in an Arabic window: " + title);
+                // The name is the person's own, so it is whatever they called it - but it has to arrive whole, on its
+                // own line, rather than split across the question by the bidi algorithm.
+                Assert.DoesNotContain("\n", name);
+                Assert.False(string.IsNullOrWhiteSpace(name), "the Arabic card does not name the task it is offering");
                 Assert.True(HasArabic(why), "the card's line is not in Arabic in an Arabic window: " + why);
                 var keep = Said(await form.ScriptAsync("document.getElementById('offerKeep').innerText"));
                 var notNow = Said(await form.ScriptAsync("document.getElementById('offerNot').innerText"));
@@ -252,7 +258,7 @@ public class ObserveTests
             var added = newNames.FirstOrDefault(n => !beforeNames.Contains(n));
             _out.WriteLine($"the skill added to the shelf: {added}");
             Assert.False(string.IsNullOrWhiteSpace(added), "no new skill name appeared on the shelf");
-            Assert.Contains(added!, title);
+            Assert.Contains(added!, name);
 
             var kept = Directory.EnumerateFiles(library.Root, "*.json")
                 .Select(File.ReadAllText)

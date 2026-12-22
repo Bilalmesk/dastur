@@ -503,6 +503,7 @@ jobs:
             $env:DASTUR_LIBRARY = $editLib
             $edit = Join-Path $env:RUNNER_TEMP "selftest-edit"
             Remove-Item "$edit.json" -ErrorAction SilentlyContinue
+            Remove-Item "$edit.png" -ErrorAction SilentlyContinue
             Start-Process -FilePath $exe -ArgumentList "--selfedit", $edit | Out-Null
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$edit.json")) { Start-Sleep -Seconds 2 }
@@ -1036,6 +1037,8 @@ jobs:
             ${{ runner.temp }}/selftest-edit.json
             ${{ runner.temp }}/selftest-ask.json
             ${{ runner.temp }}/selftest-teach.json
+            ${{ runner.temp }}/selftest-edit.png
+            ${{ runner.temp }}/selftest-background-repair.png
             ${{ runner.temp }}/selftest-background.json
             ${{ runner.temp }}/selftest-background-activity.png
           if-no-files-found: warn
@@ -1061,19 +1064,34 @@ jobs:
       - name: Install the WiX toolset
         shell: pwsh
         run: |
-          $said = dotnet tool install --global wix --version 5.* 2>&1 | Out-String
+          # Pinned, and the UI extension pinned with it. The tool and its extension have to be the same version, and
+          # asking for the newest extension pulled 7.x, which refuses to run without accepting a paid maintenance
+          # agreement. WiX 5 is the last one that does not ask.
+          $log = Join-Path $env:RUNNER_TEMP "wix-build.txt"
+          $said = dotnet tool install --global wix --version 5.0.2 *>&1 | Out-String
           Write-Host $said
           if ($LASTEXITCODE -ne 0) { throw "could not install the WiX toolset: $said" }
           Join-Path $env:USERPROFILE ".dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          $ext = wix extension add -g WixToolset.UI.wixext/5.0.2 *>&1 | Out-String
+          Write-Host $ext
+          "the toolset said: $said`nthe extension said: $ext" | Out-File -FilePath $log -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw "could not add the WiX UI extension: $ext" }
 
       - name: Build the package
         shell: pwsh
         run: |
-          $ErrorActionPreference = "Stop"
+          # The compiler's own words go to a file that is published with the evidence: a build that fails on a runner
+          # whose log nobody can open is a build that fails for reasons nobody can act on.
+          $log = Join-Path $env:RUNNER_TEMP "wix-build.txt"
           New-Item -ItemType Directory -Force dist | Out-Null
-          $said = wix build installer\wix\Dastur.wxs -ext WixToolset.UI.wixext -culture en-US -o dist\Dastur-0.1.0.msi 2>&1 | Out-String
-          Write-Host $said
-          if ($LASTEXITCODE -ne 0) { throw "the package did not build: $said" }
+          wix build installer\wix\Dastur.wxs -ext WixToolset.UI.wixext -culture en-US -o dist\Dastur-0.1.0.msi *>&1 |
+            Tee-Object -FilePath $log -Append
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            $said = ((Get-Content $log -Raw) -replace "`r`n", " | ")
+            throw "the package did not build (exit $code): $said"
+          }
           Get-ChildItem dist | Select-Object Name, Length | Out-String | Write-Host
 
       - name: Install it, look at what it put there, run it, and remove it
@@ -1163,6 +1181,7 @@ jobs:
         with:
           name: wix-evidence
           path: |
+            ${{ runner.temp }}/wix-build.txt
             ${{ runner.temp }}/wix-wizard.png
             ${{ runner.temp }}/wix-install.log
             ${{ runner.temp }}/wix-uninstall.log

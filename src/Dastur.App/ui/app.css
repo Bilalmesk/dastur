@@ -298,6 +298,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .offer { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; padding: 14px 16px; border-radius: 12px;
   border: 1px solid var(--line, rgba(127,127,127,.25)); background: var(--card, #fff); }
 .offer .otext { flex: 1; min-width: 0; }
-.offer .otitle { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.offer .otitle { font-size: 13px; opacity: .8; margin-bottom: 2px; }
+.offer .oname { font-size: 15px; font-weight: 650; margin-bottom: 5px; unicode-bidi: isolate; }
 .offer .owhy { font-size: 12px; line-height: 1.55; opacity: .75; }
 .offer .orow { display: flex; gap: 8px; flex: none; }

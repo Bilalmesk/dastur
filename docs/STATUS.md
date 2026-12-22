@@ -1758,3 +1758,18 @@ That fix was not enough, and `dfc51a3` failed at the same sentence - because the
 before it types "zzz-not-here" into the search box to prove that a word matching nothing finds nothing, and never
 cleared it: the grid had no cards on it at all, while the panel beside it showed the skill perfectly well. The box is
 cleared now, the way a person clears it, and the clearing is waited for with a count of the cards that came back.
+
+## The Windows Installer package, in progress
+
+`installer/wix/Dastur.wxs` is a Windows Installer package that does what `installer/dastur.iss` does: a per-user install
+into `%LOCALAPPDATA%\Programs\Dastur` with no administrator prompt, the app and its UI and the command line, a Start
+Menu entry, an optional desktop shortcut, an optional start-with-Windows entry, an icon in Apps and Features, and the
+wizard in the app's own cream and green.
+
+Nothing about it is proved yet. Its first run failed in the build step, and the reason was the toolset: asking for the
+newest UI extension pulled 7.x, which refuses to run without accepting a paid maintenance agreement. The tool and the
+extension are pinned to 5.0.2 now, and the compiler's own output is published with the evidence, because a build that
+fails on a runner whose log nobody can open is a build that fails for reasons nobody can act on.
+
+The Inno Setup installer is still the one the download link points at until the package has been installed, run and
+removed on the runner.
