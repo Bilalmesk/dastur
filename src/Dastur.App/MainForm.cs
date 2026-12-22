@@ -1137,31 +1137,45 @@ public sealed class MainForm : Form
             // The task itself, in the other window: focus it, type the words, press Save.
             using (var resolver = new UiaResolver())
             {
+                // The controls are waited for, not sampled once: a window whose accessibility tree is a moment late
+                // used to leave the recording catching a click and nothing else, and the check then failed on a step
+                // count instead of saying that the field it meant to type into was never there.
                 var field = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
-                var match = ElementMatcher.Choose(field, resolver.Find(field));
-                if (match.Element?.Target.LastBounds is { } fieldBounds)
+                Bounds? fieldBounds = null;
+                var fieldWaited = 0;
+                while (fieldWaited < 15_000)
                 {
-                    new WinInput().Click(fieldBounds.CenterX, fieldBounds.CenterY);
-                    await Task.Delay(300);
-                    new WinInput().TypeText("a note from a taught hand");
-                    await Task.Delay(400);
+                    fieldBounds = ElementMatcher.Choose(field, resolver.Find(field)).Element?.Target.LastBounds;
+                    if (fieldBounds is not null) break;
+                    await Task.Delay(250);
+                    fieldWaited += 250;
                 }
-                else
-                {
-                    report["fieldFound"] = false;
-                }
+                report["fieldFoundAfterMs"] = fieldWaited;
+                if (fieldBounds is null)
+                    throw new InvalidOperationException(
+                        "the body field never appeared in Dastur.TestTarget, so the recording would have caught a click and nothing else");
+
+                new WinInput().Click(fieldBounds.CenterX, fieldBounds.CenterY);
+                await Task.Delay(300);
+                new WinInput().TypeText("a note from a taught hand");
+                await Task.Delay(400);
 
                 var save = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Button", AutomationId = "save" };
-                var saveMatch = ElementMatcher.Choose(save, resolver.Find(save));
-                if (saveMatch.Element?.Target.LastBounds is { } saveBounds)
+                Bounds? saveBounds = null;
+                var saveWaited = 0;
+                while (saveWaited < 10_000)
                 {
-                    new WinInput().Click(saveBounds.CenterX, saveBounds.CenterY);
-                    await Task.Delay(700);
+                    saveBounds = ElementMatcher.Choose(save, resolver.Find(save)).Element?.Target.LastBounds;
+                    if (saveBounds is not null) break;
+                    await Task.Delay(250);
+                    saveWaited += 250;
                 }
-                else
-                {
-                    report["saveFound"] = false;
-                }
+                report["saveFoundAfterMs"] = saveWaited;
+                if (saveBounds is null)
+                    throw new InvalidOperationException("the Save button never appeared in Dastur.TestTarget");
+
+                new WinInput().Click(saveBounds.CenterX, saveBounds.CenterY);
+                await Task.Delay(700);
             }
 
             // Stop, and name it, in the window's own bar.
