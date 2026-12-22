@@ -107,25 +107,42 @@ jobs:
             # interactive desktop the title never appears and the proof says so, rather than a picture standing in for a
             # claim.
             $wizardShot = Join-Path $env:RUNNER_TEMP "setup-wizard.png"
+            # The condition has to be something that can actually become true. Inno's wizard has a window with an empty
+            # MainWindowTitle AND a zero MainWindowHandle, so waiting on either waits the whole ceiling and then takes
+            # the picture anyway. What does change is the screen: the wizard draws, and the screen stops being what it
+            # was. That is the same condition the app's own screenshot uses.
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            function Get-WizardScreenHash {
+              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bm = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+              $gg = [System.Drawing.Graphics]::FromImage($bm)
+              $gg.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+              $ms = New-Object System.IO.MemoryStream
+              $bm.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+              $gg.Dispose(); $bm.Dispose()
+              $hash = [System.BitConverter]::ToString([System.Security.Cryptography.SHA256]::HashData($ms.ToArray()))
+              $ms.Dispose()
+              return $hash
+            }
+            $before = Get-WizardScreenHash
             $wizard = Start-Process -FilePath $setup.FullName -ArgumentList "/LANG=arabic" -PassThru
-            # Waited for a window HANDLE, not a title: Inno's wizard has a window and an empty MainWindowTitle, so the
-            # first version of this waited its whole sixty-second ceiling for a title that was never coming and then
-            # photographed the wizard anyway. The condition is the window existing, and how long that took is recorded.
             $wizardClock = [System.Diagnostics.Stopwatch]::StartNew()
-            $wizardDeadline = (Get-Date).AddSeconds(20)
-            while ((Get-Date) -lt $wizardDeadline) {
+            $drawn = $false
+            while ($wizardClock.ElapsedMilliseconds -lt 20000) {
               Start-Sleep -Milliseconds 300
               $wizard.Refresh()
               if ($wizard.HasExited) { break }
-              if ($wizard.MainWindowHandle -ne 0) { break }
+              if ((Get-WizardScreenHash) -ne $before) { $drawn = $true; break }
             }
             $wizardClock.Stop()
             if ($wizard.HasExited) {
               Say "the installer's wizard exited on its own here, so its Arabic is not photographed"
+            } elseif (-not $drawn) {
+              Say "the screen never changed after starting the wizard, so there is nothing to photograph"
+              if (-not $wizard.HasExited) { $wizard.Kill() }
             } else {
-              Say "the installer's wizard window appeared after $($wizardClock.ElapsedMilliseconds) ms, titled '$($wizard.MainWindowTitle)'"
+              Say "the wizard drew after $($wizardClock.ElapsedMilliseconds) ms and that is the picture taken"
               Start-Sleep -Seconds 2
-              Add-Type -AssemblyName System.Windows.Forms, System.Drawing
               $wb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
               $wbm = New-Object System.Drawing.Bitmap $wb.Width, $wb.Height
               $wgg = [System.Drawing.Graphics]::FromImage($wbm)
