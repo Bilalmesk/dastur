@@ -206,6 +206,9 @@ jobs:
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path $report)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $report)) { throw "the app never wrote its selftest report" }
+            # Printed here rather than after the views loop, so a capture that failed explains itself before anything
+            # downstream complains about the empty name it left behind.
+            if (Test-Path "$proof.error.txt") { Say "the window picture failed: $(Get-Content "$proof.error.txt" -Raw)" }
 
             # The other two screens, photographed the same way. Only the shelf had ever been looked at, and a view
             # nobody has seen is a view with whatever faults nobody has seen.

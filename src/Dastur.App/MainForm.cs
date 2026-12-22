@@ -2855,12 +2855,29 @@ public sealed class MainForm : Form
             // it reads as "clean". The Arabic window applies its language after the page loads, so this is not a
             // hypothetical race - it is the one that made the Arabic leg report nothing to find.
             // The condition answers with a word, not a number to parse: a height of 523.5 parses as no height at all,
-            // and a gate that fails on the parse reads exactly like a window that never laid out.
-            await WaitForPageTo("layoutAudit",
-                "(() => { const m = document.querySelector('main.main');" +
-                " return (m && m.offsetHeight > 0) ? 'laid-out' : 'not-yet'; })()",
-                v => v.Contains("laid-out", StringComparison.Ordinal), 10_000, 0,
-                "the window never laid out a view, so there was nothing to measure");
+            // and a gate that fails on the parse reads exactly like a window that never laid out. The bound is generous
+            // because a second copy of the app starts a fresh WebView2, and a cold one on a loaded runner can take a
+            // while to have a page at all; and when it does run out, the sentence carries what the page actually was, so
+            // the next person is not left to guess between a slow start, a blank page and a bad selector.
+            try
+            {
+                await WaitForPageTo("layoutAudit",
+                    "(() => { const m = document.querySelector('main.main');" +
+                    " return (document.readyState === 'complete' && m && m.offsetHeight > 0) ? 'laid-out' : 'not-yet'; })()",
+                    v => v.Contains("laid-out", StringComparison.Ordinal), 45_000, 0,
+                    "the window never laid out a view, so there was nothing to measure");
+            }
+            catch (InvalidOperationException)
+            {
+                var why = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const m = document.querySelector('main.main');" +
+                    " const vs = ['skillsview', 'askview', 'activityview'].map((i) => {" +
+                    "  const e = document.getElementById(i); return i + ':' + (e ? Math.round(e.offsetHeight) : 'missing'); });" +
+                    " return 'readyState ' + document.readyState + ', main ' + (m ? Math.round(m.offsetHeight) : 'missing') +" +
+                    "  ', views ' + vs.join(' ') + ', body ' + document.body.offsetHeight; })()"), 300);
+                throw new InvalidOperationException(
+                    "the window never laid out a view, so there was nothing to measure: " + why);
+            }
             var audit = await _web.CoreWebView2.ExecuteScriptAsync(LayoutAuditScript);
             try
             {
