@@ -67,6 +67,17 @@ That is the honest headline, and it is the reason this file is short and the rul
 window was wrong five times before the window was ever wrong once. Expect the same ratio, and spend the effort on the
 instrument.
 
+## Blame the nearest box that owns the content
+
+A measure that walks up a tree must stop at anything that scrolls or clips, because words inside something that scrolls
+answer to it and nothing above them can be blamed for where they sit. Without that, the panel's body - which scrolls, as
+it should - made the whole app read as 175 px too small on the one screen where the panel is busiest, and the audit's
+first finding was about the audit.
+
+The tempting fix is to split the axes: measure horizontally only, so the vertical complaint goes away. That silences the
+symptom and keeps the blindness, because the next real vertical fault then has nowhere to appear. Fix the ownership, not
+the axis.
+
 ## Other rules that came from being wrong
 
 - **A wait that returns at its bound has failed**, whatever state it then reads. `20038 ms of a 20000 ms bound` is a
