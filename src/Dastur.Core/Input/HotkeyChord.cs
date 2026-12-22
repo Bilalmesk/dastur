@@ -65,15 +65,39 @@ public sealed class ScheduleSpec
     public string At { get; set; } = "09:00";
     public int EveryMinutes { get; set; } = 60;
 
+    /// <summary>
+    /// The days of the week for a weekly schedule, as a set: "every Monday and Thursday at 09:00". A set rather than
+    /// "the first Monday of the month", because that is what people mean by a weekday and the two are different controls;
+    /// a month-shaped schedule would be its own kind rather than a mode on this one.
+    /// </summary>
+    public List<string> Days { get; set; } = new();
+
+    /// <summary>The three-letter names Windows' scheduler uses, in the order a week runs.</summary>
+    public static readonly string[] Week = { "mon", "tue", "wed", "thu", "fri", "sat", "sun" };
+
+    public static string DayName(string day) => day.ToLowerInvariant() switch
+    {
+        "mon" or "monday" => "mon",
+        "tue" or "tues" or "tuesday" => "tue",
+        "wed" or "wednesday" => "wed",
+        "thu" or "thur" or "thurs" or "thursday" => "thu",
+        "fri" or "friday" => "fri",
+        "sat" or "saturday" => "sat",
+        "sun" or "sunday" => "sun",
+        _ => throw new ArgumentException($"\"{day}\" is not a day of the week"),
+    };
+
     public static ScheduleSpec Parse(string text)
     {
         var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (parts.Length != 2) throw new ArgumentException("a schedule looks like \"daily 09:00\" or \"every 60\"");
+        if (parts.Length < 2)
+            throw new ArgumentException("a schedule looks like \"daily 09:00\", \"weekly mon,thu 09:00\" or \"every 60\"");
 
         switch (parts[0].ToLowerInvariant())
         {
             case "daily":
             {
+                if (parts.Length != 2) throw new ArgumentException("a daily schedule looks like \"daily 09:00\"");
                 var at = parts[1];
                 var pieces = at.Split(':');
                 if (pieces.Length != 2 || !int.TryParse(pieces[0], out var h) || !int.TryParse(pieces[1], out var m) ||
@@ -81,8 +105,21 @@ public sealed class ScheduleSpec
                     throw new ArgumentException($"\"{at}\" is not a time of day");
                 return new ScheduleSpec { Kind = "daily", At = $"{h:00}:{m:00}" };
             }
+            case "weekly":
+            {
+                if (parts.Length != 3) throw new ArgumentException("a weekly schedule looks like \"weekly mon,thu 09:00\"");
+                var days = parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(DayName).Distinct().OrderBy(d => Array.IndexOf(Week, d)).ToList();
+                if (days.Count == 0) throw new ArgumentException("a weekly schedule needs at least one day");
+                var pieces = parts[2].Split(':');
+                if (pieces.Length != 2 || !int.TryParse(pieces[0], out var hh) || !int.TryParse(pieces[1], out var mm) ||
+                    hh is < 0 or > 23 || mm is < 0 or > 59)
+                    throw new ArgumentException($"\"{parts[2]}\" is not a time of day");
+                return new ScheduleSpec { Kind = "weekly", Days = days, At = $"{hh:00}:{mm:00}" };
+            }
             case "every":
             {
+                if (parts.Length != 2) throw new ArgumentException("an interval looks like \"every 60\"");
                 if (!int.TryParse(parts[1], out var minutes) || minutes < 5 || minutes > 1440)
                     throw new ArgumentException("an interval is between 5 and 1440 minutes");
                 return new ScheduleSpec { Kind = "every", EveryMinutes = minutes };
@@ -92,5 +129,28 @@ public sealed class ScheduleSpec
         }
     }
 
-    public string Describe() => Kind == "daily" ? $"every day at {At}" : $"every {EveryMinutes} minutes";
+    public string Describe() => Kind switch
+    {
+        "daily" => $"every day at {At}",
+        "weekly" => $"every {SayDays()} at {At}",
+        _ => $"every {EveryMinutes} minutes",
+    };
+
+    /// <summary>"Monday", "Monday and Thursday", "Monday, Wednesday and Friday": how a person says a set of days.</summary>
+    private string SayDays()
+    {
+        var full = new Dictionary<string, string>
+        {
+            ["mon"] = "Monday", ["tue"] = "Tuesday", ["wed"] = "Wednesday", ["thu"] = "Thursday",
+            ["fri"] = "Friday", ["sat"] = "Saturday", ["sun"] = "Sunday",
+        };
+        var names = Days.Select(d => full.TryGetValue(d, out var name) ? name : d).ToList();
+        return names.Count switch
+        {
+            0 => "day",
+            1 => names[0],
+            2 => names[0] + " and " + names[1],
+            _ => string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1],
+        };
+    }
 }

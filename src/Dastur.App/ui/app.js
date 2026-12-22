@@ -88,6 +88,8 @@ const strings = {
     neverOnItsOwn: "Only when you run it",
     dailyAt: "Every day",
     everyMinutes: "Every so often",
+    onDays: "On certain days",
+    dayShort: (d) => ({ mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" })[d] || d,
     minutes: "minutes",
     save: "Save",
     askNeedsWords: "Name the words in quotes, and say how you would know it worked.",
@@ -193,6 +195,8 @@ const strings = {
     neverOnItsOwn: "عند تشغيلها فقط",
     dailyAt: "كل يوم",
     everyMinutes: "كل فترة",
+    onDays: "في أيام معينة",
+    dayShort: (d) => ({ mon: "إث", tue: "ثل", wed: "أر", thu: "خم", fri: "جم", sat: "سب", sun: "أح" })[d] || d,
     minutes: "دقيقة",
     save: "احفظ",
     askNeedsWords: "اكتب الكلمات بين علامتي تنصيص، وقل كيف ستعرف أنها نجحت.",
@@ -318,9 +322,22 @@ function scheduleText(skill) {
   if (!skill.schedule) return t().neverOnItsOwn;
   const at = /every day at (\d{2}:\d{2})/.exec(skill.schedule);
   const every = /every (\d+) minutes/.exec(skill.schedule);
+  const days = /every (.+?) at (\d{2}:\d{2})/.exec(skill.schedule);
   if (lang === "ar") {
     if (at) return `كل يوم الساعة ${at[1]}`;
     if (every) return `كل ${every[1]} دقيقة`;
+    // The days come out of the app in English ("Monday and Thursday"), so the Arabic is built from the day tokens
+    // rather than from that sentence: a window that switches language halfway through a sentence is worse than a button
+    // left in English.
+    if (days) {
+      const ar = { monday: "الاثنين", tuesday: "الثلاثاء", wednesday: "الأربعاء", thursday: "الخميس",
+        friday: "الجمعة", saturday: "السبت", sunday: "الأحد" };
+      const names = days[1].toLowerCase().split(/,\s*| and /).map((d) => ar[d] || d);
+      const said = names.length === 1 ? names[0]
+        : names.length === 2 ? `${names[0]} و${names[1]}`
+          : names.slice(0, -1).join("، ") + " و" + names[names.length - 1];
+      return `أيام ${said} الساعة ${days[2]}`;
+    }
   }
   return skill.schedule;
 }
@@ -529,34 +546,50 @@ function scheduleForm(skill) {
   const current = skill.schedule || "";
   const every = /every (\d+) minutes/.exec(current);
   const at = /every day at (\d{2}:\d{2})/.exec(current);
+  const daysAt = /every (.+?) at (\d{2}:\d{2})/.exec(current);
+  const chosen = daysAt ? daysAt[1].toLowerCase().split(/,\s*| and /).map((d) => d.slice(0, 3)) : [];
+  const dayBoxes = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    .map((d) => `<label class="day"><input type="checkbox" value="${d}"${chosen.includes(d) ? " checked" : ""}>${esc(t().dayShort(d))}</label>`)
+    .join("");
   box.innerHTML = `
     <select id="whenKind">
       <option value="off">${esc(t().neverOnItsOwn)}</option>
       <option value="daily">${esc(t().dailyAt)}</option>
+      <option value="days">${esc(t().onDays)}</option>
       <option value="every">${esc(t().everyMinutes)}</option>
     </select>
-    <input id="whenTime" type="time" value="${at ? at[1] : "09:00"}">
+    <span class="days" id="whenDays" hidden>${dayBoxes}</span>
+    <input id="whenTime" type="time" value="${(daysAt ? daysAt[2] : null) || (at ? at[1] : "09:00")}">
     <input id="whenEvery" type="number" min="5" max="1440" step="5" value="${every ? every[1] : 60}">
-    <span class="lab">${esc(t().minutes)}</span>
+    <span class="lab" id="whenMinutes" hidden>${esc(t().minutes)}</span>
     <button class="btn primary" id="whenSave">${esc(t().save)}</button>
     <button class="btn quiet" id="whenCancel">${esc(t().cancel)}</button>`;
 
   const kind = document.getElementById("whenKind");
   const time = document.getElementById("whenTime");
   const everyBox = document.getElementById("whenEvery");
-  kind.value = every ? "every" : at ? "daily" : "off";
+  const dayBox = document.getElementById("whenDays");
+  kind.value = every ? "every" : daysAt ? "days" : at ? "daily" : "off";
   const sync = () => {
-    time.hidden = kind.value !== "daily";
+    dayBox.hidden = kind.value !== "days";
+    time.hidden = kind.value !== "daily" && kind.value !== "days";
     everyBox.hidden = kind.value !== "every";
+    document.getElementById("whenMinutes").hidden = kind.value !== "every";
   };
   kind.onchange = sync;
   sync();
 
   document.getElementById("whenCancel").onclick = () => { box.hidden = true; box.innerHTML = ""; };
   document.getElementById("whenSave").onclick = () => {
+    // A set of days, in the shape the command line takes: "weekly mon,thu 09:00". The days come out of the form in the
+    // order a week runs rather than the order they were ticked, so the sentence reads the same however it was built.
+    const ticked = Array.from(dayBox.querySelectorAll("input:checked")).map((i) => i.value);
+    const order = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const days = order.filter((d) => ticked.includes(d));
     const when = kind.value === "daily" ? `daily ${time.value || "09:00"}`
-      : kind.value === "every" ? `every ${Math.max(5, Math.min(1440, Number(everyBox.value) || 60))}`
-        : "off";
+      : kind.value === "days" ? (days.length ? `weekly ${days.join(",")} ${time.value || "09:00"}` : "off")
+        : kind.value === "every" ? `every ${Math.max(5, Math.min(1440, Number(everyBox.value) || 60))}`
+          : "off";
     box.hidden = true;
     box.innerHTML = "";
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "schedule", id: skill.id, when });

@@ -6,6 +6,33 @@ namespace Dastur.Core.Tests;
 public class HotkeyTests
 {
     [Fact]
+    public void A_weekly_schedule_is_a_set_of_days_not_a_mode()
+    {
+        var spec = ScheduleSpec.Parse("weekly mon,thu 09:15");
+        Assert.Equal("weekly", spec.Kind);
+        Assert.Equal(new[] { "mon", "thu" }, spec.Days);
+        Assert.Equal("09:15", spec.At);
+        Assert.Equal("every Monday and Thursday at 09:15", spec.Describe());
+    }
+
+    [Fact]
+    public void A_weekly_schedule_says_its_days_the_way_a_person_would()
+    {
+        Assert.Equal("every Monday at 09:00", ScheduleSpec.Parse("weekly monday 09:00").Describe());
+        Assert.Equal("every Monday, Wednesday and Friday at 08:00",
+            ScheduleSpec.Parse("weekly fri,mon,wed 08:00").Describe());
+        // Ticked out of order, said in the order a week runs.
+        Assert.Equal(new[] { "mon", "wed", "fri" }, ScheduleSpec.Parse("weekly fri,mon,wed 08:00").Days);
+    }
+
+    [Fact]
+    public void A_weekly_schedule_without_a_day_is_refused()
+    {
+        Assert.Throws<ArgumentException>(() => ScheduleSpec.Parse("weekly , 09:00"));
+        Assert.Throws<ArgumentException>(() => ScheduleSpec.Parse("weekly funday 09:00"));
+    }
+
+    [Fact]
     public void A_chord_becomes_modifiers_and_a_key()
     {
         var chord = HotkeyChord.Parse("ctrl+alt+1");

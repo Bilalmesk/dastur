@@ -1978,6 +1978,18 @@ public sealed class MainForm : Form
             // The probe is taken away again: it was written for this check, and a skill nobody taught has no business on
             // the shelf a later check counts.
             report["repairProbeRemoved"] = _library.Delete("repair-probe");
+
+            // The skill that stays on the shelf is put on a set of days, so the picture the workflow takes of the
+            // installed window afterwards shows the shape a person asked for rather than the one that was already there.
+            var seeded = _library.List().FirstOrDefault(sk => sk.Name.Contains("notepad note", StringComparison.OrdinalIgnoreCase));
+            if (seeded is not null)
+            {
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'schedule',id:" +
+                    JsonSerializer.Serialize(seeded.Id) + ",when:'weekly mon,thu 09:00'})");
+                await WaitForPage("(() => { const c = document.querySelector('.card.sel .sched'); return c ? c.innerText : ''; })()",
+                    v => v.Contains("Monday", StringComparison.Ordinal), 15_000);
+            }
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
 
             // A green tick beside "Failed" is the window saying two things at once: the mark in the last-runs list has to
@@ -2517,6 +2529,25 @@ public sealed class MainForm : Form
                 report["scheduleAfterMs"] = await WaitUntil(
                     () => Task.FromResult(_library.ReadIndex().Schedules.ContainsKey(id)), 15_000);
 
+                // And a set of days, set the way a person sets it: open the schedule, choose "on certain days", tick two
+                // days, save. A weekday schedule is a set of days, not a mode, so the window has to be able to say it.
+                await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('setWhen').click()");
+                await WaitForPage("String(!!document.getElementById('whenKind'))", v => v.Contains("true"), 5_000);
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const k = document.getElementById('whenKind'); k.value = 'days';" +
+                    " k.dispatchEvent(new Event('change'));" +
+                    " document.querySelectorAll('#whenDays input').forEach((i) => { i.checked = i.value === 'mon' || i.value === 'thu'; });" +
+                    " document.getElementById('whenTime').value = '09:15';" +
+                    " document.getElementById('whenSave').click(); })()");
+                report["weeklySetAfterMs"] = await WaitUntil(
+                    () => Task.FromResult(_library.ReadIndex().Schedules.TryGetValue(id, out var w) && w.StartsWith("weekly", StringComparison.Ordinal)),
+                    15_000);
+                report["weeklyStored"] = _library.ReadIndex().Schedules.TryGetValue(id, out var weekly) ? weekly : "";
+                report["weeklyOnCard"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const c = document.querySelector('.card.sel .sched'); return c ? c.innerText : 'no schedule on the card'; })()"), 120);
+                var weeklyQuery = new WindowsScheduler().QueryVerbose(id) ?? "";
+                report["weeklyTaskDays"] = DaysLine(weeklyQuery);
+
                 var scheduler = new WindowsScheduler();
                 var scheduled = _library.ReadIndex().Schedules.TryGetValue(id, out var when) ? when : "";
                 var nextRun = scheduler.Query(id) ?? "";
@@ -3006,6 +3037,17 @@ public sealed class MainForm : Form
         try { text = JsonSerializer.Deserialize<string>(jsonQuoted) ?? ""; } catch { }
         text = text.Replace("\r", " ").Replace("\n", " ");
         return text.Length > max ? text[..max] : text;
+    }
+
+    /// <summary>The "Days:" line of a scheduled task, which is what says a weekly task runs on a set of days.</summary>
+    private static string DaysLine(string query)
+    {
+        foreach (var line in query.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith("Days:", StringComparison.OrdinalIgnoreCase)) return trimmed;
+        }
+        return "";
     }
 
     private static string TaskToRun(string query)

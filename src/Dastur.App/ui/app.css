@@ -270,6 +270,12 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .chip.taken{border-color:#E2B6B8;background:#FDF4F4;color:#7A2B2F}
 .whenform{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-6px 0 16px;padding:10px 12px;
   border:1px solid var(--line-strong);border-radius:10px;background:#FBFAF7}
+/* The days of the week, as a set a person ticks: the days a skill runs on are a set, and "every Monday and Thursday" is
+   what people mean by a weekday. Laid out on one line with the time, so the whole schedule reads as one sentence. */
+.whenform .days{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.whenform .day{display:flex;align-items:center;gap:3px;font-size:11.5px;color:#3D4247;
+  border:1px solid var(--line-strong);border-radius:7px;padding:3px 6px;background:#FCFBF8}
+.whenform .day input{margin:0;height:auto}
 .whenform select,.whenform input{height:30px;border:1px solid var(--line-strong);border-radius:8px;padding-inline:8px;
   font:inherit;font-size:13px;background:#fff;color:#2A2E33}
 .whenform input[type=number]{width:76px}

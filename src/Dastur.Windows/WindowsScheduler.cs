@@ -30,6 +30,11 @@ public sealed class WindowsScheduler
         {
             arguments.AddRange(new[] { "/SC", "DAILY", "/ST", spec.At });
         }
+        else if (spec.Kind == "weekly")
+        {
+            // A set of days, which is what "every Monday and Thursday" means: /SC WEEKLY with the days listed.
+            arguments.AddRange(new[] { "/SC", "WEEKLY", "/D", string.Join(",", spec.Days.Select(d => d.ToUpperInvariant())), "/ST", spec.At });
+        }
         else
         {
             arguments.AddRange(new[] { "/SC", "MINUTE", "/MO", spec.EveryMinutes.ToString() });
