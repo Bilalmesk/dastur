@@ -276,7 +276,7 @@ function card(skill, index) {
       : esc(when(skill.lastRunAt));
   const why = skill.status === "failed" && skill.reason ? `<div class="why">${esc(skill.reason)}</div>` : "";
   // Reachable without a mouse: the shelf is the whole app for someone who does not use one.
-  return `<div class="card ${index === selected ? "sel" : ""}" data-i="${index}" tabindex="0" role="button">
+  return `<div class="card ${index === selected ? "sel" : ""}" data-i="${index}" data-run="${esc(skill.lastRunId || "")}" tabindex="0" role="button">
     <div class="top">
       <div><h3>${esc(skill.name)}</h3>${meta ? `<div class="meta">${meta}</div>` : ""}${why}</div>
       ${skill.id === runningId ? `<div class="pill running">${esc(t().running)}</div>` : statusPill(skill)}

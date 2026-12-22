@@ -63,6 +63,9 @@ public sealed class UiBridge
                 statusText = StatusText(last),
                 lastRun = last is null ? "" : When(last.StartedAt),
                 lastRunAt = last?.StartedAt.ToString("o") ?? "",
+                // Which run the card is showing, so a check can tell "the shelf caught up" from "the same numbers
+                // came up twice". Two runs of 262 ms with "just now" on both read as no change at all.
+                lastRunId = last?.RunId ?? "",
                 ms = last?.TotalMs ?? 0,
                 trigger = last?.Trigger ?? "",
                 reason = last?.Reason ?? "",

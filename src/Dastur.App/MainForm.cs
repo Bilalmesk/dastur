@@ -1366,16 +1366,23 @@ public sealed class MainForm : Form
             var changed = "";
             var refreshWaited = 0;
             var beforeCard = Trim(beforeText, 4000);
+            // The run the card is showing, not its words: two runs of 262 ms with "just now" on both are the same text,
+            // and this check waited 45 seconds for a change that had already happened.
+            var beforeRunId = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const c = document.querySelector('.card'); return c ? (c.dataset.run || '') : ''; })()"), 60);
             while (refreshWaited < 45_000)
             {
                 // Read often enough that the number is the shelf's own latency rather than the check's polling.
                 await Task.Delay(100);
                 refreshWaited += 100;
                 var now = await _web.CoreWebView2.ExecuteScriptAsync(
-                    "(document.querySelector('.card')||{}).innerText || ''");
-                changed = Trim(now, 4000);
-                if (changed != beforeCard) break;
+                    "(() => { const c = document.querySelector('.card');" +
+                    " return (c ? (c.dataset.run || '') : '') + '|' + (c ? c.innerText : ''); })()");
+                var said = Trim(now, 4000);
+                var pipe = said.IndexOf('|');
+                if (pipe > 0 && said[..pipe] != beforeRunId) { changed = said[(pipe + 1)..]; break; }
             }
+            report["outsideRunIdBefore"] = beforeRunId;
 
             report["cardBeforeOutsideRun"] = Trim(beforeText, 200);
             report["cardAfterOutsideRun"] = Trim(changed, 200);

@@ -879,6 +879,19 @@ a policy rule that asks the person when a proposal comes from a different applic
 target names no process. `HealingTests.A_control_in_another_application_is_never_applied_without_the_person` holds it,
 and the stand-in resolver now honours the application filter instead of handing back every control on the desktop.
 
+## The healer across languages, and the check that a run's identity, not its words
+
+`7688b78` added a leg where the window is Arabic and the step was recorded in English: the same button, its words
+`حفظ`, the recorded target stale. All three models found it and the run was **verified-healed** - `qwen2.5:3b` in
+12,693 ms at 0.95, `llama3.1:8b` in 29,840 ms at 1.00, `qwen2.5vl:3b` in 82,124 ms at 0.95, nine candidates each.
+What corroborated it was the automation id, which keeps its English `save` through translation; position is the
+fallback for when the ids change too, and it only counts when exactly one control of that kind is inside the radius.
+
+That same run also went red on the installer, and the red was a check of mine: the shelf's "a run from outside showed
+up" waited for the card's **text** to change, and two runs that both took 262 ms with "just now" on both are the same
+text. It waited 45 seconds for a change that had already happened. The card now carries the id of the run it is
+showing, and the check waits for that id instead.
+
 ## The healer against a real model: run, and it heals
 
 Proved on the runner in 7d9da15, three models, one step whose button is gone, nine candidates each:
