@@ -119,6 +119,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- on the installed build, opening a run in Activity showed its **3 steps in 1 ms** (44 / 39 / 201 ms) with the
+  sentence saying the field was found by its automation id, the view was **0 px** wider than the window, and **0**
+  runs had their mark off the skill's line (0bc2c76). The picture of that run is what found both defects: a reason
+  running off the right edge, and a dot left alone above the skill's name by a long reason;
 - a run in Activity opens, in place, on its steps: the number, what the step did, how long it took, and the sentence
   the policy wrote saying why that click went where it went, with the step that did not do what the skill says marked
   red. "Failed" with no step left a person with nothing to change. The installed check opens a run there and fails
