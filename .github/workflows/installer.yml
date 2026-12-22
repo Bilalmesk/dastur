@@ -318,6 +318,15 @@ jobs:
             }
             Say "with a model set up that answers nothing, the window said in $($askJson.askWithModelMs) ms: '$($askJson.askWithModelSaid)'"
             if ($askJson.viewShown -ne "ask") { throw "the Ask view did not open: $askSaid" }
+            # An example is not a value: an empty box with its example in a lighter ink is how a person can tell that
+            # the words on the screen are not theirs yet, and that no model is set up.
+            if ($askJson.askGoalEmpty -ne "true") {
+              throw "the goal box was not empty when the view opened, so its example could be run as the person's words: $askSaid"
+            }
+            if ($askJson.goalInkSameAsExample -ne "false") {
+              throw "the goal box's example is drawn in the same ink as a typed value ($($askJson.askGoalInk)), so a person cannot tell an example from their own words"
+            }
+            Say "the goal box is empty, and its example is drawn in a lighter ink than a typed value ($($askJson.askGoalInk))"
             if (-not $askJson.modelSavedToDisk) {
               throw "a model typed into the window was not saved: name '$($askJson.modelSavedName)' address '$($askJson.modelSavedUrl)'"
             }

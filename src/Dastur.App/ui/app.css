@@ -189,6 +189,9 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .askview,.activityview{flex:1;min-width:0;overflow:auto}
 
 .search input{border:0;background:transparent;font:inherit;font-size:12.5px;color:#2A2E33;outline:none;width:100%}
+/* An example is not a value. The goal box and the two model fields carried theirs in the same ink as real text, so a
+   person could not tell whether they had set a model up or whether the words in the box were theirs. */
+input::placeholder,textarea::placeholder{color:var(--faint)}
 .search input::placeholder{color:var(--faint)}
 .foot .key.taken{border-color:var(--failed);color:var(--failed)}
 .foot .sched{font-size:11.5px;color:var(--muted)}

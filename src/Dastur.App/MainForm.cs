@@ -1708,6 +1708,19 @@ public sealed class MainForm : Form
                 "(document.getElementById('askview')||{}).offsetHeight > 0 ? 'ask' : 'not-ask'");
             report["viewShown"] = Trim(shown, 20);
 
+            // An example is not a value. The goal box and the model fields used to carry their examples in the same ink
+            // as real text, so a person could not tell whether the words in the box were theirs or whether a model was
+            // set up. The placeholder's colour is read here, and the box has to be empty behind it.
+            report["askGoalEmpty"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.getElementById('askGoal').value === '')"), 10);
+            report["goalInkSameAsExample"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const el = document.getElementById('askGoal');" +
+                " const v = getComputedStyle(el).color; const p = getComputedStyle(el, '::placeholder').color;" +
+                " return String(v === p); })()"), 10);
+            report["askGoalInk"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const el = document.getElementById('askGoal');" +
+                " return getComputedStyle(el).color + ' / example ' + getComputedStyle(el, '::placeholder').color; })()"), 80);
+
             // Naming a model is the one thing Ask needs that a person could not do before: an .exe cannot set an
             // environment variable. The two fields are typed into and saved the way a person does it, and what is on
             // disk afterwards is what the next Ask will use.
