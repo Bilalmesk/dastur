@@ -27,6 +27,21 @@ only because the audit was required to report a fault that had been put there on
 Where the broken state can be made in the page, the check makes it itself, inside one script: the page redraws from the
 app's state between two round trips, so a false state made in one call is gone before the next one reads it.
 
+## A check must say which failure it is, not only that it failed
+
+One indistinguishable "no" for several different causes costs a run to diagnose, and it costs it at the moment you least
+want to spend one. Two examples from the same afternoon, both in checks that were otherwise correct:
+
+- a gate asked the page for a height and parsed the number, so a height of `523.5` read as no height at all: a window
+  that never laid out and a window that laid out at a fractional size gave the same "no". It answers `laid-out` or
+  `not-yet` now.
+- a capture named the view it was photographing only after waiting for it to appear, so a capture that threw reported
+  `''` - and the failure said "the picture was taken of '' instead of 'activity'", which is true and useless. It names
+  the view first now, and the loop prints the capture's own error before it complains.
+
+The practical form: give each cause its own word, and make the failure carry the reading it failed on. If a check can
+only say "no", it will be debugged by whoever wrote it, from memory, on a machine that is not the runner.
+
 ## Other rules that came from being wrong
 
 - **A wait that returns at its bound has failed**, whatever state it then reads. `20038 ms of a 20000 ms bound` is a
