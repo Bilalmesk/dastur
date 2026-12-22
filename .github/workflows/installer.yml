@@ -496,6 +496,14 @@ jobs:
             if ($bgJson.cardChosenAfter -lt 0 -or $bgJson.cardChosenAfterIndex -ne $bgJson.cardPressed) {
               throw "pressing Enter on card $($bgJson.cardPressed) with the keyboard chose '$($bgJson.cardChosenAfterIndex)' instead; '$($bgJson.cardChosenBefore)' was chosen before"
             }
+            # The search box has to find a skill by what it does: the word below is in the steps and not in the name.
+            if ($bgJson.searchByStep -notmatch "^1\|notepad note") {
+              throw "searching for a word that is only in the skill's steps found '$($bgJson.searchByStep)' instead of the skill"
+            }
+            if ($bgJson.searchByNothing -notmatch "^0\|") {
+              throw "searching for a word in nothing still showed '$($bgJson.searchByNothing)'"
+            }
+            Say "the search box finds a skill by its steps ('$($bgJson.searchByStep)') and finds nothing for a word in neither ('$($bgJson.searchByNothing)')"
             Say "the shelf works from the keyboard: card $($bgJson.cardPressed) took the focus with a ring and Enter chose it in $($bgJson.cardChosenAfter) ms, where '$($bgJson.cardChosenBefore)' was chosen before"
             # A run that stopped before its first step has no steps that did what the skill says, so the panel leaves that
             # section out rather than contradicting the failure printed above it.

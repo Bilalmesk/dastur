@@ -119,6 +119,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- the shelf works from the keyboard, proved on the installed build: a card is a tab stop, draws a ring when it has the
+  keyboard, and Enter chooses it - card 1 chosen in **0 ms** where card 0 was chosen before (bbeb8f5);
+- the search box finds a skill by what it does, not only by its name, and a word in neither the name nor the steps
+  finds nothing;
 - the Ask box opened holding its example as a real value: a textarea was left out of the placeholder loop and fell
   through to the one that writes text into an element, so "Put the words hello into the note and save it" was in the
   box in real ink and Do it would have run the example as the person's words. Found by a check that asks whether the

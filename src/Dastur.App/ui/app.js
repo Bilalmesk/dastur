@@ -636,9 +636,13 @@ function renderShelf() {
     ? `${n} ${n === 1 ? "skill" : "skills"}`
     : `${n} ${n === 1 ? "مهارة" : "مهارات"}`;
   const needle = (document.getElementById("find").value || "").trim().toLowerCase();
+  // What the skill does, not only what it is called: a person looking for the one that saves their note types "save"
+  // and expects to find it even when the skill is called something else.
+  const says = (skill) => [skill.name, ...(skill.stepDetail || []).map((s) => `${s.plain} ${s.text}`)]
+    .join(" ").toLowerCase();
   const shown = state.skills
     .map((skill, i) => ({ skill, i }))
-    .filter(({ skill }) => !needle || skill.name.toLowerCase().includes(needle));
+    .filter(({ skill }) => !needle || says(skill).includes(needle));
 
   if (!shown.length) {
     grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(t().noMatch)}</div>`;

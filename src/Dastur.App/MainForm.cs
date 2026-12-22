@@ -1685,6 +1685,20 @@ public sealed class MainForm : Form
             _library.Delete(probeId);
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
 
+            // The search box finds a skill by what it does, not only by what it is called: a person looking for the one
+            // that saves their note types "save" and expects it. A word in neither the name nor the steps finds nothing,
+            // which is what makes the first half of this mean something.
+            const string typeInSearch = "(() => { const f = document.getElementById('find');" +
+                                        " f.value = 'ARG'; f.dispatchEvent(new Event('input', { bubbles: true }));" +
+                                        " return 'ok'; })()";
+            const string cardsNamed = "(() => { const c = document.querySelector('.card h3');" +
+                                      " return String(document.querySelectorAll('.card').length) + '|' + (c ? c.innerText : ''); })()";
+            await _web.CoreWebView2.ExecuteScriptAsync(typeInSearch.Replace("ARG", "WindowPresent"));
+            report["searchByStep"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(cardsNamed), 120);
+            await _web.CoreWebView2.ExecuteScriptAsync(typeInSearch.Replace("ARG", "zzz-not-here"));
+            report["searchByNothing"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(cardsNamed), 120);
+            await _web.CoreWebView2.ExecuteScriptAsync(typeInSearch.Replace("ARG", ""));
+
             report["ceilingChangedTheCard"] = Trim(ceilingText, 120) != Trim(changed, 120);
             // A run that finished is not a run that was cut off. The skill has to have steps for this to prove
             // anything, and the record has to be the one the ceiling wrote.
