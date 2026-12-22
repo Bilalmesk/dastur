@@ -2076,10 +2076,13 @@ public sealed class MainForm : Form
             // a button that teaches people to ignore it.
             if (!string.IsNullOrWhiteSpace(_stubModel))
             {
+                // Focused, then typed, then pressed, in one script and with no input event: the field is redrawn from
+                // the saved settings whenever anything changes, so a value set without focus was put back to the saved
+                // address before the button read it - which is what made this leg test the wrong address and report the
+                // sentence for an address nothing answers on. A person typing is focused, which is why they never meet it.
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "(() => { const u = document.getElementById('modelUrl');" +
-                    " u.value = '" + _stubModel + "';" +
-                    " u.dispatchEvent(new Event('input', { bubbles: true }));" +
+                    " u.focus(); u.value = '" + _stubModel + "';" +
                     " document.getElementById('modelTest').click(); })()");
                 report["modelTestGoodBusy"] = await WaitForPage(testBusy, v => v.Trim() == "true", 5_000);
                 report["modelTestGoodWaitedMs"] = await WaitForPage(testBusy, v => v.Trim() == "false", 40_000);
