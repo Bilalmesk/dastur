@@ -1614,6 +1614,25 @@ public sealed class MainForm : Form
             report["runWhysShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const r = " + openable + "; return String(r ? r.querySelectorAll('.rs .why').length : 0); })()"), 10);
 
+            // The shelf is the whole app for someone who does not use a mouse. A card has to be reachable by Tab, say
+            // so when it has the keyboard, and open on Enter - and the check reads the selection before and after,
+            // because with one skill on the shelf "the panel shows it" is true whether the key worked or not.
+            report["cardSelectedBefore"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.querySelectorAll('.card.sel').length)"), 10);
+            report["cardTabIndex"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const c = document.querySelector('.card'); return String(c ? c.tabIndex : -99); })()"), 10);
+            report["cardFocusRing"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const c = document.querySelector('.card'); if (!c) return 'no card';" +
+                " c.focus(); const s = getComputedStyle(c);" +
+                " return document.activeElement === c ? (parseFloat(s.outlineWidth) > 0 ? 'ring' : 'no ring') : 'not focusable'; })()"), 20);
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const c = document.querySelector('.card'); if (!c) return 'no card';" +
+                " c.focus(); c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return 'ok'; })()");
+            report["cardSelectedAfterEnter"] = await WaitForPage(
+                "String(document.querySelectorAll('.card.sel').length)", v => v.Trim() == "1", 5_000);
+            report["cardSelectedAfter"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.querySelectorAll('.card.sel').length)"), 10);
+
             // Nothing on this view may be wider than the view. A reason that runs off the right edge is a reason a
             // person cannot read, and the picture showed one doing it while the text was in the page all along.
             report["activityOverflow"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(

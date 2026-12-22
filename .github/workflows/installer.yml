@@ -487,6 +487,16 @@ jobs:
               throw "$($bgJson.marksOffTheirLine) run(s) in Activity had their mark off the skill's line"
             }
             Say "every run's mark in Activity sits on the skill's own line"
+            # The shelf has to work without a mouse: reachable by Tab, visible when it has the keyboard, and Enter opens
+            # the skill. The selection is read before and after, because with one skill on the shelf the panel shows it
+            # either way.
+            if ($bgJson.cardTabIndex -ne "0") { throw "a card on the shelf cannot be reached with the keyboard: tabIndex '$($bgJson.cardTabIndex)'" }
+            if ($bgJson.cardFocusRing -ne "ring") { throw "a card with the keyboard shows no ring, so a person cannot see where they are: '$($bgJson.cardFocusRing)'" }
+            if ($bgJson.cardSelectedBefore -ne "0") { throw "a card was already marked as chosen before anything was pressed: '$($bgJson.cardSelectedBefore)'" }
+            if ($bgJson.cardSelectedAfterEnter -lt 0 -or $bgJson.cardSelectedAfter -ne "1") {
+              throw "pressing Enter on a card with the keyboard did not choose it: before '$($bgJson.cardSelectedBefore)', after '$($bgJson.cardSelectedAfter)'"
+            }
+            Say "the shelf works from the keyboard: a card takes the focus with a ring, and Enter chooses it in $($bgJson.cardSelectedAfterEnter) ms"
             # A run that stopped before its first step has no steps that did what the skill says, so the panel leaves that
             # section out rather than contradicting the failure printed above it.
             if ($bgJson.whyAfterNoStepRun -ne "hidden") {

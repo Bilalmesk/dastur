@@ -275,7 +275,8 @@ function card(skill, index) {
       ? `${esc(when(skill.lastRunAt))} · <span class="num ltr">${skill.ms} ms</span>`
       : esc(when(skill.lastRunAt));
   const why = skill.status === "failed" && skill.reason ? `<div class="why">${esc(skill.reason)}</div>` : "";
-  return `<div class="card ${index === selected ? "sel" : ""}" data-i="${index}">
+  // Reachable without a mouse: the shelf is the whole app for someone who does not use one.
+  return `<div class="card ${index === selected ? "sel" : ""}" data-i="${index}" tabindex="0" role="button">
     <div class="top">
       <div><h3>${esc(skill.name)}</h3>${meta ? `<div class="meta">${meta}</div>` : ""}${why}</div>
       ${skill.id === runningId ? `<div class="pill running">${esc(t().running)}</div>` : statusPill(skill)}
@@ -647,9 +648,17 @@ function renderShelf() {
 
   grid.innerHTML = shown.map(({ skill, i }) => card(skill, i)).join("");
   grid.querySelectorAll(".card").forEach((el) => {
-    el.addEventListener("click", () => {
+    const pick = () => {
       selected = Number(el.dataset.i);
       render();
+      // The card is redrawn by the render above, so the new one takes the focus back: a person tabbing through the
+      // shelf should not be thrown back to the top of the window by choosing something.
+      const again = document.querySelector(`.card[data-i="${el.dataset.i}"]`);
+      if (again) again.focus();
+    };
+    el.addEventListener("click", pick);
+    el.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); }
     });
   });
   panel(state.skills[selected] ?? state.skills[0]);

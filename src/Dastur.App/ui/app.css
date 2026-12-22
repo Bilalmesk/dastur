@@ -49,6 +49,8 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;box-shadow:var(--shadow);cursor:pointer}
 .card.sel{border-color:#BFD9D2;box-shadow:0 0 0 3px rgba(14,106,91,.08),var(--shadow)}
+/* What has the keyboard has to be visible, or the keyboard is useless: a ring on the card, and on a run in Activity. */
+.card:focus-visible,.runs .run:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .card .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .card h3{font-size:14.5px;font-weight:600}
 .meta{color:var(--muted);font-size:12px;margin-top:3px}
