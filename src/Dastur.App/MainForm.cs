@@ -3062,7 +3062,10 @@ public sealed class MainForm : Form
         " const probe = document.createElement('div'); probe.id = 'audit-probe';" +
         " probe.innerHTML = \"<div id='audit-probe-wide' style='width:40px'>\" +" +
         "  \"<span style='white-space:nowrap'>a sentence that cannot fit in forty pixels</span></div>\" +" +
-        "  \"<div><span class='dot failed'></span><span style='display:inline-block;margin-top:30px'>words</span></div>\";" +
+        // A block span, not an inline-block with a top margin: an inline-block shares the line's baseline, so the dot and
+        // the words stayed on one line and the fault was not a fault. A block starts a line of its own, below the dot.
+        "  \"<div style='width:120px'><span class='dot failed'></span>\" +" +
+        "  \"<span style='display:block;margin-top:26px'>words</span></div>\";" +
         " document.body.appendChild(probe);" +
         " const p = audit([probe]); out.probe = p.bad; out.probeSeen = p.seen; probe.remove();" +
         " out.restored = audit([document.body]).bad;" +
