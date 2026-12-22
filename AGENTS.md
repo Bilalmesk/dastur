@@ -42,6 +42,31 @@ want to spend one. Two examples from the same afternoon, both in checks that wer
 The practical form: give each cause its own word, and make the failure carry the reading it failed on. If a check can
 only say "no", it will be debugged by whoever wrote it, from memory, on a machine that is not the runner.
 
+## Say how much it looked at
+
+A check that reports clean without a count is a formality, and the count is what turns "clean" into evidence. The layout
+audit below spent an afternoon reporting a clean window because it looked for three element ids on a screen that has
+none of them: the shelf has no container of its own, so the audit measured nothing and "nothing" is exactly what a clean
+window reports. Nothing about it looked wrong - it had a probe, the probe fired, and the reading was still empty.
+
+The fix is a number in the reading: how many boxes it measured, how many views were on screen, where the probe went. The
+workflow then requires a minimum - twenty boxes in each language, two inside the injected fault - so a clean reading with
+three boxes fails loudly instead of passing quietly.
+
+Requiring a minimum is the part most people skip. It is also the part that catches the case where the check is right,
+the probe is right, and the thing they are both looking at does not exist.
+
+## How these rules came to exist
+
+In one day, six checks were written or changed here and five of them were wrong, in five different ways: a right-to-left
+box whose overflow `scrollWidth` cannot see, a page audited before it was laid out, a gate that parsed a number and so
+read a fractional height as no height, a capture that named its view after waiting for it, and an audit that measured
+nothing because the ids it looked for were not in the page. Not one of those six runs found a fault in the app.
+
+That is the honest headline, and it is the reason this file is short and the rules are absolute: the measuring of a
+window was wrong five times before the window was ever wrong once. Expect the same ratio, and spend the effort on the
+instrument.
+
 ## Other rules that came from being wrong
 
 - **A wait that returns at its bound has failed**, whatever state it then reads. `20038 ms of a 20000 ms bound` is a
