@@ -116,6 +116,12 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 /* The step that stopped the run: its number says so, and what it was called with sits under it in the panel's own
    small type, because "found" and "used" are evidence rather than the step's description repeated. */
 .step .n.bad{background:var(--failed-soft,#FDECEC);color:var(--failed)}
+/* What they pointed at, at the top of the panel: the change is about the step that failed, and it should not be
+   something they have to scroll to find. */
+.picked{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line-strong);
+  border-radius:10px;background:#FCFBF8;font-size:12.5px;color:#3D4247}
+.picked span{flex:1 1 100%}
+.step .what .btn.pick{margin-top:6px;font-size:11.5px;padding:3px 9px}
 .step .what .found{color:#5A6068;font-size:11.5px;font-style:normal;font-family:Consolas,monospace;direction:ltr;
   unicode-bidi:isolate;display:block;margin-top:2px;overflow-wrap:anywhere}
 .step .n{margin-top:1px}

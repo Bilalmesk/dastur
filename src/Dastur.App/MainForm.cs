@@ -564,6 +564,57 @@ public sealed class MainForm : Form
                 _askStop = true;
                 break;
 
+            case "pick":
+            {
+                // The person points at the control the step should have used. The window gets out of the way, the click
+                // is read from the accessibility tree, and what came back is offered as a change to that one step.
+                var id = Field(e.WebMessageAsJson, "id") ?? "";
+                var at = int.TryParse(Field(e.WebMessageAsJson, "index"), out var parsed) ? parsed : -1;
+                if (id.Length > 0 && at >= 0) _ = PickForStepAsync(id, at);
+                break;
+            }
+
+            case "retarget":
+            {
+                // The change is a rewrite of the step, not a correction appended to it: a skill that accumulates "use this
+                // instead" overrides is unreadable within a month. What it used before stays in that run's history.
+                var id = Field(e.WebMessageAsJson, "id") ?? "";
+                var at = int.TryParse(Field(e.WebMessageAsJson, "index"), out var parsed) ? parsed : -1;
+                var target = JsonSerializer.Deserialize<ElementTarget>(Field(e.WebMessageAsJson, "target") ?? "null");
+                if (id.Length > 0 && at >= 0 && target is not null)
+                {
+                    Skill? skill = null;
+                    try { skill = _library.Load(id); } catch { }
+                    if (skill is not null && at < skill.Steps.Count)
+                    {
+                        var step = skill.Steps[at];
+                        var before = step.Target;
+                        // The anchor is what lets a replay act without searching, so it is cleared rather than carried:
+                        // a control found somewhere else has no anchor on the screen the skill was recorded on.
+                        target.AnchorX = null;
+                        target.AnchorY = null;
+                        step.Target = target;
+                        try
+                        {
+                            _library.Save(skill);
+                            Post(new
+                            {
+                                type = "retargeted", ok = true, id, index = at,
+                                said = $"step {at + 1} now uses {Describe(target)}",
+                                was = before is null ? "" : Describe(before),
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            step.Target = before;
+                            Post(new { type = "retargeted", ok = false, id, index = at, said = ex.Message });
+                        }
+                    }
+                }
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                break;
+            }
+
             case "model-test":
             {
                 // Test asks the address one small question, without saving anything: a person who has typed an address
@@ -1191,6 +1242,65 @@ public sealed class MainForm : Form
     }
 
     /// <summary>
+    /// The person points at the control a step should have used. The window gets out of the way so they can see the thing
+    /// they are pointing at, the click is read from the accessibility tree, and what came back is offered as a change to
+    /// that one step - offered, not applied: the person presses once more to make it so.
+    /// </summary>
+    private async Task PickForStepAsync(string id, int index)
+    {
+        try
+        {
+            Post(new { type = "picking", id, index });
+            var was = WindowState;
+            WindowState = FormWindowState.Minimized;
+            await Task.Delay(400);
+
+            var point = await Task.Run(() => ClickPicker.WaitForClick(TimeSpan.FromSeconds(60)));
+            WindowState = was == FormWindowState.Minimized ? FormWindowState.Normal : was;
+
+            if (point is null)
+            {
+                Post(new { type = "picked", id, index, found = false, said = "nothing was clicked, so nothing was changed" });
+                return;
+            }
+
+            ElementTarget? target;
+            using (var observer = new UiaObserver()) target = observer.ElementAt(point.Value.X, point.Value.Y);
+            if (target is null)
+            {
+                Post(new
+                {
+                    type = "picked", id, index, found = false,
+                    said = "that point has no control a program can name, so nothing was changed",
+                });
+                return;
+            }
+
+            Post(new
+            {
+                type = "picked", id, index, found = true,
+                said = Describe(target),
+                target = JsonSerializer.Serialize(target),
+            });
+        }
+        catch (Exception ex)
+        {
+            try { WindowState = FormWindowState.Normal; } catch { }
+            Post(new { type = "picked", id, index, found = false, said = ex.Message });
+        }
+    }
+
+    /// <summary>A control as a person reads it: the name, the kind of control, and the program it belongs to.</summary>
+    private static string Describe(ElementTarget target)
+    {
+        var bits = new List<string>();
+        if (!string.IsNullOrWhiteSpace(target.Name)) bits.Add("\"" + target.Name + "\"");
+        if (!string.IsNullOrWhiteSpace(target.ControlType)) bits.Add(target.ControlType!);
+        if (!string.IsNullOrWhiteSpace(target.Process)) bits.Add("in " + target.Process);
+        return bits.Count == 0 ? "a control with no name" : string.Join(" ", bits);
+    }
+
+    /// <summary>
     /// Teaches a skill from the installed window, the way a person does it: press Teach, do the task in the other
     /// window with a real hand on the keyboard and the mouse, press Stop, name it, and then run it from the window.
     /// The input is synthesised with SendInput, which is what a hand produces as far as the hook can tell; the run
@@ -1803,6 +1913,72 @@ public sealed class MainForm : Form
                 " v.innerHTML = keep; out.afterRestore = measure();" +
                 " return JSON.stringify(out); })()";
             report["panelHeadProbe"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(headProbe), 600);
+
+            // A step that failed can be repaired where it is explained. A probe skill looks for a control that is not
+            // there, fails, and the panel marks that step; the person points at the control it should have used, the
+            // step is rewritten, and the file says so. This is the whole loop: fail, see, point, change.
+            var probe = new Dastur.Core.Model.Skill
+            {
+                Id = "repair-probe",
+                Name = "repair probe",
+                Origin = "taught",
+                Steps =
+                {
+                    new Dastur.Core.Model.Step
+                    {
+                        Index = 0,
+                        Kind = Dastur.Core.Model.StepKind.SetText,
+                        Target = new ElementTarget
+                        {
+                            Process = "notepad", ControlType = "Edit", Name = "no-such-field-for-the-check",
+                        },
+                        Text = "typed by the probe",
+                    },
+                },
+            };
+            _library.Save(probe);
+            Post(new { type = "run", id = "repair-probe" });
+            report["repairFailedAfterMs"] = await WaitForPage(
+                "(document.querySelector('.card.sel')||{}).innerText || ''",
+                v => v.Contains("repair probe", StringComparison.OrdinalIgnoreCase) && v.Contains("Failed", StringComparison.OrdinalIgnoreCase),
+                30_000);
+            report["repairPickOffered"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const b = document.querySelector('.pick'); return b ? b.innerText : 'no picker'; })()"), 60);
+            report["repairFoundLine"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const f = document.querySelector('#panelBody .step .found'); return f ? f.innerText : 'no line'; })()"), 120);
+
+            // Point at the field in the test app, the way a person would: the window is out of the way by then.
+            await _web.CoreWebView2.ExecuteScriptAsync("document.querySelector('.pick').click()");
+            await Task.Delay(900);
+            var probeField = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
+            Bounds? probeBounds = null;
+            using (var resolver = new UiaResolver())
+                probeBounds = ElementMatcher.Choose(probeField, resolver.Find(probeField)).Element?.Target.LastBounds;
+            report["repairTargetFound"] = probeBounds is not null;
+            if (probeBounds is not null) new WinInput().Click(probeBounds.CenterX, probeBounds.CenterY);
+
+            report["repairPickedAfterMs"] = await WaitForPage(
+                "(document.querySelector('.picked span')||{}).innerText || ''", v => v.Trim().Length > 5, 20_000);
+            report["repairPickedSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.querySelector('.picked span')||{}).innerText || ''"), 160);
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('pickedUse').click()");
+            report["repairSaidAfterMs"] = await WaitForPage(
+                "(document.getElementById('lastResult')||{}).innerText || ''",
+                v => v.Contains("Changed") || v.Contains("now uses"), 15_000);
+            report["repairSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('lastResult')||{}).innerText || ''"), 160);
+
+            // And the file: the step's own target is the one that was picked, not a correction appended beside it.
+            var repaired = _library.Load("repair-probe");
+            report["repairStepTarget"] = repaired.Steps[0].Target is { } fixedTarget
+                ? $"{fixedTarget.Process} {fixedTarget.ControlType} {fixedTarget.AutomationId} {fixedTarget.Name}"
+                : "no target";
+            report["repairStepCount"] = repaired.Steps.Count;
+
+            // The probe is taken away again: it was written for this check, and a skill nobody taught has no business on
+            // the shelf a later check counts.
+            report["repairProbeRemoved"] = _library.Delete("repair-probe");
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
 
             // A green tick beside "Failed" is the window saying two things at once: the mark in the last-runs list has to
             // follow the run.

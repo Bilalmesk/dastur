@@ -820,6 +820,28 @@ jobs:
               throw "the panel does not say what a step typed: '$($bgJson.panelFound)'"
             }
             Say "the panel says what the steps were called with, in $($bgJson.panelFoundWaitedMs) ms: $($bgJson.panelFound)"
+            # A step that failed can be repaired where it is explained: fail, see what it was called with, point at the
+            # control it should have used, and the step is rewritten rather than annotated.
+            if ([int]$bgJson.repairFailedAfterMs -lt 0) { throw "the probe skill never showed as failed, so there was no failing step to repair" }
+            if ($bgJson.repairPickOffered -notmatch "Point at the control") {
+              throw "a failed step does not offer to be pointed at the right control: '$($bgJson.repairPickOffered)'"
+            }
+            if ($bgJson.repairFoundLine -notmatch "no control matched") {
+              throw "the failed step does not say it matched no control: '$($bgJson.repairFoundLine)'"
+            }
+            if ($bgJson.repairTargetFound -ne "true") { throw "the check could not find the control it meant to point at" }
+            if ([int]$bgJson.repairPickedAfterMs -lt 0) { throw "pointing at a control produced no proposal" }
+            if ($bgJson.repairPickedSaid -notmatch "You picked") {
+              throw "the proposal does not say what was picked: '$($bgJson.repairPickedSaid)'"
+            }
+            if ([int]$bgJson.repairSaidAfterMs -lt 0) { throw "using the picked control said nothing" }
+            if ($bgJson.repairStepTarget -notmatch "body") {
+              throw "the step was not rewritten to the control that was picked: '$($bgJson.repairStepTarget)'"
+            }
+            if ([int]$bgJson.repairStepCount -ne 1) {
+              throw "the repair appended something instead of rewriting the step: the skill has $($bgJson.repairStepCount) steps"
+            }
+            Say "a failed step was pointed at the right control and rewritten in $($bgJson.repairPickedAfterMs) ms: '$($bgJson.repairPickedSaid)' -> '$($bgJson.repairSaid)'"
             if ($bgJson.cardTabIndex -ne "0") { throw "a card on the shelf cannot be reached with the keyboard: tabIndex '$($bgJson.cardTabIndex)'" }
             if ($bgJson.cardFocusRing -ne "ring") { throw "a card with the keyboard shows no ring, so a person cannot see where they are: '$($bgJson.cardFocusRing)'" }
             if ($bgJson.cardPressed -eq "only-one") { throw "the shelf had one card, so pressing Enter could not be told apart from what was already chosen" }

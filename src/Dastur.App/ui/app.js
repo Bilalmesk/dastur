@@ -64,6 +64,12 @@ const strings = {
     empty: "",
     changes: "changes something",
     foundIt: (what) => `found ${what}`,
+    pickFor: "Point at the control",
+    picking: "Click the control this step should use.",
+    pickedWhat: (what) => `You picked ${what}.`,
+    pickedUse: "Use this",
+    pickedLeave: "Leave it",
+    retargeted: (what) => `Changed: ${what}`,
     usedIt: (what) => `used “${what}”`,
     repaired: "repaired by the healer",
     run: "Run",
@@ -163,6 +169,12 @@ const strings = {
     empty: "",
     changes: "يغيّر شيئًا",
     foundIt: (what) => `وجد ${what}`,
+    pickFor: "أشِر إلى العنصر",
+    picking: "انقر العنصر الذي يجب أن تستخدمه هذه الخطوة.",
+    pickedWhat: (what) => `اخترت ${what}.`,
+    pickedUse: "استخدم هذا",
+    pickedLeave: "اتركه",
+    retargeted: (what) => `تم التغيير: ${what}`,
     usedIt: (what) => `استخدم «${what}»`,
     repaired: "أصلحها المُصلح",
     run: "شغّل",
@@ -259,6 +271,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 // Stop button is behind this one. The app sends the key when a lesson starts; without it the bar still reads as a
 // sentence rather than a template.
 let teachStopKey = "";
+
+// The control a person pointed at for a step that failed, waiting for them to say yes. Kept outside the render so a
+// redraw cannot lose it, and cleared as soon as it is used or dropped.
+let pickedFor = null;
 const teachingText = () => t().teaching.replace("{key}", teachStopKey || t().stop);
 
 function applyLanguage() {
@@ -368,7 +384,9 @@ function panel(skill) {
         s.note ? `<small>${esc(s.note)}</small>` : ""
       }${s.found ? `<small class="found">${esc(t().foundIt(s.found))}</small>` : ""}${
         s.used ? `<small class="found">${esc(t().usedIt(s.used))}</small>` : ""
-      }${s.ms > 0 ? `<small class="num ltr">${s.ms} ms</small>` : ""}</div>
+      }${s.ms > 0 ? `<small class="num ltr">${s.ms} ms</small>` : ""}${
+        failed ? `<button class="btn quiet pick" data-step="${s.index - 1}">${esc(t().pickFor)}</button>` : ""
+      }</div>
     </div>`;
   }).join("");
 
@@ -763,6 +781,33 @@ function renderShelf() {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); }
     });
   });
+  body.querySelectorAll(".pick").forEach((el) => el.addEventListener("click", () => {
+    const stepIndex = Number(el.dataset.step);
+    pickedFor = { id: skill.id, index: stepIndex, target: "", said: "", found: false, picking: true };
+    panel(skill);
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "pick", id: skill.id, index: String(stepIndex) });
+  }));
+
+  // What they pointed at, offered as a change to that one step. The step is rewritten, not annotated: a skill that
+  // collects "use this instead" overrides stops being readable, and what it used before is in that run's history.
+  if (pickedFor && pickedFor.id === skill.id && !pickedFor.picking) {
+    const block = document.createElement("div");
+    block.className = "picked";
+    block.innerHTML = `<span>${esc(pickedFor.found ? t().pickedWhat(pickedFor.said) : pickedFor.said)}</span>` +
+      (pickedFor.found ? `<button class="btn primary" id="pickedUse">${esc(t().pickedUse)}</button>` : "") +
+      `<button class="btn quiet" id="pickedLeave">${esc(t().pickedLeave)}</button>`;
+    body.prepend(block);
+    const use = document.getElementById("pickedUse");
+    if (use) use.addEventListener("click", () => {
+      const change = pickedFor;
+      pickedFor = null;
+      if (window.chrome?.webview) {
+        window.chrome.webview.postMessage({ type: "retarget", id: change.id, index: String(change.index), target: change.target });
+      }
+    });
+    document.getElementById("pickedLeave").addEventListener("click", () => { pickedFor = null; render(); });
+  }
+
   // The invitation is a button, so the keyboard reaches it the same way it reaches a card.
   const add = document.getElementById("addSkill");
   if (add) add.addEventListener("click", () => {
@@ -907,6 +952,28 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       show("skills");
       render();
     }
+  }
+
+  if (message?.type === "picking") {
+    // The window has gone out of the way so the person can see what they are pointing at. The sentence is on screen for
+    // when it comes back, in case they clicked and the click was missed.
+    const line = document.getElementById("lastResult");
+    line.className = "lastresult";
+    line.textContent = t().picking;
+  }
+
+  if (message?.type === "picked") {
+    pickedFor = {
+      id: message.id, index: Number(message.index), target: message.target || "",
+      said: String(message.said || ""), found: !!message.found, picking: false,
+    };
+    render();
+  }
+
+  if (message?.type === "retargeted") {
+    const line = document.getElementById("lastResult");
+    line.className = "lastresult " + (message.ok ? "good" : "bad");
+    line.textContent = message.ok ? t().retargeted(message.said) : String(message.said || "");
   }
 
   if (message?.type === "model-tested") {
