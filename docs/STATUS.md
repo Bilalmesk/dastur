@@ -930,6 +930,10 @@ click. The question names both controls, so the person can see what it found.
 The trade is deliberate: an application that renames a button past all recognition now asks the person rather than
 guessing. That is the right way round - a wrong click can hit Send or Delete, and asking costs a glance.
 
+With corroboration deciding, the floor's job is a smaller one than it was this morning: it no longer separates a good
+proposal from a bad one, it only throws away proposals too weak to be worth checking at all. 0.60 stays as that bin,
+and nothing more is asked of it.
+
 Position is a fallback for the case where the words changed language, and it is the most dangerous thing to trust on
 its own: Save sits next to Delete, and the neighbour of the right control is often the destructive one. So position
 only corroborates when **exactly one** control of that kind, in that application, stands inside the radius of where the
