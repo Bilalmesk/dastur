@@ -20,7 +20,8 @@ on:
       # A change to what Ask does, or to what the Ask view draws, is a change to this proof: the engine tests say the
       # steps are right, and only this job says a real model, in the installed window, gets a real task done.
       - 'src/Dastur.Core/Ask/**'
-      - 'src/Dastur.App/ui/app.js'
+      # The whole page, not just the script: a change to the markup is a change to what this job photographs.
+      - 'src/Dastur.App/ui/**'
       - 'src/Dastur.App/MainForm.cs'
       # The observer is what the run reads the screen with. A change there changes what the ask judges.
       - 'src/Dastur.Windows/**'
