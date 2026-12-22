@@ -119,6 +119,9 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- pressing that button shows the shelf: a run is drawn there - the card says Running and the steps arrive one by one -
+  and leaving the person on the Ask view would show them nothing at all while their task happened. The ask job now
+  fails when pressing Run does not land on the shelf, and says how long it took;
 - that button is quiet, not primary: two green buttons side by side leave a person choosing between the thing they came
   to do and the result of having done it;
 - the Ask view offers to run what it just kept: a person asks for a task, the window keeps it, and the next thing they

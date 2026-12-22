@@ -914,6 +914,9 @@ document.getElementById("askRun").addEventListener("click", () => {
   if (!id || !window.chrome?.webview) return;
   document.getElementById("askRun").hidden = true;
   window.chrome.webview.postMessage({ type: "run", id });
+  // A run is drawn on the shelf: the card says Running and its steps arrive one by one. Leaving the person on the Ask
+  // view after pressing Run would show them nothing at all while their task happened.
+  show("skills");
 });
 
 document.getElementById("askStop").addEventListener("click", () => {

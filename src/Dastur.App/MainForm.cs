@@ -1845,6 +1845,21 @@ public sealed class MainForm : Form
             report["runButtonAfterAnswer"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const b = document.getElementById('askRun');" +
                 "return b && !b.hidden ? 'shown:' + (b.dataset.id || '') : 'hidden'; })()"), 80);
+
+            // Pressing it has to take the person somewhere the run is visible: the shelf draws the card as Running and
+            // its steps arrive one by one, and the Ask view would show nothing while their task happened.
+            if (!string.IsNullOrEmpty(said) && said.Contains("kept", StringComparison.OrdinalIgnoreCase))
+            {
+                await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('askRun').click()");
+                // Waits for the shelf to be the view that is showing, rather than sleeping at it and reading whatever
+                // the page happened to have done.
+                report["viewSwitchMs"] = await WaitUntil(
+                    async () => Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "document.querySelector('main.main').hidden ? '' : 'skills'"), 10) == "skills", 10_000);
+                report["viewAfterRunPress"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('askview').hidden ? 'ask-hidden' : 'ask-shown') + ',' + " +
+                    "(document.querySelector('main.main').hidden ? 'skills-hidden' : 'skills-shown')"), 40);
+            }
             report["askWaitedMs"] = waitedMs;
         }
         catch (Exception ex)

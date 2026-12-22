@@ -228,6 +228,12 @@ jobs:
               throw "the ask was kept but the window did not offer to run it: '$($json.runButtonAfterAnswer)'"
             }
             Say "the window offers to run what it kept: $($json.runButtonAfterAnswer)"
+            # Pressing it has to take the person somewhere the run is visible: the shelf draws the card as Running and
+            # its steps arrive one by one, and the Ask view would show nothing while their task happened.
+            if ($json.viewAfterRunPress -notmatch 'skills-shown') {
+              throw "pressing Run left the person on '$($json.viewAfterRunPress)' instead of the shelf"
+            }
+            Say "pressing Run showed the shelf after $($json.viewSwitchMs) ms: $($json.viewAfterRunPress)"
           }
 
           # The step list is what a person reads in the window: no automation id, class name, extension or folder in it.
