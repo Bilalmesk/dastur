@@ -44,6 +44,14 @@ public sealed class ModelHealer : IHealer
         _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds) };
     }
 
+    private string? _lastNote;
+
+    private static bool RefusesPictures(System.Net.HttpStatusCode status) => status is
+        System.Net.HttpStatusCode.BadRequest or
+        System.Net.HttpStatusCode.RequestEntityTooLarge or
+        System.Net.HttpStatusCode.UnsupportedMediaType or
+        System.Net.HttpStatusCode.UnprocessableEntity;
+
     public HealProposal? Propose(HealRequest request)
     {
         if (!_options.IsConfigured)
@@ -51,7 +59,8 @@ public sealed class ModelHealer : IHealer
 
         var started = Environment.TickCount64;
         var candidates = request.Candidates.Take(_options.MaxCandidates).ToList();
-        var payload = BuildPayload(request, candidates);
+        _lastNote = null;
+        var payload = BuildPayload(request, candidates, request.ScreenshotPng);
         var url = _options.BaseUrl.TrimEnd('/') + "/chat/completions";
 
         using var message = new HttpRequestMessage(HttpMethod.Post, url)
@@ -63,8 +72,32 @@ public sealed class ModelHealer : IHealer
 
         using var response = _http.Send(message);
         var body = new StreamReader(response.Content.ReadAsStream()).ReadToEnd();
-        if (!response.IsSuccessStatusCode)
+        var sawTheScreen = request.ScreenshotPng is { Length: > 0 };
+
+        // A model that cannot read a picture answers 400 to one, and a healer that gives up there is a healer that
+        // never works on a text-only model - which is the common case on a laptop. The same question is asked again
+        // with the control list alone, and what happened is recorded rather than hidden.
+        if (!response.IsSuccessStatusCode && sawTheScreen && RefusesPictures(response.StatusCode))
+        {
+            var firstStatus = (int)response.StatusCode;
+            using var second = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = new StringContent(BuildPayload(request, candidates, null), Encoding.UTF8, "application/json"),
+            };
+            if (!string.IsNullOrEmpty(_options.ApiKey))
+                second.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+            using var retried = _http.Send(second);
+            body = new StreamReader(retried.Content.ReadAsStream()).ReadToEnd();
+            sawTheScreen = false;
+            if (!retried.IsSuccessStatusCode)
+                throw new InvalidOperationException(
+                    $"the healer endpoint answered {firstStatus} with the picture and {(int)retried.StatusCode} without it: {Short(body)}");
+            _lastNote = $"the endpoint refused the picture ({firstStatus}), so the healer answered from the control list alone";
+        }
+        else if (!response.IsSuccessStatusCode)
+        {
             throw new InvalidOperationException($"the healer endpoint answered {(int)response.StatusCode}: {Short(body)}");
+        }
 
         var answer = ParseAnswer(body);
         if (answer is null) return null;
@@ -79,6 +112,8 @@ public sealed class ModelHealer : IHealer
                 Rationale = answer.Rationale,
                 Model = _options.Model,
                 LatencyMs = latency,
+                SawTheScreen = sawTheScreen,
+                Note = _lastNote,
             };
         }
 
@@ -92,10 +127,12 @@ public sealed class ModelHealer : IHealer
             Rationale = answer.Rationale,
             Model = _options.Model,
             LatencyMs = latency,
+            SawTheScreen = sawTheScreen,
+            Note = _lastNote,
         };
     }
 
-    private string BuildPayload(HealRequest request, IReadOnlyList<FoundElement> candidates)
+    private string BuildPayload(HealRequest request, IReadOnlyList<FoundElement> candidates, byte[]? screenshot)
     {
         var list = new StringBuilder();
         for (var i = 0; i < candidates.Count; i++)
@@ -127,9 +164,9 @@ public sealed class ModelHealer : IHealer
             new { role = "system", content = "You repair automation steps. You answer with JSON and nothing else." },
         };
 
-        if (request.ScreenshotPng is { Length: > 0 })
+        if (screenshot is { Length: > 0 })
         {
-            var dataUrl = "data:image/png;base64," + Convert.ToBase64String(request.ScreenshotPng);
+            var dataUrl = "data:image/png;base64," + Convert.ToBase64String(screenshot);
             messages.Add(new
             {
                 role = "user",

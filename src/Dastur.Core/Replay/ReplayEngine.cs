@@ -487,7 +487,15 @@ public sealed class ReplayEngine
 
         for (var attempt = 1; attempt <= 2; attempt++)
         {
-            var broad = new ElementTarget { Process = wanted.Process };
+            // The application the rest of this skill works in, when the failed step's own target does not name one:
+            // without it the candidates are every control on the desktop, Windows' own tray included, and a model
+            // asked which of them "saves" has a hundred wrong answers to choose from.
+            var expectedProcess = !string.IsNullOrEmpty(wanted.Process)
+                ? wanted.Process
+                : skill.Steps.Where(s => s.Index != step.Index && !string.IsNullOrEmpty(s.Target?.Process))
+                    .Select(s => s.Target!.Process!).FirstOrDefault();
+
+            var broad = new ElementTarget { Process = expectedProcess };
             var candidates = _resolver.Find(broad);
             var request = new HealRequest
             {
@@ -507,7 +515,7 @@ public sealed class ReplayEngine
             catch (Exception ex) { proposal = null; why += $"; the healer failed: {ex.Message}"; }
             var latency = _clock.NowMs - started;
 
-            var (decision, reason) = HealPolicy.Judge(step, wanted, proposal);
+            var (decision, reason) = HealPolicy.Judge(step, wanted, proposal, expectedProcess);
             var record = new HealRecord
             {
                 StepIndex = step.Index,
@@ -522,6 +530,7 @@ public sealed class ReplayEngine
                 Applied = false,
                 Candidates = candidates.Count,
                 Model = proposal?.Model ?? "",
+                SawTheScreen = proposal?.SawTheScreen ?? false,
                 LatencyMs = latency,
                 Rationale = proposal?.Rationale,
                 At = DateTimeOffset.UtcNow,

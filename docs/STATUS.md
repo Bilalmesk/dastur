@@ -861,6 +861,24 @@ in, and the request and response shape lives in one file so another provider is 
 `dastur ask`, `dastur suggestions` and `dastur observe` exist and compile. None of them has been run on a real
 desktop, so none of them is proven yet.
 
+## The healer, asked of a real model: it clicked Windows' own tray icon
+
+The first time the healer was asked of a real model on the runner (d987802), it went red, and it was right to.
+
+- `qwen2.5:3b` and `llama3.1:8b`: the healer sends a picture of the screen, and those endpoints answered **400,
+  "Multimodal data provided, but model does not support multimodal requests"**. The healer gave up instead of asking
+  again without the picture, so with a text-only model the healer never worked at all. Ask already knew how to do
+  this; the healer did not.
+- `qwen2.5vl:3b`, which does read pictures: asked which control "saves", it chose **Button "Show Hidden Icons" in
+  explorer at 0.90**, and the policy applied it. The run clicked Windows' own system tray and then failed its
+  assertion, so the record was honest, but a control in another application should never have been offered or applied.
+
+Both are fixed: the healer asks again without the picture when the endpoint refuses it and records that it answered
+from the control list alone, and the candidates are limited to the application the rest of the skill works in - with
+a policy rule that asks the person when a proposal comes from a different application, even when the failed step's own
+target names no process. `HealingTests.A_control_in_another_application_is_never_applied_without_the_person` holds it,
+and the stand-in resolver now honours the application filter instead of handing back every control on the desktop.
+
 ## Not run yet: the healer against a real model
 
 The prompt, the JSON parsing and the policy are tested, and the end-to-end suite heals a real window with a

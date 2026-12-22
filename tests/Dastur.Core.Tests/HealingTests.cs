@@ -26,6 +26,36 @@ public class HealingTests
         return (new ReplayEngine(resolver, input, desktop, clock, healer, screen), resolver, input, healer, screen);
     }
 
+    /// <summary>
+    /// A model asked which control saves the note once chose Windows' own "Show Hidden Icons" in explorer, at 0.90,
+    /// and the run clicked it. The application the rest of the skill works in is what makes that impossible: the
+    /// control is not offered to the model, and if it is proposed anyway the person is asked instead.
+    /// </summary>
+    [Fact]
+    public void A_control_in_another_application_is_never_applied_without_the_person()
+    {
+        var (engine, resolver, _, healer, _) = Rig();
+        resolver.Elements.Add(Build.Edit("Body", "body"));
+        resolver.Elements.Add(Build.Button("Show Hidden Icons", "SystemTrayIcon", process: "explorer"));
+        healer.Answers.Enqueue(FakeHealer.Propose(Build.Button("Show Hidden Icons", "SystemTrayIcon", process: "explorer")));
+
+        // The step's own target carries no process, which is how a skill recorded against a window whose process could
+        // not be read looks. The rest of the skill still says which application it works in.
+        var lost = new ElementTarget { ControlType = "Button", Name = "Save everything", AutomationId = "no-such-button" };
+        var skill = SkillWith(Build.Type(Build.Edit("Body", "body"), "hello"), Build.Invoke(lost));
+
+        var result = engine.Run(skill);
+
+        var asked = Assert.Single(healer.Requests);
+        Assert.All(asked.Candidates, c => Assert.Equal("app", c.Target.Process));
+        var record = Assert.Single(result.Healing);
+        Assert.Equal("AskThePerson", record.Decision);
+        Assert.False(record.Applied);
+        Assert.Contains("a different application", record.Reason);
+        Assert.Equal("paused", result.Status);
+        Assert.Equal("no-such-button", skill.Steps[1].Target!.AutomationId);
+    }
+
     [Fact]
     public void A_healed_run_is_verified_but_says_it_was_healed()
     {

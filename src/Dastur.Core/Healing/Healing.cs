@@ -25,6 +25,10 @@ public sealed class HealProposal
     public string Rationale { get; init; } = "";
     public string Model { get; init; } = "";
     public long LatencyMs { get; init; }
+    /// <summary>Whether the model was shown a picture of the screen, or answered from the control list alone.</summary>
+    public bool SawTheScreen { get; init; } = true;
+    /// <summary>Anything about how it answered worth keeping: a refused picture, for one.</summary>
+    public string? Note { get; init; }
 }
 
 /// <summary>The only thing the engine knows about a model: it turns a failed step into a proposal.</summary>
@@ -52,7 +56,8 @@ public static class HealPolicy
 {
     public const double MinimumConfidence = 0.6;
 
-    public static (HealDecision Decision, string Reason) Judge(Step step, ElementTarget wanted, HealProposal? proposal)
+    public static (HealDecision Decision, string Reason) Judge(Step step, ElementTarget wanted, HealProposal? proposal,
+        string? expectedProcess = null)
     {
         if (proposal?.Target is null)
             return (HealDecision.Refuse, "the healer proposed nothing");
@@ -70,10 +75,15 @@ public static class HealPolicy
             return (HealDecision.AskThePerson,
                 $"a different kind of control: {wanted.ControlType} became {proposed.ControlType}");
 
-        if (!string.IsNullOrEmpty(wanted.Process) && !string.IsNullOrEmpty(proposed.Process) &&
-            !string.Equals(wanted.Process, proposed.Process, StringComparison.OrdinalIgnoreCase))
+        // A control in another application is not the control the step meant. This was found the hard way: a vision
+        // model asked for "Save everything" picked Windows' own "Show Hidden Icons" in explorer at 0.90 and the policy
+        // let it through, because the step's own target carried no process to compare against. The application the
+        // rest of the skill works in is the answer to that.
+        var expected = !string.IsNullOrEmpty(wanted.Process) ? wanted.Process : expectedProcess;
+        if (!string.IsNullOrEmpty(expected) && !string.IsNullOrEmpty(proposed.Process) &&
+            !string.Equals(expected, proposed.Process, StringComparison.OrdinalIgnoreCase))
             return (HealDecision.AskThePerson,
-                $"a different application: {wanted.Process} became {proposed.Process}");
+                $"a different application: {expected} became {proposed.Process}");
 
         if (wanted.IsIdentifiable && !proposed.IsIdentifiable)
             return (HealDecision.AskThePerson, "the proposal has no name, automation id or class to find it by again");
@@ -100,6 +110,7 @@ public sealed class HealRecord
     public bool Applied { get; set; }
     public int Candidates { get; set; }
     public string Model { get; set; } = "";
+    public bool SawTheScreen { get; set; }
     public long LatencyMs { get; set; }
     public string? Rationale { get; set; }
     public DateTimeOffset At { get; set; }

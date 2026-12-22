@@ -16,8 +16,14 @@ public sealed class FakeResolver : IElementResolver
     public bool InvokeWorks { get; set; } = true;
     public bool SetValueWorks { get; set; } = true;
 
+    /// <summary>
+    /// The application filter is honoured, because the real resolver honours it and the healer's safety depends on it:
+    /// a fake that hands back every control on the desktop makes a check about candidates prove nothing.
+    /// </summary>
     public IReadOnlyList<FoundElement> Find(ElementTarget want) =>
-        Elements.Select(e => new FoundElement(e, e)).ToList();
+        Elements.Where(e => string.IsNullOrEmpty(want.Process) ||
+                            string.Equals(e.Process, want.Process, StringComparison.OrdinalIgnoreCase))
+                .Select(e => new FoundElement(e, e)).ToList();
 
     /// <summary>What a control shows after it is pressed, so a fake Save can make a status line appear.</summary>
     public Dictionary<string, string> AfterInvoke { get; } = new();

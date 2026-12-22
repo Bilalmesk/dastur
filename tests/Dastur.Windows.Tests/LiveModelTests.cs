@@ -205,9 +205,12 @@ public class LiveModelTests
                 new Step
                 {
                     Index = 0, Kind = StepKind.Invoke,
+                    // The target a recording would have made: the button's kind, its name, and the application it lives
+                    // in. Only the name and the id are stale, which is the case a person meets when an app is updated.
                     Target = new ElementTarget
                     {
                         ControlType = "Button", Name = "Save everything", AutomationId = "no-such-button",
+                        Process = "Dastur.TestTarget",
                     },
                 },
             },
