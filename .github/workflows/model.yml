@@ -114,6 +114,10 @@ jobs:
         timeout-minutes: 30
         run: |
           $env:DASTUR_MODEL = "${{ matrix.model }}"
+          # The healer is asked with the same model, at the same endpoint: the run it heals is the one that has a step
+          # whose button is gone, and what the model picks has to land on the real one.
+          $env:DASTUR_HEAL_MODEL = "${{ matrix.model }}"
+          $env:DASTUR_HEAL_BASE_URL = "http://127.0.0.1:11434/v1"
           $env:DASTUR_MODEL_BASE_URL = "http://127.0.0.1:11434/v1"
           $env:DASTUR_TARGET_OUT = Join-Path $env:RUNNER_TEMP "dastur-model-note.txt"
           $log = Join-Path $env:RUNNER_TEMP "model-honesty.txt"

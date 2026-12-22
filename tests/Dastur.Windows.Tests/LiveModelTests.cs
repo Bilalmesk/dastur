@@ -165,6 +165,84 @@ public class LiveModelTests
     }
 
     /// <summary>
+    /// The healer, with a real model and a real window. The skill names a button that is not on the screen any more,
+    /// the rules find nothing, the model is shown what is there and asked which control does the job, and the run has
+    /// to land on the right one or say plainly that it could not. This is the half of the app a person meets the first
+    /// time a window changes under them, and it has never been asked of a real model before this test.
+    /// </summary>
+    [Fact]
+    public void A_real_model_heals_a_step_whose_button_is_gone()
+    {
+        var heal = HealOptions.FromEnvironment();
+        if (!heal.IsConfigured)
+        {
+            _out.WriteLine("no healer model is configured: set DASTUR_HEAL_MODEL, so there is nothing to ask.");
+            return;
+        }
+
+        // A small model on a laptop is the case this has to work for: keep the list of controls short enough to read,
+        // and allow the time a machine without a graphics card needs.
+        heal.MaxCandidates = 40;
+        heal.TimeoutSeconds = 240;
+        _out.WriteLine($"asking the healer {heal.Model} at {heal.BaseUrl}");
+
+        KillLeftovers();
+        Process.Start(new ProcessStartInfo(TargetExe) { UseShellExecute = true });
+        using var observer = new UiaObserver();
+        WaitForWindow(observer);
+
+        // A skill a person could have taught yesterday, whose button is called something else today.
+        var skill = new Skill
+        {
+            Id = "heal-with-a-real-model",
+            Name = "save the note, found again",
+            Steps =
+            {
+                new Step
+                {
+                    Index = 0, Kind = StepKind.Invoke,
+                    Target = new ElementTarget
+                    {
+                        ControlType = "Button", Name = "Save everything", AutomationId = "no-such-button",
+                    },
+                },
+            },
+            Assertions =
+            {
+                new Assertion { Kind = AssertionKind.TextPresent, Value = "Saved to" },
+                new Assertion { Kind = AssertionKind.FileExists, Value = OutputFile },
+            },
+        };
+
+        using var resolver = new UiaResolver();
+        var healer = new ModelHealer(heal);
+        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer, new ScreenCapture());
+        var result = engine.Run(skill);
+
+        foreach (var healRecord in result.Healing)
+            _out.WriteLine($"heal step {healRecord.StepIndex}: {healRecord.Decision} {healRecord.Confidence:0.00} " +
+                           $"{healRecord.Wanted} -> {healRecord.Proposed ?? "nothing"} ({healRecord.Candidates} candidates) {healRecord.Reason}");
+        _out.WriteLine($"RESULT: {result.Status} in {result.TotalMs} ms - {result.FailedAt} {result.Reason}");
+
+        var evidence = new List<string>
+        {
+            "## the healer, with a real model",
+            "",
+            $"- model: `{heal.Model}` at `{heal.BaseUrl}`",
+            $"- result: `{result.Status}` in {result.TotalMs} ms, healed: {result.Healed}",
+            $"- the note file exists: {(File.Exists(OutputFile) ? "yes" : "no")}",
+        };
+        evidence.AddRange(result.Healing.Select(h =>
+            $"- heal: {h.Decision} {h.Confidence:0.00} {h.Wanted} -> {h.Proposed ?? "nothing"} ({h.Candidates} candidates) {h.Reason}"));
+        AppendReport(evidence.ToArray());
+
+        Assert.NotEmpty(result.Healing);
+        Assert.True(result.Healed, $"the healer was asked and the run still failed at {result.FailedAt}: {result.Reason}");
+        Assert.Equal("verified-healed", result.Status);
+        Assert.True(File.Exists(OutputFile), "the healed run said it clicked Save, but no note was written");
+    }
+
+    /// <summary>
     /// The whole loop in one run: a model works the task out on a real window, what it did lands on the shelf by
     /// itself, and the same task then replays with no model configured at all.
     /// </summary>
