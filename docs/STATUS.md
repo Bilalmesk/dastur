@@ -879,6 +879,17 @@ a policy rule that asks the person when a proposal comes from a different applic
 target names no process. `HealingTests.A_control_in_another_application_is_never_applied_without_the_person` holds it,
 and the stand-in resolver now honours the application filter instead of handing back every control on the desktop.
 
+## The Arabic window, photographed on Windows
+
+`9b90c65` opens the window in Arabic (`--lang ar`), the report says which language it opened in, and the installed check
+keeps the picture: `the Arabic window drew and was photographed, with 1 card(s) in it`. The picture is right-to-left
+throughout - the rail on the right, the panel on the left, the card's pill on the far side of its title, the step
+numbers to the right of their text - and nothing is clipped or overlapping.
+
+One string in that picture is still wrong and it is the one with a number in it: the shelf says **1 مهارة** where
+Arabic wants **مهارة واحدة**. The plural bands are with Bilal, because 1, 2, 3-10 and 11+ each take a different form
+and guessing is how Arabic strings break invisibly.
+
 ## A hotkey that survives a reboot
 
 The installer puts Dastur in the person's Startup folder, with a visible box on the wizard to untick, because a hotkey
@@ -886,8 +897,9 @@ that stops working after a reboot is a hotkey nobody can trust, and the tray is 
 looking reaches them. The uninstaller takes it away again, so Windows never tries to start a program that is gone. No
 admin rights: it is the per-user Startup folder.
 
-The installed check proves the shortcut is there after installing, that it points at the installed program, and that
-it is gone after uninstalling.
+The installed check proves all three: `startup shortcut present: True`, `startup shortcut points at:
+C:\Users\runneradmin\AppData\Local\Programs\Dastur\Dastur.exe`, and after uninstalling, `uninstalled cleanly, and
+nothing of it starts with Windows any more` (9b90c65).
 
 The shelf's own check for "a run from outside showed up" now waits on the run's id rather than the card's words: two
 runs that both take 262 ms with "just now" on both are the same words, and that check waited 45,000 ms for a change it
