@@ -1614,6 +1614,18 @@ public sealed class MainForm : Form
             report["runWhysShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const r = " + openable + "; return String(r ? r.querySelectorAll('.rs .why').length : 0); })()"), 10);
 
+            // A picture of it, because the shape of this is the point and code does not show shape.
+            try
+            {
+                using var shot = new MemoryStream();
+                await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, shot);
+                File.WriteAllBytes(_backgroundTo + "-activity.png", shot.ToArray());
+            }
+            catch (Exception ex)
+            {
+                report["activityPictureError"] = ex.Message;
+            }
+
             Post(new { type = "view", view = "skills" });
             report["ceilingChangedTheCard"] = Trim(ceilingText, 120) != Trim(changed, 120);
             // A run that finished is not a run that was cut off. The skill has to have steps for this to prove

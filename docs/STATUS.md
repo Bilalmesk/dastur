@@ -119,6 +119,12 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- a run in Activity opens, in place, on its steps: the number, what the step did, how long it took, and the sentence
+  the policy wrote saying why that click went where it went, with the step that did not do what the skill says marked
+  red. "Failed" with no step left a person with nothing to change. The installed check opens a run there and fails
+  unless the steps and at least one reason are in it, and photographs what it opened;
+- the page drew its shelf in **5 ms** by its own account, and said so with a real card count
+  (`{"shown":true,"cards":1,"drawnMs":5,"view":"skills"}`, 4983bd6) where it used to say `cards:-1`;
 - "the page has drawn" is the page's own answer now: it marks itself drawn at the end of its render with the number of
   skills it put on the shelf, and the app waits for that, with a bound, instead of reporting "shown" with -1 cards the
   moment it handed the data over. The installer check requires a real card count from that report, so a blank window

@@ -587,6 +587,7 @@ jobs:
             ${{ runner.temp }}/selftest-ask.json
             ${{ runner.temp }}/selftest-teach.json
             ${{ runner.temp }}/selftest-background.json
+            ${{ runner.temp }}/selftest-background-activity.png
           if-no-files-found: warn
 
   evidence:
