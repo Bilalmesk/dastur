@@ -879,11 +879,28 @@ a policy rule that asks the person when a proposal comes from a different applic
 target names no process. `HealingTests.A_control_in_another_application_is_never_applied_without_the_person` holds it,
 and the stand-in resolver now honours the application filter instead of handing back every control on the desktop.
 
-## Not run yet: the healer against a real model
+## The healer against a real model: run, and it heals
 
-The prompt, the JSON parsing and the policy are tested, and the end-to-end suite heals a real window with a
-stand-in healer that picks a control. Nothing here has called a real model endpoint yet, so the quality of
-the answers is unknown. The first real run will say.
+Proved on the runner in 7d9da15, three models, one step whose button is gone, nine candidates each:
+
+| Model | Asked | Chose | Confidence | The run |
+| --- | --- | --- | --- | --- |
+| `qwen2.5:3b` | yes, from the control list alone after the endpoint refused the picture | Button "Save note" #save in Dastur.TestTarget | 0.95 | `verified-healed` in 14,953 ms |
+| `llama3.1:8b-instruct-q4_K_M` | the same | Button "Save note" #save | 1.00 | `verified-healed` in 33,929 ms |
+| `qwen2.5vl:3b` | yes, shown the picture | Button "Save note" #save | 0.95 | `verified-healed` in 34,840 ms |
+
+All three clicked the real Save note and the note file was there afterwards, so the heal was not a claim: it was a
+button that got pressed.
+
+Getting there took two runs and both were worth it. The first (d987802) had the healer give up on the two text-only
+models - they answer 400 to a picture - and had the vision model choose Windows' own "Show Hidden Icons" in explorer
+at 0.90, out of nineteen candidates that included every control on the desktop, and the policy applied it. Both are
+fixed: the healer asks again without the picture, and the candidates are the application the rest of the skill works
+in. The second (ab5022b) healed correctly on all three legs and failed on my own assertion, which searched window
+titles for text that lives in a control; 7d9da15 is the assertion the button's own file.
+
+What is still not measured: the healer's answers on a screen that has genuinely changed shape (a redesigned window,
+not a renamed button), and whether a 0.60-confidence proposal - the lowest the policy will take - is worth taking.
 
 ## Ran on the Windows runner
 
