@@ -113,6 +113,11 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 /* The number sits on the first line of the step, not halfway down it: a step is two lines now, and a number floating
    between them reads as if it belonged to neither. */
 .step{display:flex;gap:10px;align-items:flex-start}
+/* The step that stopped the run: its number says so, and what it was called with sits under it in the panel's own
+   small type, because "found" and "used" are evidence rather than the step's description repeated. */
+.step .n.bad{background:var(--failed-soft,#FDECEC);color:var(--failed)}
+.step .what .found{color:#5A6068;font-size:11.5px;font-style:normal;font-family:Consolas,monospace;direction:ltr;
+  unicode-bidi:isolate;display:block;margin-top:2px;overflow-wrap:anywhere}
 .step .n{margin-top:1px}
 .step .n{width:20px;height:20px;border-radius:6px;background:var(--idle-soft);color:#4A5057;font-size:11px;font-weight:650;display:grid;place-items:center;flex:none;font-variant-numeric:tabular-nums}
 .step .n.ok{background:var(--accent-soft);color:var(--accent)}

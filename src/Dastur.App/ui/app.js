@@ -63,6 +63,8 @@ const strings = {
     notKept: "It was not kept",
     empty: "",
     changes: "changes something",
+    foundIt: (what) => `found ${what}`,
+    usedIt: (what) => `used “${what}”`,
     repaired: "repaired by the healer",
     run: "Run",
     stopRun: "Stop",
@@ -160,6 +162,8 @@ const strings = {
     notKept: "لم تُحفظ",
     empty: "",
     changes: "يغيّر شيئًا",
+    foundIt: (what) => `وجد ${what}`,
+    usedIt: (what) => `استخدم «${what}»`,
     repaired: "أصلحها المُصلح",
     run: "شغّل",
     stopRun: "أوقِف",
@@ -353,12 +357,20 @@ function panel(skill) {
     skill.status === "never" ? esc(t().notRun) : `${esc(t().verdict(skill.status, skill.ms))} · ${esc(t().assertions(skill.assertions))}`
   }</span></div>${skill.status === "failed" && skill.reason ? `<div class="why">${esc(skill.reason)}</div>` : ""}`;
 
-  const steps = skill.stepDetail.map((s) => `<div class="step">
-      <div class="n ${s.state}">${s.index}</div>
+  // A step that stopped the run is marked, and the step that stopped it says what it was called with: the control it
+  // resolved and the value it used. The step's own description above says what was asked for; this is what answered,
+  // and a person cannot fix a step they cannot see the two sides of.
+  const steps = skill.stepDetail.map((s) => {
+    const failed = skill.failedStep === s.index;
+    return `<div class="step${failed ? " failed" : ""}">
+      <div class="n ${failed ? "bad" : s.state}">${s.index}</div>
       <div class="what">${esc(s.plain || s.text)}<small class="ltr">${esc(s.text)}</small>${
         s.note ? `<small>${esc(s.note)}</small>` : ""
+      }${s.found ? `<small class="found">${esc(t().foundIt(s.found))}</small>` : ""}${
+        s.used ? `<small class="found">${esc(t().usedIt(s.used))}</small>` : ""
       }${s.ms > 0 ? `<small class="num ltr">${s.ms} ms</small>` : ""}</div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 
   const assertions = skill.assertionText.map((a) => `<li><span class="tick">✓</span>${text(a)}</li>`).join("");
   // A green tick beside "Failed" is the window saying two things at once. The mark follows the run.

@@ -70,6 +70,9 @@ public sealed class UiBridge
                 trigger = last?.Trigger ?? "",
                 reason = last?.Reason ?? "",
                 failedAt = last?.FailedAt ?? "",
+                // Which step stopped it, so the panel can mark that one and show what it was called with. Read from the
+                // record's own steps rather than a separate field, so there is one source and it cannot disagree.
+                failedStep = last?.Steps.LastOrDefault(r => !r.Ok) is { } badStep ? badStep.Index + 1 : 0,
                 // What each step of the last run cost. A card shows the run's total, and a total on its own cannot
                 // tell a person whether Dastur was slow or the thing it opened was: the step list can.
                 stepDetail = skill.Steps.Select(s => new
@@ -82,6 +85,12 @@ public sealed class UiBridge
                     state = s.Healed is { Count: > 0 } ? "heal" : "ok",
                     // Zero for a step the last run never reached, and the page draws nothing for it.
                     ms = RunTiming.ByStep(last).TryGetValue(s.Index, out var ms) ? ms : 0,
+                    // What the step was called with at that moment: the control it actually resolved and the value it
+                    // used. The step's own description says what was asked for; this says what was answered, which is
+                    // the only way a person can see that it went to the wrong place and fix that step.
+                    found = FoundSaid(last, s.Index),
+                    used = UsedSaid(last, s.Index),
+                    resolution = StepRecordOf(last, s.Index)?.Resolution ?? "not-recorded",
                 }),
                 healedSteps = skill.Steps.Where(s => s.Healed is { Count: > 0 }).Select(s => s.Index + 1),
 
@@ -192,4 +201,37 @@ public sealed class UiBridge
         if (local.Date == DateTimeOffset.Now.Date.AddDays(-1)) return "yesterday, " + local.ToString("HH:mm");
         return local.ToString("ddd, HH:mm");
     }
+    
+    /// <summary>The step's own record from the last run, or null when that run never reached it.</summary>
+    private static Dastur.Core.History.StepRecord? StepRecordOf(Dastur.Core.History.RunRecord? run, int index) =>
+        run?.Steps.FirstOrDefault(r => r.Index == index);
+
+    /// <summary>
+    /// What the step found, in the words a person can check: the control's name, type and program, and where it was.
+    /// A step that looked and found nothing says that, because an empty line cannot tell "nothing matched" from
+    /// "nothing was recorded".
+    /// </summary>
+    private static string FoundSaid(Dastur.Core.History.RunRecord? run, int index)
+    {
+        var record = StepRecordOf(run, index);
+        if (record is null) return "";
+        if (record.Resolution == "no-control-matched") return "no control matched";
+        var target = record.Found;
+        if (target is null) return "";
+        var bits = new List<string>();
+        if (!string.IsNullOrWhiteSpace(target.Name)) bits.Add("\"" + target.Name + "\"");
+        if (!string.IsNullOrWhiteSpace(target.ControlType)) bits.Add(target.ControlType!);
+        if (!string.IsNullOrWhiteSpace(target.Process)) bits.Add("in " + target.Process);
+        if (target.LastBounds is { } b) bits.Add($"at {b.X},{b.Y} {b.Width}x{b.Height}");
+        return string.Join(" ", bits);
+    }
+
+    /// <summary>What the step typed or pressed, as it was used.</summary>
+    private static string UsedSaid(Dastur.Core.History.RunRecord? run, int index)
+    {
+        var used = StepRecordOf(run, index)?.Used;
+        if (string.IsNullOrEmpty(used)) return "";
+        return used.Length <= 120 ? used : used[..120] + "...";
+    }
+
 }

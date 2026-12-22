@@ -42,6 +42,49 @@ public class EngineTests
         Assert.Contains(result.Assertions, a => a.Ok);
     }
 
+    // A step that failed is only fixable if a person can see what it was called with, and an empty record cannot tell
+    // "no control matched" from "nothing was recorded". These are the two facts the panel reads.
+    [Fact]
+    public void A_step_that_found_nothing_says_so_rather_than_recording_nothing()
+    {
+        var (engine, resolver, _, _, _) = Rig();
+        resolver.Elements.Add(Build.Button("Save", "save"));
+
+        var result = engine.Run(SkillWith(Build.Invoke(Build.Button("Send", "send"))));
+
+        var step = Assert.Single(result.Steps);
+        Assert.False(step.Ok);
+        Assert.Null(step.Found);
+        Assert.Equal("no-control-matched", step.Resolution);
+    }
+
+    [Fact]
+    public void A_step_that_worked_records_the_control_it_resolved_and_the_value_it_used()
+    {
+        var (engine, resolver, _, _, _) = Rig();
+        var body = Build.Edit("Body", "body");
+        resolver.Elements.Add(body);
+
+        var result = engine.Run(SkillWith(Build.Type(body, "hello there")));
+
+        var step = Assert.Single(result.Steps);
+        Assert.True(step.Ok);
+        Assert.Equal("resolved", step.Resolution);
+        Assert.NotNull(step.Found);
+        Assert.Equal("Body", step.Found!.Name);
+        Assert.Equal("hello there", step.Used);
+    }
+
+    [Fact]
+    public void A_step_that_never_looks_for_a_control_says_that_too()
+    {
+        var (engine, _, _, _, _) = Rig();
+        var result = engine.Run(SkillWith(new Step { Kind = StepKind.Launch, Text = "Notepad" }));
+        var step = Assert.Single(result.Steps);
+        Assert.Equal("not-a-control-step", step.Resolution);
+        Assert.Null(step.Found);
+    }
+
     [Fact]
     public void A_missing_control_fails_the_run_and_stops_it()
     {

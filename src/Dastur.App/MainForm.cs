@@ -2554,6 +2554,17 @@ public sealed class MainForm : Form
                 report["panelAfterRun"] = Trim(why, 400);
                 report["cardBadgeAfterRun"] = Trim(badge, 60);
 
+                // What each step was called with: the control it resolved and the value it used. Read from the panel a
+                // person reads, after a run that worked, so the recording is proved end to end - engine, history, state,
+                // panel - and not only in a unit test.
+                const string foundLines = "Array.from(document.querySelectorAll('#panelBody .step .found'))" +
+                                          ".map((e) => e.innerText).join(' ; ')";
+                report["panelFoundWaitedMs"] = await WaitForPage(
+                    "String(document.querySelectorAll('#panelBody .step .found').length)", v => v.Trim() != "0", 5_000);
+                report["panelFoundCount"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "String(document.querySelectorAll('#panelBody .step .found').length)"), 10);
+                report["panelFound"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(foundLines), 300);
+
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "window.chrome.webview.postMessage({type:'delete',id:" + idJson + "})");
                 report["cardsGoneAfterMs"] = await WaitForPage(

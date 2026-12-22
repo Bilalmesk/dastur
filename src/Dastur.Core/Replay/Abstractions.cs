@@ -149,6 +149,23 @@ public sealed class StepOutcome
     public bool Ok { get; set; }
     public long ElapsedMs { get; set; }
     public string? Detail { get; set; }
+
+    /// <summary>
+    /// The control this step resolved, as it was found at that moment: its name, type, program and where it sat. The
+    /// step's definition says what was asked for; this says what was answered, and a step that failed is only fixable
+    /// if the two can be compared.
+    /// </summary>
+    public ElementTarget? Found { get; set; }
+
+    /// <summary>What the step actually used: the text it typed, or the keys it pressed.</summary>
+    public string? Used { get; set; }
+
+    /// <summary>
+    /// What happened when the step looked for its control, as a fact rather than as an absence: "resolved",
+    /// "no-control-matched", or "not-a-control-step" for the kinds that never look. An empty <see cref="Found"/> cannot
+    /// tell "nothing matched" from "nothing was recorded", and those are different sentences to a person.
+    /// </summary>
+    public string Resolution { get; set; } = "not-a-control-step";
 }
 
 public sealed class RunResult

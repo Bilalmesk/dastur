@@ -807,6 +807,19 @@ jobs:
               throw "the running badge was still showing after the run had stopped"
             }
             Say "the window said '$($editJson.runningBadge)' from the Activity view, and nothing once the run stopped"
+            # What the step was called with, in the panel a person reads: the control it resolved and the value it used.
+            # A step that failed is only fixable if the two sides can be compared, and the record kept only the step's
+            # description and the reason before this.
+            if ([int]$bgJson.panelFoundCount -lt 2) {
+              throw "the panel showed $($bgJson.panelFoundCount) line(s) about what the steps were called with: '$($bgJson.panelFound)'"
+            }
+            if ($bgJson.panelFound -notmatch "found " -or $bgJson.panelFound -notmatch "Text Editor") {
+              throw "the panel does not say which control a step found: '$($bgJson.panelFound)'"
+            }
+            if ($bgJson.panelFound -notmatch "used ") {
+              throw "the panel does not say what a step typed: '$($bgJson.panelFound)'"
+            }
+            Say "the panel says what the steps were called with, in $($bgJson.panelFoundWaitedMs) ms: $($bgJson.panelFound)"
             if ($bgJson.cardTabIndex -ne "0") { throw "a card on the shelf cannot be reached with the keyboard: tabIndex '$($bgJson.cardTabIndex)'" }
             if ($bgJson.cardFocusRing -ne "ring") { throw "a card with the keyboard shows no ring, so a person cannot see where they are: '$($bgJson.cardFocusRing)'" }
             if ($bgJson.cardPressed -eq "only-one") { throw "the shelf had one card, so pressing Enter could not be told apart from what was already chosen" }

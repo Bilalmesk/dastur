@@ -77,7 +77,13 @@ public sealed class ReplayEngine
                 Ok = status == StepStatus.Ok,
                 ElapsedMs = _clock.NowMs - stepStart,
                 Detail = detail,
+                Found = ctx.LastFound,
+                Used = ctx.LastUsed,
+                Resolution = ctx.LastResolution,
             };
+            ctx.LastFound = null;
+            ctx.LastUsed = null;
+            ctx.LastResolution = "not-a-control-step";
             outcomes.Add(outcome);
 
             var screenshot = options.CaptureEvidence ? _screen?.Capture() : null;
@@ -262,6 +268,8 @@ public sealed class ReplayEngine
             {
                 if (step.Target is null) return (StepStatus.Failed, "focus step has no target");
                 var (found, detail, status) = Resolve(skill, step, timeout, options, ctx);
+                ctx.LastFound = found?.Target;
+                ctx.LastResolution = found is null ? "no-control-matched" : "resolved";
                 if (found is null) return (status, detail);
                 return _resolver.Focus(found, out var why) ? (StepStatus.Ok, "focused") : (StepStatus.Failed, why);
             }
@@ -270,6 +278,8 @@ public sealed class ReplayEngine
             {
                 if (step.Target is null) return (StepStatus.Failed, "invoke step has no target");
                 var (found, detail, status) = Resolve(skill, step, timeout, options, ctx);
+                ctx.LastFound = found?.Target;
+                ctx.LastResolution = found is null ? "no-control-matched" : "resolved";
                 if (found is null) return (status, detail);
                 return _resolver.Invoke(found, out var why) ? (StepStatus.Ok, "invoked") : (StepStatus.Failed, why);
             }
@@ -280,6 +290,9 @@ public sealed class ReplayEngine
                 if (missing.Count > 0) return (StepStatus.Failed, $"no value given for parameter(s): {string.Join(", ", missing)}");
                 if (step.Target is null) return (StepStatus.Failed, "type step has no target");
                 var (found, detail, status) = Resolve(skill, step, timeout, options, ctx);
+                ctx.LastFound = found?.Target;
+                ctx.LastUsed = text;
+                ctx.LastResolution = found is null ? "no-control-matched" : "resolved";
                 if (found is null) return (status, detail);
                 if (_resolver.SetValue(found, text!, out var why)) return (StepStatus.Ok, $"typed {text!.Length} chars");
                 if (!_resolver.Focus(found, out why)) return (StepStatus.Failed, why);
@@ -291,6 +304,8 @@ public sealed class ReplayEngine
             {
                 if (step.Target is null) return (StepStatus.Failed, "click step has no target");
                 var (found, detail, status) = Resolve(skill, step, timeout, options, ctx);
+                ctx.LastFound = found?.Target;
+                ctx.LastResolution = found is null ? "no-control-matched" : "resolved";
                 if (found is null) return (status, detail);
                 if (found.Target.LastBounds is null) return (StepStatus.Failed, "target has no bounds to click");
                 _input.Click(found.Target.LastBounds.CenterX, found.Target.LastBounds.CenterY);
@@ -629,5 +644,16 @@ public sealed class ReplayEngine
         public List<StepDecision> Decisions { get; } = new();
         public List<LearnedTarget> Learned { get; } = new();
         public bool Healed { get; set; }
+
+        /// <summary>
+        /// The control this step resolved and the value it used, kept only until the outcome is written: a person
+        /// looking at a step that failed needs to see what it was called with at that moment, and the record kept only
+        /// the step's definition and the reason it went there.
+        /// </summary>
+        public ElementTarget? LastFound { get; set; }
+        public string? LastUsed { get; set; }
+
+        /// <summary>Whether the step found a control, found none, or never looked: a fact, not an empty struct.</summary>
+        public string LastResolution { get; set; } = "not-a-control-step";
     }
 }

@@ -16,6 +16,12 @@ public sealed class StepRecord
     public string? Detail { get; set; }
     /// <summary>Where the screenshot for this step is, when evidence was captured.</summary>
     public string? Evidence { get; set; }
+
+    /// <summary>The control this step resolved at the moment it ran, and what it used: the two things a person needs
+    /// to compare against the step's own description before deciding it went to the wrong place.</summary>
+    public ElementTarget? Found { get; set; }
+    public string? Used { get; set; }
+    public string Resolution { get; set; } = "not-a-control-step";
 }
 
 public sealed class RunRecord
@@ -97,6 +103,9 @@ public sealed class SkillHistory
                 ElapsedMs = s.ElapsedMs,
                 Detail = s.Detail,
                 Evidence = evidence is not null && evidence.TryGetValue(s.Index, out var path) ? path : null,
+                Found = s.Found,
+                Used = s.Used,
+                Resolution = s.Resolution,
             }).ToList(),
             Assertions = result.Assertions,
             Healing = result.Healing,
