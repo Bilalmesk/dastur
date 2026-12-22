@@ -148,6 +148,11 @@ jobs:
             $json = $said | ConvertFrom-Json
             if (-not $json.pageLoaded) { throw "the installed app did not draw its page: $($json.error)" }
             Say "the installed app drew its page, with $($json.cards) skill card(s) in it: $($json.seeded)"
+            # A tray with the generic Windows icon is a program a person cannot pick out of a row of them.
+            if ($json.trayIcon -ne "file") {
+              throw "the installed app's tray icon came from '$($json.trayIcon)' instead of the icon file beside it"
+            }
+            Say "the tray icon is the program's own, from the file beside it"
             # A window bigger than the screen is a window whose edges a person cannot reach. The screen here is small on
             # purpose, which is how the fixed 1440x900 was caught.
             if ($json.windowWidth -gt $json.screenWidth -or $json.windowHeight -gt $json.screenHeight) {
