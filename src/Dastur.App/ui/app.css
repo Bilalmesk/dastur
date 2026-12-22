@@ -63,7 +63,10 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .addtile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .addtile b{font-size:13.5px;font-weight:600}
 .addtile small{font-size:11.5px;line-height:1.45;max-width:22em}
-.addtile .plus{font-size:18px;line-height:1;color:inherit}
+/* line-height:1 left the glyph three pixels taller than the box the flex row gave it, which the layout audit found in
+   the Arabic window before anyone saw it: a plus that sits outside its own box is the same fault as a dot between two
+   lines, only smaller. */
+.addtile .plus{display:block;font-size:18px;line-height:1.4;color:inherit}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;box-shadow:var(--shadow);cursor:pointer}
 .card.sel{border-color:#BFD9D2;box-shadow:0 0 0 3px rgba(14,106,91,.08),var(--shadow)}
 /* What has the keyboard has to be visible, or the keyboard is useless: a ring on the card, and on a run in Activity. */
