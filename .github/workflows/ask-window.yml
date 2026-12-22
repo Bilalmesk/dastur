@@ -220,6 +220,15 @@ jobs:
           }
           Say "the ask took $($json.askMs) ms in total over $($json.askStepCount) step(s); the slowest step was $($json.askSlowestStepMs) ms (bar 1500 ms, measured 56-70 ms)"
 
+          # A skill that was just kept is the thing the person asked for. The window offers to run it, and the offer has
+          # to carry the id of the skill it would run - a button that runs nothing is worse than no button.
+          if ($json.askSaid -match "Kept as") {
+            if ($json.runButtonAfterAnswer -notmatch '^shown:.+') {
+              throw "the ask was kept but the window did not offer to run it: '$($json.runButtonAfterAnswer)'"
+            }
+            Say "the window offers to run what it kept: $($json.runButtonAfterAnswer)"
+          }
+
           # The step list is what a person reads in the window: no automation id, class name, extension or folder in it.
           # The app's own rule, checked on the real screen with a real model rather than in a unit test.
           if ($json.askSteps) {

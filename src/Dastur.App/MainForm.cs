@@ -859,6 +859,9 @@ public sealed class MainForm : Form
                     {
                         type = "asked",
                         kept = promotion.Promoted,
+                        // The id, so the window can offer to run what was just kept instead of sending the person to
+                        // the shelf to find it.
+                        id = promotion.Skill?.Id ?? "",
                         name = promotion.Skill?.Name ?? "",
                         steps = promotion.Skill?.Steps.Count ?? 0,
                         reason = promotion.Promoted ? "" : promotion.Reason,
@@ -1837,6 +1840,11 @@ public sealed class MainForm : Form
             var stopAfter = await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const b = document.getElementById('askStop'); return b && !b.hidden ? 'shown' : 'hidden'; })()");
             report["stopButtonAfterAnswer"] = Trim(stopAfter, 20);
+            // What was just kept is the thing the person asked for, so the window offers to run it: the check reads the
+            // button the same way a person would see it.
+            report["runButtonAfterAnswer"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const b = document.getElementById('askRun');" +
+                "return b && !b.hidden ? 'shown:' + (b.dataset.id || '') : 'hidden'; })()"), 80);
             report["askWaitedMs"] = waitedMs;
         }
         catch (Exception ex)

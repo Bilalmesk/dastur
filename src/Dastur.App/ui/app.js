@@ -812,6 +812,11 @@ window.chrome?.webview?.addEventListener("message", (event) => {
 
   if (message?.type === "asked") {
     const state = document.getElementById("askState");
+    // A skill that was just kept is the thing the person asked for: the next thing they want is to see it work, and
+    // making them go to the shelf and find it is a step for no reason.
+    const runIt = document.getElementById("askRun");
+    runIt.hidden = !message.kept;
+    runIt.dataset.id = message.kept ? (message.id ?? "") : "";
     state.className = "askstate " + (message.kept ? "good" : "bad");
     state.textContent = message.kept
       ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
@@ -904,6 +909,13 @@ document.getElementById("find").addEventListener("input", () => {
   else render();
 });
 
+document.getElementById("askRun").addEventListener("click", () => {
+  const id = document.getElementById("askRun").dataset.id;
+  if (!id || !window.chrome?.webview) return;
+  document.getElementById("askRun").hidden = true;
+  window.chrome.webview.postMessage({ type: "run", id });
+});
+
 document.getElementById("askStop").addEventListener("click", () => {
   // The window says it is stopping rather than pretending to be finished: a person who pressed Stop is owed the
   // difference between "it stopped" and "it worked".
@@ -934,6 +946,7 @@ document.getElementById("askGo").addEventListener("click", () => {
   }
   document.getElementById("askSteps").innerHTML = "";
   document.getElementById("askSteps").hidden = true;
+  document.getElementById("askRun").hidden = true;
   state.className = "askstate";
   state.textContent = t().asking;
   document.getElementById("askGo").disabled = true;
