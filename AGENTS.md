@@ -78,6 +78,16 @@ The tempting fix is to split the axes: measure horizontally only, so the vertica
 symptom and keeps the blindness, because the next real vertical fault then has nowhere to appear. Fix the ownership, not
 the axis.
 
+## A signal must not mean two things
+
+The evidence branch used to move only when a run had something to publish, so "the branch has not changed" meant both
+"the run is still going" and "the run finished and failed". Main was red for five commits because of it: the red run
+announced nothing, and the absence of news was read as the absence of a problem.
+
+A run that finishes now always moves its branch and always says how it ended - `conclusion.txt` at the root, `conclusion`
+in `runs/<commit>/run.json`, and the word in the commit message. Read the conclusion; do not infer the state from whether
+something moved. Before a commit goes out, ask the branch what the last run concluded.
+
 ## Other rules that came from being wrong
 
 - **A wait that returns at its bound has failed**, whatever state it then reads. `20038 ms of a 20000 ms bound` is a

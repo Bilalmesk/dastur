@@ -160,6 +160,9 @@ jobs:
           ls -la out
       - name: Push it to the ci-evidence branch
         env:
+          # How the run ended, carried onto the branch so a finished run always says so: a branch that
+          # only moves on success makes "no change" mean both "still going" and "failed".
+          CONCLUSION: ${{ (needs.logic.result == 'success' && needs.record.result == 'success' && needs.replay-elsewhere.result == 'success') && 'passed' || 'failed' }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd out

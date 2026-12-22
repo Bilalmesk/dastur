@@ -200,6 +200,9 @@ jobs:
 
       - name: Push it to the ci-model-evidence branch
         env:
+          # How the run ended, carried onto the branch so a finished run always says so: a branch that
+          # only moves on success makes "no change" mean both "still going" and "failed".
+          CONCLUSION: ${{ needs.real-model.result == 'success' && 'passed' || 'failed' }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd out

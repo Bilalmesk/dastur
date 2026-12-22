@@ -9,8 +9,14 @@
 # KEEP_ROOT=1 publishes the run under its commit but leaves the root alone. That is for a run that produced nothing
 # worth downloading: a failed build must not replace the last installer a person can actually install with nothing.
 #
+# CONCLUSION says how the run ended: "passed" or "failed", or anything else when the workflow does not know. It is
+# written into the branch three ways - run.json, a conclusion.txt at the root, and the commit message - because a branch
+# that only moves on success makes "no change" mean two different things, and the reader then has to guess which. A run
+# that finished always moves the branch and always says how it ended.
+#
 # Usage, from the directory holding the files to publish:
-#   TOKEN=... GITHUB_REPOSITORY=owner/name GITHUB_SHA=<sha> bash scripts/publish-evidence.sh <branch> [keep]
+#   TOKEN=... GITHUB_REPOSITORY=owner/name GITHUB_SHA=<sha> CONCLUSION=passed|failed \
+#     bash scripts/publish-evidence.sh <branch> [keep]
 set -euo pipefail
 
 branch="${1:?the evidence branch to publish to}"
@@ -53,7 +59,8 @@ git checkout -q FETCH_HEAD -- . 2>/dev/null || true
 mkdir -p "runs/$sha"
 cp -a "$stage/." "runs/$sha/"
 stamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-printf '{"sha":"%s","at":"%s","branch":"%s"}\n' "$sha" "$stamp" "$branch" > "runs/$sha/run.json"
+conclusion="${CONCLUSION:-unknown}"
+printf '{"sha":"%s","at":"%s","branch":"%s","conclusion":"%s"}\n' "$sha" "$stamp" "$branch" "$conclusion" > "runs/$sha/run.json"
 
 if [ "${KEEP_ROOT:-0}" != "1" ]; then
   find . -maxdepth 1 -mindepth 1 ! -name runs ! -name .git ! -name README.md -exec rm -rf {} +
@@ -82,7 +89,9 @@ nothing to download, in which case the last one that did stays there.
 Every run is also kept under `runs/<commit>/` for the last few commits, so a number quoted in `docs/STATUS.md` can
 still be checked after the next run has landed. `runs/<commit>/run.json` says which commit it was and when it ran.
 
-Nothing here is hand-written: each workflow publishes what it produced, including the runs that failed.
+Nothing here is hand-written: each workflow publishes what it produced, including the runs that failed. A run that
+finished always moves this branch, and `conclusion.txt` at the root says how it ended - `passed`, `failed`, or
+`unknown` when the workflow could not tell. Absence of a change therefore means one thing only: the run is still going.
 DOC
 
 python3 - "$keep" <<'PY'
@@ -106,7 +115,15 @@ for _, directory in runs[keep:]:
 print("kept runs:", [d for _, d in runs[:keep]])
 PY
 
+# The root says how the newest run ended, in one word, before anything else in it: a reader who opens the branch has the
+# answer without parsing a log. It is written last, after a kept root has been put back, so it is always this run's.
+printf '%s\n' "$conclusion" > conclusion.txt
+
 git add -A
-git commit -qm "evidence for ${sha}: the newest run at the root, kept under runs/${sha}/"
+case "$conclusion" in
+  passed) git commit -qm "evidence for ${sha}: the run PASSED; the newest run at the root, kept under runs/${sha}/" ;;
+  failed) git commit -qm "evidence for ${sha}: the run FAILED; the newest run at the root, kept under runs/${sha}/" ;;
+  *)      git commit -qm "evidence for ${sha}: the run ended as '${conclusion}'; kept under runs/${sha}/" ;;
+esac
 git push -q "$url" "$branch:$branch" --force
 echo "published ${branch} for ${sha}"

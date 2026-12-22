@@ -1713,3 +1713,15 @@ whatever happened proves nothing.
 Main was red from `1d6eb17` (20:34) to `60f28f5` (20:49) on the panel-found check reading the wrong report, and stayed
 red through `fc93736`, `e72a96e`, `58bc150` and `a1b5338` on the blank panel - four commits landed on a red main. The
 rule from here is that a red run stops the next commit rather than joining a queue.
+
+## A signal that meant two things
+
+The evidence branch only moved when a run had something to publish, so "no change on the branch" meant both "still
+running" and "finished and failed". That is not a habit anyone can hold a rule against: the signal itself was the fault.
+
+Fixed in the publishing step: a run that finishes always moves its branch, and the branch carries its own conclusion -
+`conclusion.txt` at the root, `conclusion` in `runs/<commit>/run.json`, and the word in the commit message. The
+workflows pass the conclusion from the job that actually ran (`needs.<job>.result`, not the publishing job's own status,
+which is always a success because it is the job that is running). So the read is an explicit query -
+`git show origin/ci-installer-evidence:conclusion.txt` - and absence of a change means exactly one thing: the run is
+still going.
