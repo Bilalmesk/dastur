@@ -1643,23 +1643,47 @@ public sealed class MainForm : Form
             // The card has to be on screen for the keyboard to reach it, so this runs after the shelf is shown again.
             await WaitForPage("String(document.querySelectorAll('.card').length)", v => v.Trim() != "0", 5_000);
             // The shelf is the whole app for someone who does not use a mouse. A card has to be reachable by Tab, say
-            // so when it has the keyboard, and open on Enter - and the check reads the selection before and after,
-            // because with one skill on the shelf "the panel shows it" is true whether the key worked or not.
-            report["cardSelectedBefore"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
-                "String(document.querySelectorAll('.card.sel').length)"), 10);
+            // so when it has the keyboard, and open on Enter. Pressing Enter proves nothing if there is one card and it
+            // was already the chosen one, so a second card is written for the length of this check and taken away again.
+            const string probeId = "keyboard-probe-for-the-check";
+            _library.Save(new Dastur.Core.Model.Skill
+            {
+                Id = probeId,
+                Name = "keyboard probe",
+                Steps =
+                {
+                    new Dastur.Core.Model.Step
+                    {
+                        Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                        Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.Delay, Value = "10" },
+                    },
+                },
+            });
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            report["cardCount"] = await WaitForPage(
+                "String(document.querySelectorAll('.card').length)", v => v.Replace("\"", "").Trim() == "2", 10_000);
+
             report["cardTabIndex"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const c = document.querySelector('.card'); return String(c ? c.tabIndex : -99); })()"), 10);
             report["cardFocusRing"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const c = document.querySelector('.card'); if (!c) return 'no card';" +
                 " c.focus(); const s = getComputedStyle(c);" +
                 " return document.activeElement === c ? (parseFloat(s.outlineWidth) > 0 ? 'ring' : 'no ring') : 'not focusable'; })()"), 20);
-            await _web.CoreWebView2.ExecuteScriptAsync(
-                "(() => { const c = document.querySelector('.card'); if (!c) return 'no card';" +
-                " c.focus(); c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return 'ok'; })()");
-            report["cardSelectedAfterEnter"] = await WaitForPage(
-                "String(document.querySelectorAll('.card.sel').length)", v => v.Trim() == "1", 5_000);
-            report["cardSelectedAfter"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
-                "String(document.querySelectorAll('.card.sel').length)"), 10);
+            report["cardChosenBefore"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const c = document.querySelector('.card.sel'); return c ? c.dataset.i : 'none'; })()"), 10);
+            report["cardPressed"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const cards = Array.from(document.querySelectorAll('.card'));" +
+                " const target = cards.find(c => !c.classList.contains('sel'));" +
+                " if (!target) return 'only-one';" +
+                " target.focus(); target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));" +
+                " return target.dataset.i; })()"), 10);
+            report["cardChosenAfter"] = await WaitForPage(
+                "(() => { const c = document.querySelector('.card.sel'); return c ? c.dataset.i : 'none'; })()",
+                v => v.Replace("\"", "").Trim() == (report["cardPressed"] as string ?? "?"), 5_000);
+            report["cardChosenAfterIndex"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const c = document.querySelector('.card.sel'); return c ? c.dataset.i : 'none'; })()"), 10);
+            _library.Delete(probeId);
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
 
             report["ceilingChangedTheCard"] = Trim(ceilingText, 120) != Trim(changed, 120);
             // A run that finished is not a run that was cut off. The skill has to have steps for this to prove
