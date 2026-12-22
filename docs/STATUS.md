@@ -1786,3 +1786,20 @@ quoted fragment. It cost four runs to apply it here.
 
 The run of the probe is started by the engine now rather than by posting the page's own run message, because what this
 check measures is what the panel offers for a failed step, not the message round trip.
+
+## The Windows Installer package, proved
+
+On `b318f7b` the package job is green: the MSI built, installed silently, the installed `Dastur.exe` started and drew a
+window, and the uninstall left no folder, no Start Menu entry and no desktop icon behind. The wizard is the app's own -
+cream, the green spine, the mark, "Dastur", "Keep what you repeat." - and the picture of it is on the evidence branch as
+`artifacts_wix-evidence_wix-wizard.png`.
+
+Two things about the toolset, both learned by running it:
+
+- WiX 7 refuses to run without accepting a paid maintenance agreement, so the tool and its UI extension are pinned to
+  5.0.2, the last that does not ask.
+- The compiler resolves every path relative to where it is run, not to the `.wxs` file, so it is built from its own
+  folder. The compiler's output is published with the evidence, which turned a blind red into a one-line answer.
+
+Still missing before it replaces Inno: the single `.exe`. A Burn bundle in front of the MSI gives one obvious
+double-click, the launch-at-the-end option and an uninstall that looks like the app.
