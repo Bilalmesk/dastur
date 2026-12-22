@@ -121,6 +121,8 @@ internal static class Program
                       ",\"lang\":\"" + Escape(form.PageLanguage) + "\"" +
                       ",\"railAudit\":\"" + Escape(form.RailAudit) + "\"" +
                       ",\"bands\":\"" + Escape(form.Bands) + "\"" +
+                      ",\"addTile\":\"" + Escape(form.AddTile) + "\"" +
+                      ",\"addTileCards\":\"" + Escape(form.AddTileCards) + "\"" +
                       ",\"shelfSub\":\"" + Escape(form.ShelfSub) + "\"" +
                       ",\"layoutAudit\":\"" + Escape(form.LayoutAudit) + "\"" +
                       ",\"layoutAuditProbe\":\"" + Escape(form.LayoutAuditProbe) + "\"" +

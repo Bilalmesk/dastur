@@ -29,6 +29,7 @@ const strings = {
     none: "Nothing on the shelf yet.",
     teachHint: "Show me a task once and it becomes a skill you can run, hotkey or schedule.",
     teach: "Teach a skill",
+    teachAnother: "Teach another skill",
     teaching: "Recording. Do the task in the other window, then press {key} to stop.",
     stop: "Stop",
     nameLabel: "Name this skill",
@@ -125,6 +126,7 @@ const strings = {
     none: "لا توجد مهارات بعد.",
     teachHint: "أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.",
     teach: "علّم مهارة",
+    teachAnother: "علّم مهارة أخرى",
     teaching: "يُسجَّل الآن. نفّذ المهمة في النافذة الأخرى، ثم اضغط {key} للإيقاف.",
     stop: "إيقاف",
     nameLabel: "اسم المهارة",
@@ -591,6 +593,11 @@ function show(next) {
 // who installed the .exe cannot set an environment variable, so this is the only place they can name one.
 let modelNote = "";
 
+// What the Test button last said, kept here rather than written straight into the line: the line is redrawn from the
+// state whenever anything changes, and a result written straight into it was gone by the next redraw - the check caught
+// it reading "Saved" after a Test that had failed.
+let modelTestNote = { text: "", ok: false };
+
 function renderModel() {
   const url = document.getElementById("modelUrl");
   const name = document.getElementById("modelName");
@@ -600,6 +607,11 @@ function renderModel() {
   if (document.activeElement !== url) url.value = model.url || "";
   if (document.activeElement !== name) name.value = model.name || "";
   const status = model.configured ? `${t().modelSet} ${model.name}` : t().modelUnset;
+  if (modelTestNote.text) {
+    line.className = "mstate" + (modelTestNote.ok ? " ok" : " bad");
+    line.textContent = modelTestNote.text;
+    return;
+  }
   line.className = "mstate" + (model.configured ? " ok" : "");
   line.textContent = modelNote ? `${modelNote} · ${status}` : status;
 }
@@ -722,7 +734,9 @@ function renderShelf() {
     return;
   }
 
-  grid.innerHTML = shown.map(({ skill, i }) => card(skill, i)).join("");
+  grid.innerHTML = shown.map(({ skill, i }) => card(skill, i)).join("") + `<button class="addtile" id="addSkill">
+      <span class="plus">+</span><b>${esc(t().teachAnother)}</b><small>${esc(t().teachHint)}</small>
+    </button>`;
   grid.querySelectorAll(".card").forEach((el) => {
     const pick = () => {
       selected = Number(el.dataset.i);
@@ -736,6 +750,11 @@ function renderShelf() {
     el.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); }
     });
+  });
+  // The invitation is a button, so the keyboard reaches it the same way it reaches a card.
+  const add = document.getElementById("addSkill");
+  if (add) add.addEventListener("click", () => {
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "teach" });
   });
   panel(state.skills[selected] ?? state.skills[0]);
 }
@@ -879,18 +898,20 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   }
 
   if (message?.type === "model-tested") {
-    const state = document.getElementById("modelState");
     const button = document.getElementById("modelTest");
     if (button) button.disabled = false;
     // The two answers a person meets most often are said in the window's own language; anything else is the app's own
     // sentence, which is honest even when it is in English.
     const said = String(message.said || "");
-    state.className = "mstate " + (message.ok ? "ok" : "bad");
-    state.textContent = message.ok
-      ? t().modelTestOk(document.getElementById("modelName").value || said, message.ms)
-      : said.includes("no model name") ? t().modelNoName
-        : said.includes("nothing answered at that address") ? t().modelNoAnswer
-          : said;
+    modelTestNote = {
+      ok: !!message.ok,
+      text: message.ok
+        ? t().modelTestOk(document.getElementById("modelName").value || said, message.ms)
+        : said.includes("no model name") ? t().modelNoName
+          : said.includes("nothing answered at that address") ? t().modelNoAnswer
+            : said,
+    };
+    renderModel();
   }
 
   if (message?.type === "model-saved") {
@@ -1042,6 +1063,9 @@ document.getElementById("teachStop").addEventListener("click", () => {
 
 ["modelUrl", "modelName"].forEach((id) => {
   document.getElementById(id).addEventListener("input", () => {
+    // A Test result is about the address that was typed when it was pressed, so changing either field takes it away
+    // rather than leaving a "works" beside a different address.
+    modelTestNote = { text: "", ok: false };
     if (!modelNote) return;
     modelNote = "";
     renderModel();
@@ -1061,6 +1085,7 @@ document.getElementById("modelTest").addEventListener("click", () => {
 });
 
 document.getElementById("modelSave").addEventListener("click", () => {
+  modelTestNote = { text: "", ok: false };
   const url = document.getElementById("modelUrl").value;
   const name = document.getElementById("modelName").value;
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "model-save", url, name });

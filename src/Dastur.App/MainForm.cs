@@ -2991,6 +2991,15 @@ public sealed class MainForm : Form
                 " ' row' + Math.round(it.getBoundingClientRect().height) + ' ' + cs.overflow + '/' + cs.textOverflow; });" +
                 " return 'rail ' + (rail ? Math.round(rail.getBoundingClientRect().width) : -1) + 'px: ' + parts.join(' | '); })()"), 400);
 
+            // The next slot on the shelf, drawn as an invitation rather than left as a void: a shelf with one skill on it
+            // was a card and then nothing, which reads as a page that failed to load. And the invitation must not be
+            // counted as a skill, or every count of cards in this proof would be wrong by one.
+            AddTile = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const a = document.getElementById('addSkill');" +
+                " return a ? a.innerText.replace(/\\s+/g, ' ').trim() + ' / ' + a.tagName.toLowerCase() : 'no invitation'; })()"), 160);
+            AddTileCards = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.querySelectorAll('.card').length)"), 10);
+
             // What the window says for one, two, three and eleven. Arabic counts in bands and one and two are said
             // without a numeral, and a count is the string a person reads most often on a shelf: "1 خطوات" is wrong in
             // a way that is invisible to anyone who does not read Arabic, so the window says its own counts here and
@@ -3134,6 +3143,12 @@ public sealed class MainForm : Form
 
     /// <summary>Words wider or taller than the box holding them, and marks off the line of their words: "clean" or a list.</summary>
     public string LayoutAudit { get; private set; } = "";
+
+    /// <summary>What the next slot on the shelf says, and whether it was counted as a skill.</summary>
+    public string AddTile { get; private set; } = "";
+
+    /// <summary>How many cards the shelf says it has while the invitation is showing.</summary>
+    public string AddTileCards { get; private set; } = "";
 
     /// <summary>The counts the window says for one, two, three and eleven things, in its own language.</summary>
     public string Bands { get; private set; } = "";

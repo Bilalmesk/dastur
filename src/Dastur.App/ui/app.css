@@ -52,6 +52,18 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 /* A card takes the room it is given: with one skill on the shelf, half a shelf of empty card looks like a mistake,
    and a name that wraps beside its badge has room it is not using. */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:12px}
+/* The shelf with one skill on it was a card and then nothing, which reads as a page that failed to load rather than a
+   shelf with one thing on it. The next slot is drawn as an invitation: dashed, quiet, the same size as a card, and it
+   sits where the next card will go. It is not a .card, because it is not a skill and every count of skills in the proof
+   would have been wrong by one. */
+.addtile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;
+  padding:14px;border:1.5px dashed var(--line-strong);border-radius:13px;background:transparent;color:var(--muted);
+  font:inherit;text-align:center;cursor:pointer}
+.addtile:hover{border-color:var(--accent);color:var(--accent);background:rgba(14,106,91,.03)}
+.addtile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.addtile b{font-size:13.5px;font-weight:600}
+.addtile small{font-size:11.5px;line-height:1.45;max-width:22em}
+.addtile .plus{font-size:18px;line-height:1;color:inherit}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;box-shadow:var(--shadow);cursor:pointer}
 .card.sel{border-color:#BFD9D2;box-shadow:0 0 0 3px rgba(14,106,91,.08),var(--shadow)}
 /* What has the keyboard has to be visible, or the keyboard is useless: a ring on the card, and on a run in Activity. */

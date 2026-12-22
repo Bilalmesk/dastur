@@ -363,6 +363,13 @@ jobs:
             if ($json.bands -notmatch "1:1 step\|1 assertion") { throw "the window counts one thing as '$($json.bands)'" }
             if ($json.bands -notmatch "2:2 steps\|2 assertions") { throw "the window counts two things as '$($json.bands)'" }
             if ($json.shelfSub -ne "1 skill") { throw "the shelf says it is holding '$($json.shelfSub)'" }
+            # The next slot is an invitation, not a void, and it is not a skill: a shelf with one skill on it was a card
+            # and then nothing, which reads as a page that failed to load.
+            if ($json.addTile -notmatch "Teach another skill") {
+              throw "the shelf with one skill on it does not invite the next one: '$($json.addTile)'"
+            }
+            if ($json.addTile -notmatch "/ button") { throw "the invitation on the shelf is not something a person can press: '$($json.addTile)'" }
+            if ($json.addTileCards -ne "1") { throw "the invitation is counted as a skill: the shelf says '$($json.addTileCards)' card(s)" }
             Say "the window counts in English: $($json.bands), and the shelf says '$($json.shelfSub)'"
             # The installer writes the first skill itself, for the Notepad this machine actually has. A fresh install
             # with an empty shelf is the first five minutes going wrong, so the shelf is not allowed to be empty here.
