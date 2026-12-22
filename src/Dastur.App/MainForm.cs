@@ -1629,6 +1629,37 @@ public sealed class MainForm : Form
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
             await WaitForPage("(document.querySelector('.card')||{}).innerText || ''",
                 v => v.Contains("the check wrote this failure", StringComparison.OrdinalIgnoreCase), 10_000);
+            // The head of the panel, measured: the verdict on one line with the dot on that line, and the reason under it
+            // lined up with the words. The picture showed the opposite - "Failed in 5 ms · 2 / assertions" in a narrow
+            // column beside the reason, and a dot floating between the two - so this reads the geometry, not the words.
+            // Line boxes come from a range over the words, because a span that is a flex item reports one rect however
+            // many lines it wraps to; the first line box is also what the dot has to sit on. The edges are compared at
+            // the inline start, so the same reading works with the window in Arabic.
+            const string headScript = "(() => {" +
+                " const v = document.getElementById('panelVerdict');" +
+                " const line = v.querySelector('.line'), text = line && line.querySelector('span:last-child');" +
+                " const dot = line && line.querySelector('.dot'), why = v.querySelector('.why');" +
+                " if (!line || !text || !dot) return JSON.stringify({ verdict: 'no line' });" +
+                " const range = document.createRange(); range.selectNodeContents(text);" +
+                " const boxes = range.getClientRects(), first = boxes[0];" +
+                " const d = dot.getBoundingClientRect(), vb = v.getBoundingClientRect();" +
+                " const rtl = getComputedStyle(v).direction === 'rtl';" +
+                " const startOf = (r, pad) => rtl ? r.right - pad : r.left + pad;" +
+                " const out = { verdict: 'line', lines: boxes.length," +
+                "  dotOffLine: Math.round(Math.abs((d.top + d.bottom) / 2 - (first.top + first.bottom) / 2))," +
+                "  reason: why ? 'shown' : 'none', reasonIndent: -1, reasonNarrow: -1 };" +
+                " if (why) { const w = why.getBoundingClientRect();" +
+                "  out.reasonIndent = Math.round(startOf(w, parseFloat(getComputedStyle(why).paddingInlineStart) || 0)" +
+                "   - startOf(first, 0));" +
+                "  out.reasonNarrow = Math.round(vb.width - w.width); }" +
+                " return JSON.stringify(out); })()";
+            // Waited for, not sampled: the panel has to be showing the failure's reason before the geometry of the
+            // reason means anything, and a check that read it a moment early would measure an empty box and pass.
+            report["panelHeadWaitedMs"] = await WaitForPageTo("panelHead", headScript,
+                v => v.Contains("\"reason\":\"shown\"", StringComparison.Ordinal), 5_000, 0,
+                "the panel of a skill whose last run failed never showed why it failed, so there was no head to read");
+            report["panelHead"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(headScript), 300);
+
             // A green tick beside "Failed" is the window saying two things at once: the mark in the last-runs list has to
             // follow the run.
             report["failedTicksInHistory"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(

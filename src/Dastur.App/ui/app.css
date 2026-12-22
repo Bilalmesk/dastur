@@ -85,7 +85,12 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .lastresult.bad{color:var(--failed)}
 .lastresult.good{color:var(--accent)}
 .panel h2{font-size:17px;font-weight:650}
-.verdict{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#3D4247}
+/* The head of the panel is a stack: the title, then what happened with the dot on that line, then why. As one flex
+   row the reason became a narrow column beside the verdict, the count wrapped to "2 / assertions", and the dot was
+   centred between two lines so it belonged to neither. The reason is indented to the words, not to the dot. */
+.verdict{margin-top:8px;font-size:12.5px;color:#3D4247}
+.verdict .line{display:flex;align-items:center;gap:8px}
+.verdict .why{padding-inline-start:15px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
 .dot.healed{background:var(--healed)} .dot.failed{background:var(--failed)} .dot.paused,.dot.never{background:var(--idle)}
 .panel .body{padding:14px 20px;overflow:auto}

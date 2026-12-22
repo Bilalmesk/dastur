@@ -323,9 +323,12 @@ function panel(skill) {
   document.getElementById("rename").hidden = false;
   document.getElementById("remove").hidden = false;
   title.textContent = skill.name;
-  verdict.innerHTML = `<span class="dot ${skill.status}"></span>${
+  // What happened, then why, on two lines rather than two columns: side by side the reason was a narrow strip beside a
+  // count that broke in half ("Failed in 5 ms · 2 / assertions"), and the dot sat between the two lines belonging to
+  // neither of them.
+  verdict.innerHTML = `<div class="line"><span class="dot ${skill.status}"></span><span>${
     skill.status === "never" ? esc(t().notRun) : `${esc(t().verdict(skill.status, skill.ms))} · ${esc(t().assertions(skill.assertions))}`
-  }${skill.status === "failed" && skill.reason ? `<div class="why">${esc(skill.reason)}</div>` : ""}`;
+  }</span></div>${skill.status === "failed" && skill.reason ? `<div class="why">${esc(skill.reason)}</div>` : ""}`;
 
   const steps = skill.stepDetail.map((s) => `<div class="step">
       <div class="n ${s.state}">${s.index}</div>

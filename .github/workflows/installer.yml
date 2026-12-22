@@ -621,6 +621,23 @@ jobs:
               throw "$($bgJson.marksOffTheirLine) run(s) in Activity had their mark off the skill's line"
             }
             Say "every run's mark in Activity sits on the skill's own line"
+            # The head of the panel: what happened, then why. Read as geometry because the fault was shape - the count
+            # wrapped to "2 / assertions" beside a narrow column of reason, and the dot sat between the two lines.
+            $head = $bgJson.panelHead | ConvertFrom-Json
+            if ($head.verdict -ne "line") { throw "the panel showed no verdict at all: '$($bgJson.panelHead)'" }
+            if ([int]$head.lines -ne 1) {
+              throw "the panel's verdict broke across $($head.lines) lines, so '2 assertions' ends up alone under 'Failed in 5 ms'"
+            }
+            if ([int]$head.dotOffLine -gt 2) {
+              throw "the dot beside the panel's verdict is $($head.dotOffLine) px off that line, so it belongs to the reason under it"
+            }
+            if ([int]$head.reasonIndent -ne 0) {
+              throw "the reason under the verdict starts $($head.reasonIndent) px away from the words it explains"
+            }
+            if ([int]$head.reasonNarrow -gt 0) {
+              throw "the reason is a $($head.reasonNarrow) px column narrower than the panel, which is the two-column head this replaced"
+            }
+            Say "the panel's head reads as one line then its reason: $($head.lines) line(s), dot $($head.dotOffLine) px off it, reason flush and full width, in $($bgJson.panelHeadWaitedMs) ms"
             # The shelf has to work without a mouse: reachable by Tab, visible when it has the keyboard, and Enter opens
             # the skill. The selection is read before and after, because with one skill on the shelf the panel shows it
             # either way.
