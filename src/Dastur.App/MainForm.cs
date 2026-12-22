@@ -141,7 +141,11 @@ public sealed class MainForm : Form
         // The window is not the program: a hotkey belongs to the process, so closing the window would take the keys
         // with it and a person would press one and get nothing. Closing hides to the tray, and the tray is how the
         // program is quit.
-        _tray.Icon = System.Drawing.SystemIcons.Application;
+        // Dastur's own icon, not the generic Windows application one: the tray is how a person finds the program when
+        // the window is closed, and a row of generic icons is a row nobody can pick out.
+        var (trayIcon, iconSource) = AppIcon();
+        _tray.Icon = trayIcon;
+        TrayIconSource = iconSource;
         _tray.Text = "Dastur";
         _tray.Visible = true;
         // The skills are in the tray too: a program that is always available should let a person see what they have
@@ -2394,6 +2398,34 @@ public sealed class MainForm : Form
     /// Called when the files change and on the slow timer, so the window is right whether or not the change came from
     /// this window.
     /// </summary>
+    /// <summary>
+    /// The program's own icon for the tray, taken from the file that ships beside it, and the generic Windows one only
+    /// when that file is missing - a tray with no icon is a program a person cannot find.
+    /// </summary>
+    private static (System.Drawing.Icon Icon, string Source) AppIcon()
+    {
+        try
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "dastur.ico");
+            if (File.Exists(path)) return (new System.Drawing.Icon(path), "file");
+            var exe = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(exe))
+            {
+                var associated = System.Drawing.Icon.ExtractAssociatedIcon(exe);
+                if (associated is not null) return (associated, "exe");
+            }
+        }
+        catch
+        {
+            // A bad icon file is not a reason to start without a tray.
+        }
+        return (System.Drawing.SystemIcons.Application, "generic");
+    }
+
+    /// <summary>Where the tray icon came from: the icon file beside the program, the program's own icon, or Windows'.
+    /// Read by the installed check, because a tray with a generic icon is a program a person cannot pick out.</summary>
+    public string TrayIconSource { get; private set; } = "generic";
+
     /// <summary>Rebuilds the tray menu from the shelf. Cheap, and called whenever the shelf changes.</summary>
     private void RefreshTray()
     {

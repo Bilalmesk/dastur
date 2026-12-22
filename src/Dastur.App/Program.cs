@@ -110,6 +110,7 @@ internal static class Program
                     ? "{\"pageLoaded\":false,\"error\":\"" + Escape(File.Exists(path) ? File.ReadAllText(path) : "the page did not draw") + "\"}"
                     : "{\"pageLoaded\":true,\"cards\":" + (form.CardCount ?? -1) + ",\"seeded\":\"" + Escape(form.Seeded) + "\"" +
                       ",\"live\":" + (liveDemo ? "true" : "false") +
+                      ",\"trayIcon\":\"" + Escape(form.TrayIconSource) + "\"" +
                       ",\"liveBadge\":\"" + Escape(form.LiveBadge) + "\"" +
                       ",\"liveSteps\":\"" + Escape(form.LiveSteps) + "\"" +
                       ",\"liveRunButtonHidden\":\"" + Escape(form.LiveRunHidden) + "\"" +
