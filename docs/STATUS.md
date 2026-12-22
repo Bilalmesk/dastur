@@ -119,6 +119,10 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- the Ask box opened holding its example as a real value: a textarea was left out of the placeholder loop and fell
+  through to the one that writes text into an element, so "Put the words hello into the note and save it" was in the
+  box in real ink and Do it would have run the example as the person's words. Found by a check that asks whether the
+  box is empty when the view opens, and fixed in 40a9fcd;
 - on the installed build, opening a run in Activity showed its **3 steps in 1 ms** (44 / 39 / 201 ms) with the
   sentence saying the field was found by its automation id, the view was **0 px** wider than the window, and **0**
   runs had their mark off the skill's line (0bc2c76). The picture of that run is what found both defects: a reason
