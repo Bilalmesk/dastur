@@ -2812,10 +2812,12 @@ public sealed class MainForm : Form
                     "activity" => "document.getElementById('activityview')",
                     _ => "document.querySelector('main.main')",
                 };
+                // Named before the wait: a capture that fails still says which view it was meant to be, instead of
+                // reporting an empty name and sending the next person looking at the wrong thing.
+                ViewCaptured = _viewTo!;
                 await WaitUntil(async () => Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "(() => { const el = " + shown + "; return el && el.hidden === false ? 'shown' : ''; })()"), 10) == "shown",
                     10_000);
-                ViewCaptured = _viewTo!;
             }
 
             var count = await _web.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('.card').length");
@@ -2852,8 +2854,12 @@ public sealed class MainForm : Form
             // Waited for, not sampled: the audit of a page that has not been laid out yet is an audit of nothing, and
             // it reads as "clean". The Arabic window applies its language after the page loads, so this is not a
             // hypothetical race - it is the one that made the Arabic leg report nothing to find.
-            await WaitForPageTo("layoutAudit", "String((document.querySelector('main.main') || {}).offsetHeight || 0)",
-                v => int.TryParse(v.Trim().Trim('"'), out var h) && h > 0, 10_000, 0,
+            // The condition answers with a word, not a number to parse: a height of 523.5 parses as no height at all,
+            // and a gate that fails on the parse reads exactly like a window that never laid out.
+            await WaitForPageTo("layoutAudit",
+                "(() => { const m = document.querySelector('main.main');" +
+                " return (m && m.offsetHeight > 0) ? 'laid-out' : 'not-yet'; })()",
+                v => v.Contains("laid-out", StringComparison.Ordinal), 10_000, 0,
                 "the window never laid out a view, so there was nothing to measure");
             var audit = await _web.CoreWebView2.ExecuteScriptAsync(LayoutAuditScript);
             try

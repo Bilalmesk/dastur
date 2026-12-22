@@ -219,6 +219,7 @@ jobs:
               while ((Get-Date) -lt $viewDeadline -and -not (Test-Path $viewReport)) { Start-Sleep -Seconds 2 }
               if (-not (Test-Path $viewReport)) { throw "the app never wrote its $view report" }
               $viewSaid = Get-Content $viewReport -Raw | ConvertFrom-Json
+              if (Test-Path "$viewShot.error.txt") { Say "the $view picture failed: $(Get-Content "$viewShot.error.txt" -Raw)" }
               if ($viewSaid.view -ne $view) { throw "the picture was taken of '$($viewSaid.view)' instead of '$view'" }
               Say "the $view view drew and was photographed"
             }
