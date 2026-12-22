@@ -112,6 +112,16 @@ before anything ships, and the layout will be re-rendered with his wording.
 | Last runs | آخر التشغيلات |
 | Observer | المراقب |
 | Off. Nothing is watched until you turn it on. | متوقف. لا شيء يُراقب حتى تشغّله. |
+| Watch for repeats | راقب ما أكرّره |
+| Stop watching | أوقِف المراقبة |
+| Dastur can notice a task you repeat and offer to keep it as a skill. It watches only if you ask, and only on this PC. | يستطيع دستور أن يلاحظ مهمة تكرّرها فيعرض عليك حفظها كمهارة. لا يراقب إلا إذا طلبت، وعلى هذا الجهاز وحده. |
+| Watching. It keeps a suggestion on this PC and nothing else, and it never runs anything by itself. | يراقب الآن. يحفظ الاقتراح على هذا الجهاز ولا شيء غيره، ولا يشغّل شيئاً من تلقاء نفسه. |
+| Keep "Save note" as a skill? | أتحفظ «حفظ ملاحظة» كمهارة؟ |
+| You did this 3 times. As a skill it is 4 steps, and it can check itself. | فعلت هذا 3 مرات. كمهارة تصير 4 خطوات، وتستطيع أن تتحقّق من نفسها. |
+| This updates a skill you already have. | هذا يحدّث مهارة عندك بالفعل. |
+| Not now | ليس الآن |
+| Kept "Save note". It is on the shelf. | حُفظت «حفظ ملاحظة». إنها على الرف. |
+| Not kept. It will not ask about this one again. | لم تُحفظ. ولن يسأل عن هذه مرة أخرى. |
 
 ## What this pass does not decide
 

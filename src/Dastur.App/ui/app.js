@@ -110,6 +110,19 @@ const strings = {
     minutesAgo: (n) => `${n} minutes ago`,
     today: "today",
     yesterday: "yesterday",
+    // Watching for a task a person repeats. The switch says what it is for, because "watch what I do" with no reason
+    // beside it is a switch nobody turns on.
+    watchOff: "Dastur can notice a task you repeat and offer to keep it as a skill. It watches only if you ask, and only on this PC.",
+    watchOn: "Watching. It keeps a suggestion on this PC and nothing else, and it never runs anything by itself.",
+    watchStart: "Watch for repeats",
+    watchStop: "Stop watching",
+    offerTitle: (name) => `Keep "${name}" as a skill?`,
+    offerWhy: (times, steps) => `You did this ${times} times. As a skill it is ${steps === 1 ? "1 step" : steps + " steps"}, and it can check itself.`,
+    offerRefine: "This updates a skill you already have.",
+    offerKeep: "Keep it",
+    offerNot: "Not now",
+    offerKept: (name) => `Kept "${name}". It is on the shelf.`,
+    offerDismissed: "Not kept. It will not ask about this one again.",
   },
   ar: {
     dir: "rtl",
@@ -218,6 +231,18 @@ const strings = {
     minutesAgo: (n) => (n === 1 ? "منذ دقيقة" : n === 2 ? "منذ دقيقتين" : n <= 10 ? `منذ ${n} دقائق` : `منذ ${n} دقيقة`),
     today: "اليوم",
     yesterday: "أمس",
+    // Watching. The window is Arabic, so the words are: the switch and the card both.
+    watchOff: "يستطيع دستور أن يلاحظ مهمة تكرّرها فيعرض عليك حفظها كمهارة. لا يراقب إلا إذا طلبت، وعلى هذا الجهاز وحده.",
+    watchOn: "يراقب الآن. يحفظ الاقتراح على هذا الجهاز ولا شيء غيره، ولا يشغّل شيئاً من تلقاء نفسه.",
+    watchStart: "راقب ما أكرّره",
+    watchStop: "أوقِف المراقبة",
+    offerTitle: (name) => `أتحفظ «${name}» كمهارة؟`,
+    offerWhy: (times, steps) => `فعلت هذا ${times} مرات. كمهارة تصير ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? steps + " خطوات" : steps + " خطوة"}، وتستطيع أن تتحقّق من نفسها.`,
+    offerRefine: "هذا يحدّث مهارة عندك بالفعل.",
+    offerKeep: "احفظها",
+    offerNot: "ليس الآن",
+    offerKept: (name) => `حُفظت «${name}». إنها على الرف.`,
+    offerDismissed: "لم تُحفظ. ولن يسأل عن هذه مرة أخرى.",
   },
 };
 
@@ -733,6 +758,8 @@ function renderRuns() {
 // The page says when it has drawn, so the app's "the page has drawn" report is the page's own answer instead of a
 // guess made the moment the data was handed over. Set on every render, after the shelf is actually in the document.
 function render() {
+  renderWatch();
+  renderOffer();
   renderShelf();
   renderRunning();
   document.body.dataset.drawn = String(state.skills.length);
@@ -741,6 +768,29 @@ function render() {
 // Which skill is going, in the title bar, so the answer to "what is it doing" does not depend on which view is open.
 // The word is the same one the card's pill uses, without the dots a pill can carry: this is a sentence with a name on
 // the end of it.
+// The watch switch, and the card a repeat turns into. Both are drawn from the app's own state, so a switch that says
+// "watching" is a switch the app is actually watching behind.
+function renderWatch() {
+  const on = !!state.observing;
+  document.getElementById("watchText").textContent = on ? t().watchOn : t().watchOff;
+  const button = document.getElementById("watchToggle");
+  button.textContent = on ? t().watchStop : t().watchStart;
+  button.dataset.on = String(on);
+}
+
+let currentOffer = null;
+
+function renderOffer() {
+  const box = document.getElementById("offer");
+  const pending = (state.proposals || [])[0] || null;
+  currentOffer = pending;
+  box.hidden = !pending;
+  if (!pending) return;
+  document.getElementById("offerTitle").textContent = t().offerTitle(pending.name);
+  document.getElementById("offerWhy").textContent =
+    t().offerWhy(pending.seen, pending.steps) + (pending.refines ? " " + t().offerRefine : "");
+}
+
 function renderRunning() {
   const box = document.getElementById("running");
   const skill = (state.skills || []).find((s) => s.id === runningId);
@@ -942,6 +992,15 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     if (selected === null && state.skills.length) selected = 0;
     render();
   }
+  if (message?.type === "proposal-answered") {
+    const note = document.getElementById("watchNote");
+    note.hidden = false;
+    note.className = "wnote " + (message.ok ? "ok" : "bad");
+    note.textContent = message.ok
+      ? (message.name ? t().offerKept(message.name) : t().offerDismissed)
+      : (message.reason || "");
+  }
+
   if (message?.type === "teaching") {
     const bar = document.getElementById("teaching");
     bar.hidden = !message.on;
@@ -1233,6 +1292,22 @@ document.getElementById("askStop").addEventListener("click", () => {
   document.getElementById("askState").textContent = t().stopping;
   document.getElementById("askStop").hidden = true;
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "stop-ask" });
+});
+
+document.getElementById("watchToggle").addEventListener("click", () => {
+  const on = document.getElementById("watchToggle").dataset.on !== "true";
+  document.getElementById("watchNote").hidden = true;
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "observe", on: String(on) });
+});
+
+document.getElementById("offerKeep").addEventListener("click", () => {
+  if (!currentOffer) return;
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "proposal-accept", id: currentOffer.id });
+});
+
+document.getElementById("offerNot").addEventListener("click", () => {
+  if (!currentOffer) return;
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "proposal-dismiss", id: currentOffer.id });
 });
 
 document.getElementById("stopRun").addEventListener("click", () => {

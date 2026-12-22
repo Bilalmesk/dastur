@@ -19,6 +19,12 @@ public sealed class UiBridge
     /// <summary>When a scheduled skill next runs, as the system scheduler reports it. Keyed by skill id.</summary>
     private readonly IReadOnlyDictionary<string, string> _scheduleNext;
 
+    /// <summary>Whether the app is watching for a task worth suggesting. Off unless the person turned it on.</summary>
+    public bool Observing { get; set; }
+
+    /// <summary>The suggestions waiting for an answer. A function, because they arrive while the window is open.</summary>
+    public Func<IReadOnlyList<Dastur.Core.Learning.SkillProposal>>? PendingProposals { get; set; }
+
     public UiBridge(SkillLibrary library,
         IReadOnlyDictionary<string, string>? hotkeyProblems = null,
         IReadOnlyDictionary<string, string>? scheduleNext = null)
@@ -162,6 +168,12 @@ public sealed class UiBridge
         {
             library = Path.GetFullPath(_library.Root),
             model = new { url = model.Endpoint, name = model.Model, configured = model.IsConfigured },
+            // Watching is a choice a person makes and can see the state of: a switch that says "on" while nothing is
+            // listening is worse than no switch.
+            observing = Observing,
+            proposals = (PendingProposals?.Invoke() ?? Array.Empty<Dastur.Core.Learning.SkillProposal>())
+                .Select(p => new { id = p.Id, name = p.Skill.Name, why = p.Why, seen = p.Seen, steps = p.Skill.Steps.Count, refines = p.RefinesSkillId ?? "" })
+                .ToList(),
             skills,
             runs = allRuns,
         });

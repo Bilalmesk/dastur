@@ -50,6 +50,25 @@
           <button class="btn" id="openLibrary" data-t="openLibrary">Open the folder</button>
         </div>
       </div>
+      <!-- Watching, and what it found. Above the shelf because a suggestion is about work that is not on it yet, and
+           a person who does not want to be watched has to be able to turn it off from the screen it appears on. -->
+      <div class="offer" id="offer" hidden>
+        <div class="otext">
+          <div class="otitle" id="offerTitle"></div>
+          <div class="owhy" id="offerWhy"></div>
+        </div>
+        <div class="orow">
+          <button class="btn primary" id="offerKeep" data-t="offerKeep">Keep it</button>
+          <button class="btn quiet" id="offerNot" data-t="offerNot">Not now</button>
+        </div>
+      </div>
+
+      <div class="watch" id="watch">
+        <span class="wtext" id="watchText" data-t="watchOff">Dastur can notice a task you repeat and offer to keep it as a skill. It watches only if you ask, and only on this PC.</span>
+        <button class="btn quiet" id="watchToggle" data-t="watchStart">Watch for repeats</button>
+      </div>
+      <div class="wnote" id="watchNote" hidden></div>
+
       <div class="grid" id="grid"></div>
       <div class="teaching" id="teaching" hidden>
         <span class="dot"></span>

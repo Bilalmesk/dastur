@@ -38,6 +38,17 @@ public sealed class MainForm : Form
     private bool _hotkeysReady;
     private HookRecorder? _teaching;
 
+    /// <summary>The watch that turns what a person repeats into a suggestion, and the pieces that cut it into tasks.</summary>
+    private HookRecorder? _watching;
+    private Dastur.Core.Learning.SessionSegmenter? _segments;
+    private Dastur.Core.Learning.Observer? _observer;
+    private Dastur.Core.Learning.ProposalStore? _proposals;
+    private System.Windows.Forms.Timer? _idleFlush;
+    private readonly object _watchGate = new();
+    private readonly int _observeGapMs;
+    private bool _observing;
+    private DateTime _lastWatched = DateTime.MinValue;
+
     /// <summary>
     /// The key that ends a lesson from anywhere. A person who presses Teach and then works in another window has no way
     /// back to the Stop button without leaving what they are doing, and the command line has had this chord since the
@@ -123,8 +134,9 @@ public sealed class MainForm : Form
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
-        string? trayTo = null, string? stubModel = null)
+        string? trayTo = null, string? stubModel = null, int? observeGapMs = null)
     {
+        _observeGapMs = observeGapMs is > 0 ? observeGapMs.Value : 90_000;
         _trayTo = trayTo;
         _stubModel = stubModel ?? "";
         _lang = lang is "ar" or "en" ? lang : (Dastur.Core.Store.ModelSettings.Load(library.Root).Language == "ar" ? "ar" : "en");
@@ -247,6 +259,10 @@ public sealed class MainForm : Form
             await StartPageAsync();
 
             if (!checking && !seedBeforePage) await SeedIfEmptyAsync();
+
+            // The watch was left on the last time the window was open, so it starts again without anyone pressing
+            // anything. It is off for everyone who never turned it on.
+            if (Dastur.Core.Store.ModelSettings.Load(_library.Root).Observe) StartWatching();
         }
         catch (Exception ex)
         {
@@ -689,6 +705,62 @@ public sealed class MainForm : Form
                 StopTeaching(Field(e.WebMessageAsJson, "name"));
                 break;
 
+            case "observe":
+            {
+                // A person turning the watch on or off. The choice is kept, because a switch that forgets is a switch
+                // that turns itself on again the next time the window opens.
+                var on = string.Equals(Field(e.WebMessageAsJson, "on"), "true", StringComparison.OrdinalIgnoreCase);
+                try
+                {
+                    var settings = Dastur.Core.Store.ModelSettings.Load(_library.Root);
+                    settings.Observe = on;
+                    settings.Save(_library.Root);
+                }
+                catch { }
+
+                if (on) StartWatching(); else StopWatching();
+                _bridge.Observing = _observing;
+                Post(new { type = "observe-state", on = _observing });
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                break;
+            }
+
+            case "proposal-accept":
+            {
+                // Yes. The suggestion becomes a skill on the shelf, with the hotkey and schedule fields any other
+                // skill has, because it is any other skill from here on.
+                var id = Field(e.WebMessageAsJson, "id") ?? "";
+                try
+                {
+                    var skill = _proposals!.Accept(id, _library);
+                    Post(new { type = "proposal-answered", id, ok = true, name = skill.Name, skillId = skill.Id });
+                }
+                catch (Exception ex)
+                {
+                    Post(new { type = "proposal-answered", id, ok = false, reason = ex.Message });
+                }
+
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                break;
+            }
+
+            case "proposal-dismiss":
+            {
+                var id = Field(e.WebMessageAsJson, "id") ?? "";
+                try
+                {
+                    _proposals?.Dismiss(id);
+                    Post(new { type = "proposal-answered", id, ok = true, name = "", skillId = "" });
+                }
+                catch (Exception ex)
+                {
+                    Post(new { type = "proposal-answered", id, ok = false, reason = ex.Message });
+                }
+
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                break;
+            }
+
             case "rename":
             {
                 var id = Field(e.WebMessageAsJson, "id");
@@ -1042,6 +1114,176 @@ public sealed class MainForm : Form
     /// command, a flag or a path: that is the whole point of a desktop app.
     /// </summary>
     /// <summary>
+    /// Starts watching for a task worth suggesting, at the person's request.
+    ///
+    /// Everything about it is local: the events come from the same hooks the teach button uses, the suggestion is a
+    /// file in the person's own library, and nothing is sent anywhere. It watches only while this is on, and it never
+    /// runs what it notices - a suggestion is a card with a Keep button, not an action.
+    /// </summary>
+    private void StartWatching()
+    {
+        if (_observing) return;
+        try
+        {
+            _proposals ??= new Dastur.Core.Learning.ProposalStore(Path.Combine(_library.Root, "proposals"));
+            _observer = new Dastur.Core.Learning.Observer(
+                new Dastur.Core.Learning.ObserverOptions { Enabled = true, IdleGapMs = _observeGapMs },
+                _proposals,
+                () => _library.List());
+            _segments = _observer.NewSession();
+
+            _watching = new HookRecorder();
+            _watching.Recorded += OnWatched;
+            _watching.Start();
+            _observing = true;
+
+            // A task ends when the person stops, not only when the next one starts: without this the third repeat of
+            // something is never counted, because counting it needed a fourth thing to happen afterwards.
+            _idleFlush = new System.Windows.Forms.Timer { Interval = Math.Clamp(_observeGapMs / 4, 200, 2_000) };
+            _idleFlush.Tick += (_, _) =>
+            {
+                if (_segments is null || _segments.Pending == 0) return;
+                if ((DateTime.UtcNow - _lastWatched).TotalMilliseconds < _observeGapMs) return;
+                FlushWatch();
+            };
+            _idleFlush.Start();
+
+            _bridge.PendingProposals = () => _proposals.Pending();
+            _bridge.Observing = true;
+        }
+        catch
+        {
+            StopWatching();
+        }
+    }
+
+    private void StopWatching()
+    {
+        _observing = false;
+        try { _idleFlush?.Stop(); _idleFlush?.Dispose(); } catch { }
+        _idleFlush = null;
+
+        if (_watching is not null)
+        {
+            _watching.Recorded -= OnWatched;
+            try { _watching.Stop(); _watching.Dispose(); } catch { }
+            _watching = null;
+        }
+
+        lock (_watchGate)
+        {
+            _segments = null;
+        }
+
+        _observer = null;
+        _bridge.Observing = false;
+        _bridge.PendingProposals = null;
+    }
+
+    /// <summary>One event on its way past, from the hook's own thread. Kept to a copy and a stamp: the hook must not wait.</summary>
+    private void OnWatched(Dastur.Core.Capture.RecordedEvent e)
+    {
+        // A person pressing Teach is asking for that recording by hand. Suggesting the same task at the same time is
+        // noise on top of the thing they already asked for.
+        if (_teaching is not null) return;
+
+        Dastur.Core.Capture.Recording? finished = null;
+        lock (_watchGate)
+        {
+            if (_segments is null) return;
+            _lastWatched = DateTime.UtcNow;
+            finished = _segments.Accept(e);
+        }
+
+        if (finished is not null) Offer(finished);
+    }
+
+    private void FlushWatch()
+    {
+        Dastur.Core.Capture.Recording? finished;
+        lock (_watchGate)
+        {
+            finished = _segments?.Flush();
+        }
+
+        if (finished is not null) Offer(finished);
+    }
+
+    /// <summary>Turns one finished task into a suggestion, if it is the shape that has now happened enough times.</summary>
+    private void Offer(Dastur.Core.Capture.Recording task)
+    {
+        var outcome = _observer?.Observe(task);
+        if (outcome is null || !outcome.Proposed || outcome.Proposal is null) return;
+
+        var proposal = outcome.Proposal;
+        // The page is the UI thread's, and this can be called from the hook's.
+        try { BeginInvoke(new Action(() => ShowProposal(proposal))); } catch { }
+    }
+
+    private void ShowProposal(Dastur.Core.Learning.SkillProposal proposal)
+    {
+        _offered.Add(proposal.Id);
+        try
+        {
+            Post(new
+            {
+                type = "proposal",
+                proposal = new
+                {
+                    id = proposal.Id,
+                    name = proposal.Skill.Name,
+                    why = proposal.Why,
+                    seen = proposal.Seen,
+                    steps = proposal.Skill.Steps.Count,
+                    refines = proposal.RefinesSkillId ?? "",
+                },
+            });
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+        }
+        catch { }
+    }
+
+    /// <summary>Whether the watch is running. Read by a check, which cannot see a global hook from outside.</summary>
+    public bool Watching => _observing;
+
+    /// <summary>
+    /// Runs a line of the page's own script and answers what it said, for a check that presses what a person presses.
+    /// Marshalled to the window's own thread, because the page belongs to it and calling into it from another thread
+    /// is what makes a check hang instead of fail.
+    /// </summary>
+    public Task<string> ScriptAsync(string js)
+    {
+        var answer = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            BeginInvoke(new Action(async () =>
+            {
+                try
+                {
+                    if (_web.CoreWebView2 is null)
+                        answer.TrySetException(new InvalidOperationException("the page is not there yet"));
+                    else
+                        answer.TrySetResult(await _web.CoreWebView2.ExecuteScriptAsync(js));
+                }
+                catch (Exception ex)
+                {
+                    answer.TrySetException(ex);
+                }
+            }));
+        }
+        catch (Exception ex)
+        {
+            answer.TrySetException(ex);
+        }
+
+        return answer.Task;
+    }
+
+    /// <summary>The suggestions this window has put on the screen, so a check can see the app offered one.</summary>
+    public IReadOnlyList<string> Offered => _offered;
+    private readonly List<string> _offered = new();
+
+    /// <summary>
     /// Registers every skill that has a hotkey, and keeps the reason when one cannot be registered. A combination the
     /// system or another app already owns never fires, and saying nothing about it would leave a person pressing a key
     /// that does nothing. Runs on the UI thread, which is the thread that owns the window the keys are registered to.
@@ -1049,7 +1291,11 @@ public sealed class MainForm : Form
     private void RegisterHotkeys()
     {
         _hotkeyProblems.Clear();
-        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext);
+        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext)
+        {
+            Observing = _observing,
+        };
+        if (_proposals is not null) _bridge.PendingProposals = () => _proposals.Pending();
 
         // The listener holds a named semaphore that says "this process owns the hotkeys", and a second listener in the
         // same process is refused by it: "another Dastur holds the hotkeys". Re-registering after a key was set in the

@@ -1656,8 +1656,9 @@ sentences, and which brand the tray carries.
 - Applications that expose no UI Automation tree (some Electron and Java apps, some installers) fail their steps rather
   than fall back to coordinates. That is deliberate; `--allow-coordinates` exists for the cases where a person decides
   it is worth it.
-- Nothing observes anyone. The observer is tested on its own, the command line has no `observe`, and the switch that
-  pretended to control it has been removed from the window.
+- The watch is off until it is turned on, and what it writes is a suggestion in the person's own library. It is not
+  proved on a human hand yet: the check drives the same three actions with `SendInput`, which is what a hook sees from a
+  hand but is not a hand. The command line still has no `observe`.
 - Ask needs the person to name the words in quotes and say how they would know it worked. With neither, the app has
   nothing to type and nothing to check, and the run is whatever the model manages alone - at 3b, pressing Save. The
   window says so while they type.
@@ -1667,3 +1668,28 @@ sentences, and which brand the tray carries.
   can be read it writes nothing and says so, which leaves the shelf empty rather than showing a card that will fail.
 - The Arabic in the window is machine-written. It is there because the window is bilingual, and it is waiting for
   Bilal to correct it; none of it should be treated as his words.
+
+## The watch, in the window
+
+The observer existed in the engine and nowhere a person could reach it. It is in the window now: a switch under the
+shelf, a card when the same task has happened three times, and a Keep button that puts it on the shelf.
+
+Three things had to be true for this to be honest rather than a demo:
+
+- **Off until asked.** The switch reads `Watch for repeats` and the line beside it says what watching would do. The
+  choice is written to the settings file, so a person who turned it on gets it back when the window opens, and a person
+  who never touched it is never watched. The check requires the switch to be off before it presses anything.
+- **It offers, it never runs.** Three repeats produce a card with the name of the task, how many times it was seen and
+  how many steps it would be. Nothing becomes a skill until Keep is pressed, and Dismiss writes the decision down so the
+  same task is not offered again.
+- **A task ends when the person stops.** The engine cut one task from the next only when the next one started, which
+  means the third repeat is never counted until a fourth thing happens. The window now ends a task after the idle gap
+  (ninety seconds for a person, and a setting rather than a special case for the check).
+
+Where it is proved: `tests/Dastur.Windows.Tests/ObserveTests.cs`, which opens the real window on the Windows runner,
+presses the switch the way a person does, does the same three actions in the test app with a real click and real
+typing, requires the card, presses Keep, and requires the shelf to have one more skill - then turns the switch off and
+requires that another round produces no card at all. The numbers from that run are recorded below once it has run.
+
+The card is drawn from the app's own state, so a switch that says "watching" is a switch the app is watching behind,
+and the suggestion is read back from the page rather than from a field the check set.

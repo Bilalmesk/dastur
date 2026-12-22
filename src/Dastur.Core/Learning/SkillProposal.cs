@@ -57,6 +57,10 @@ public static class ProposalBuilder
             throw new InvalidOperationException(
                 "this repeat cannot be turned into a skill that checks itself: " + string.Join("; ", problems));
 
+        // Where it came from, kept on the skill: a person looking at their shelf should be able to tell a skill they
+        // taught by hand from one the app noticed them repeating.
+        skill.Origin = "observed";
+
         var id = skill.Id;
         for (var n = 2; library.Any(s => s.Id == id); n++) id = skill.Id + "-" + n;
         skill.Id = id;

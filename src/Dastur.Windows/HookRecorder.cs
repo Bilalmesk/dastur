@@ -38,6 +38,12 @@ public sealed class HookRecorder : IDisposable
     }
 
     public Recording Recording => _recording;
+
+    /// <summary>
+    /// Each event as it happens, for a watcher that cuts the day into tasks rather than recording one. The recording is
+    /// still filled in as before, so a person who watches and then teaches gets both from the same hook.
+    /// </summary>
+    public event Action<RecordedEvent>? Recorded;
     public bool IsRecording => _running;
 
     public IReadOnlyList<RecordedEvent> Events
@@ -260,6 +266,11 @@ public sealed class HookRecorder : IDisposable
             e.TsMs = _clock.ElapsedMilliseconds;
             _recording.Events.Add(e);
         }
+
+        // Outside the lock: a listener that posts to the window must never be able to stall the hook, which is the
+        // thread Windows calls for every keystroke on the machine.
+        try { Recorded?.Invoke(e); }
+        catch { /* a watcher that throws must not break typing */ }
     }
 
     public void Dispose()

@@ -34,6 +34,13 @@ public sealed class ModelSettings
     public string Language { get; set; } = "";
 
     /// <summary>
+    /// Whether the app watches what a person does, so it can offer to keep a task they repeat. Off unless someone turns
+    /// it on: nothing watches a person by default, and what it writes is a suggestion in their own folder and nothing
+    /// else. A watch that is on because it was never switched off is the one thing this feature must not be.
+    /// </summary>
+    public bool Observe { get; set; }
+
+    /// <summary>
     /// Beside the skills folder, never inside it. The library lists every .json in its own folder as a skill, so a
     /// settings file kept there appeared on the shelf as a skill with no name and no steps, and pressing its key ran
     /// nothing. Found by the installer check, not by reading the code.

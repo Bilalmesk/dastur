@@ -37,8 +37,11 @@ internal static class Program
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
         if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
+        // How long a pause ends one task while watching, for the check: a person waits ninety seconds between tasks
+        // and a check cannot, and the number that decides it should be a setting rather than a special case in the code.
+        var observeGap = Arg(args, "--observe-gap-ms") is { } gapText && int.TryParse(gapText, out var gapMs) ? gapMs : (int?)null;
         var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo, lang, trayTo,
-            Arg(args, "--stub-model"));
+            Arg(args, "--stub-model"), observeGap);
 
         if (editTo is not null)
         {
