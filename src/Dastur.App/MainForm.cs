@@ -2960,30 +2960,39 @@ public sealed class MainForm : Form
     /// that ends in an ellipsis are decisions, not faults.
     /// </summary>
     private const string LayoutAuditScript = "(() => {" +
+        " const texts = (el) => { const out = [];" +
+        "  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;" +
+        "  while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue;" +
+        "   const r = document.createRange(); r.selectNodeContents(n);" +
+        "   Array.from(r.getClientRects()).forEach((b) => { if (b.width > 0 && b.height > 0) out.push(b); }); }" +
+        "  return out; };" +
         " const audit = () => {" +
         "  const bad = [];" +
         "  const name = (el) => { const id = el.id ? '#' + el.id : '';" +
         "   const cls = typeof el.className === 'string' && el.className.trim()" +
         "    ? '.' + el.className.trim().split(/\\s+/).join('.') : '';" +
         "   return (el.tagName.toLowerCase() + id + cls).slice(0, 48); };" +
-        "  const words = (host) => { const out = []; const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);" +
-        "   let n; while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue;" +
-        "    const r = document.createRange(); r.selectNodeContents(n);" +
-        "    Array.from(r.getClientRects()).forEach((b) => { if (b.width > 0 && b.height > 0) out.push(b); }); }" +
-        "   return out; };" +
         "  for (const vid of ['skillsview', 'askview', 'activityview']) {" +
         "   const root = document.getElementById(vid); if (!root || !root.offsetHeight) continue;" +
+        // Words are measured against the box that holds them from the words themselves, not from scrollWidth: in a
+        // right-to-left box the overflow goes the other way and scrollWidth reports nothing, which is the one direction
+        // Arabic needs. An inline's box hugs its own words, so only the block-shaped boxes are measured.
         "   root.querySelectorAll('*').forEach((el) => {" +
         "    const cs = getComputedStyle(el);" +
         "    if (cs.position === 'absolute' || cs.position === 'fixed') return;" +
-        "    if (!el.children.length && !el.innerText.trim()) return;" +
-        "    if (cs.overflowX === 'visible' && el.clientWidth > 0 && el.scrollWidth - el.clientWidth > 2)" +
-        "     bad.push(vid + ' ' + name(el) + ' is ' + (el.scrollWidth - el.clientWidth) + ' px wider than its box');" +
-        "    if (cs.overflowY === 'visible' && el.clientHeight > 0 && el.scrollHeight - el.clientHeight > 2)" +
-        "     bad.push(vid + ' ' + name(el) + ' is ' + (el.scrollHeight - el.clientHeight) + ' px taller than its box'); });" +
+        "    if (cs.display === 'inline') return;" +
+        "    if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') return;" +
+        "    const t = texts(el); if (!t.length) return;" +
+        "    const b = el.getBoundingClientRect();" +
+        "    const left = Math.min(...t.map((r) => r.left)), right = Math.max(...t.map((r) => r.right));" +
+        "    const top = Math.min(...t.map((r) => r.top)), bottom = Math.max(...t.map((r) => r.bottom));" +
+        "    const outX = Math.max(b.left - left, right - b.right);" +
+        "    const outY = Math.max(b.top - top, bottom - b.bottom);" +
+        "    if (outX > 2) bad.push(vid + ' ' + name(el) + ' holds words ' + Math.round(outX) + ' px outside its box');" +
+        "    else if (outY > 2) bad.push(vid + ' ' + name(el) + ' holds words ' + Math.round(outY) + ' px below its box'); });" +
         "   root.querySelectorAll('.dot, .tick').forEach((m) => {" +
         "    if (m.innerText.trim()) return; const host = m.parentElement; if (!host) return;" +
-        "    const b = words(host); if (!b.length) return;" +
+        "    const b = texts(host); if (!b.length) return;" +
         "    const c = m.getBoundingClientRect();" +
         "    const off = Math.abs((c.top + c.bottom) / 2 - (b[0].top + b[0].bottom) / 2);" +
         "    if (off > 4) bad.push(vid + ' ' + name(m) + ' is ' + Math.round(off) + ' px off the line of the words beside it'); }); }" +
