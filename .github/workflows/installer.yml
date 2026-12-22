@@ -108,17 +108,22 @@ jobs:
             # claim.
             $wizardShot = Join-Path $env:RUNNER_TEMP "setup-wizard.png"
             $wizard = Start-Process -FilePath $setup.FullName -ArgumentList "/LANG=arabic" -PassThru
-            $wizardDeadline = (Get-Date).AddSeconds(60)
+            # Waited for a window HANDLE, not a title: Inno's wizard has a window and an empty MainWindowTitle, so the
+            # first version of this waited its whole sixty-second ceiling for a title that was never coming and then
+            # photographed the wizard anyway. The condition is the window existing, and how long that took is recorded.
+            $wizardClock = [System.Diagnostics.Stopwatch]::StartNew()
+            $wizardDeadline = (Get-Date).AddSeconds(20)
             while ((Get-Date) -lt $wizardDeadline) {
-              Start-Sleep -Milliseconds 500
+              Start-Sleep -Milliseconds 300
               $wizard.Refresh()
               if ($wizard.HasExited) { break }
-              if (-not [string]::IsNullOrEmpty($wizard.MainWindowTitle)) { break }
+              if ($wizard.MainWindowHandle -ne 0) { break }
             }
+            $wizardClock.Stop()
             if ($wizard.HasExited) {
               Say "the installer's wizard exited on its own here, so its Arabic is not photographed"
             } else {
-              Say "the installer's wizard window is titled: '$($wizard.MainWindowTitle)'"
+              Say "the installer's wizard window appeared after $($wizardClock.ElapsedMilliseconds) ms, titled '$($wizard.MainWindowTitle)'"
               Start-Sleep -Seconds 2
               Add-Type -AssemblyName System.Windows.Forms, System.Drawing
               $wb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
