@@ -2196,10 +2196,25 @@ public sealed class MainForm : Form
                 },
             };
             _library.Save(probe);
+
+            // The probe has to be the card on screen before it is run: the panel is about the chosen card, and a check
+            // that reads whichever card happened to be chosen before the probe existed proves nothing about the probe.
+            // The card is pressed the way a person presses it.
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            report["repairCardAfterMs"] = await WaitForPage(
+                "(() => { const c = Array.from(document.querySelectorAll('.card')).find(x => x.innerText.includes('repair probe'));" +
+                " if (!c) return 'no card'; c.click(); return 'clicked'; })()",
+                v => v == "clicked", 20_000);
+            report["repairChosenAfterMs"] = await WaitForPage(
+                "(document.getElementById('panelTitle')||{}).innerText || ''",
+                v => v.Contains("repair probe", StringComparison.OrdinalIgnoreCase), 15_000,
+                100);
+
             Post(new { type = "run", id = "repair-probe" });
             report["repairFailedAfterMs"] = await WaitForPage(
-                "(document.querySelector('.card.sel')||{}).innerText || ''",
-                v => v.Contains("repair probe", StringComparison.OrdinalIgnoreCase) && v.Contains("Failed", StringComparison.OrdinalIgnoreCase),
+                "(() => { const c = Array.from(document.querySelectorAll('.card')).find(x => x.innerText.includes('repair probe'));" +
+                " return c ? c.innerText : 'no card'; })()",
+                v => v.Contains("Failed", StringComparison.OrdinalIgnoreCase),
                 30_000);
             report["repairPickOffered"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const b = document.querySelector('.pick'); return b ? b.innerText : 'no picker'; })()"), 60);

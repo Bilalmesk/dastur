@@ -54,6 +54,9 @@ jobs:
         run: |
           $env:DASTUR_SKILL_PATH = ""
           $env:DASTUR_WINDOW_SHOT = Join-Path $env:RUNNER_TEMP "dastur-window.png"
+          # The watch card in Arabic, taken by the test that proved it: a picture of the real card is worth more than a
+          # list of the strings that make it.
+          $env:DASTUR_WATCH_SHOT = Join-Path $env:RUNNER_TEMP "dastur-watch-ar.png"
           $log = Join-Path $env:RUNNER_TEMP "timings.txt"
           # Everything except the two that cannot run here: the replay on a different machine is a separate step, and
           # LiveModelTests needs a model on the machine. This used to be a list of the classes to include, which meant
@@ -78,6 +81,7 @@ jobs:
             ${{ runner.temp }}/timings.txt
             ${{ runner.temp }}/dastur-window.png
             ${{ runner.temp }}/dastur-window.png.error.txt
+            ${{ runner.temp }}/dastur-watch-ar.png
           if-no-files-found: warn
 
   replay-elsewhere:

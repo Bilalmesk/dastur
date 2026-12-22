@@ -1743,3 +1743,13 @@ workflows pass the conclusion from the job that actually ran (`needs.<job>.resul
 which is always a success because it is the job that is running). So the read is an explicit query -
 `git show origin/ci-installer-evidence:conclusion.txt` - and absence of a change means exactly one thing: the run is
 still going.
+
+## The probe was never chosen
+
+The repair check writes a probe skill that looks for a control that is not there, runs it, and expects the panel to
+mark the step that failed. On `d0b2fae` it failed with `the probe skill never showed as failed, so there was no failing
+step to repair` - and the probe had failed; the check was reading `.card.sel`, whichever card happened to be chosen
+before the probe existed. It had never run before: every earlier run died earlier in the script.
+
+The check presses the probe's own card now, the way a person does, and then reads that card and the panel that follows
+it. A check that reads "the chosen card" is a check about the window's memory, not about the thing it wrote.

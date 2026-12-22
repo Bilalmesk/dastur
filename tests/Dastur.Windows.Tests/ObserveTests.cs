@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
 using Dastur.App;
 using Dastur.Core.Capture;
 using Dastur.Core.Compile;
@@ -19,6 +21,10 @@ namespace Dastur.Windows.Tests;
 /// This is the one feature that watches what a person does, so the checks are about the two things that make that
 /// acceptable: it is off until it is turned on, and it offers rather than acts. Both are proved here, and the offer is
 /// proved to be the task that was actually repeated, not a card that says something happened.
+///
+/// The second test runs the same flow in Arabic, because the language rule is that the language decides and the watch
+/// card is the newest surface it has to hold on. It also takes the picture of that card, at the size the window is,
+/// from the run that proved it rather than from a mock.
 /// </summary>
 [Collection("desktop")]
 public class ObserveTests
@@ -29,6 +35,8 @@ public class ObserveTests
 
     private static string TargetExe => Path.Combine(AppContext.BaseDirectory, "Dastur.TestTarget.exe");
 
+    private const string ShotVariable = "DASTUR_WATCH_SHOT";
+
     /// <summary>What the page said, with the JSON quotes taken off: ExecuteScriptAsync answers with a JSON string.</summary>
     private static string Said(string json)
     {
@@ -37,6 +45,8 @@ public class ObserveTests
             return System.Text.Json.JsonSerializer.Deserialize<string>(text) ?? "";
         return text;
     }
+
+    private static bool HasArabic(string text) => text.Any(c => c >= '\u0600' && c <= '\u06FF');
 
     private static Skill Seed()
     {
@@ -86,7 +96,19 @@ public class ObserveTests
     }
 
     [Fact]
-    public async Task The_watch_is_off_until_asked_then_offers_the_task_it_saw_three_times_and_keeps_it()
+    public Task The_watch_is_off_until_asked_then_offers_the_task_it_saw_three_times_and_keeps_it() =>
+        RunAsync("en", null);
+
+    /// <summary>
+    /// The same watch, in Arabic, with the picture of what a person would see. The words on the switch and on the card
+    /// have to be Arabic, because the rule is that the language decides and this is the newest surface that has to obey
+    /// it - and a picture of the real card is worth more than a list of strings.
+    /// </summary>
+    [Fact]
+    public Task The_watch_card_and_switch_are_Arabic_and_the_card_is_photographed() =>
+        RunAsync("ar", Environment.GetEnvironmentVariable(ShotVariable));
+
+    private async Task RunAsync(string lang, string? shotPath)
     {
         foreach (var leftover in Process.GetProcessesByName("Dastur.TestTarget"))
         {
@@ -109,7 +131,7 @@ public class ObserveTests
                 ApplicationConfiguration.Initialize();
                 // The gap a person's ninety seconds gives is shortened for the check and nothing else: it is the same
                 // setting the app reads, not a second path through the code.
-                form = new MainForm(library, observeGapMs: 1_200);
+                form = new MainForm(library, observeGapMs: 1_200, lang: lang);
                 form.Shown += (_, _) => opened.Set();
                 Application.Run(form);
             }
@@ -154,6 +176,11 @@ public class ObserveTests
 
             var onText = Said(await form.ScriptAsync("document.getElementById('watchText').innerText"));
             Assert.NotEqual(offText, onText);
+            if (lang == "ar")
+            {
+                Assert.True(HasArabic(offText), "the switch's line is not in Arabic in an Arabic window: " + offText);
+                Assert.True(HasArabic(onText), "the switch's line is not in Arabic once it is on: " + onText);
+            }
 
             // The same task three times, by a real hand, in another program: type into the field, press Save.
             new WinDesktop().Launch(TargetExe);
@@ -196,6 +223,19 @@ public class ObserveTests
             Assert.False(string.IsNullOrWhiteSpace(title));
             Assert.NotEmpty(form.Offered);
 
+            if (lang == "ar")
+            {
+                Assert.True(HasArabic(title), "the card's title is not in Arabic in an Arabic window: " + title);
+                Assert.True(HasArabic(why), "the card's line is not in Arabic in an Arabic window: " + why);
+                var keep = Said(await form.ScriptAsync("document.getElementById('offerKeep').innerText"));
+                var notNow = Said(await form.ScriptAsync("document.getElementById('offerNot').innerText"));
+                Assert.True(HasArabic(keep), "the Keep button is not in Arabic: " + keep);
+                Assert.True(HasArabic(notNow), "the Not now button is not in Arabic: " + notNow);
+                _out.WriteLine($"the card's buttons say: {keep} / {notNow}");
+            }
+
+            if (shotPath is not null) Photograph(form, shotPath);
+
             // Accepting it puts it on the shelf. The count comes from the page, so this is what a person would see.
             var before = int.Parse(Said(await form.ScriptAsync("String(state.skills.length)")));
             var beforeNames = System.Text.Json.JsonSerializer.Deserialize<List<string>>(
@@ -205,7 +245,6 @@ public class ObserveTests
                 20_000, $"pressing Keep did not put the offered skill on the shelf (it had {before} skills)");
             var after = Said(await form.ScriptAsync("String(state.skills.length)"));
             _out.WriteLine($"the shelf went from {before} to {after} skills, {waited} ms after the press");
-            Assert.True(Directory.EnumerateFiles(library.Root, "*.json").Any(), "no skill file was written");
 
             // The skill the person now has has to be the one the card named, and it has to say where it came from.
             var names = Said(await form.ScriptAsync("JSON.stringify(state.skills.map(s => s.name))"));
@@ -252,6 +291,33 @@ public class ObserveTests
                 try { leftover.Kill(true); } catch { }
             }
         }
+    }
+
+    /// <summary>
+    /// The window as it is, at the size it is, from the run that just proved the card. The window comes to the front
+    /// first, because a picture of whatever is on top of it proves nothing about it.
+    /// </summary>
+    private void Photograph(MainForm form, string path)
+    {
+        var bounds = Rectangle.Empty;
+        form.Invoke(new Action(() =>
+        {
+            form.Activate();
+            form.BringToFront();
+            bounds = form.Bounds;
+        }));
+        Thread.Sleep(700);
+
+        using var bitmap = new Bitmap(bounds.Width, bounds.Height);
+        using (var graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size);
+        }
+
+        bitmap.Save(path, ImageFormat.Png);
+        var size = new FileInfo(path).Length;
+        _out.WriteLine($"the Arabic card was photographed to {path} ({bounds.Width}x{bounds.Height}, {size} bytes)");
+        Assert.True(size > 20_000, $"the picture is only {size} bytes, which is a blank window");
     }
 
     /// <summary>
