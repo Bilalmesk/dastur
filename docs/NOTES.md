@@ -46,6 +46,24 @@ This matters more here than anywhere: Dastur's claim is that a replay is determi
 fails on sampling moments is that promise failing in its own house, and it teaches everyone to distrust red, which is
 the one habit that makes a verification tool useless.
 
+## A screenshot is evidence about layout, not about text
+
+Twice in one day a picture was read as showing a defect that was not there. The Arabic rail label `السجل` looked like
+two disconnected letters; measured, it fitted its box exactly and a native-resolution crop showed the word complete. The
+Arabic wizard's heading looked like it had lost its first letter and its body looked like bad grammar; at 100% it read
+`تحديد موقع الوجهة` and `أين يجب تثبيت Dastur؟`, both correct, and two defects were nearly filed against a correct
+translation.
+
+Arabic glyphs joined at small size lose exactly the strokes that tell one letter from another, and an upscaled image is
+a guess about pixels that were never there. So:
+
+- **Layout from the full window.** Clipping, overlap, alignment, scrollbars: the whole screenshot is the evidence.
+- **Text only from a native-resolution crop.** If a string looks wrong at any size, crop that region at 100% and read it
+  before writing it down. If it still looks wrong, measure it (a label's width against its box) rather than squinting
+  harder.
+
+Two false defects in a day is the point where the method is cheaper to change than the reading.
+
 Two questions to ask of any new check before it lands:
 
 1. What exactly is being identified here, and can two different situations produce this same reading?
