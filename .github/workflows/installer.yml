@@ -196,6 +196,24 @@ jobs:
             }
             Say "every rail label fits its box on one line in Arabic"
 
+            # The tray's words are tested and its shortcut is proved; nobody has looked at the menu itself. One attempt
+            # at opening it and photographing it. If it will not open on a headless runner, that is said rather than
+            # pretended, and the tray gets photographed the first time a person opens it on a real desktop.
+            $trayShot = Join-Path $env:RUNNER_TEMP "selftest-tray.png"
+            $trayReport = "$trayShot.json"
+            Remove-Item $trayReport -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--tray", $trayShot | Out-Null
+            $trayDeadline = (Get-Date).AddSeconds(90)
+            while ((Get-Date) -lt $trayDeadline -and -not (Test-Path $trayReport)) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path $trayReport)) {
+              Say "the tray menu did not report itself, so there is no picture of it"
+            } else {
+              $traySaid = Get-Content $trayReport -Raw | ConvertFrom-Json
+              Say "tray menu said: $($trayReport)"
+              Say "tray menu: $($traySaid.items -join ' | ') at $($traySaid.width)x$($traySaid.height), shown: $($traySaid.shown) $($traySaid.error)"
+              if (-not $traySaid.shown) { Say "the tray menu could not be opened on this runner, so it is not photographed" }
+            }
+
             $said = Get-Content $report -Raw
             Say "selftest said: $said"
             $json = $said | ConvertFrom-Json
@@ -668,6 +686,7 @@ jobs:
             ${{ runner.temp }}/selftest-activity.png
             ${{ runner.temp }}/selftest-ask.png
             ${{ runner.temp }}/selftest-arabic.png
+            ${{ runner.temp }}/selftest-tray.png
             ${{ runner.temp }}/selftest.png
             ${{ runner.temp }}/selftest.png.json
             ${{ runner.temp }}/selftest.png.error.txt

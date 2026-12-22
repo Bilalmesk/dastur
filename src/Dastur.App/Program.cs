@@ -33,10 +33,11 @@ internal static class Program
         // shelf has ever been photographed.
         var viewTo = Arg(args, "--view");
         var lang = Arg(args, "--lang");
+        var trayTo = Arg(args, "--tray");
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
         if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
-        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo, lang);
+        var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo, lang, trayTo);
 
         if (editTo is not null)
         {

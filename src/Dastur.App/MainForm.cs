@@ -31,6 +31,8 @@ public sealed class MainForm : Form
     /// <summary>The view a picture is taken of: the shelf, Ask, or Activity. Empty means the shelf.</summary>
     private readonly string? _viewTo;
     private bool _shownWritten;
+    private readonly string? _trayTo;
+    private bool _trayDone;
     private readonly bool _liveDemo;
     private bool _captured;
     private bool _hotkeysReady;
@@ -104,8 +106,10 @@ public sealed class MainForm : Form
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
-        string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null)
+        string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
+        string? trayTo = null)
     {
+        _trayTo = trayTo;
         _lang = lang is "ar" or "en" ? lang : (Dastur.Core.Store.ModelSettings.Load(library.Root).Language == "ar" ? "ar" : "en");
         _teachTo = teachTo;
         _backgroundTo = backgroundTo;
@@ -411,6 +415,19 @@ public sealed class MainForm : Form
                 // The page has its data. Whether it has drawn is the page's answer, asked for below, not a guess made
                 // here: this report used to say "shown" with -1 cards before the shelf had rendered anything, and the
                 // picture was taken on the strength of it. A blank window is perfectly still.
+                if (_trayTo is not null && !_trayDone)
+                {
+                    _trayDone = true;
+                    var trayTimer = new System.Windows.Forms.Timer { Interval = 1200 };
+                    trayTimer.Tick += async (_, _) =>
+                    {
+                        trayTimer.Stop();
+                        trayTimer.Dispose();
+                        await ProveTrayAsync(_trayTo);
+                    };
+                    trayTimer.Start();
+                }
+
                 if (_shownTo is not null && !_shownWritten)
                 {
                     _shownWritten = true;
@@ -2548,6 +2565,54 @@ public sealed class MainForm : Form
         }
 
         return "";
+    }
+
+    /// <summary>
+    /// Opens the tray menu and photographs it. A tray whose words are tested and whose look has never been seen is a
+    /// tray that can be right in strings and wrong in layout; this is one attempt at looking, and if the menu will not
+    /// open on a headless runner it says so rather than pretending.
+    /// </summary>
+    private async Task ProveTrayAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var menu = _trayMenu;
+            if (menu is null)
+            {
+                report["shown"] = false;
+                report["error"] = "the app has no tray menu";
+            }
+            else
+            {
+                var screen = System.Windows.Forms.Screen.PrimaryScreen?.Bounds ?? new System.Drawing.Rectangle(0, 0, 1024, 768);
+                menu.Show(new System.Drawing.Point(screen.Left + 200, screen.Top + 200));
+                await Task.Delay(900);
+                var bounds = menu.Bounds;
+                report["shown"] = menu.Visible;
+                report["items"] = menu.Items.Cast<System.Windows.Forms.ToolStripItem>()
+                    .Select(i => i.Text ?? "-").ToArray();
+                report["width"] = bounds.Width;
+                report["height"] = bounds.Height;
+                if (bounds.Width > 0 && bounds.Height > 0)
+                {
+                    using var bmp = new System.Drawing.Bitmap(bounds.Width, bounds.Height);
+                    using (var g = System.Drawing.Graphics.FromImage(bmp))
+                        g.CopyFromScreen(bounds.Location, System.Drawing.Point.Empty, bounds.Size);
+                    var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                    bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+                }
+                menu.Close();
+            }
+        }
+        catch (Exception ex)
+        {
+            report["shown"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try { File.WriteAllText(path + ".json", JsonSerializer.Serialize(report)); } catch { }
     }
 
     /// <summary>
