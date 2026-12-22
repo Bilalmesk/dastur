@@ -2622,6 +2622,14 @@ public sealed class MainForm : Form
             // A label that does not fit is a label a person cannot read, and a picture half-hides it. Measured, not
             // eyeballed: each rail label's own width against the width it was given, and whether it wrapped inside a
             // row that is one line high.
+            // The panel has to be about the card that is chosen. Two names that disagree is the window contradicting
+            // itself on its first screen, and it is the first thing a person sees.
+            PanelAgreesWithCard = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const c = document.querySelector('.card.sel h3');" +
+                " const p = document.getElementById('panelTitle');" +
+                " if (!p) return 'no panel';" +
+                " return (c ? c.innerText.trim() : 'no card chosen') + '|' + p.innerText.trim(); })()"), 200);
+
             RailAudit = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const rail = document.querySelector('.rail');" +
                 " const items = Array.from(document.querySelectorAll('.rail .nav'));" +
@@ -2698,6 +2706,9 @@ public sealed class MainForm : Form
 
     /// <summary>Which view the picture was taken of, so the report and the picture agree.</summary>
     public string ViewCaptured { get; private set; } = "skills";
+
+    /// <summary>The chosen card's name and the panel's name, side by side: they have to be the same.</summary>
+    public string PanelAgreesWithCard { get; private set; } = "";
 
     /// <summary>What the rail's labels measure at the size the window was photographed at.</summary>
     public string RailAudit { get; private set; } = "";

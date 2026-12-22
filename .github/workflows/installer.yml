@@ -180,6 +180,12 @@ jobs:
             if ($arabicSaid.lang -ne "ar") { throw "the window was asked for Arabic and opened in '$($arabicSaid.lang)'" }
             if (-not $arabicSaid.pageLoaded) { throw "the Arabic window did not draw: $($arabicSaid.error)" }
             Say "the Arabic window drew and was photographed, with $($arabicSaid.cards) card(s) in it"
+            # The panel is about the chosen card, or the window contradicts itself on its first screen.
+            $pair = ($arabicSaid.panelAgreesWithCard -split '\|')
+            if ($pair.Count -ne 2 -or $pair[0] -ne $pair[1]) {
+              throw "the panel and the chosen card do not name the same skill: '$($arabicSaid.panelAgreesWithCard)'"
+            }
+            Say "the panel and the chosen card both name '$($pair[0])'"
             # A label that does not fit is a label a person cannot read, and the picture half-hides it: every rail label
             # has to fit the width it was given, and stay on one line inside a row that is one line high.
             Say "rail labels in Arabic: $($arabicSaid.railAudit)"

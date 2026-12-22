@@ -879,6 +879,27 @@ a policy rule that asks the person when a proposal comes from a different applic
 target names no process. `HealingTests.A_control_in_another_application_is_never_applied_without_the_person` holds it,
 and the stand-in resolver now honours the application filter instead of handing back every control on the desktop.
 
+## What is running, from any view
+
+A run started by a hotkey while the person is reading Activity is still a run they should be able to see, and the shelf
+is not on screen to tell them. The title bar carries a quiet badge naming the skill that is going, and pressing it opens
+that skill. Proved on the installed build by reading it while standing on Activity: **`Running take your time`**, and
+nothing once the run had stopped (`runningBadgeAfter: "false"`), 9f056dc.
+
+The panel is also about the card that is chosen now, rather than about the first card while no card looks chosen: the
+window was saying two things at once on its first screen. The installed check reads both names and fails if they
+disagree.
+
+## The tray speaks the window's language
+
+The window is bilingual and the tray was English-only. The three words the menu adds to the skills' own names follow the
+window - افتح دستور, إغلاق دستور, التشغيل مع ويندوز - and the language a person chooses is kept with their settings, so
+it is still theirs tomorrow and the tray moves into it without a restart. Two Windows tests hold the words and the
+startup switch.
+
+What is not proved: the tray's appearance. Its labels are tested as strings and the startup shortcut is proved by the
+installer check, but no picture of an open tray menu exists, and saying it looks right would be a claim without one.
+
 ## The Arabic window, photographed on Windows
 
 `9b90c65` opens the window in Arabic (`--lang ar`), the report says which language it opened in, and the installed check

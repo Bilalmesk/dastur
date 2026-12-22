@@ -651,6 +651,10 @@ function renderShelf() {
   const sub = document.getElementById("sub");
   renderModel();
 
+  // The panel is about the chosen skill, so one is chosen: opening the window with a panel about a card that is not
+  // marked is the window saying two things at once, and the first thing a person sees is which one it is about.
+  if (selected === null && state.skills.length) selected = 0;
+
   if (!state.skills.length) {
     sub.textContent = "";
     grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
