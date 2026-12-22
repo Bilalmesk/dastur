@@ -203,6 +203,9 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 
 /* A card is narrow: its foot has to wrap as a group, not one word at a time, and the header has to give way. */
 .head{flex-wrap:wrap}
+/* When the buttons drop under the title they stay at the end of the row, level with the panel's edge, instead of
+   floating under the "1 skill" line where they belong to nothing. */
+.head .actions{margin-inline-start:auto}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 .foot .sched,.foot .key{white-space:nowrap}
 

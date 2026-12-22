@@ -496,6 +496,11 @@ jobs:
             if ($bgJson.cardChosenAfter -lt 0 -or $bgJson.cardChosenAfterIndex -ne $bgJson.cardPressed) {
               throw "pressing Enter on card $($bgJson.cardPressed) with the keyboard chose '$($bgJson.cardChosenAfterIndex)' instead; '$($bgJson.cardChosenBefore)' was chosen before"
             }
+            # The header's buttons belong at the end of their row, whether or not they fit beside the title.
+            if ([Math]::Abs([int]$bgJson.headerActionsRight) -gt 2) {
+              throw "the header's buttons end $($bgJson.headerActionsRight) px from the header's own right edge, so they are floating under the title"
+            }
+            Say "the header's buttons end level with the panel's edge"
             # The search box has to find a skill by what it does: the word below is in the steps and not in the name.
             if ($bgJson.searchByStep -notmatch "^1\|notepad note") {
               throw "searching for a word that is only in the skill's steps found '$($bgJson.searchByStep)' instead of the skill"

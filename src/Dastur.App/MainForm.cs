@@ -1685,6 +1685,13 @@ public sealed class MainForm : Form
             _library.Delete(probeId);
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
 
+            // When the two buttons drop under the title, they belong at the end of the row, not floating under the "1
+            // skill" line: read where they end against the header's own right edge.
+            report["headerActionsRight"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const h = document.querySelector('main.main .head');" +
+                " const a = h && h.querySelector('.actions'); if (!a) return 'no actions';" +
+                " return String(Math.round(h.getBoundingClientRect().right - a.getBoundingClientRect().right)); })()"), 10);
+
             // The search box finds a skill by what it does, not only by what it is called: a person looking for the one
             // that saves their note types "save" and expects it. A word in neither the name nor the steps finds nothing,
             // which is what makes the first half of this mean something.
