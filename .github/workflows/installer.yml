@@ -641,16 +641,16 @@ jobs:
             # catch: the head as it was before this change, and a verdict with no reason. Five conditions were trusted
             # without ever being seen to fail today, and each one cost a run.
             $probe = $bgJson.panelHeadProbe | ConvertFrom-Json
-            if ($probe.oldShape -match '"verdict":"line"') {
-              throw "the panel-head check passed on the two-column markup it was written to catch, so it measures nothing: '$($probe.oldShape)'"
+            if ($probe.oldShape.verdict -eq "line") {
+              throw "the panel-head check read the two-column head it was written to catch as a line, so it measures nothing: '$($bgJson.panelHeadProbe)'"
             }
-            if ($probe.noReason -ne "line|none") {
-              throw "a verdict with no reason under it was not read as 'line|none', so the wait cannot tell a missing reason from a present one: '$($probe.noReason)'"
+            if ($probe.noReason.reason -ne "none") {
+              throw "a verdict with no reason under it was not seen as having none, so the check cannot tell a missing reason from a present one: '$($bgJson.panelHeadProbe)'"
             }
-            if ($probe.afterRestore -ne "line|shown") {
-              throw "the panel's head did not come back after the check borrowed it, so what it measured is not what a person sees: '$($probe.afterRestore)'"
+            if ($probe.afterRestore.reason -ne "shown") {
+              throw "the panel's head did not come back after the check borrowed it, so what it measured is not what a person sees: '$($bgJson.panelHeadProbe)'"
             }
-            Say "the panel-head condition fails on the old two-column markup and on a verdict with no reason, and the panel came back as it was"
+            Say "the panel-head check fails on the old two-column head ('$($probe.oldShape.verdict)') and on a verdict with no reason, and the panel came back as it was"
             Say "the panel's head reads as one line then its reason: $($head.lines) line(s), dot $($head.dotOffLine) px off it, reason flush and full width, in $($bgJson.panelHeadWaitedMs) ms"
             # The shelf has to work without a mouse: reachable by Tab, visible when it has the keyboard, and Enter opens
             # the skill. The selection is read before and after, because with one skill on the shelf the panel shows it

@@ -1630,16 +1630,19 @@ public sealed class MainForm : Form
             await WaitForPage("(document.querySelector('.card')||{}).innerText || ''",
                 v => v.Contains("the check wrote this failure", StringComparison.OrdinalIgnoreCase), 10_000);
             // The head of the panel, measured: the verdict on one line with the dot on that line, and the reason under it
-            // lined up with the words. The picture showed the opposite - "Failed in 5 ms · 2 / assertions" in a narrow
+            // lined up with the words. The picture showed the opposite - "Failed in 5 ms \u00b7 2 / assertions" in a narrow
             // column beside the reason, and a dot floating between the two - so this reads the geometry, not the words.
-            // Line boxes come from a range over the words, because a span that is a flex item reports one rect however
-            // many lines it wraps to; the first line box is also what the dot has to sit on. The edges are compared at
-            // the inline start, so the same reading works with the window in Arabic.
-            const string headScript = "(() => {" +
+            //
+            // The measurement is one function, used by the reading and by the probe below, so the probe tests the thing
+            // that runs. Line boxes come from a range over the words, because a span that is a flex item reports one rect
+            // however many lines it wraps to; the first line box is also what the dot has to sit on; and the edges are
+            // compared at the inline start, so the same reading works with the window in Arabic.
+            const string headMeasure =
+                "const measure = () => {" +
                 " const v = document.getElementById('panelVerdict');" +
                 " const line = v.querySelector('.line'), text = line && line.querySelector('span:last-child');" +
                 " const dot = line && line.querySelector('.dot'), why = v.querySelector('.why');" +
-                " if (!line || !text || !dot) return JSON.stringify({ verdict: 'no line' });" +
+                " if (!line || !text || !dot) return { verdict: 'no line' };" +
                 " const range = document.createRange(); range.selectNodeContents(text);" +
                 " const boxes = range.getClientRects(), first = boxes[0];" +
                 " const d = dot.getBoundingClientRect(), vb = v.getBoundingClientRect();" +
@@ -1652,7 +1655,9 @@ public sealed class MainForm : Form
                 "  out.reasonIndent = Math.round(startOf(w, parseFloat(getComputedStyle(why).paddingInlineStart) || 0)" +
                 "   - startOf(first, 0));" +
                 "  out.reasonNarrow = Math.round(vb.width - w.width); }" +
-                " return JSON.stringify(out); })()";
+                " return out; };";
+            var headScript = "(() => { " + headMeasure + " return JSON.stringify(measure()); })()";
+
             // Waited for, not sampled: the panel has to be showing the failure's reason before the geometry of the
             // reason means anything, and a check that read it a moment early would measure an empty box and pass.
             // The condition asks for a plain token rather than for a piece of the JSON: the page's answer comes back
@@ -1669,29 +1674,23 @@ public sealed class MainForm : Form
 
             // The condition above is only worth having if it can fail, so it is run against the two states it is meant to
             // catch before it is trusted: the head as it was before this change, with no line for the verdict, and a
-            // verdict with no reason under it. Both are produced on the live page and taken away again. A check that
-            // passes on the shape it was written to catch measures nothing, and five conditions today were trusted
-            // without ever being seen to fail.
-            const string probeSaved = "(() => { const v = document.getElementById('panelVerdict');" +
-                " window.__headKept = v.innerHTML; return 'kept'; })()";
-            const string probeOldShape = "(() => { document.getElementById('panelVerdict').innerHTML = " +
-                " \"<span class='dot failed'></span>Failed in 5 ms · 2 assertions" +
-                " \"<div class='why'>the check wrote this failure</div>\"; return 'set'; })()";
-            const string probeNoReason = "(() => { document.getElementById('panelVerdict').innerHTML = " +
-                " \"<div class='line'><span class='dot never'></span><span>Not run yet</span></div>\";" +
-                " return 'set'; })()";
-            const string probeRestore = "(() => { const v = document.getElementById('panelVerdict');" +
-                " v.innerHTML = window.__headKept || v.innerHTML; return 'restored'; })()";
-            await _web.CoreWebView2.ExecuteScriptAsync(probeSaved);
-            await _web.CoreWebView2.ExecuteScriptAsync(probeOldShape);
-            var oldShape = Trim(await _web.CoreWebView2.ExecuteScriptAsync(headScript), 300);
-            await _web.CoreWebView2.ExecuteScriptAsync(probeNoReason);
-            var noReason = Trim(await _web.CoreWebView2.ExecuteScriptAsync(headReady), 60);
-            await _web.CoreWebView2.ExecuteScriptAsync(probeRestore);
-            report["panelHeadProbe"] = "{\"oldShape\":" + System.Text.Json.JsonSerializer.Serialize(oldShape) +
-                ",\"noReason\":" + System.Text.Json.JsonSerializer.Serialize(noReason) +
-                ",\"afterRestore\":" + System.Text.Json.JsonSerializer.Serialize(
-                    Trim(await _web.CoreWebView2.ExecuteScriptAsync(headReady), 60)) + "}";
+            // verdict with no reason under it. A check that passes on the shape it was written to catch measures nothing,
+            // and five conditions today were trusted without ever being seen to fail.
+            //
+            // The three readings happen inside one script. Between two round trips the page redraws itself from the app's
+            // state - a run writes history, the app notices the file change and posts the state back - and a mutation made
+            // in one call was gone by the next: the first version of this probe put the old head in, read the live one
+            // back, and the run went red saying the check could not tell them apart. It could; the probe was the race.
+            const string headProbe = "(() => { " + headMeasure +
+                " const v = document.getElementById('panelVerdict'); const keep = v.innerHTML; const out = {};" +
+                " v.innerHTML = \"<span class='dot failed'></span>Failed in 5 ms \u00b7 2 assertions" +
+                "<div class='why'>the check wrote this failure</div>\";" +
+                " out.oldShape = measure();" +
+                " v.innerHTML = \"<div class='line'><span class='dot never'></span><span>Not run yet</span></div>\";" +
+                " out.noReason = measure();" +
+                " v.innerHTML = keep; out.afterRestore = measure();" +
+                " return JSON.stringify(out); })()";
+            report["panelHeadProbe"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(headProbe), 600);
 
             // A green tick beside "Failed" is the window saying two things at once: the mark in the last-runs list has to
             // follow the run.
