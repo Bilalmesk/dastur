@@ -102,7 +102,9 @@ jobs:
             $exe = Join-Path $target "Dastur.exe"
 
             Say "installing silently"
-            Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$env:RUNNER_TEMP\setup.log" -Wait
+            # Installed in Arabic, because the installer is the first thing a person meets and the window it installs is
+            # bilingual. Everything below then proves that an install driven in Arabic produces a working program.
+            Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LANG=arabic", "/LOG=$env:RUNNER_TEMP\setup.log" -Wait
             if (-not (Test-Path $exe)) { throw "the installer finished but $exe is not there" }
             Say "installed: $exe"
 
@@ -134,6 +136,7 @@ jobs:
             # A hotkey that stops working after a reboot is a hotkey nobody can trust, and the tray is where a failure
             # while they were not looking reaches them: the app has to start with Windows unless they untick it.
             $startup = Join-Path ([Environment]::GetFolderPath("Startup")) "Dastur.lnk"
+            Say "installed from a setup run in Arabic, and the program it installed drew its page"
             Say "startup shortcut present: $(Test-Path $startup)"
             if (-not (Test-Path $startup)) { throw "Dastur was not put in the Startup folder, so a hotkey would stop working after a reboot" }
             $startupTarget = (New-Object -ComObject WScript.Shell).CreateShortcut($startup).TargetPath

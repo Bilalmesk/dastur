@@ -879,6 +879,25 @@ a policy rule that asks the person when a proposal comes from a different applic
 target names no process. `HealingTests.A_control_in_another_application_is_never_applied_without_the_person` holds it,
 and the stand-in resolver now honours the application filter instead of handing back every control on the desktop.
 
+## One way to wait, and it says what never happened
+
+Four checks failed in one day, and every one was the same thing from a different side: a fixed delay, a read, then an
+assertion on the read. The fix was not four fixes. Every wait in a check now goes through one helper that polls until a
+condition holds, bounded, records how long it took, and throws the sentence naming what never became true.
+
+On the installed build (8e9bf25): **`waited for taughtField: 68 ms of 15000 ms`** and **`waited for taughtSave: 49 ms of
+10000 ms`**, and the teach check passed with its two steps, replaying verified in 186 ms. The old code waited a fixed
+700 ms for the field and still failed once, which is the point: the fault was never the length of the delay, it was
+asserting on a moment. A wait that uses half its bound is printed as a WARNING, so the run that only just made it is
+visible before it becomes the run that fails.
+
+## The installer speaks Arabic too
+
+The window is bilingual and the installer was not, which is the first thing a person meets. It offers English and
+Arabic now, with Inno's own Arabic translation rather than anything written here, and the installed check runs the
+whole install with `/LANG=arabic` so an install driven in Arabic is proved to produce a working program. What is not
+proved: the wizard's Arabic text as a picture - a silent install never draws the wizard.
+
 ## Ask needs a model, and the window says so instead of hinting otherwise
 
 Two sentences on the Ask screen both read as "no model needed" while the row beside them said "No model yet": the line

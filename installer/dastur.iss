@@ -26,6 +26,8 @@ UninstallDisplayName={#AppName}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; The wizard opens in the language the machine is in when Inno has it, and offers the other otherwise.
+ShowLanguageDialog=auto
 PrivilegesRequired=lowest
 ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
@@ -33,6 +35,10 @@ MinVersion=10.0
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+; The window is bilingual, and the first thing a person meets is the installer: an Arabic-speaking person should not
+; have to read English to put an Arabic program on their machine. The Arabic text is Inno's own translation, not
+; something written here, so it is a real translation rather than a machine one.
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: checkedonce
