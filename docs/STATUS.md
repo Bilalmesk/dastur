@@ -119,6 +119,8 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
 - the ask ends `kept` on the runner with a real model: **`Kept as "Put your text into the body field" · 2 steps`**,
   84,870 ms over 4 steps, slowest step 196 ms, and the picture shows the green line beside Do it with the four rows
   plain and timed;
+- that button is quiet, not primary: two green buttons side by side leave a person choosing between the thing they came
+  to do and the result of having done it;
 - the Ask view offers to run what it just kept: a person asks for a task, the window keeps it, and the next thing they
   want is to see it work - sending them to the shelf to find it is a step for no reason. The button carries the id of
   the skill it would run, the check reads it the way a person sees it, and the ask job fails when a kept run does not

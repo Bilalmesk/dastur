@@ -70,7 +70,9 @@
       <div class="askrow">
         <button class="btn primary" id="askGo" data-t="askGo">Do it</button>
         <button class="btn quiet" id="askStop" data-t="stopRun" hidden>Stop</button>
-        <button class="btn primary" id="askRun" data-t="run" hidden>Run</button>
+        <!-- Quiet, not primary: Do it is what this view is for, and two green buttons side by side leave a person
+             choosing between the thing they came to do and the result of having done it. -->
+        <button class="btn quiet" id="askRun" data-t="run" hidden>Run</button>
         <span class="askstate" id="askState"></span>
       </div>
       <ol class="live" id="askSteps" hidden></ol>
