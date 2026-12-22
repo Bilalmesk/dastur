@@ -216,7 +216,8 @@ public class LiveModelTests
             },
             Assertions =
             {
-                new Assertion { Kind = AssertionKind.TextPresent, Value = "Saved to" },
+                // The button writes the note, so the file is the proof the click landed on the real one. (A
+                // TextPresent with no control to look in searches window titles, which is not what this is about.)
                 new Assertion { Kind = AssertionKind.FileExists, Value = OutputFile },
             },
         };
