@@ -2864,6 +2864,10 @@ public sealed class MainForm : Form
                 LayoutAuditRestored = Join(doc.RootElement.GetProperty("restored"));
                 LayoutAuditLooked = doc.RootElement.TryGetProperty("looked", out var looked)
                     ? looked.GetString() ?? "" : "";
+                LayoutAuditOldHead = doc.RootElement.TryGetProperty("oldHead", out var oldHead)
+                    ? Join(oldHead) : "";
+                LayoutAuditRestoredHead = doc.RootElement.TryGetProperty("restoredHead", out var restoredHead)
+                    ? Join(restoredHead) : "";
             }
             catch (Exception ex)
             {
@@ -2957,6 +2961,12 @@ public sealed class MainForm : Form
     /// <summary>How many views were on screen and where the probe went, so a red says why it saw nothing.</summary>
     public string LayoutAuditLooked { get; private set; } = "";
 
+    /// <summary>The same audit on the panel head as it was before the fix, which it has to complain about.</summary>
+    public string LayoutAuditOldHead { get; private set; } = "";
+
+    /// <summary>And on the panel head put back, which it has to call clean.</summary>
+    public string LayoutAuditRestoredHead { get; private set; } = "";
+
     private static string Join(JsonElement list)
     {
         var parts = new List<string>();
@@ -3021,6 +3031,18 @@ public sealed class MainForm : Form
         "  \"<span style='white-space:nowrap'>a sentence that cannot fit in forty pixels</span></div>\" +" +
         "  \"<div><span class='dot failed'></span><span style='display:inline-block;margin-top:30px'>words</span></div>\";" +
         " host.appendChild(probe); out.probe = audit([probe]); probe.remove(); out.restored = audit(views);" +
+        // And the layout the app actually had before the panel-head fix: the dot, the verdict and the reason as three
+        // items of one flex row, which is what put the dot between two lines. The real classes, the real fault, so the
+        // instrument is shown a page it has to complain about rather than only one it has to call clean.
+        " const head = document.getElementById('panelVerdict');" +
+        " if (head) { const kept = head.innerHTML;" +
+        "  head.style.display = 'flex'; head.style.alignItems = 'center'; head.style.gap = '8px';" +
+        "  head.innerHTML = \"<span class='dot failed'></span>\" +" +
+        "   \"<span>Failed in 5 ms \u00b7 2 assertions</span>\" +" +
+        "   \"<div class='why'>the check wrote this failure to prove one reaches you, and this sentence is long\" +" +
+        "   \" enough that it cannot sit on one line beside the verdict it belongs to</div>\";" +
+        "  out.oldHead = audit([head]);" +
+        "  head.innerHTML = kept; head.removeAttribute('style'); out.restoredHead = audit([head]); }" +
         // Where it looked, so a red says whether the window was clean or the audit was blind.
         " out.looked = 'views ' + views.length + ' in ' + host.tagName.toLowerCase() +" +
         "  (host.id ? '#' + host.id : '') + ', probe ' + out.probe.length + ' finding(s)';" +

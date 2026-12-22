@@ -265,6 +265,13 @@ jobs:
             if ($arabicSaid.layoutAuditRestored -ne "clean") {
               throw "the Arabic window did not come back clean after the audit's probe was taken away: $($arabicSaid.layoutAuditRestored)"
             }
+            if ($arabicSaid.layoutAuditOldHead -notmatch "off the line") {
+              throw "the layout audit called the old two-column panel head clean in the Arabic window, so it cannot see that fault there: '$($arabicSaid.layoutAuditOldHead)'"
+            }
+            if ($arabicSaid.layoutAuditRestoredHead -ne "clean") {
+              throw "the Arabic panel head did not come back clean after the audit put the old one in: $($arabicSaid.layoutAuditRestoredHead)"
+            }
+            Say "the audit calls the old panel head out in Arabic too ('$($arabicSaid.layoutAuditOldHead)')"
             Say "nothing in the Arabic window is wider than its box and every mark sits on the line of its words"
 
             # The tray's words are tested and its shortcut is proved; nobody has looked at the menu itself. One attempt
@@ -322,6 +329,15 @@ jobs:
             if ($json.layoutAuditRestored -ne "clean") {
               throw "the window did not come back clean after the audit's own probe was taken away: $($json.layoutAuditRestored)"
             }
+            # And the instrument is shown the layout the app actually had before the panel-head fix - the real classes,
+            # the real fault - because a measuring instrument that has only ever said "clean" is not evidence.
+            if ($json.layoutAuditOldHead -notmatch "off the line") {
+              throw "the layout audit called the old two-column panel head clean, so it cannot see the fault it was written for: '$($json.layoutAuditOldHead)'"
+            }
+            if ($json.layoutAuditRestoredHead -ne "clean") {
+              throw "the panel head did not come back clean after the audit put the old one in: $($json.layoutAuditRestoredHead)"
+            }
+            Say "the audit calls the old two-column panel head out ('$($json.layoutAuditOldHead)') and the head put back clean"
             Say "nothing in the window is wider than its box and every mark sits on the line of its words, in $($json.lang)"
             # The installer writes the first skill itself, for the Notepad this machine actually has. A fresh install
             # with an empty shelf is the first five minutes going wrong, so the shelf is not allowed to be empty here.
