@@ -1549,6 +1549,40 @@ writes history, the app notices the file change and posts the state back), so th
 read it, and `713218d` went red saying the check could not tell the old head from the new one. It can. The set, the read
 and the restore now happen inside one script, with the measurement defined once and used by both.
 
+## The window measures its own layout, in both languages
+
+Every layout fault found on 22 December was found by squinting at a screenshot: a clipped reason, a dot between two
+lines, header buttons adrift, a verdict broken in half. Each was one instance of a class, and the class is measurable:
+words wider or taller than the box that holds them, and a mark that is not on the line of the words it belongs to.
+
+The window now measures that itself on the screen it is photographing, in both languages, on `e45c67f`:
+
+```
+quiet window:    body 621px, 76 boxes measured, probe 4     clean
+running window:  body 621px, 99 boxes measured, probe 4     clean
+Arabic window:   76 boxes measured                          clean
+```
+
+and it is shown the faults it is meant to catch before its clean reading is believed:
+
+```
+injected overflow    div#audit-probe-wide holds words 203 px outside its box   (Arabic - the RTL case)
+injected off-line    span.dot.failed is 10 px off the line of the words beside it
+old panel head       18 px off (English), 20 px off (Arabic), and clean once put back
+```
+
+Words are measured from the text rects themselves rather than `scrollWidth`, which does not report overflow that leaves a
+box on the other side - the one direction Arabic needs - and the walk stops at anything that scrolls, because words inside
+something that scrolls answer to it and not to everything above them. The reading carries the number of boxes it
+measured, and the workflow requires at least twenty of them in each language and two inside the injected fault, so an
+audit that measured nothing fails instead of reporting clean.
+
+That last requirement is not theoretical. It took six runs to get this check right, and every one of them found something
+in the check rather than in the app: `scrollWidth` blind in Arabic, a page audited before it was laid out, a gate that
+parsed a number and so read a fractional height as no height, a capture that named its view after waiting for it, an audit
+that measured nothing because the shelf has no container of its own, and a probe whose "fault" shared the baseline of its
+own words. The measuring of the window was wrong five times before the window was ever wrong once.
+
 ## Known limits of week one
 
 - The keyboard hook has recorded synthesised input in the installed app - thirty-two events, two steps, replayed in
