@@ -74,6 +74,48 @@ public class AskModelTests : IDisposable
         }
     }
 
+    // The window's Test button asks the same question a run would, so a person can find out that their address works
+    // before a task fails at the end. These are the three answers it can give.
+    [Fact]
+    public void Probe_says_it_answered_when_the_endpoint_answers_as_a_model()
+    {
+        _reply = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"ready\"}}]}";
+        var probe = new AskModel(new AskModelOptions { BaseUrl = _url, Model = "stub" }).Probe();
+        Assert.True(probe.Ok);
+        Assert.Equal("ready", probe.Said);
+        lock (_requests) Assert.Contains(_requests, r => r.Contains("\"max_tokens\""));
+    }
+
+    [Fact]
+    public void Probe_says_nothing_answered_when_nothing_is_listening()
+    {
+        // A port that was free a moment ago and has nothing on it: the same thing a person gets when the model is not
+        // started, and the sentence has to name what to check rather than what the operating system said.
+        var port = FreePort();
+        var probe = new AskModel(new AskModelOptions { BaseUrl = $"http://127.0.0.1:{port}/v1", Model = "stub" }).Probe();
+        Assert.False(probe.Ok);
+        Assert.Contains("nothing answered at that address", probe.Said);
+        Assert.Contains("check that the model is running", probe.Said);
+        Assert.DoesNotContain(port.ToString(), probe.Said);
+    }
+
+    [Fact]
+    public void Probe_says_it_answered_but_not_as_a_model_when_the_body_is_an_error()
+    {
+        _reply = "{\"error\":\"model not found\"}";
+        var probe = new AskModel(new AskModelOptions { BaseUrl = _url, Model = "stub" }).Probe();
+        Assert.False(probe.Ok);
+        Assert.Contains("nothing that reads as a model", probe.Said);
+    }
+
+    [Fact]
+    public void Probe_says_there_is_nothing_to_ask_without_a_model_name()
+    {
+        var probe = new AskModel(new AskModelOptions { BaseUrl = _url, Model = "" }).Probe();
+        Assert.False(probe.Ok);
+        Assert.Contains("no model name", probe.Said);
+    }
+
     public void Dispose()
     {
         _listener.Stop();

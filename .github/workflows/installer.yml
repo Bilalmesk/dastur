@@ -488,14 +488,52 @@ jobs:
             Say "asking the installed window for something in words"
             $ask = Join-Path $env:RUNNER_TEMP "selftest-ask"
             Remove-Item "$ask.json" -ErrorAction SilentlyContinue
-            Start-Process -FilePath $exe -ArgumentList "--selfask", $ask | Out-Null
+            # A stub model, so the Test button can be proved to say yes as well as no. It answers every POST with a chat
+            # completion and nothing else, which is all the Test button asks for; it is stopped as soon as the check is
+            # done and it never leaves this runner.
+            $stubPort = 18471
+            $stub = Start-Job -ScriptBlock {
+              param($port)
+              $listener = New-Object System.Net.HttpListener
+              $listener.Prefixes.Add("http://127.0.0.1:$port/")
+              $listener.Start()
+              while ($listener.IsListening) {
+                try { $context = $listener.GetContext() } catch { break }
+                $body = '{"choices":[{"message":{"role":"assistant","content":"ready"}}]}'
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($body)
+                $context.Response.StatusCode = 200
+                $context.Response.ContentType = "application/json"
+                $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+                $context.Response.Close()
+              }
+            } -ArgumentList $stubPort
+            Start-Sleep -Seconds 2
+            if ($stub.State -ne "Running") { throw "the stub model did not start, so the Test button's yes cannot be proved: $($stub.State)" }
+            Start-Process -FilePath $exe -ArgumentList "--selfask", $ask, "--stub-model", "http://127.0.0.1:$stubPort/v1" | Out-Null
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$ask.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$ask.json")) { throw "the app never wrote its ask report" }
             $askSaid = Get-Content "$ask.json" -Raw
             Say "ask check said: $askSaid"
             $askJson = $askSaid | ConvertFrom-Json
+            Stop-Job $stub -ErrorAction SilentlyContinue
+            Remove-Job $stub -Force -ErrorAction SilentlyContinue
             if (-not $askJson.ok) { throw "the ask check failed: $($askJson.error)" }
+            # The Test button, both answers: an address that answers nothing says what to check, and an address that is
+            # a model says so in the window's own words. A Test that only ever says no teaches people to ignore it.
+            if ($askJson.modelTestBadSaid -notmatch "Nothing answered at that address") {
+              throw "the Test button on an address that answers nothing said '$($askJson.modelTestBadSaid)'"
+            }
+            if ($askJson.modelTestBadInk -notmatch "bad") {
+              throw "the Test button's failure is not shown as a failure: '$($askJson.modelTestBadInk)'"
+            }
+            if ($askJson.modelTestGoodOk -ne "true") {
+              throw "the Test button did not say the stub model works: '$($askJson.modelTestGoodSaid)'"
+            }
+            if ($askJson.modelTestGoodSaid -notmatch "answered in") {
+              throw "the Test button's yes does not say how long it took: '$($askJson.modelTestGoodSaid)'"
+            }
+            Say "Test said '$($askJson.modelTestBadSaid)' with nothing there, and '$($askJson.modelTestGoodSaid)' with a model, after $($askJson.modelTestGoodWaitedMs) ms"
             # A model that is set up and answers nothing is the state a person's machine is in the first time it goes
             # wrong. The sentence has to say what to check, not name an address or a port.
             if (-not $askJson.askWithModelPlain) {

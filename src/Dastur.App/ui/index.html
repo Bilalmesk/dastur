@@ -87,10 +87,12 @@
         <div class="mrow">
           <input id="modelUrl" class="minput ltr" spellcheck="false" placeholder="http://localhost:11434/v1" aria-label="model address" />
           <input id="modelName" class="minput ltr" spellcheck="false" placeholder="qwen2.5:3b" aria-label="model name" />
+          <button class="btn quiet" id="modelTest" data-t="modelTest">Test</button>
           <button class="btn quiet" id="modelSave" data-t="modelSave">Save</button>
           <span class="mstate" id="modelState"></span>
         </div>
         <p class="msub" data-t="modelHint">Skills run without one. Ask needs a model that speaks the OpenAI chat shape, on this PC or one you point it at.</p>
+        <p class="msub" data-t="modelWhere">Where one comes from: Ollama or LM Studio, on this PC. Start it, then copy the address and the model name it shows.</p>
       </div>
     </section>
 

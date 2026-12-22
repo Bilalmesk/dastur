@@ -43,6 +43,12 @@ const strings = {
     modelSave: "Save",
     modelSaved: "Saved",
     modelSavedEmpty: "Cleared",
+    modelTest: "Test",
+    modelTesting: "Asking...",
+    modelTestOk: (name, ms) => `${name} answered in ${ms} ms, so this address works.`,
+    modelNoAnswer: "Nothing answered at that address, so check that the model is running and that the address is right.",
+    modelNoName: "Give the model a name first: the address alone does not say which model to ask.",
+    modelWhere: "Where one comes from: Ollama or LM Studio, on this PC. Start it, then copy the address and the model name it shows.",
     modelSet: "Ask will use",
     modelUnset: "No model yet",
     modelHint: "Skills run without a model. Ask needs one: a server that speaks the OpenAI chat shape, on this PC or one you point it at.",
@@ -131,6 +137,12 @@ const strings = {
     modelSave: "حفظ",
     modelSaved: "تم الحفظ",
     modelSavedEmpty: "تم الحذف",
+    modelTest: "اختبار",
+    modelTesting: "جارٍ السؤال...",
+    modelTestOk: (name, ms) => `${name} أجاب في ${ms} مللي ثانية، فالعنوان يعمل.`,
+    modelNoAnswer: "لم يُجب شيء على هذا العنوان، فتأكد أن النموذج يعمل وأن العنوان صحيح.",
+    modelNoName: "أعطِ النموذج اسماً أولاً: العنوان وحده لا يقول أي نموذج تسأل.",
+    modelWhere: "من أين يأتي النموذج: Ollama أو LM Studio على هذا الجهاز. شغّله، ثم انسخ العنوان واسم النموذج الذي يعرضه.",
     modelSet: "سيستخدم Ask",
     modelUnset: "لا يوجد نموذج بعد",
     modelHint: "المهارات تعمل بلا نموذج. أما Ask فيحتاج نموذجاً: خادم يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
@@ -863,6 +875,21 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     }
   }
 
+  if (message?.type === "model-tested") {
+    const state = document.getElementById("modelState");
+    const button = document.getElementById("modelTest");
+    if (button) button.disabled = false;
+    // The two answers a person meets most often are said in the window's own language; anything else is the app's own
+    // sentence, which is honest even when it is in English.
+    const said = String(message.said || "");
+    state.className = "mstate " + (message.ok ? "ok" : "bad");
+    state.textContent = message.ok
+      ? t().modelTestOk(document.getElementById("modelName").value || said, message.ms)
+      : said.includes("no model name") ? t().modelNoName
+        : said.includes("nothing answered at that address") ? t().modelNoAnswer
+          : said;
+  }
+
   if (message?.type === "model-saved") {
     const line = document.getElementById("modelState");
     if (message.ok === false) {
@@ -1016,6 +1043,18 @@ document.getElementById("teachStop").addEventListener("click", () => {
     modelNote = "";
     renderModel();
   });
+});
+
+// Test asks the address a question without saving anything, so a person finds out whether the pair works before a
+// task fails at the end. The result is shown where the fields are, in the sentence the app got back.
+document.getElementById("modelTest").addEventListener("click", () => {
+  const url = document.getElementById("modelUrl").value;
+  const name = document.getElementById("modelName").value;
+  const state = document.getElementById("modelState");
+  state.className = "mstate";
+  state.textContent = t().modelTesting;
+  document.getElementById("modelTest").disabled = true;
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "model-test", url, name });
 });
 
 document.getElementById("modelSave").addEventListener("click", () => {

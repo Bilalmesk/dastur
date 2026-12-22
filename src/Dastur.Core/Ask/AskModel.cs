@@ -50,6 +50,9 @@ public sealed class AskModelOptions
 /// what came back. Kept so a run can say in its own trail that the model never saw the screen, instead of
 /// quietly answering from the control list.
 /// </summary>
+/// <summary>What one Test press found: whether the endpoint answered as a model, what it said, and how long it took.</summary>
+public sealed record ModelProbe(bool Ok, string Said, long Ms, string? Trouble = null);
+
 public sealed record ModelCall(bool SawTheScreen, long LatencyMs, int Status, bool AskedAgainWithoutThePicture, string? Note);
 
 /// <summary>One question to a model, one action back. The protocol itself lives in the engine, so it is tested without a network.</summary>
@@ -202,6 +205,53 @@ public sealed class AskModel
             max_tokens = 8,
             messages,
         });
+    }
+
+    /// <summary>
+    /// Asks the endpoint one small question and says whether it answered. This is what the window's Test button calls:
+    /// a person who has typed an address and a name has no way to know whether the pair works until a run fails, and a
+    /// failure at the end of a task is the worst moment to learn it. The question is the same shape Ask uses, because
+    /// "it lists its models" and "it can answer" are different facts and only the second one matters here.
+    /// </summary>
+    public ModelProbe Probe()
+    {
+        if (!_options.IsConfigured) return new ModelProbe(false, "no model name was given, so there is nothing to ask", 0);
+
+        var started = Environment.TickCount64;
+        string payload = JsonSerializer.Serialize(new
+        {
+            model = _options.Model,
+            messages = new[]
+            {
+                new { role = "system", content = "Answer with the single word ready and nothing else." },
+                new { role = "user", content = "ready?" },
+            },
+            max_tokens = 8,
+            temperature = 0,
+        });
+
+        try
+        {
+            var (status, body) = Post(payload);
+            var ms = Environment.TickCount64 - started;
+            if (!Ok(status))
+                return new ModelProbe(false, $"the address answered {(int)status}, so it is there but it would not answer as a model", ms);
+
+            var said = AskProtocol.Said(body) ?? "";
+            // An endpoint that answers 200 with an error object has answered, but not as a model. Both halves are
+            // required: something that reads as a reply, out of a body shaped like a chat completion.
+            return string.IsNullOrWhiteSpace(said) || !body.Contains("choices", StringComparison.OrdinalIgnoreCase)
+                ? new ModelProbe(false, "the address answered, but with nothing that reads as a model's reply", ms)
+                : new ModelProbe(true, said.Trim(), ms);
+        }
+        catch (Exception ex)
+        {
+            // The same sentence a person gets from a run that could not reach its model: no address, port or exception
+            // name, because none of that is something they can act on.
+            return new ModelProbe(false,
+                "nothing answered at that address, so check that the model is running and that the address is right", 
+                Environment.TickCount64 - started, ex.GetType().Name);
+        }
     }
 
     private (HttpStatusCode Status, string Body) Post(string payload)

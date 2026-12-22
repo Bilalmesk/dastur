@@ -47,6 +47,12 @@ public sealed class MainForm : Form
 
     /// <summary>Why the stop key could not be registered, when it could not be: the bar says it rather than going quiet.</summary>
     private string _teachStopProblem = "";
+
+    /// <summary>
+    /// A model address the check starts itself, so the Test button can be proved to say yes as well as no. Empty in a
+    /// real window: a person's own model is the only one their Test button should ever reach.
+    /// </summary>
+    private readonly string _stubModel;
     private GlobalHotkeys? _hotkeys;
     private readonly Dictionary<string, string> _hotkeyProblems = new();
     private readonly Dictionary<string, string> _scheduleNext = new();
@@ -117,9 +123,10 @@ public sealed class MainForm : Form
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
-        string? trayTo = null)
+        string? trayTo = null, string? stubModel = null)
     {
         _trayTo = trayTo;
+        _stubModel = stubModel ?? "";
         _lang = lang is "ar" or "en" ? lang : (Dastur.Core.Store.ModelSettings.Load(library.Root).Language == "ar" ? "ar" : "en");
         _teachTo = teachTo;
         _backgroundTo = backgroundTo;
@@ -556,6 +563,35 @@ public sealed class MainForm : Form
                 // with "you stopped it". Killing a thread mid-call is how a window ends up with nothing to say.
                 _askStop = true;
                 break;
+
+            case "model-test":
+            {
+                // Test asks the address one small question, without saving anything: a person who has typed an address
+                // and a name has no way to know whether the pair works until a task fails at the end, which is the worst
+                // moment to find out. The fields are read here rather than from the saved settings, so Test tests what is
+                // on screen. Off the message thread, because the endpoint may take seconds or not answer at all.
+                var url = Field(e.WebMessageAsJson, "url") ?? "";
+                var name = Field(e.WebMessageAsJson, "name") ?? "";
+                _ = Task.Run(() =>
+                {
+                    var options = new Dastur.Core.Ask.AskModelOptions
+                    {
+                        BaseUrl = string.IsNullOrWhiteSpace(url) ? "http://localhost:11434/v1" : url.Trim(),
+                        Model = name.Trim(),
+                        TimeoutSeconds = 20,
+                    };
+                    var probe = new Dastur.Core.Ask.AskModel(options).Probe();
+                    try
+                    {
+                        BeginInvoke(new Action(() => Post(new
+                        {
+                            type = "model-tested", ok = probe.Ok, said = probe.Said, ms = probe.Ms,
+                        })));
+                    }
+                    catch { }
+                });
+                break;
+            }
 
             case "model-save":
             {
@@ -2021,6 +2057,41 @@ public sealed class MainForm : Form
             report["modelSavedLine"] = savedLine;
             report["modelSavedToDisk"] = savedModel.Model == typedName && savedModel.Endpoint.EndsWith("/v1", StringComparison.Ordinal);
             report["modelSaveShown"] = savedLine.Contains(typedName, StringComparison.Ordinal);
+
+            // Test, before anything is saved or run: the address the person typed is asked one small question, and the
+            // window says whether it answered. The fields here still hold the address that answers nothing, which is the
+            // case a person meets when their model is not started - so this is the sentence they would get.
+            const string modelState = "(document.getElementById('modelState')||{}).innerText || ''";
+            const string testBusy = "String(document.getElementById('modelTest').disabled)";
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('modelTest').click()");
+            report["modelTestBadBusy"] = await WaitForPage(testBusy, v => v.Trim() == "true", 5_000);
+            report["modelTestBadWaitedMs"] = await WaitForPage(testBusy, v => v.Trim() == "false", 40_000);
+            report["modelTestBadSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(modelState), 200);
+            report["modelTestBadInk"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const el = document.getElementById('modelState');" +
+                " return el.className + ' / ' + getComputedStyle(el).color; })()"), 60);
+
+            // And the other answer: an address that really is a model. The stub is started by the check, because a person
+            // who has done everything right must be told so, and a Test button that only ever says "nothing answered" is
+            // a button that teaches people to ignore it.
+            if (!string.IsNullOrWhiteSpace(_stubModel))
+            {
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const u = document.getElementById('modelUrl');" +
+                    " u.value = '" + _stubModel + "';" +
+                    " u.dispatchEvent(new Event('input', { bubbles: true }));" +
+                    " document.getElementById('modelTest').click(); })()");
+                report["modelTestGoodBusy"] = await WaitForPage(testBusy, v => v.Trim() == "true", 5_000);
+                report["modelTestGoodWaitedMs"] = await WaitForPage(testBusy, v => v.Trim() == "false", 40_000);
+                report["modelTestGoodSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(modelState), 200);
+                report["modelTestGoodOk"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "String(document.getElementById('modelState').className.indexOf('ok') >= 0)"), 10);
+                // Back to the address that answers nothing, unsaved, so the rest of this check still runs against a model
+                // that is not there.
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const u = document.getElementById('modelUrl'); u.value = '" + typedUrl + "';" +
+                    " u.dispatchEvent(new Event('input', { bubbles: true })); })()");
+            }
 
             // What a person sees when the model they set up is not there. The address answers nothing, and the sentence
             // has to say what to check - the exception's own words carry an address and a port, and a person reading
