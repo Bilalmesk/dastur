@@ -895,8 +895,14 @@ visible before it becomes the run that fails.
 
 The window is bilingual and the installer was not, which is the first thing a person meets. It offers English and
 Arabic now, with Inno's own Arabic translation rather than anything written here, and the installed check runs the
-whole install with `/LANG=arabic` so an install driven in Arabic is proved to produce a working program. What is not
-proved: the wizard's Arabic text as a picture - a silent install never draws the wizard.
+whole install with `/LANG=arabic` so an install driven in Arabic is proved to produce a working program, and it
+photographs the wizard: the setup is opened without `/SILENT` in Arabic, the screen is captured once its window exists,
+and the process is closed before the real install.
+
+The picture shows Inno's own Arabic wizard - `تحديد موقع الوجهة`, `أين يجب تثبيت Dastur؟`, the folder line, the space
+line, and `التالي` / `إلغاء` - right to left and complete (2b4b65b). The first version of that check waited for a window
+*title*, and Inno's wizard has a window with an empty title, so it waited its whole sixty-second ceiling and then took
+the picture anyway; it waits for a window handle now and says how long that took.
 
 ## Ask needs a model, and the window says so instead of hinting otherwise
 
