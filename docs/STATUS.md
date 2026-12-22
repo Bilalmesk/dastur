@@ -1583,6 +1583,25 @@ parsed a number and so read a fractional height as no height, a capture that nam
 that measured nothing because the shelf has no container of its own, and a probe whose "fault" shared the baseline of its
 own words. The measuring of the window was wrong five times before the window was ever wrong once.
 
+## A lesson ends from the keyboard
+
+Pressing Teach puts a bar in the window and asks the person to do the task in another one. The only way to stop was to
+come back and press Stop, and the command line has had `ctrl+alt+q` for this since the first recorder - so the window was
+the one place without it.
+
+Proven in the installed app on `941c0d0`, from the window's own report:
+
+```
+the bar said 'Recording. Do the task in the other window, then press Ctrl Alt Q to stop.'
+and the key it names ended the lesson in 53 ms
+```
+
+The check requires the bar's sentence to name the key, presses it the way a hand would, and requires the bar to go. A bar
+that stops saying the key fails, which is the same rule as the layout audit applied to text a person reads.
+
+The chord is registered when the lesson starts and taken back when it ends, so it is not left holding a key it no longer
+uses; if a skill already has it, the bar says that instead of naming a key that does nothing.
+
 ## Known limits of week one
 
 - The keyboard hook has recorded synthesised input in the installed app - thirty-two events, two steps, replayed in
