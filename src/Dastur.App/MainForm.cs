@@ -1619,6 +1619,14 @@ public sealed class MainForm : Form
             report["activityOverflow"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const a = document.getElementById('activityview'); return String(a.scrollWidth - a.clientWidth); })()"), 10);
 
+            // The mark beside a run belongs on the skill's own line. A long reason made the text block's content
+            // width huge, the wrapping row broke before it, and the dot ended up alone above the name.
+            report["marksOffTheirLine"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { let n = 0; document.querySelectorAll('.run').forEach((r) => {" +
+                " const d = r.querySelector('.dot'), b = r.querySelector('.what b'); if (!d || !b) return;" +
+                " if (Math.abs(d.getBoundingClientRect().top - b.getBoundingClientRect().top) > 12) n++; });" +
+                " return String(n); })()"), 10);
+
             // A picture of it, because the shape of this is the point and code does not show shape.
             try
             {
