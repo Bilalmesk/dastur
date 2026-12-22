@@ -876,8 +876,17 @@ jobs:
             Say "a failed step was pointed at the right control and rewritten in $($bgJson.repairPickedAfterMs) ms: '$($bgJson.repairPickedSaid)' -> '$($bgJson.repairSaid)'"
             # A weekday schedule is a set of days, set from the window: two days ticked, and Windows' own task says the
             # same two days back.
-            if ($editJson.weeklyStored -notmatch "weekly mon,thu 09:15") {
+            # The index holds the sentence the window shows, so that is what is compared - the command line's spec
+            # ("weekly mon,thu 09:15") is what the form sends, not what comes back.
+            if ($editJson.weeklyStored -notmatch "every Monday and Thursday at 09:15") {
               throw "the window did not set a weekly schedule on a set of days: '$($editJson.weeklyStored)'"
+            }
+            # A wait that returns at its bound has failed, whatever it then reads: -1 is the bound, not a reading.
+            if ([int]$editJson.scheduleAfterMs -lt 0) {
+              throw "the daily schedule never appeared in the library within its bound: after $($editJson.scheduleAfterMs) ms"
+            }
+            if ([int]$editJson.weeklySetAfterMs -lt 0) {
+              throw "the weekday schedule never appeared in the library within its bound: '$($editJson.weeklyStored)' after $($editJson.weeklySetAfterMs) ms"
             }
             if ($editJson.weeklyTaskDays -notmatch "MON" -or $editJson.weeklyTaskDays -notmatch "THU") {
               throw "Windows' task does not run on the two days that were ticked: '$($editJson.weeklyTaskDays)'"

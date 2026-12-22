@@ -201,9 +201,10 @@ public class ObserveTests
             var beforeNames = System.Text.Json.JsonSerializer.Deserialize<List<string>>(
                 Said(await form.ScriptAsync("JSON.stringify(state.skills.map(s => s.name))"))) ?? new List<string>();
             await form.ScriptAsync("document.getElementById('offerKeep').click()");
-            var after = WaitForPage(form, "String(state.skills.length)", v => int.TryParse(v, out var n) && n == before + 1,
+            var waited = WaitForPage(form, "String(state.skills.length)", v => int.TryParse(v, out var n) && n == before + 1,
                 20_000, $"pressing Keep did not put the offered skill on the shelf (it had {before} skills)");
-            _out.WriteLine($"the shelf went from {before} to {after} skills");
+            var after = Said(await form.ScriptAsync("String(state.skills.length)"));
+            _out.WriteLine($"the shelf went from {before} to {after} skills, {waited} ms after the press");
             Assert.True(Directory.EnumerateFiles(library.Root, "*.json").Any(), "no skill file was written");
 
             // The skill the person now has has to be the one the card named, and it has to say where it came from.

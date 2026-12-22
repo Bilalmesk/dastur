@@ -1689,7 +1689,25 @@ Three things had to be true for this to be honest rather than a demo:
 Where it is proved: `tests/Dastur.Windows.Tests/ObserveTests.cs`, which opens the real window on the Windows runner,
 presses the switch the way a person does, does the same three actions in the test app with a real click and real
 typing, requires the card, presses Keep, and requires the shelf to have one more skill - then turns the switch off and
-requires that another round produces no card at all. The numbers from that run are recorded below once it has run.
+requires that another round produces no card at all.
+
+Measured on `458b8aa`, the first run that carried it, verbatim from the test's own output:
+
+```
+the page drew the switch 7777 ms after the window opened
+the switch said, while off: Dastur can notice a task you repeat and offer to keep it as a skill. It watches only if
+    you ask, and only on this PC.
+the switch turned on 2 ms after the press
+round 1 of the task done / round 2 / round 3
+the card appeared 0 ms after the last round: Keep "Save note" as a skill? - You did this 3 times. As a skill it is
+    2 steps, and it can check itself.
+the skill added to the shelf: Save note
+skills on disk that say they came from watching: 1
+with the switch off, another round produced no card
+```
+
+The card was already there when the last round finished, because the idle flush ends the task rather than waiting for
+the next one. The 7777 ms is WebView2 starting on the runner, not the switch.
 
 The card is drawn from the app's own state, so a switch that says "watching" is a switch the app is watching behind,
 and the suggestion is read back from the page rather than from a field the check set.

@@ -2798,8 +2798,14 @@ public sealed class MainForm : Form
                     " document.querySelectorAll('#whenDays input').forEach((i) => { i.checked = i.value === 'mon' || i.value === 'thu'; });" +
                     " document.getElementById('whenTime').value = '09:15';" +
                     " document.getElementById('whenSave').click(); })()");
+                // The index holds the sentence the window shows, not the command line's spec: "every Monday and Thursday
+                // at 09:15". Asking it for a value starting with "weekly" waited out its bound on a schedule that had in
+                // fact been set, which is the shape of a check that is wrong about the app rather than one that found a
+                // fault.
                 report["weeklySetAfterMs"] = await WaitUntil(
-                    () => Task.FromResult(_library.ReadIndex().Schedules.TryGetValue(id, out var w) && w.StartsWith("weekly", StringComparison.Ordinal)),
+                    () => Task.FromResult(_library.ReadIndex().Schedules.TryGetValue(id, out var w)
+                                          && w.Contains("Monday", StringComparison.Ordinal)
+                                          && w.Contains("Thursday", StringComparison.Ordinal)),
                     15_000);
                 report["weeklyStored"] = _library.ReadIndex().Schedules.TryGetValue(id, out var weekly) ? weekly : "";
                 report["weeklyOnCard"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
@@ -3046,7 +3052,9 @@ public sealed class MainForm : Form
                 report["hotkey"] = hotkey;
                 report["hotkeyFromWindow"] = hotkey == "ctrl+alt+8";
                 report["scheduled"] = scheduled;
-                report["scheduleFromWindow"] = scheduled == "every day at 09:15";
+                // The last schedule the person set, which is the weekday set: the daily one was replaced above, so
+                // comparing against it here was a check that could not pass once the weekday form existed.
+                report["scheduleFromWindow"] = scheduled == "every Monday and Thursday at 09:15";
                 report["taskNextRun"] = NextRunLine(nextRun);
                 report["taskCreated"] = !string.IsNullOrWhiteSpace(NextRunLine(nextRun));
                 report["taskQueryOk"] = verboseOk;
