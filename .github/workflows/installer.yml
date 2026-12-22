@@ -424,6 +424,14 @@ jobs:
             $liveSaid = Get-Content $liveReport -Raw
             Say "live selftest said: $liveSaid"
             $liveJson = $liveSaid | ConvertFrom-Json
+            # The live window is the busiest state the panel ever gets, and it is a different layout from the quiet one.
+            if ([int]$liveJson.layoutAuditSeen -lt 20) {
+              throw "the layout audit measured $($liveJson.layoutAuditSeen) box(es) of the running window, so its clean reading means nothing: '$($liveJson.layoutAuditLooked)'"
+            }
+            if ($liveJson.layoutAudit -ne "clean") {
+              throw "something in the running window does not fit or has a mark off its line: $($liveJson.layoutAudit)"
+            }
+            Say "nothing in the running window is out of place either: $($liveJson.layoutAuditLooked)"
             if (-not $liveJson.pageLoaded) { throw "the installed app did not draw its page for the live run: $($liveJson.error)" }
             if (-not (Test-Path $live)) { throw "the live selftest wrote no picture" }
             # A run in progress has to be visible on the shelf, not only in the panel: the card of the skill that is

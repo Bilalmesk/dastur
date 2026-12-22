@@ -3014,9 +3014,16 @@ public sealed class MainForm : Form
     /// that ends in an ellipsis are decisions, not faults.
     /// </summary>
     private const string LayoutAuditScript = "(() => {" +
+        // Words inside something that scrolls belong to it, not to everything above it: the panel's body scrolls, so its
+        // text legitimately sits below the window and counting it made the whole app look broken on the one screen where
+        // the panel is busiest. A scroll host answers for its own content; the walk stops there.
+        " const scrolls = (node, stop) => { let p = node.parentElement;" +
+        "  while (p && p !== stop) { const cs = getComputedStyle(p);" +
+        "   if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') return true; p = p.parentElement; }" +
+        "  return false; };" +
         " const texts = (el) => { const out = [];" +
         "  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;" +
-        "  while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue;" +
+        "  while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue; if (scrolls(n, el)) continue;" +
         "   const r = document.createRange(); r.selectNodeContents(n);" +
         "   Array.from(r.getClientRects()).forEach((b) => { if (b.width > 0 && b.height > 0) out.push(b); }); }" +
         "  return out; };" +
