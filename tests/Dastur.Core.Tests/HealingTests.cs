@@ -131,6 +131,23 @@ public class HealingTests
             new ElementTarget { Name = "Show Hidden Icons", AutomationId = "SystemTrayIcon" }));
     }
 
+    /// <summary>
+    /// A step recorded in English, a window that is now Arabic: nothing about "حفظ" matches "Save everything", and the
+    /// app is used in Arabic, so corroboration cannot be words alone. A control standing where the recorded one stood
+    /// is the same control, and that holds in any language.
+    /// </summary>
+    [Fact]
+    public void A_control_in_another_language_is_corroborated_by_where_it_stands()
+    {
+        var was = new ElementTarget { Name = "Save everything", AutomationId = "no-such-button", LastBounds = new Bounds { X = 100, Y = 200, Width = 140, Height = 32 } };
+        var arabicHere = new ElementTarget { Name = "حفظ", AutomationId = "save", LastBounds = new Bounds { X = 108, Y = 204, Width = 140, Height = 32 } };
+        // A control that shares nothing and stands nowhere near: "إلغاء" (cancel) with an id of its own, far away.
+        var arabicElsewhere = new ElementTarget { Name = "إلغاء", AutomationId = "cancel", LastBounds = new Bounds { X = 500, Y = 400, Width = 140, Height = 32 } };
+
+        Assert.True(HealPolicy.Corroborated(was, arabicHere));
+        Assert.False(HealPolicy.Corroborated(was, arabicElsewhere));
+    }
+
     [Fact]
     public void A_healed_run_is_verified_but_says_it_was_healed()
     {

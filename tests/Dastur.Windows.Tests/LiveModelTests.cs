@@ -251,6 +251,86 @@ public class LiveModelTests
     }
 
     /// <summary>
+    /// The app is used in Arabic, so the same button can carry Arabic words while the step that wants it was recorded
+    /// in English. Nothing about its words matches, so the only evidence left is where it stands: the recorded
+    /// control's position, in the application the skill works in. If that is not enough, the honest answer is that an
+    /// Arabic window asks the person, and this test says so by failing.
+    /// </summary>
+    [Fact]
+    public void A_real_model_finds_a_button_whose_words_are_in_another_language()
+    {
+        var heal = HealOptions.FromEnvironment();
+        if (!heal.IsConfigured)
+        {
+            Assert.False(AskModelOptions.FromEnvironment().IsConfigured,
+                "a model is configured for Ask but DASTUR_HEAL_MODEL is not set, so the healer was never asked");
+            _out.WriteLine("no model is configured at all, so there is nothing to ask the healer.");
+            return;
+        }
+        heal.MaxCandidates = 40;
+        heal.TimeoutSeconds = 240;
+
+        KillLeftovers();
+        Process.Start(new ProcessStartInfo(TargetExe) { UseShellExecute = true, Arguments = "--arabic" });
+        using var observer = new UiaObserver();
+        WaitForWindow(observer);
+
+        // What a recording made before the window was translated would have written down: the button's kind, its words
+        // in English, and where it stood. The position is the one thing the two versions have in common.
+        var seen = observer.ControlsFor("Dastur.TestTarget", "Dastur Target");
+        var arabicButton = seen.FirstOrDefault(t => string.Equals(t.AutomationId, "save", StringComparison.OrdinalIgnoreCase))
+                           ?? seen.FirstOrDefault(t => string.Equals(t.ControlType, "Button", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(arabicButton);
+        _out.WriteLine($"the button on screen is \"{arabicButton!.Name}\" #\"{arabicButton.AutomationId}\" at {arabicButton.LastBounds}");
+
+        var skill = new Skill
+        {
+            Id = "heal-across-languages",
+            Name = "save the note in another language",
+            Steps =
+            {
+                new Step
+                {
+                    Index = 0, Kind = StepKind.Invoke,
+                    Target = new ElementTarget
+                    {
+                        ControlType = "Button", Name = "Save everything", AutomationId = "no-such-button",
+                        Process = "Dastur.TestTarget", LastBounds = arabicButton.LastBounds,
+                    },
+                },
+            },
+            Assertions = { new Assertion { Kind = AssertionKind.FileExists, Value = OutputFile } },
+        };
+
+        using var resolver = new UiaResolver();
+        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, new ModelHealer(heal), new ScreenCapture());
+        var result = engine.Run(skill);
+
+        foreach (var healRecord in result.Healing)
+            _out.WriteLine($"heal step {healRecord.StepIndex}: {healRecord.Decision} {healRecord.Confidence:0.00} " +
+                           $"{healRecord.Wanted} -> {healRecord.Proposed ?? "nothing"} ({healRecord.Candidates} candidates) {healRecord.Reason}");
+        _out.WriteLine($"RESULT: {result.Status} in {result.TotalMs} ms - {result.FailedAt} {result.Reason}");
+
+        var evidence = new List<string>
+        {
+            "## the healer, across languages",
+            "",
+            $"- model: `{heal.Model}` at `{heal.BaseUrl}`",
+            $"- the button on screen: \"{arabicButton.Name}\" #{arabicButton.AutomationId} at {arabicButton.LastBounds}",
+            $"- result: `{result.Status}` in {result.TotalMs} ms, healed: {result.Healed}",
+            $"- the note file exists: {(File.Exists(OutputFile) ? "yes" : "no")}",
+        };
+        evidence.AddRange(result.Healing.Select(h =>
+            $"- heal: {h.Decision} {h.Confidence:0.00} {h.Wanted} -> {h.Proposed ?? "nothing"} ({h.Candidates} candidates) {h.Reason}"));
+        AppendReport(evidence.ToArray());
+
+        Assert.NotEmpty(result.Healing);
+        Assert.True(result.Healed, $"the healer was asked and the run still failed at {result.FailedAt}: {result.Reason}");
+        Assert.Equal("verified-healed", result.Status);
+        Assert.True(File.Exists(OutputFile), "the healed run said it clicked the button, but no note was written");
+    }
+
+    /// <summary>
     /// The whole loop in one run: a model works the task out on a real window, what it did lands on the shelf by
     /// itself, and the same task then replays with no model configured at all.
     /// </summary>

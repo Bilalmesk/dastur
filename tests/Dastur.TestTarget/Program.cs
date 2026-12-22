@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace Dastur.TestTarget;
@@ -38,11 +39,15 @@ internal static class Program
             Height = 150,
         };
 
+        // The window as a person using the app in Arabic sees it: the same button, its words in Arabic. A step
+        // recorded in English has to be able to find it, which is what the cross-language healer test is for.
+        var arabic = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--arabic", StringComparison.OrdinalIgnoreCase));
+
         var save = new Button
         {
             Name = "save",
-            AccessibleName = "Save note",
-            Text = "Save note",
+            AccessibleName = arabic ? "حفظ" : "Save note",
+            Text = arabic ? "حفظ" : "Save note",
             Left = 16,
             Top = 180,
             Width = 140,

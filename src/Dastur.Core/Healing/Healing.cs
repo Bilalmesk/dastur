@@ -70,8 +70,23 @@ public static class HealPolicy
             return true;
 
         var wantedWords = Words(wanted).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return Words(proposed).Any(wantedWords.Contains);
+        if (Words(proposed).Any(wantedWords.Contains)) return true;
+
+        // Position survives translation. A step recorded in English against a window that is now Arabic shares no word
+        // with the control it wants, but a control standing where the recorded one stood is very likely that control.
+        // The tolerance is generous because a window moves a little; a control that is nowhere near asks the person.
+        if (wanted.LastBounds is { } was && proposed.LastBounds is { } now)
+        {
+            var dx = Math.Abs(now.X - was.X);
+            var dy = Math.Abs(now.Y - was.Y);
+            if (dx <= PositionTolerancePx && dy <= PositionTolerancePx) return true;
+        }
+
+        return false;
     }
+
+    /// <summary>How far a proposed control may sit from where the step's control was and still corroborate it.</summary>
+    public const int PositionTolerancePx = 60;
 
     private static IEnumerable<string> Words(ElementTarget target)
     {
