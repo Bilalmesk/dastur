@@ -137,6 +137,10 @@ jobs:
         run: |
           $env:DASTUR_MODEL = "${{ matrix.model }}"
           $env:DASTUR_MODEL_BASE_URL = "http://127.0.0.1:11434/v1"
+          # The healer, asked with the same model at the same endpoint: this step runs the test whose skill names a
+          # button that is not on the screen, and what the model picks has to land on the real one.
+          $env:DASTUR_HEAL_MODEL = "${{ matrix.model }}"
+          $env:DASTUR_HEAL_BASE_URL = "http://127.0.0.1:11434/v1"
           $env:DASTUR_TARGET_OUT = Join-Path $env:RUNNER_TEMP "dastur-model-note.txt"
           $log = Join-Path $env:RUNNER_TEMP "model-loop.txt"
           dotnet test tests/Dastur.Windows.Tests/Dastur.Windows.Tests.csproj `

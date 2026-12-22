@@ -176,7 +176,11 @@ public class LiveModelTests
         var heal = HealOptions.FromEnvironment();
         if (!heal.IsConfigured)
         {
-            _out.WriteLine("no healer model is configured: set DASTUR_HEAL_MODEL, so there is nothing to ask.");
+            // A model job that asks a model for everything else and leaves the healer unset would pass this test
+            // without proving anything, which is the kind of green this repo does not allow: it fails here instead.
+            Assert.False(AskModelOptions.FromEnvironment().IsConfigured,
+                "a model is configured for Ask but DASTUR_HEAL_MODEL is not set, so the healer was never asked");
+            _out.WriteLine("no model is configured at all, so there is nothing to ask the healer.");
             return;
         }
 
