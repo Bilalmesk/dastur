@@ -1667,6 +1667,32 @@ public sealed class MainForm : Form
                 "the panel of a skill whose last run failed never showed why it failed, so there was no head to read");
             report["panelHead"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(headScript), 300);
 
+            // The condition above is only worth having if it can fail, so it is run against the two states it is meant to
+            // catch before it is trusted: the head as it was before this change, with no line for the verdict, and a
+            // verdict with no reason under it. Both are produced on the live page and taken away again. A check that
+            // passes on the shape it was written to catch measures nothing, and five conditions today were trusted
+            // without ever being seen to fail.
+            const string probeSaved = "(() => { const v = document.getElementById('panelVerdict');" +
+                " window.__headKept = v.innerHTML; return 'kept'; })()";
+            const string probeOldShape = "(() => { document.getElementById('panelVerdict').innerHTML = " +
+                " \"<span class='dot failed'></span>Failed in 5 ms · 2 assertions" +
+                " \"<div class='why'>the check wrote this failure</div>\"; return 'set'; })()";
+            const string probeNoReason = "(() => { document.getElementById('panelVerdict').innerHTML = " +
+                " \"<div class='line'><span class='dot never'></span><span>Not run yet</span></div>\";" +
+                " return 'set'; })()";
+            const string probeRestore = "(() => { const v = document.getElementById('panelVerdict');" +
+                " v.innerHTML = window.__headKept || v.innerHTML; return 'restored'; })()";
+            await _web.CoreWebView2.ExecuteScriptAsync(probeSaved);
+            await _web.CoreWebView2.ExecuteScriptAsync(probeOldShape);
+            var oldShape = Trim(await _web.CoreWebView2.ExecuteScriptAsync(headScript), 300);
+            await _web.CoreWebView2.ExecuteScriptAsync(probeNoReason);
+            var noReason = Trim(await _web.CoreWebView2.ExecuteScriptAsync(headReady), 60);
+            await _web.CoreWebView2.ExecuteScriptAsync(probeRestore);
+            report["panelHeadProbe"] = "{\"oldShape\":" + System.Text.Json.JsonSerializer.Serialize(oldShape) +
+                ",\"noReason\":" + System.Text.Json.JsonSerializer.Serialize(noReason) +
+                ",\"afterRestore\":" + System.Text.Json.JsonSerializer.Serialize(
+                    Trim(await _web.CoreWebView2.ExecuteScriptAsync(headReady), 60)) + "}";
+
             // A green tick beside "Failed" is the window saying two things at once: the mark in the last-runs list has to
             // follow the run.
             report["failedTicksInHistory"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(

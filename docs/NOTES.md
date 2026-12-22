@@ -43,6 +43,13 @@ Three rules come with it:
   title, and a handle wait on a window with no handle. The helper throws at the bound with its own message; the two
   PowerShell waits in the installer throw too. This is the cheapest version of the rule there will ever be: one branch
   in one function, converting a judgement someone has to make into an error the code makes for you.
+- **Prove a condition can fail before you trust it.** Run it against the state where it must be false - not the state
+  you think is false, the one you can produce: unplug the panel, delete the reason, point it at the old build. If no
+  false state can be produced, it is not a condition, it is a hope. Five conditions were trusted without this in one day
+  (the 700 ms delay, the half-the-bound warning, the title, the handle, the JSON-escaped Contains) and each cost a run;
+  the two that were proven first - the recording's field and the installer's waits - took ten minutes and saved one.
+  Where the false state can be made in the page, the check makes it itself: the panel-head check renders the old
+  two-column head and a verdict with no reason, requires the measurement to complain about both, and puts the panel back.
 - **The page answers in JSON, so a condition must ask for a plain word.** `ExecuteScriptAsync` returns the script's
   result escaped, so `v.Contains("\"reason\":\"shown\"")` can never be true: the text in hand reads
   `{\"verdict\":\"line\",...}` with backslashes in it. Ask the page for a bare token (`line|shown`) and compare that.
