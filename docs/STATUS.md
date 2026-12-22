@@ -1753,3 +1753,8 @@ before the probe existed. It had never run before: every earlier run died earlie
 
 The check presses the probe's own card now, the way a person does, and then reads that card and the panel that follows
 it. A check that reads "the chosen card" is a check about the window's memory, not about the thing it wrote.
+
+That fix was not enough, and `dfc51a3` failed at the same sentence - because the shelf was still filtered. The check
+before it types "zzz-not-here" into the search box to prove that a word matching nothing finds nothing, and never
+cleared it: the grid had no cards on it at all, while the panel beside it showed the skill perfectly well. The box is
+cleared now, the way a person clears it, and the clearing is waited for with a count of the cards that came back.

@@ -1040,10 +1040,138 @@ jobs:
             ${{ runner.temp }}/selftest-background-activity.png
           if-no-files-found: warn
 
+  wix:
+    name: build the Windows Installer package, install it, run it, remove it
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Publish the app and the command line
+        shell: pwsh
+        run: |
+          dotnet publish src/Dastur.App -c Release -r win-x64 --self-contained true -o publish/app
+          if ($LASTEXITCODE -ne 0) { throw "publishing the app failed" }
+          dotnet publish src/Dastur.Cli -c Release -r win-x64 --self-contained true -o publish/cli
+          if ($LASTEXITCODE -ne 0) { throw "publishing the command line failed" }
+
+      - name: Install the WiX toolset
+        shell: pwsh
+        run: |
+          $said = dotnet tool install --global wix --version 5.* 2>&1 | Out-String
+          Write-Host $said
+          if ($LASTEXITCODE -ne 0) { throw "could not install the WiX toolset: $said" }
+          Join-Path $env:USERPROFILE ".dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Build the package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $said = wix build installer\wix\Dastur.wxs -ext WixToolset.UI.wixext -culture en-US -o dist\Dastur-0.1.0.msi 2>&1 | Out-String
+          Write-Host $said
+          if ($LASTEXITCODE -ne 0) { throw "the package did not build: $said" }
+          Get-ChildItem dist | Select-Object Name, Length | Out-String | Write-Host
+
+      - name: Install it, look at what it put there, run it, and remove it
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $msi = (Get-ChildItem dist\*.msi | Select-Object -First 1).FullName
+          if (-not $msi) { throw "no package was built" }
+          $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
+          Remove-Item $target -Recurse -Force -ErrorAction SilentlyContinue
+
+          # The wizard, photographed before it is answered: a themed installer nobody has seen is a theme with whatever
+          # faults nobody has seen. It is left open long enough for the picture and then closed.
+          $shot = Join-Path $env:RUNNER_TEMP "wix-wizard.png"
+          $wizard = Start-Process msiexec -ArgumentList "/i", "`"$msi`"" -PassThru
+          $deadline = (Get-Date).AddSeconds(25)
+          $drawn = $false
+          while ((Get-Date) -lt $deadline -and -not $drawn) {
+            Start-Sleep -Milliseconds 400
+            $window = Get-Process | Where-Object { $_.MainWindowTitle -like "*Dastur*" } | Select-Object -First 1
+            if ($window) { $drawn = $true; Write-Host "the wizard drew: '$($window.MainWindowTitle)'" }
+          }
+          if (-not $drawn) {
+            Get-Process msiexec -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
+            throw "the wizard never drew a window with Dastur in its title"
+          }
+          Start-Sleep -Seconds 2
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose(); $bitmap.Dispose()
+          Write-Host "the wizard was photographed: $shot"
+          Get-Process msiexec -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
+          Start-Sleep -Seconds 2
+
+          # The same package, answered silently, which is what a person's Next Next does.
+          $log = Join-Path $env:RUNNER_TEMP "wix-install.log"
+          $install = Start-Process msiexec -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "the package did not install: exit $($install.ExitCode), log $log" }
+          Write-Host "installed: $target"
+
+          foreach ($needed in @("Dastur.exe", "ui\index.html", "ui\app.js", "ui\app.css", "cli\dastur.exe")) {
+            $path = Join-Path $target $needed
+            Write-Host "  $needed present: $(Test-Path $path)"
+            if (-not (Test-Path $path)) { throw "the package did not put $needed where it belongs" }
+          }
+
+          # What a person gets: a Start Menu entry, a desktop icon, and an entry in Apps and Features.
+          $startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Dastur.lnk"
+          Write-Host "Start Menu entry: $(Test-Path $startMenu)"
+          if (-not (Test-Path $startMenu)) { throw "the package did not put Dastur in the Start Menu" }
+          $desktop = Join-Path ([Environment]::GetFolderPath("Desktop")) "Dastur.lnk"
+          Write-Host "desktop icon: $(Test-Path $desktop)"
+          if (-not (Test-Path $desktop)) { throw "the package did not put the desktop shortcut where the wizard says it would" }
+
+          # The app the package installed has to start. This is the difference between "the files are there" and "it
+          # runs": a package that installs a program that cannot start is a package that failed quietly.
+          $app = Start-Process -FilePath (Join-Path $target "Dastur.exe") -PassThru
+          $shown = $false
+          $appDeadline = (Get-Date).AddSeconds(45)
+          while ((Get-Date) -lt $appDeadline -and -not $shown) {
+            Start-Sleep -Milliseconds 500
+            $app.Refresh()
+            if ($app.HasExited) { throw "the installed app exited with $($app.ExitCode) before showing a window" }
+            if ($app.MainWindowHandle -ne 0) { $shown = $true; Write-Host "the installed app drew: '$($app.MainWindowTitle)'" }
+          }
+          if (-not $shown) { throw "the installed app never showed a window" }
+          $app.Kill()
+          Start-Sleep -Seconds 3
+
+          # And it can be removed: the folder goes, and so do the shortcuts.
+          $uninstallLog = Join-Path $env:RUNNER_TEMP "wix-uninstall.log"
+          $remove = Start-Process msiexec -ArgumentList "/x", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$uninstallLog`"" -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw "the package did not uninstall: exit $($remove.ExitCode), log $uninstallLog" }
+          if (Test-Path $target) { throw "removing Dastur left $target behind" }
+          if (Test-Path $startMenu) { throw "removing Dastur left its Start Menu entry behind" }
+          if (Test-Path $desktop) { throw "removing Dastur left its desktop icon behind" }
+          Write-Host "removed: no folder, no Start Menu entry, no desktop icon"
+
+      - name: Keep the wizard picture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wix-evidence
+          path: |
+            ${{ runner.temp }}/wix-wizard.png
+            ${{ runner.temp }}/wix-install.log
+            ${{ runner.temp }}/wix-uninstall.log
+          if-no-files-found: warn
+
   evidence:
     name: publish what the installer did into the repo
     runs-on: ubuntu-latest
-    needs: [ installer ]
+    needs: [ installer, wix ]
     if: always()
     timeout-minutes: 10
     permissions:
@@ -1076,7 +1204,7 @@ jobs:
         env:
           # How the run ended, carried onto the branch so a finished run always says so: a branch that
           # only moves on success makes "no change" mean both "still going" and "failed".
-          CONCLUSION: ${{ needs.installer.result == 'success' && 'passed' || 'failed' }}
+          CONCLUSION: ${{ (needs.installer.result == 'success' && needs.wix.result == 'success') && 'passed' || 'failed' }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd out

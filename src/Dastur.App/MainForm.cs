@@ -2392,6 +2392,13 @@ public sealed class MainForm : Form
             report["searchByStep"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(cardsNamed), 120);
             await _web.CoreWebView2.ExecuteScriptAsync(typeInSearch.Replace("ARG", "zzz-not-here"));
             report["searchByNothing"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(cardsNamed), 120);
+
+            // The box is cleared the way a person clears it. Everything after this reads the shelf, and a shelf still
+            // filtered to a word that matches nothing has no cards on it at all - which is why a check looking for the
+            // card it had just written found none, while the panel beside it showed the skill perfectly well.
+            await _web.CoreWebView2.ExecuteScriptAsync(typeInSearch.Replace("ARG", ""));
+            report["searchClearedAfterMs"] = await WaitForPage(
+                "String(document.querySelectorAll('.card').length)", v => v.Trim('"').Trim() != "0", 5_000);
             await _web.CoreWebView2.ExecuteScriptAsync(typeInSearch.Replace("ARG", ""));
 
             report["ceilingChangedTheCard"] = Trim(ceilingText, 120) != Trim(changed, 120);
