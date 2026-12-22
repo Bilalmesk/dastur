@@ -1516,6 +1516,39 @@ That change broke a Windows test the same day, which is the useful part: `Window
 the program to exit, and now the program stays running on purpose. The test quits properly. A red build on main for
 twenty minutes, fixed on top, no rewrite.
 
+## The head of the panel
+
+The picture of the installed window, read at native resolution, showed the head of a skill's panel doing two things at
+once: "Failed in 5 ms · 2" and then "assertions" alone on the next line, the reason squeezed into a narrow strip beside
+it, and the status dot centred between the two lines so it belonged to neither. It was one flex row where it needed to be
+a stack. It is now the title, the verdict with the dot on its line, and the reason under it, indented to the words rather
+than to the dot.
+
+Measured in the installed app on `19ee42f`, not eyeballed:
+
+```
+{"verdict":"line","lines":1,"dotOffLine":0,"reason":"shown","reasonIndent":0,"reasonNarrow":0}   waited 3 ms
+```
+
+One line box for the verdict, the dot 0 px off that line, the reason flush with the inline start of the words and as wide
+as the panel. Two things would have made that reading lie, and both are handled: a span that is a flex item reports one
+rect however many lines it wraps to, so the line boxes come from a range over the text; and the edges are compared at the
+inline start, so the same measurement is meaningful with the window in Arabic instead of reporting a 300 px indent.
+
+The condition behind it was then made to fail before it was trusted - five conditions were trusted without that during
+the day and each cost a run - by rendering the two states it is meant to catch inside the same script as the reading, on
+`4b12105`:
+
+```
+{"oldShape":{"verdict":"no line"},"noReason":{"verdict":"line","lines":1,"reason":"none",...},
+ "afterRestore":{"verdict":"line","lines":1,"reason":"shown","reasonIndent":0,"reasonNarrow":0}}
+```
+
+The first version of that probe was itself the race: the page redraws from the app's state between two round trips (a run
+writes history, the app notices the file change and posts the state back), so the head it injected was gone before it
+read it, and `713218d` went red saying the check could not tell the old head from the new one. It can. The set, the read
+and the restore now happen inside one script, with the measurement defined once and used by both.
+
 ## Known limits of week one
 
 - The keyboard hook has recorded synthesised input in the installed app - thirty-two events, two steps, replayed in

@@ -43,6 +43,11 @@ Three rules come with it:
   title, and a handle wait on a window with no handle. The helper throws at the bound with its own message; the two
   PowerShell waits in the installer throw too. This is the cheapest version of the rule there will ever be: one branch
   in one function, converting a judgement someone has to make into an error the code makes for you.
+- **A probe that borrows the live page must do it in one script.** The page redraws itself from the app's state between
+  two round trips - a run writes history, the app notices the file change and posts the state back - so a mutation made
+  in one call is gone by the next. The first version of the panel-head probe set the old head, read the live one back,
+  and the run went red saying the check could not tell them apart. It could; the probe was the race. Set, read and
+  restore inside one script, and define the measurement once so the probe tests the thing that runs.
 - **Prove a condition can fail before you trust it.** Run it against the state where it must be false - not the state
   you think is false, the one you can produce: unplug the panel, delete the reason, point it at the old build. If no
   false state can be produced, it is not a condition, it is a hope. Five conditions were trusted without this in one day
