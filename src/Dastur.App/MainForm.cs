@@ -2261,9 +2261,17 @@ public sealed class MainForm : Form
             report["repairFoundLine"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const f = document.querySelector('#panelBody .step .found'); return f ? f.innerText : 'no line'; })()"), 120);
 
-            // Point at the field in the test app, the way a person would: the window is out of the way by then.
+            // Point at the field in the test app, the way a person would: press the button, switch to the other window,
+            // click the control. The switching matters - a click at those coordinates with this window in front lands
+            // on this window, and the pick then describes the wrong program entirely.
             await _web.CoreWebView2.ExecuteScriptAsync("document.querySelector('.pick').click()");
             await Task.Delay(900);
+            var probeWindow = System.Diagnostics.Process.GetProcessesByName("Dastur.TestTarget").FirstOrDefault();
+            if (probeWindow is not null && probeWindow.MainWindowHandle != IntPtr.Zero)
+            {
+                SetForegroundWindow(probeWindow.MainWindowHandle);
+                await Task.Delay(600);
+            }
             var probeField = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
             Bounds? probeBounds = null;
             using (var resolver = new UiaResolver())
