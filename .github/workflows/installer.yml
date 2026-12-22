@@ -380,6 +380,13 @@ jobs:
             if ($askJson.viewShown -ne "ask") { throw "the Ask view did not open: $askSaid" }
             # An example is not a value: an empty box with its example in a lighter ink is how a person can tell that
             # the words on the screen are not theirs yet, and that no model is set up.
+            # Pressing Do it with an empty box has to answer about the empty box, not print the example back as though
+            # the person had typed something wrong.
+            if ($askJson.emptyBoxSaid -lt 0) { throw "pressing Do it with an empty box said nothing: '$($askJson.emptyBoxText)'" }
+            if ($askJson.emptyBoxText -eq $askJson.emptyBoxExample) {
+              throw "pressing Do it with an empty box printed the example back as an error: '$($askJson.emptyBoxText)'"
+            }
+            Say "pressing Do it with an empty box said '$($askJson.emptyBoxText)', which is not the example"
             if ($askJson.goalHintBeforeTyping -lt 0) {
               throw "the Ask view showed no guidance until something was typed, so a first-time person has nothing to go on: '$($askJson.goalHintSaid)'"
             }

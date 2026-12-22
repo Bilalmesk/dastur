@@ -1823,6 +1823,16 @@ public sealed class MainForm : Form
             // An example is not a value. The goal box and the model fields used to carry their examples in the same ink
             // as real text, so a person could not tell whether the words in the box were theirs or whether a model was
             // set up. The placeholder's colour is read here, and the box has to be empty behind it.
+            // An empty box is answered about the empty box. Pressing Do it with nothing in it used to print the
+            // example as though it were an error, which reads as "the words you typed were wrong" when there were none.
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('askGo').click()");
+            report["emptyBoxSaid"] = await WaitForPage(
+                "(document.getElementById('askState')||{}).innerText || ''", v => v.Trim().Length > 5, 5_000);
+            report["emptyBoxText"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('askState')||{}).innerText || ''"), 200);
+            report["emptyBoxExample"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('askGoal')||{}).placeholder || ''"), 200);
+
             // The guidance is on screen before anything is typed, not only after: a first-time person should know what
             // a usable sentence looks like before writing one.
             report["goalHintBeforeTyping"] = await WaitForPage(

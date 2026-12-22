@@ -879,6 +879,19 @@ a policy rule that asks the person when a proposal comes from a different applic
 target names no process. `HealingTests.A_control_in_another_application_is_never_applied_without_the_person` holds it,
 and the stand-in resolver now honours the application filter instead of handing back every control on the desktop.
 
+## Ask needs a model, and the window says so instead of hinting otherwise
+
+Two sentences on the Ask screen both read as "no model needed" while the row beside them said "No model yet": the line
+under the model fields, and the guidance that said the app could type the words and check the result without asking a
+model. A person would conclude they could proceed and then hit a wall. Ask is the mode that needs a model; skills are the
+mode that does not, and both sentences say that now.
+
+Pressing Do it with an empty box also printed the example back as though it were an error - "the words you typed were
+wrong" when there were no words. An empty box is answered about the empty box. The installed check presses it with
+nothing in it and fails if the answer is the example.
+
+Ask itself was not changed: it still needs a model, because making it work without one is a different product.
+
 ## The Ask view says what it needs before anything is typed
 
 The guidance appeared only once someone started typing, which is after the point it would have helped: a first-time

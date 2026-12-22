@@ -45,8 +45,9 @@ const strings = {
     modelSavedEmpty: "Cleared",
     modelSet: "Ask will use",
     modelUnset: "No model yet",
-    modelHint: "Skills run without one. Ask needs a model that speaks the OpenAI chat shape, on this PC or one you point it at.",
+    modelHint: "Skills run without a model. Ask needs one: a server that speaks the OpenAI chat shape, on this PC or one you point it at.",
     askPlaceholder: "Put the words hello into the note and save it",
+    askEmpty: "Write what you want done, and name the words in quotes.",
     askGo: "Do it",
     stopping: "Stopping...",
     asking: "Working it out on the screen…",
@@ -75,7 +76,7 @@ const strings = {
     minutes: "minutes",
     save: "Save",
     askNeedsWords: "Name the words in quotes, and say how you would know it worked.",
-    askNeedsWordsWhy: "Then the app can type them and check the result without asking a model.",
+    askNeedsWordsWhy: "Then the app types those words itself and checks the result, and what worked is kept as a skill you can run again.",
     keySet: (c) => `Runs on ${c}`,
     keyCleared: "No key for it now",
     whenSet: (w) => `Set to run ${w}`,
@@ -132,8 +133,9 @@ const strings = {
     modelSavedEmpty: "تم الحذف",
     modelSet: "سيستخدم Ask",
     modelUnset: "لا يوجد نموذج بعد",
-    modelHint: "المهارات تعمل بلا نموذج. أما Ask فيحتاج نموذجاً يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
+    modelHint: "المهارات تعمل بلا نموذج. أما Ask فيحتاج نموذجاً: خادم يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
     askPlaceholder: "اكتب الكلمة في الملاحظة ثم احفظها",
+    askEmpty: "اكتب ما تريد إنجازه، واذكر الكلمات بين علامتي تنصيص.",
     askGo: "نفّذ",
     stopping: "جارٍ الإيقاف...",
     asking: "يُنجَز على الشاشة…",
@@ -162,7 +164,7 @@ const strings = {
     minutes: "دقيقة",
     save: "احفظ",
     askNeedsWords: "اكتب الكلمات بين علامتي تنصيص، وقل كيف ستعرف أنها نجحت.",
-    askNeedsWordsWhy: "حينها يستطيع التطبيق كتابتها والتحقق من النتيجة دون سؤال نموذج.",
+    askNeedsWordsWhy: "حينها يكتب التطبيق تلك الكلمات بنفسه ويتحقق من النتيجة، ويُحفظ ما نجح كمهارة تشغّلها متى شئت.",
     keySet: (c) => `تعمل بـ ${c}`,
     keyCleared: "لا اختصار لها الآن",
     whenSet: (w) => `أصبحت تعمل ${w}`,
@@ -1047,8 +1049,11 @@ document.getElementById("askGo").addEventListener("click", () => {
   const goal = document.getElementById("askGoal").value.trim();
   const state = document.getElementById("askState");
   if (!goal) {
+    // An empty box is answered about the empty box. It used to print the example as though it were an error, which
+    // reads as "the words in the box were wrong" when there were no words.
     state.className = "askstate bad";
-    state.textContent = t().askPlaceholder;
+    state.textContent = t().askEmpty;
+    document.getElementById("askGoal").focus();
     return;
   }
   document.getElementById("askSteps").innerHTML = "";
