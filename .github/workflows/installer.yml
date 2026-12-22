@@ -820,16 +820,23 @@ jobs:
             # What the step was called with, in the panel a person reads: the control it resolved and the value it used.
             # A step that failed is only fixable if the two sides can be compared, and the record kept only the step's
             # description and the reason before this.
-            if ([int]$bgJson.panelFoundCount -lt 2) {
-              throw "the panel showed $($bgJson.panelFoundCount) line(s) about what the steps were called with: '$($bgJson.panelFound)'"
+            # These three come from the edit check, not the background one: the app writes them in ProveEditAsync, and
+            # this asked the background report for them, which never has them - so the check failed on every run since
+            # it was written, whatever the panel showed. A missing field and an empty panel are also two different
+            # faults, and the message now says which one happened.
+            if ($null -eq $editJson.panelFoundCount) {
+              throw "the edit check did not report what the panel's steps were called with at all, so this proves nothing: it reported $((($editJson | Get-Member -MemberType NoteProperty).Name) -join ', ')"
             }
-            if ($bgJson.panelFound -notmatch "found " -or $bgJson.panelFound -notmatch "Text Editor") {
-              throw "the panel does not say which control a step found: '$($bgJson.panelFound)'"
+            if ([int]$editJson.panelFoundCount -lt 2) {
+              throw "the panel showed $($editJson.panelFoundCount) line(s) about what the steps were called with: '$($editJson.panelFound)'"
             }
-            if ($bgJson.panelFound -notmatch "used ") {
-              throw "the panel does not say what a step typed: '$($bgJson.panelFound)'"
+            if ($editJson.panelFound -notmatch "found " -or $editJson.panelFound -notmatch "Text Editor") {
+              throw "the panel does not say which control a step found: '$($editJson.panelFound)'"
             }
-            Say "the panel says what the steps were called with, in $($bgJson.panelFoundWaitedMs) ms: $($bgJson.panelFound)"
+            if ($editJson.panelFound -notmatch "used ") {
+              throw "the panel does not say what a step typed: '$($editJson.panelFound)'"
+            }
+            Say "the panel says what the steps were called with, in $($editJson.panelFoundWaitedMs) ms: $($editJson.panelFound)"
             # A step that failed can be repaired where it is explained: fail, see what it was called with, point at the
             # control it should have used, and the step is rewritten rather than annotated.
             if ([int]$bgJson.repairFailedAfterMs -lt 0) { throw "the probe skill never showed as failed, so there was no failing step to repair" }
