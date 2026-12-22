@@ -2842,6 +2842,28 @@ public sealed class MainForm : Form
                 " ' row' + Math.round(it.getBoundingClientRect().height) + ' ' + cs.overflow + '/' + cs.textOverflow; });" +
                 " return 'rail ' + (rail ? Math.round(rail.getBoundingClientRect().width) : -1) + 'px: ' + parts.join(' | '); })()"), 400);
 
+            // The two faults a picture keeps showing and the code never does: words wider than the box that holds them,
+            // and a mark that is not on the line of the words it belongs to. This is the general form of every layout
+            // defect found today by squinting at a screenshot - the clipped reason, the dot between two lines, the
+            // header buttons adrift - and it runs in both languages, because a mirrored window fails differently.
+            //
+            // The reading and its probe happen inside one script: the page redraws itself from the app's state between
+            // two round trips, so a false state made in one call is gone before the next one reads it.
+            var audit = await _web.CoreWebView2.ExecuteScriptAsync(LayoutAuditScript);
+            try
+            {
+                var doc = JsonDocument.Parse(Trim(audit, 4000));
+                LayoutAudit = Join(doc.RootElement.GetProperty("clean"));
+                LayoutAuditProbe = Join(doc.RootElement.GetProperty("probe"));
+                LayoutAuditRestored = Join(doc.RootElement.GetProperty("restored"));
+            }
+            catch (Exception ex)
+            {
+                LayoutAudit = "the audit could not be read: " + ex.Message;
+                LayoutAuditProbe = "";
+                LayoutAuditRestored = "";
+            }
+
             using var stream = new MemoryStream();
             await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
             var dir = Path.GetDirectoryName(Path.GetFullPath(path));
@@ -2914,6 +2936,68 @@ public sealed class MainForm : Form
 
     /// <summary>What the rail's labels measure at the size the window was photographed at.</summary>
     public string RailAudit { get; private set; } = "";
+
+    /// <summary>Words wider or taller than the box holding them, and marks off the line of their words: "clean" or a list.</summary>
+    public string LayoutAudit { get; private set; } = "";
+
+    /// <summary>The same reading with two faults put into the page on purpose, to show the audit can see them.</summary>
+    public string LayoutAuditProbe { get; private set; } = "";
+
+    /// <summary>And the reading after those two were taken away again: a check that borrows the page has to give it back.</summary>
+    public string LayoutAuditRestored { get; private set; } = "";
+
+    private static string Join(JsonElement list)
+    {
+        var parts = new List<string>();
+        foreach (var item in list.EnumerateArray()) parts.Add(item.GetString() ?? "");
+        return parts.Count == 0 ? "clean" : string.Join("; ", parts);
+    }
+
+    /// <summary>
+    /// One pass over the window for the faults a picture keeps showing and code never does. A mark is measured against
+    /// the first line of the words beside it, taken from a range over the text nodes, because the words are often a bare
+    /// text node rather than an element. Anything that clips on purpose is left alone: the shelf's thumbnails and a name
+    /// that ends in an ellipsis are decisions, not faults.
+    /// </summary>
+    private const string LayoutAuditScript = "(() => {" +
+        " const audit = () => {" +
+        "  const bad = [];" +
+        "  const name = (el) => { const id = el.id ? '#' + el.id : '';" +
+        "   const cls = typeof el.className === 'string' && el.className.trim()" +
+        "    ? '.' + el.className.trim().split(/\\s+/).join('.') : '';" +
+        "   return (el.tagName.toLowerCase() + id + cls).slice(0, 48); };" +
+        "  const words = (host) => { const out = []; const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);" +
+        "   let n; while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue;" +
+        "    const r = document.createRange(); r.selectNodeContents(n);" +
+        "    Array.from(r.getClientRects()).forEach((b) => { if (b.width > 0 && b.height > 0) out.push(b); }); }" +
+        "   return out; };" +
+        "  for (const vid of ['skillsview', 'askview', 'activityview']) {" +
+        "   const root = document.getElementById(vid); if (!root || !root.offsetHeight) continue;" +
+        "   root.querySelectorAll('*').forEach((el) => {" +
+        "    const cs = getComputedStyle(el);" +
+        "    if (cs.position === 'absolute' || cs.position === 'fixed') return;" +
+        "    if (!el.children.length && !el.innerText.trim()) return;" +
+        "    if (cs.overflowX === 'visible' && el.clientWidth > 0 && el.scrollWidth - el.clientWidth > 2)" +
+        "     bad.push(vid + ' ' + name(el) + ' is ' + (el.scrollWidth - el.clientWidth) + ' px wider than its box');" +
+        "    if (cs.overflowY === 'visible' && el.clientHeight > 0 && el.scrollHeight - el.clientHeight > 2)" +
+        "     bad.push(vid + ' ' + name(el) + ' is ' + (el.scrollHeight - el.clientHeight) + ' px taller than its box'); });" +
+        "   root.querySelectorAll('.dot, .tick').forEach((m) => {" +
+        "    if (m.innerText.trim()) return; const host = m.parentElement; if (!host) return;" +
+        "    const b = words(host); if (!b.length) return;" +
+        "    const c = m.getBoundingClientRect();" +
+        "    const off = Math.abs((c.top + c.bottom) / 2 - (b[0].top + b[0].bottom) / 2);" +
+        "    if (off > 4) bad.push(vid + ' ' + name(m) + ' is ' + Math.round(off) + ' px off the line of the words beside it'); }); }" +
+        "  return bad; };" +
+        " const out = { clean: audit() };" +
+        // Two faults, put in on purpose: words that cannot fit their box, and a mark thirty pixels above its words.
+        " const host = ['skillsview', 'askview', 'activityview']" +
+        "  .map((i) => document.getElementById(i)).find((e) => e && e.offsetHeight) || document.body;" +
+        " const probe = document.createElement('div'); probe.id = 'audit-probe';" +
+        " probe.innerHTML = \"<div id='audit-probe-wide' style='width:40px'>\" +" +
+        "  \"<span style='white-space:nowrap'>a sentence that cannot fit in forty pixels</span></div>\" +" +
+        "  \"<div><span class='dot failed'></span><span style='display:inline-block;margin-top:30px'>words</span></div>\";" +
+        " host.appendChild(probe); out.probe = audit(); probe.remove(); out.restored = audit();" +
+        " return JSON.stringify(out); })()";
 
     /// <summary>Which language the window was opened in, so a picture of it says which one it is.</summary>
     public string PageLanguage => _lang;

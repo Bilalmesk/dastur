@@ -251,6 +251,21 @@ jobs:
               if ([int]$Matches[3] -gt [int]$Matches[4] + 1) { throw "a rail label wraps inside a one-line row in Arabic: $part" }
             }
             Say "every rail label fits its box on one line in Arabic"
+            # The same audit, in a mirrored window: a label that fits in English can overflow in Arabic, and a mark
+            # that is on its line left-to-right can sit between two lines right-to-left.
+            if ($arabicSaid.layoutAudit -ne "clean") {
+              throw "something in the Arabic window does not fit or has a mark off its line: $($arabicSaid.layoutAudit)"
+            }
+            if ($arabicSaid.layoutAuditProbe -notmatch "audit-probe-wide") {
+              throw "the layout audit did not see words too wide for their box in the Arabic page, so it measures nothing there: '$($arabicSaid.layoutAuditProbe)'"
+            }
+            if ($arabicSaid.layoutAuditProbe -notmatch "off the line") {
+              throw "the layout audit did not see a mark off its line in the Arabic page, so it measures nothing there: '$($arabicSaid.layoutAuditProbe)'"
+            }
+            if ($arabicSaid.layoutAuditRestored -ne "clean") {
+              throw "the Arabic window did not come back clean after the audit's probe was taken away: $($arabicSaid.layoutAuditRestored)"
+            }
+            Say "nothing in the Arabic window is wider than its box and every mark sits on the line of its words"
 
             # The tray's words are tested and its shortcut is proved; nobody has looked at the menu itself. One attempt
             # at opening it and photographing it. If it will not open on a headless runner, that is said rather than
@@ -291,6 +306,23 @@ jobs:
               throw "the window opened at $($json.windowWidth)x$($json.windowHeight) on a $($json.screenWidth)x$($json.screenHeight) screen"
             }
             Say "the window opened at $($json.windowWidth)x$($json.windowHeight) on a $($json.screenWidth)x$($json.screenHeight) screen"
+            # Every layout fault today was found by squinting at a screenshot: a clipped reason, a dot between two
+            # lines, header buttons adrift. The window now audits itself for the class - words wider than the box that
+            # holds them, a mark off the line of its words - and the audit is shown two faults it has to catch before
+            # its clean reading is believed.
+            if ($json.layoutAudit -ne "clean") {
+              throw "something in the window does not fit or has a mark off its line: $($json.layoutAudit)"
+            }
+            if ($json.layoutAuditProbe -notmatch "audit-probe-wide") {
+              throw "the layout audit did not see words too wide for their box when the page was given some, so it measures nothing: '$($json.layoutAuditProbe)'"
+            }
+            if ($json.layoutAuditProbe -notmatch "off the line") {
+              throw "the layout audit did not see a mark 30 px above its words when the page was given one, so it measures nothing: '$($json.layoutAuditProbe)'"
+            }
+            if ($json.layoutAuditRestored -ne "clean") {
+              throw "the window did not come back clean after the audit's own probe was taken away: $($json.layoutAuditRestored)"
+            }
+            Say "nothing in the window is wider than its box and every mark sits on the line of its words, in $($json.lang)"
             # The installer writes the first skill itself, for the Notepad this machine actually has. A fresh install
             # with an empty shelf is the first five minutes going wrong, so the shelf is not allowed to be empty here.
             if ($json.cards -lt 1) {
