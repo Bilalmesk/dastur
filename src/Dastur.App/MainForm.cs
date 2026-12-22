@@ -2586,6 +2586,19 @@ public sealed class MainForm : Form
             var count = await _web.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('.card').length");
             if (int.TryParse(count, out var cards)) CardCount = cards;
 
+            // A label that does not fit is a label a person cannot read, and a picture half-hides it. Measured, not
+            // eyeballed: each rail label's own width against the width it was given, and whether it wrapped inside a
+            // row that is one line high.
+            RailAudit = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const rail = document.querySelector('.rail');" +
+                " const items = Array.from(document.querySelectorAll('.rail .nav'));" +
+                " const parts = items.map((it) => { const s = it.querySelector('span'); if (!s) return 'no-label';" +
+                " const cs = getComputedStyle(s);" +
+                " return s.innerText.trim() + ' w' + s.scrollWidth + '/' + s.clientWidth +" +
+                " ' h' + s.scrollHeight + '/' + s.clientHeight +" +
+                " ' row' + Math.round(it.getBoundingClientRect().height) + ' ' + cs.overflow + '/' + cs.textOverflow; });" +
+                " return 'rail ' + (rail ? Math.round(rail.getBoundingClientRect().width) : -1) + 'px: ' + parts.join(' | '); })()"), 400);
+
             using var stream = new MemoryStream();
             await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
             var dir = Path.GetDirectoryName(Path.GetFullPath(path));
@@ -2652,6 +2665,9 @@ public sealed class MainForm : Form
 
     /// <summary>Which view the picture was taken of, so the report and the picture agree.</summary>
     public string ViewCaptured { get; private set; } = "skills";
+
+    /// <summary>What the rail's labels measure at the size the window was photographed at.</summary>
+    public string RailAudit { get; private set; } = "";
 
     /// <summary>Which language the window was opened in, so a picture of it says which one it is.</summary>
     public string PageLanguage => _lang;

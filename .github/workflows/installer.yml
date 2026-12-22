@@ -180,6 +180,15 @@ jobs:
             if ($arabicSaid.lang -ne "ar") { throw "the window was asked for Arabic and opened in '$($arabicSaid.lang)'" }
             if (-not $arabicSaid.pageLoaded) { throw "the Arabic window did not draw: $($arabicSaid.error)" }
             Say "the Arabic window drew and was photographed, with $($arabicSaid.cards) card(s) in it"
+            # A label that does not fit is a label a person cannot read, and the picture half-hides it: every rail label
+            # has to fit the width it was given, and stay on one line inside a row that is one line high.
+            Say "rail labels in Arabic: $($arabicSaid.railAudit)"
+            foreach ($part in ($arabicSaid.railAudit -split ' \| ')) {
+              if ($part -notmatch 'w(\d+)/(\d+) h(\d+)/(\d+)') { continue }
+              if ([int]$Matches[1] -gt [int]$Matches[2] + 1) { throw "a rail label is wider than its box in Arabic: $part" }
+              if ([int]$Matches[3] -gt [int]$Matches[4] + 1) { throw "a rail label wraps inside a one-line row in Arabic: $part" }
+            }
+            Say "every rail label fits its box on one line in Arabic"
 
             $said = Get-Content $report -Raw
             Say "selftest said: $said"

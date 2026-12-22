@@ -117,6 +117,7 @@ internal static class Program
                       ",\"trayIcon\":\"" + Escape(form.TrayIconSource) + "\"" +
                       ",\"view\":\"" + Escape(form.ViewCaptured) + "\"" +
                       ",\"lang\":\"" + Escape(form.PageLanguage) + "\"" +
+                      ",\"railAudit\":\"" + Escape(form.RailAudit) + "\"" +
                       ",\"liveBadge\":\"" + Escape(form.LiveBadge) + "\"" +
                       ",\"liveSteps\":\"" + Escape(form.LiveSteps) + "\"" +
                       ",\"liveRunButtonHidden\":\"" + Escape(form.LiveRunHidden) + "\"" +
