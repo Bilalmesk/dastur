@@ -561,8 +561,19 @@ function renderRuns() {
     return;
   }
 
-  list.innerHTML = runs.map((r) => `
-    <li class="run">
+  list.innerHTML = runs.map((r) => {
+    // Every run opens: the steps it took, how long each one was, and the sentence that says why it went where it
+    // went. What a person does after a failure is look for the step that stopped it, and this is where it is.
+    const steps = (r.steps || []).map((s) => `
+      <div class="rs${s.ok === false ? " bad" : ""}">
+        <span class="n">${s.n}</span>
+        <span class="nm">${esc(s.name)}</span>
+        <span class="t ltr">${s.ms} ms</span>
+        ${s.why ? `<div class="why">${esc(s.why)}</div>` : ""}
+      </div>`).join("");
+    const openable = steps ? ` tabindex="0" role="button"` : "";
+    return `
+    <li class="run${steps ? " openable" : ""}"${openable}>
       <span class="dot ${esc(r.status)}"></span>
       <span class="what">
         <b>${esc(r.skillName)}</b>
@@ -570,7 +581,22 @@ function renderRuns() {
         ${r.status === "failed" && r.reason ? `<div class="why">${esc(r.reason)}</div>` : ""}
       </span>
       <span class="verdict2">${esc(r.text)}${r.ms > 0 ? ` · <span class="ltr">${r.ms} ms</span>` : ""}</span>
-    </li>`).join("");
+      ${steps ? `<div class="runsteps" hidden>${steps}</div>` : ""}
+    </li>`;
+  }).join("");
+
+  // A run with no steps in its record stays shut rather than opening on nothing.
+  list.querySelectorAll(".run.openable").forEach((el) => {
+    const box = el.querySelector(".runsteps");
+    const toggle = () => {
+      box.hidden = !box.hidden;
+      el.classList.toggle("open", !box.hidden);
+    };
+    el.addEventListener("click", toggle);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+    });
+  });
 }
 
 // The page says when it has drawn, so the app's "the page has drawn" report is the page's own answer instead of a

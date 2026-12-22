@@ -130,6 +130,16 @@ public sealed class UiBridge
                 trigger = string.IsNullOrWhiteSpace(x.Run.Trigger) ? "manual" : x.Run.Trigger,
                 reason = x.Run.Reason ?? "",
                 failedAt = x.Run.FailedAt ?? "",
+                // The steps, with the sentence that says why each click went where it went. A verdict a person cannot
+                // open is a verdict they cannot act on: "Failed" with no step leaves them with nothing to change.
+                steps = x.Run.Steps.Select(s => new
+                {
+                    n = s.Index + 1,
+                    name = s.Step,
+                    ok = s.Ok,
+                    ms = s.ElapsedMs,
+                    why = x.Run.Decisions.FirstOrDefault(d => d.StepIndex == s.Index)?.Reason ?? "",
+                }).ToList(),
             })
             .ToList();
 

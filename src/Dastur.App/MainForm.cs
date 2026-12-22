@@ -1599,6 +1599,21 @@ public sealed class MainForm : Form
                 v => v.Trim().Length > 10);
             report["activitySaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.querySelector('.run')||{}).innerText || ''"), 300);
+
+            // The reason is one sentence; the steps are what a person acts on. Opening a run in Activity has to show
+            // what it did, how long each step was, and the sentence that says why each click went where it went.
+            const string openable = "Array.from(document.querySelectorAll('.run')).find(r => r.querySelector('.rs'))";
+            const string openedText = "(() => { const r = " + openable + "; const b = r && r.querySelector('.runsteps');" +
+                                      " return b && !b.hidden ? b.innerText : ''; })()";
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const r = " + openable + "; if (r) r.click(); return 'ok'; })()");
+            report["runOpenedAfterMs"] = await WaitForPage(openedText, v => v.Trim().Length > 20, 5_000);
+            report["runOpenedSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(openedText), 400);
+            report["runStepsShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const r = " + openable + "; return String(r ? r.querySelectorAll('.rs').length : 0); })()"), 10);
+            report["runWhysShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const r = " + openable + "; return String(r ? r.querySelectorAll('.rs .why').length : 0); })()"), 10);
+
             Post(new { type = "view", view = "skills" });
             report["ceilingChangedTheCard"] = Trim(ceilingText, 120) != Trim(changed, 120);
             // A run that finished is not a run that was cut off. The skill has to have steps for this to prove

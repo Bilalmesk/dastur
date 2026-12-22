@@ -460,6 +460,16 @@ jobs:
               throw "the Activity view did not show why a run failed: '$($bgJson.activitySaid)'"
             }
             Say "Activity said why a run failed, in $($bgJson.activityReasonAfterMs) ms: '$($bgJson.activitySaid)'"
+            # "Failed" with no step leaves a person with nothing to change: the run has to open on what it did, and
+            # the reason each click went where it went has to be in there with the steps.
+            if ($bgJson.runOpenedAfterMs -lt 0) {
+              throw "opening a run in Activity showed no steps: '$($bgJson.runOpenedSaid)'"
+            }
+            if ([int]$bgJson.runStepsShown -lt 1) { throw "a run in Activity opened on no steps at all: '$($bgJson.runOpenedSaid)'" }
+            if ([int]$bgJson.runWhysShown -lt 1) {
+              throw "the steps of a run said nothing about why each click went where it went: '$($bgJson.runOpenedSaid)'"
+            }
+            Say "opening a run in Activity showed its $($bgJson.runStepsShown) step(s), each with its time and why it went there, in $($bgJson.runOpenedAfterMs) ms: '$($bgJson.runOpenedSaid)'"
             # A run that stopped before its first step has no steps that did what the skill says, so the panel leaves that
             # section out rather than contradicting the failure printed above it.
             if ($bgJson.whyAfterNoStepRun -ne "hidden") {
