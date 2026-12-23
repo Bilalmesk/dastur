@@ -1655,6 +1655,13 @@ because the probe's answer in that window was not being asserted either. Both ar
 looks at both edges and at both paddings of the parent, and the Arabic running window's probe is required to be caught
 before its clean reading counts.
 
+The same question was then put to every other measurement in the window, and only one more answered badly: the header's
+buttons were measured against the header's **right** edge, which is the end of the row in English and the wrong side in
+Arabic. It measures the end of the row now, whichever end that is, and the Arabic running window has to report it within
+2 px. The rest already measured both directions - the layout audit takes the larger of the left and right overflow of
+words against their box, the panel head's indent uses `paddingInlineStart` with the direction read from the page, and
+the rail's label check compares widths rather than edges, which reads the same in both directions.
+
 ## A lesson ends from the keyboard
 
 Pressing Teach puts a bar in the window and asks the person to do the task in another one. The only way to stop was to
