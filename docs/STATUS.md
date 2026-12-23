@@ -2304,6 +2304,8 @@ grow forever - past a quarter of a megabyte it becomes `dastur.log.old` and a ne
 and still small enough to attach to a message.
 
 Measured: three tests (the entry is written with its time and stack; a log that cannot be written says so and does not
-throw; the file rotates), and on the installed app a fault is thrown on the window's thread on purpose - the app has to
-write it to the library's log and the window has to draw anyway. Its first run is in flight.
+throw; the file rotates), and on the installed app a fault is thrown on the window's thread on purpose. The run for
+**eb532e4** reported it: "a fault thrown on the window's thread was written to ...\crash-skills\dastur.log and the window
+drew anyway", and the log itself is kept in the evidence - the time, the sentence, the exception and the frame it came
+from.
 
