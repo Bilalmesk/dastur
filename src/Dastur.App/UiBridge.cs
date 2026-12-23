@@ -133,7 +133,10 @@ public sealed class UiBridge
                     found = FoundFields(last, s.Index),
                     used = UsedSaid(last, s.Index),
                     // Whether this step kept a picture, so the panel can offer it without asking for every one of them.
-                    picture = last?.Steps.FirstOrDefault(r => r.Index == s.Index)?.Evidence is { Length: > 0 },
+                    // The file has to still be there: a history that came back out of an archive points at the pictures
+                    // of the machine it was written on, and a button that opens nothing is worse than no button.
+                    picture = last?.Steps.FirstOrDefault(r => r.Index == s.Index)?.Evidence is { Length: > 0 } shot
+                              && File.Exists(shot),
                     resolution = StepRecordOf(last, s.Index)?.Resolution ?? "not-recorded",
                 }),
                 healedSteps = skill.Steps.Where(s => s.Healed is { Count: > 0 }).Select(s => s.Index + 1),
