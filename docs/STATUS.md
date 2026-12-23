@@ -1837,6 +1837,12 @@ complete the pick by clicking.
 Next attempt at it should start from the read: `UiaObserver.ElementAt` at a point, on a runner, with a bound, and a
 sentence when it does not come back.
 
+That is what the read does now. It runs on a thread of its own in a single-threaded apartment - what a COM UI client is
+built for, which the thread pool is not - and it records the stage it had reached: "making the reader", "asking for the
+control at that point", "the control came back", or the exception it threw. The ten-second bound abandons the thread
+instead of waiting for it. So the next run's `repairPickByClick` says where it stopped rather than only that it stopped,
+and the guesswork goes out of the next fix.
+
 ## The first fully green installer run
 
 `7a84ad8` is the first run in a long chain where the whole installer job passed: the app built, installed in Arabic,

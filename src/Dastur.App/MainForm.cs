@@ -1302,6 +1302,12 @@ public sealed class MainForm : Form
     }
 
     /// <summary>Whether the point-at-a-control flow started, and what it saw. Read by a check that sees no proposal.</summary>
+    /// <summary>Where a pick's read had got to, so a read that never returns can say which stage it was in.</summary>
+    private sealed class PickStage
+    {
+        public volatile string Text = "not started";
+    }
+
     public bool PickStarted { get; private set; }
     public string PickNote { get; private set; } = "";
 
@@ -1585,20 +1591,48 @@ public sealed class MainForm : Form
 
             // Reading the tree at a point can be slow - a busy window, a deep tree - and a person who has just clicked
             // is owed an answer in a moment or a sentence saying it could not be read. Ten seconds is the moment.
+            //
+            // It reads on a thread of its own, in a single-threaded apartment, because that is what a COM UI client is
+            // built for and the thread pool is not that. And it says which stage it was in when the ten seconds ran
+            // out: on the runner this read never came back, and "it was asking for the control at that point" is worth
+            // more than any guess about why - making the reader and asking it are the two places it can stop.
             ElementTarget? target = null;
+            var stage = new PickStage();
             var read = Task.Run(() =>
             {
-                using var observer = new UiaObserver();
-                return observer.ElementAt(point.Value.X, point.Value.Y);
+                var found = (ElementTarget?)null;
+                var thread = new Thread(() =>
+                {
+                    try
+                    {
+                        stage.Text = "making the reader";
+                        using var observer = new UiaObserver();
+                        stage.Text = "asking for the control at that point";
+                        found = observer.ElementAt(point.Value.X, point.Value.Y);
+                        stage.Text = "the control came back";
+                    }
+                    catch (Exception ex)
+                    {
+                        stage.Text = "threw while reading: " + ex.Message;
+                    }
+                })
+                { IsBackground = true, Name = "dastur-pick-read" };
+                thread.SetApartmentState(ApartmentState.STA);
+                thread.Start();
+                // Abandoned rather than joined forever: a read that never returns must not keep the app waiting, and
+                // the note above says where it stopped.
+                if (!thread.Join(TimeSpan.FromSeconds(10))) return false;
+                target = found;
+                return true;
             });
-            if (await Task.WhenAny(read, Task.Delay(10_000)) != read)
+            var readCameBack = await read;
+            PickNote += "; the read " + (readCameBack ? "came back" : "did not come back in ten seconds") + ", it was " + stage.Text;
+            if (!readCameBack)
             {
-                PickNote += "; reading the control at that point took longer than ten seconds";
                 Post(new { type = "picked", id, index, found = false, said = "that took too long to read, so nothing was changed" });
                 return;
             }
 
-            target = await read;
             PickNote += target is null ? "; nothing named at that point" : "; " + Describe(target);
             if (target is null)
             {
@@ -2342,8 +2376,10 @@ public sealed class MainForm : Form
             // but the read of the control at that point never came back, so the proposal never appeared. That is a
             // real gap and it is written down as one in docs/STATUS.md rather than papered over: the message the page
             // posts after a pick is posted here instead, so the rewrite is still proved end to end.
+            // Where the read stopped, not just that it did: making the reader and asking it are the two places it can
+            // stop, and the note now names the one it was in when the ten seconds ran out.
             report["repairPickByClick"] = PickStarted
-                ? "the flow started and the click was seen; the read at that point did not come back: " + Trim(PickNote, 120)
+                ? "the flow started and the click was seen; " + Trim(PickNote, 200)
                 : "not exercised";
             var probeField = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
             Bounds? probeBounds = null;
