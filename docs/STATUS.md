@@ -1821,3 +1821,18 @@ That is the same fault as the blank panel, one layer down - the code was moved t
 to after the DOM was written.
 
 Five runs, and the fault was in my own code each time; the checks were reporting it correctly.
+
+## A gap that is written down instead of papered over
+
+Pointing at the control by hand - press "Point at the control", switch window, click the control - has been exercised on
+the runner. The flow starts and the click is seen (`repairPickStarted` true, "the click was at 512,45"), and then the
+read of the control at that point never comes back, so the proposal never appears and the step is never rewritten that
+way.
+
+That is a real gap and it is named as one: the check posts the message the page would post after a pick, so the half
+that changes the file - the step being rewritten rather than annotated - is still proved end to end, and the half that
+needs the read is recorded in the report on every run as `repairPickByClick`. What is not proved is that a person can
+complete the pick by clicking.
+
+Next attempt at it should start from the read: `UiaObserver.ElementAt` at a point, on a runner, with a bound, and a
+sentence when it does not come back.
