@@ -200,4 +200,30 @@ public class LibraryTests
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public void A_file_that_is_not_a_skill_is_named_rather_than_vanishing()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-library-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var library = new SkillLibrary(root);
+            library.Save(new Skill { Id = "a-real-skill", Name = "a real skill" });
+            File.WriteAllText(Path.Combine(root, "half-written.json"), "{\"id\":\"half");
+            File.WriteAllText(Path.Combine(root, "not-a-skill.json"), "{\"something\":\"else\"}");
+
+            var skills = library.List();
+
+            // The shelf still holds the skill that is a skill.
+            Assert.Single(skills);
+            Assert.Equal("a real skill", skills[0].Name);
+            // And the two files that are not are named: a skill that disappears without a word reads as the app having
+            // lost it, and the folder is where the person would look.
+            Assert.Equal(new[] { "half-written.json", "not-a-skill.json" }, library.Unreadable.OrderBy(x => x).ToArray());
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
 }

@@ -307,6 +307,12 @@ public static partial class Program
             return 0;
         }
 
+        // A file that cannot be read as a skill is not on the shelf, and it is not nothing either: it is in the folder
+        // and it is named here, because a skill that vanishes without a word reads as the app having lost it.
+        if (library.Unreadable.Count > 0)
+            Console.WriteLine($"{library.Unreadable.Count} file(s) in the library could not be read as a skill: " +
+                              string.Join(", ", library.Unreadable));
+
         var history = new SkillHistory(Path.Combine(library.Root, "history"));
         Console.WriteLine($"{"skill",-32} {"hotkey",-14} {"steps",5}  last run");
         foreach (var skill in skills)

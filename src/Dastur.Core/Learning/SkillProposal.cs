@@ -135,7 +135,7 @@ public sealed class ProposalStore
     {
         System.IO.Directory.CreateDirectory(_dir);
         var path = PathFor(proposal.Id);
-        File.WriteAllText(path, JsonSerializer.Serialize(proposal, SkillStore.Options));
+        Dastur.Core.Store.AtomicFile.Write(path, JsonSerializer.Serialize(proposal, SkillStore.Options));
         return path;
     }
 

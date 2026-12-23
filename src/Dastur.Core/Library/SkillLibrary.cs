@@ -42,10 +42,19 @@ public sealed class SkillLibrary
     public string Root => _root;
     public string IndexPath => Path.Combine(_root, "library.json");
 
+    /// <summary>
+    /// Files in the library that hold something the app could not read as a skill, with the file's name. A skill that
+    /// cannot be read used to disappear from the shelf with nothing said, which reads as the app having lost it - so the
+    /// count and the names are kept here for whatever wants to say them out loud.
+    /// </summary>
+    public IReadOnlyList<string> Unreadable { get; private set; } = Array.Empty<string>();
+
     public IReadOnlyList<Skill> List()
     {
+        Unreadable = Array.Empty<string>();
         if (!Directory.Exists(_root)) return Array.Empty<Skill>();
-        return Directory.GetFiles(_root, "*.json")
+        var unreadable = new List<string>();
+        var listed = Directory.GetFiles(_root, "*.json")
             .Where(f => !string.Equals(Path.GetFileName(f), "library.json", StringComparison.OrdinalIgnoreCase))
             .Select(f =>
             {
@@ -55,14 +64,26 @@ public sealed class SkillLibrary
                 try
                 {
                     var skill = SkillStore.Load(f);
-                    return string.IsNullOrWhiteSpace(skill.Name) ? null : skill;
+                    if (string.IsNullOrWhiteSpace(skill.Name))
+                    {
+                        unreadable.Add(Path.GetFileName(f));
+                        return null;
+                    }
+                    return skill;
                 }
-                catch { return null; }
+                catch
+                {
+                    unreadable.Add(Path.GetFileName(f));
+                    return null;
+                }
             })
             .Where(s => s is not null)
             .Select(s => s!)
             .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+        Unreadable = unreadable;
+        return listed;
     }
 
     public Skill Load(string id)

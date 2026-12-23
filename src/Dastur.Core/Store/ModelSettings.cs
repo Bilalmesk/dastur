@@ -95,7 +95,7 @@ public sealed class ModelSettings
         Directory.CreateDirectory(libraryRoot);
         Endpoint = Normalize(Endpoint);
         Model = Model.Trim();
-        File.WriteAllText(PathFor(libraryRoot), JsonSerializer.Serialize(this, Options));
+        AtomicFile.Write(PathFor(libraryRoot), JsonSerializer.Serialize(this, Options));
     }
 
     /// <summary>

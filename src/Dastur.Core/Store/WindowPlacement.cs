@@ -65,7 +65,7 @@ public sealed class WindowPlacement
             var path = PathFor(libraryRoot);
             var dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            File.WriteAllText(path, JsonSerializer.Serialize(this, Options));
+            AtomicFile.Write(path, JsonSerializer.Serialize(this, Options));
         }
         catch
         {

@@ -2228,3 +2228,17 @@ Measured in tests, not on the runner: a 400-line history with a damaged line in 
 runs" with the right three, and 180 runs across three skills answer "the newest ten" with the ten newest, in order. The
 installed app is not timed against a large history here, and this paragraph does not claim it is.
 
+## The rest of the files, and a skill that cannot be read
+
+The atomic write was given to skills and to the index first, because those hold what a person would have to redo by hand.
+Four other files were still written the old way: the settings a person types their model into, the window's own place on
+the screen, a suggestion waiting for an answer, and - the one that matters - the recording of a lesson while it is being
+taught. All four go through the same write now. The installed check that requires no `*.writing` file to be left in a
+library that has been saved many times covers several of them, because they are written into the same folder.
+
+And a file in the library that cannot be read as a skill was dropped from the shelf in silence. The shelf still draws
+everything else - that part was already true - but the file is named now, and `dastur list` prints "N file(s) in the
+library could not be read as a skill: ...", because a skill that vanishes without a word reads as the app having lost it,
+and the folder is where the person would go to look. Measured by a test that puts a half-written file and a file that is
+not a skill beside a real one: the shelf holds the real one, and both others are named.
+

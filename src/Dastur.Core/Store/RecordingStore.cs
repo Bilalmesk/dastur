@@ -22,7 +22,7 @@ public static class RecordingStore
     {
         var dir = Path.GetDirectoryName(Path.GetFullPath(path));
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        File.WriteAllText(path, JsonSerializer.Serialize(recording, Options));
+        AtomicFile.Write(path, JsonSerializer.Serialize(recording, Options));
     }
 
     public static Recording Load(string path) =>
