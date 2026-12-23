@@ -1277,6 +1277,30 @@ jobs:
             $g.Dispose(); $bmp.Dispose()
             Say "screen picture: $shot ($((Get-Item $shot).Length) bytes)"
 
+            # The person's skills in one file, and back again. A skill is something they taught by doing it once; until
+            # this existed the only copy of it was a folder they had to be told about. The round trip has to give back
+            # the same file, byte for byte, and the skill that comes back has to still run.
+            Say "exporting the library, wiping it, and putting it back"
+            $archive = Join-Path $env:RUNNER_TEMP "dastur-skills.zip"
+            Remove-Item $archive -ErrorAction SilentlyContinue
+            $roundTripSkill = Join-Path $defaultSkills "notepad-note.json"
+            if (-not (Test-Path $roundTripSkill)) { throw "there is no sample skill in $defaultSkills to export" }
+            $roundTripBefore = (Get-FileHash $roundTripSkill).Hash
+            $exportSaid = (& $cli export $archive --library $defaultSkills 2>&1 | Out-String).Trim()
+            Say "export said: $exportSaid"
+            if (-not (Test-Path $archive)) { throw "export wrote no archive: $exportSaid" }
+            Remove-Item $defaultSkills -Recurse -Force
+            if (Test-Path $roundTripSkill) { throw "the library was not wiped, so the import would prove nothing" }
+            $importSaid = (& $cli import $archive --library $defaultSkills 2>&1 | Out-String).Trim()
+            Say "import said: $importSaid"
+            if (-not (Test-Path $roundTripSkill)) { throw "import put no skill back: $importSaid" }
+            if ((Get-FileHash $roundTripSkill).Hash -ne $roundTripBefore) {
+              throw "the archive round trip changed the skill file, so what a step does could have changed with it"
+            }
+            $roundTripRun = (& $cli run notepad-note --library $defaultSkills 2>&1 | Out-String).Trim()
+            if ($LASTEXITCODE -ne 0) { throw "the skill that came back out of the archive did not run: $roundTripRun" }
+            Say "exported, wiped and imported: the same skill file came back and ran - $((($roundTripRun -split "`n") | Where-Object { $_ -match "VERIFIED" }) -join ' ')"
+
             Say "closing it and uninstalling"
             if (-not $proc.HasExited) { $proc.CloseMainWindow() | Out-Null; [void](Wait-Until { $proc.HasExited } "the window to close" -TimeoutMs 10000 -PollMs 250) }
             if (-not $proc.HasExited) { $proc.Kill() }

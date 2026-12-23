@@ -125,6 +125,38 @@ public static partial class Program
     /// runs this at the end of a silent install, and an install must not fail because a machine's Notepad is unusual.
     /// What happened is printed either way.
     /// </summary>
+    /// <summary>The whole library in one file, so a person can carry it or keep a copy somewhere else.</summary>
+    private static int Export(string[] args)
+    {
+        var path = Positional(args) ?? throw new ArgumentException("give the file to write, such as Dastur-skills.zip");
+        var library = Library(args);
+        var skills = library.List();
+        if (skills.Count == 0)
+        {
+            Console.WriteLine($"there is nothing to export: no skills in {Path.GetFullPath(library.Root)}");
+            return 1;
+        }
+
+        var manifest = LibraryArchive.Write(library, path);
+        Console.WriteLine($"wrote {manifest.Skills} skill(s) and {manifest.Runs} run(s) into {Path.GetFullPath(path)}");
+        foreach (var skill in skills) Console.WriteLine($"  {skill.Name}");
+        return 0;
+    }
+
+    /// <summary>An archive back into a library, leaving what is already there alone unless asked to replace it.</summary>
+    private static int Import(string[] args)
+    {
+        var path = Positional(args) ?? throw new ArgumentException("give the archive to read, such as Dastur-skills.zip");
+        if (!File.Exists(path)) throw new FileNotFoundException($"there is no archive at {Path.GetFullPath(path)}", path);
+        var library = Library(args);
+        var overwrite = Has(args, "--overwrite");
+
+        var (added, skipped, problems) = LibraryArchive.Import(path, library, overwrite);
+        Console.WriteLine($"added {added} skill(s), left {skipped} that were already there");
+        foreach (var problem in problems) Console.WriteLine($"  not read: {problem}");
+        return added > 0 || skipped > 0 ? 0 : 1;
+    }
+
     private static int Sample(string[] args)
     {
         var library = Library(args);

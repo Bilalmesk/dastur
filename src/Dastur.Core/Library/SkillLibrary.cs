@@ -266,7 +266,8 @@ public sealed class SkillLibrary
         return any;
     }
 
-    private string PathFor(string id)
+    /// <summary>Where a skill's file is. Public so a copy of the library can find the same files the app reads.</summary>
+    public string PathFor(string id)
     {
         var safe = new string(id.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '-').ToArray());
         return Path.Combine(_root, safe + ".json");

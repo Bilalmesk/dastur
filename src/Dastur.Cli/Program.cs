@@ -57,6 +57,13 @@ public static partial class Program
               dastur tree <process>
                   Print the controls of a window: what a step is written from when one does not find its target.
 
+              dastur export <file> [--library <dir>]
+                  Write the whole library - every skill, the index and the history - into one archive, so a copy of it
+                  can live somewhere that is not this disk.
+
+              dastur import <file> [--library <dir>] [--overwrite]
+                  Put an archive back. A skill that is already there is left alone unless --overwrite is given.
+
               dastur sample [--library <dir>] [--overwrite]
                   Write the first skill for the Notepad that is on this machine, if the shelf is empty. The installer
                   runs this, so a fresh install has one card that runs rather than an empty shelf.

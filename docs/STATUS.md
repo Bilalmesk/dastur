@@ -32,6 +32,9 @@ measured it is still on an evidence branch. What a person can rely on now, in sh
   the engine's English.
 - **It says when a newer one exists**: one plain read of a public file when the window opens, nothing about the person in
   the request, and one line with the download if there is something newer.
+- **Their skills can leave the machine**: `dastur export` writes every skill, the index and the history into one archive,
+  and `dastur import` puts it back byte for byte - a copy of what they taught is no longer a folder they have to be told
+  about.
 
 ### The record, bullet by bullet
 
@@ -2329,4 +2332,17 @@ throw; the file rotates), and on the installed app a fault is thrown on the wind
 **eb532e4** reported it: "a fault thrown on the window's thread was written to ...\crash-skills\dastur.log and the window
 drew anyway", and the log itself is kept in the evidence - the time, the sentence, the exception and the frame it came
 from.
+
+## Carrying the skills to another machine
+
+A skill is taught by doing the task once, and until now the only copy of it was a folder under the person's own profile
+that they had to be told about. `dastur export <file>` writes every skill, the index and the history into one archive;
+`dastur import <file>` puts it back. The archive goes through a temporary file and a rename like everything else, a skill
+that is already in the library is left alone unless `--overwrite` is given, and one unreadable entry in an archive costs
+that entry rather than the archive.
+
+Measured: five tests, including that a round trip gives back the skill file byte for byte and that an import does not
+replace what is already there. On the installed app the check exports the library, wipes it, imports it back, requires the
+same file by hash, and then runs the skill that came back - a green there means a person can move their work to another
+machine and it still does what it did. Its first run is in flight.
 
