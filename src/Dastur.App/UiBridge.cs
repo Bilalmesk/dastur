@@ -96,6 +96,8 @@ public sealed class UiBridge
                     // the only way a person can see that it went to the wrong place and fix that step.
                     found = FoundSaid(last, s.Index),
                     used = UsedSaid(last, s.Index),
+                    // Whether this step kept a picture, so the panel can offer it without asking for every one of them.
+                    picture = last?.Steps.FirstOrDefault(r => r.Index == s.Index)?.Evidence is { Length: > 0 },
                     resolution = StepRecordOf(last, s.Index)?.Resolution ?? "not-recorded",
                 }),
                 healedSteps = skill.Steps.Where(s => s.Healed is { Count: > 0 }).Select(s => s.Index + 1),
@@ -171,6 +173,7 @@ public sealed class UiBridge
             // Watching is a choice a person makes and can see the state of: a switch that says "on" while nothing is
             // listening is worse than no switch.
             observing = Observing,
+            evidence = model.Evidence,
             proposals = (PendingProposals?.Invoke() ?? Array.Empty<Dastur.Core.Learning.SkillProposal>())
                 .Select(p => new { id = p.Id, name = p.Skill.Name, why = p.Why, seen = p.Seen, steps = p.Skill.Steps.Count, refines = p.RefinesSkillId ?? "" })
                 .ToList(),

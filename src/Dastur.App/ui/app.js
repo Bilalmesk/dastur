@@ -123,6 +123,12 @@ const strings = {
     offerNot: "Not now",
     offerKept: (name) => `Kept "${name}". It is on the shelf.`,
     offerDismissed: "Not kept. It will not ask about this one again.",
+    evidenceOff: "Dastur can keep a picture of every step, so a run can be looked at afterwards.",
+    evidenceOn: "Keeping a picture of every step. Each run takes a little longer.",
+    evidenceStart: "Keep pictures",
+    evidenceStop: "Stop keeping pictures",
+    stepPicture: "Picture",
+    stepNoPicture: "There is no picture for this step.",
   },
   ar: {
     dir: "rtl",
@@ -243,6 +249,12 @@ const strings = {
     offerNot: "ليس الآن",
     offerKept: (name) => `حُفظت «${name}». إنها على الرف.`,
     offerDismissed: "لم تُحفظ. ولن يسأل عن هذه مرة أخرى.",
+    evidenceOff: "يستطيع دستور أن يحفظ صورة لكل خطوة، فتُنظَر الجولة بعدها.",
+    evidenceOn: "يحفظ صورة لكل خطوة. كل جولة تصير أطول قليلاً.",
+    evidenceStart: "احفظ الصور",
+    evidenceStop: "أوقِف حفظ الصور",
+    stepPicture: "الصورة",
+    stepNoPicture: "لا صورة لهذه الخطوة.",
   },
 };
 
@@ -431,7 +443,8 @@ function panel(skill) {
         s.note ? `<small>${esc(s.note)}</small>` : ""
       }${s.found ? `<small class="found">${esc(t().foundIt(s.found))}</small>` : ""}${
         s.used ? `<small class="found">${esc(t().usedIt(s.used))}</small>` : ""
-      }${s.ms > 0 ? `<small class="num ltr">${s.ms} ms</small>` : ""}${
+      }${s.picture ? `<button class="btn quiet shot" data-step="${s.index - 1}">${esc(t().stepPicture)}</button>` : ""}${
+        s.ms > 0 ? `<small class="num ltr">${s.ms} ms</small>` : ""}${
         failed ? `<button class="btn quiet pick" data-step="${s.index - 1}">${esc(t().pickFor)}</button>` : ""
       }</div>
     </div>`;
@@ -484,7 +497,9 @@ function panel(skill) {
       <button class="btn quiet" id="deleteKeep">${esc(t().cancel)}</button>
     </div>` : "";
 
-  body.innerHTML = confirm + sets + `
+  body.innerHTML = (shotSrc
+      ? `<div class="shotbox"><img src="${shotSrc}" alt="${esc(t().stepPicture)}" /></div>`
+      : "") + confirm + sets + `
     <div class="assert" style="margin-top:0;border-top:0;padding-top:0">
       <div class="t">${esc(t().stepsTitle)}</div>
       <div class="steplist" style="margin-top:8px">${steps}</div>
@@ -505,6 +520,12 @@ function panel(skill) {
   // The button on a step that stopped the run: pressing it starts pointing at the control this step should use. It
   // lives here, where the panel's body and the skill are both in scope - in the shelf's render it was neither, and the
   // page threw on every draw, which left the whole panel blank and the shelf looking fine.
+  body.querySelectorAll(".shot").forEach((el) => el.addEventListener("click", () => {
+    if (window.chrome?.webview) {
+      window.chrome.webview.postMessage({ type: "step-picture", id: skill.id, index: String(el.dataset.step) });
+    }
+  }));
+
   body.querySelectorAll(".pick").forEach((el) => el.addEventListener("click", () => {
     const stepIndex = Number(el.dataset.step);
     pickedFor = { id: skill.id, index: stepIndex, target: "", said: "", found: false, picking: true };
@@ -770,6 +791,7 @@ function renderRuns() {
 // guess made the moment the data was handed over. Set on every render, after the shelf is actually in the document.
 function render() {
   renderWatch();
+  renderEvidence();
   renderOffer();
   renderShelf();
   renderRunning();
@@ -789,7 +811,16 @@ function renderWatch() {
   button.dataset.on = String(on);
 }
 
+function renderEvidence() {
+  const on = !!state.evidence;
+  document.getElementById("evidenceText").textContent = on ? t().evidenceOn : t().evidenceOff;
+  const button = document.getElementById("evidenceToggle");
+  button.textContent = on ? t().evidenceStop : t().evidenceStart;
+  button.dataset.on = String(on);
+}
+
 let currentOffer = null;
+let shotSrc = "";
 
 function renderOffer() {
   const box = document.getElementById("offer");
@@ -870,6 +901,9 @@ function renderShelf() {
   grid.querySelectorAll(".card").forEach((el) => {
     const pick = () => {
       selected = Number(el.dataset.i);
+      // A picture belongs to the step it was asked for, so choosing another skill puts it away rather than leaving the
+      // last one's screenshot over a panel about something else.
+      shotSrc = "";
       render();
       // The card is redrawn by the render above, so the new one takes the focus back: a person tabbing through the
       // shelf should not be thrown back to the top of the window by choosing something.
@@ -1053,6 +1087,17 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       selected = at;
       show("skills");
       render();
+    }
+  }
+
+  if (message?.type === "step-picture") {
+    if (message.ok) {
+      shotSrc = message.data;
+      render();
+    } else {
+      const line = document.getElementById("lastResult");
+      line.className = "lastresult bad";
+      line.textContent = message.reason || t().stepNoPicture;
     }
   }
 
@@ -1303,6 +1348,11 @@ document.getElementById("watchToggle").addEventListener("click", () => {
   const on = document.getElementById("watchToggle").dataset.on !== "true";
   document.getElementById("watchNote").hidden = true;
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "observe", on: String(on) });
+});
+
+document.getElementById("evidenceToggle").addEventListener("click", () => {
+  const on = document.getElementById("evidenceToggle").dataset.on !== "true";
+  if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "evidence", on: String(on) });
 });
 
 document.getElementById("offerKeep").addEventListener("click", () => {

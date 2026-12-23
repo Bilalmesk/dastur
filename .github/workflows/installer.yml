@@ -910,6 +910,24 @@ jobs:
             # same two days back.
             # The index holds the sentence the window shows, so that is what is compared - the command line's spec
             # ("weekly mon,thu 09:15") is what the form sends, not what comes back.
+            # A picture of every step, asked for in the window: three steps, three pictures, and not the same picture
+            # three times. A capture that silently wrote one image under three names would pass a count.
+            if ([int]$editJson.picturedSteps -lt 3) {
+              throw "asking for a picture of every step left $($editJson.picturedSteps) picture(s) for a 3-step run: '$($editJson.picturedFiles)'"
+            }
+            if ($editJson.picturesDiffer -ne "true") {
+              throw "the step pictures are not different from each other, so they are one picture written three times: '$($editJson.picturedHashes)'"
+            }
+            if ($editJson.pictureButton -notmatch "Picture") {
+              throw "a step with a picture does not offer it: '$($editJson.pictureButton)'"
+            }
+            if ($editJson.pictureShownKind -ne "png") {
+              throw "pressing the picture button put something on the screen that is not a picture: '$($editJson.pictureShownKind)'"
+            }
+            if ([int]$editJson.pictureShownBytes -lt 1000) {
+              throw "the picture the panel showed is only $($editJson.pictureShownBytes) characters, which is not an image"
+            }
+            Say "a picture of every step: $($editJson.picturedSteps) picture(s) for a 3-step run in $($editJson.picturedWaitedMs) ms, all different ($($editJson.picturedHashes)), and the panel showed one after $($editJson.pictureShownAfterMs) ms"
             if ($editJson.weeklyStored -notmatch "every Monday and Thursday at 09:15") {
               throw "the window did not set a weekly schedule on a set of days: '$($editJson.weeklyStored)'"
             }

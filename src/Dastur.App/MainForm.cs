@@ -725,6 +725,57 @@ public sealed class MainForm : Form
                 break;
             }
 
+            case "evidence":
+            {
+                // A person asking for a picture of every step. It is a setting rather than a rule: a capture costs a
+                // moment per step, and a run measured against a bar should not pay for evidence nobody asked for.
+                var on = string.Equals(Field(e.WebMessageAsJson, "on"), "true", StringComparison.OrdinalIgnoreCase);
+                try
+                {
+                    var settings = Dastur.Core.Store.ModelSettings.Load(_library.Root);
+                    settings.Evidence = on;
+                    settings.Save(_library.Root);
+                }
+                catch { }
+
+                Post(new { type = "evidence-state", on });
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                break;
+            }
+
+            case "step-picture":
+            {
+                // The picture of one step, as a data URL: the page cannot read a file from the runs folder, and sending
+                // one picture at a time is the difference between a panel that shows evidence and a page that carries
+                // every screenshot of every run in its state.
+                var id = Field(e.WebMessageAsJson, "id") ?? "";
+                var at = int.TryParse(Field(e.WebMessageAsJson, "index"), out var which) ? which : -1;
+                try
+                {
+                    var run = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"))
+                        .Read(id).LastOrDefault();
+                    var path = run?.Steps.FirstOrDefault(r => r.Index == at)?.Evidence ?? "";
+                    if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                    {
+                        Post(new { type = "step-picture", id, index = at, ok = false, reason = "there is no picture for this step" });
+                        break;
+                    }
+
+                    var bytes = File.ReadAllBytes(path);
+                    Post(new
+                    {
+                        type = "step-picture", id, index = at, ok = true,
+                        data = "data:image/png;base64," + Convert.ToBase64String(bytes),
+                    });
+                }
+                catch (Exception ex)
+                {
+                    Post(new { type = "step-picture", id, index = at, ok = false, reason = ex.Message });
+                }
+
+                break;
+            }
+
             case "proposal-accept":
             {
                 // Yes. The suggestion becomes a skill on the shelf, with the hotkey and schedule fields any other
@@ -905,7 +956,9 @@ public sealed class MainForm : Form
             var skill = _library.Load(id);
 
             // Each step goes to the page as it happens, so a person watching sees the work rather than a spinner.
-            var result = new SkillRunner(_library).Run(skill, trigger: trigger, shouldStop: () => _stopRequested, onStep: step =>
+            var wantPictures = Dastur.Core.Store.ModelSettings.Load(_library.Root).Evidence;
+            var result = new SkillRunner(_library).Run(skill, trigger: trigger,
+                healer: null, evidence: wantPictures, shouldStop: () => _stopRequested, onStep: step =>
                 BeginInvoke(new Action(() => Post(new
                 {
                     type = "step",
@@ -2981,6 +3034,60 @@ public sealed class MainForm : Form
                 report["windowRunMs"] = lastWindowRun?.TotalMs ?? 0;
                 report["windowRunWaitedMs"] = runWaited;
                 report["windowRunSaid"] = Trim(lastResult, 200);
+
+                // A picture of every step, when the person asks for it: the switch is pressed in the window, the same
+                // skill runs again, and every step of that run has to have a picture of its own - three steps, three
+                // pictures, and pictures that are not the same one three times.
+                await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('evidenceToggle').click()");
+                report["evidenceOnAfterMs"] = await WaitForPage(
+                    "String(document.getElementById('evidenceToggle').dataset.on)", v => v.Contains("true"), 10_000);
+                Post(new { type = "run", id });
+                var pictureWait = 0;
+                Dastur.Core.History.RunRecord? pictured = null;
+                while (pictureWait < 40_000)
+                {
+                    await Task.Delay(500);
+                    pictureWait += 500;
+                    pictured = history.Read(id).Where(r => r.Trigger == "app").LastOrDefault();
+                    if (pictured is not null && pictured.Steps.Any(st => !string.IsNullOrEmpty(st.Evidence))) break;
+                }
+
+                var withPictures = pictured?.Steps.Where(st => !string.IsNullOrEmpty(st.Evidence)).ToList() ?? new();
+                report["picturedSteps"] = withPictures.Count;
+                report["picturedWaitedMs"] = pictureWait;
+                report["picturedFiles"] = string.Join(",", withPictures.Select(st => Path.GetFileName(st.Evidence ?? "")));
+                var hashes = new List<string>();
+                foreach (var st in withPictures)
+                {
+                    try
+                    {
+                        using var sha = System.Security.Cryptography.SHA256.Create();
+                        hashes.Add(Convert.ToHexString(sha.ComputeHash(File.ReadAllBytes(st.Evidence!)))[..12]);
+                    }
+                    catch { hashes.Add("unreadable"); }
+                }
+
+                report["picturedHashes"] = string.Join(",", hashes);
+                report["picturesDiffer"] = hashes.Distinct().Count() == hashes.Count && hashes.Count > 0;
+
+                // And the panel offers it: a button on the step, and pressing it puts a picture on the screen. The panel
+                // redraws when the run's record comes back, so the button is waited for rather than read the moment the
+                // run ends - a read that came too early would say 'no picture button' about a panel that was about to
+                // offer one.
+                report["pictureButtonAfterMs"] = await WaitForPage(
+                    "String(document.querySelectorAll('#panelBody .step .shot').length)",
+                    v => int.TryParse(v.Trim('"'), out var n) && n > 0, 15_000);
+                report["pictureButton"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const b = document.querySelector('#panelBody .step .shot'); return b ? b.innerText : 'no picture button'; })()"), 40);
+                await _web.CoreWebView2.ExecuteScriptAsync("(() => { const b = document.querySelector('#panelBody .step .shot'); if (b) b.click(); })()");
+                report["pictureShownAfterMs"] = await WaitForPage(
+                    "String(document.querySelectorAll('#panelBody .shotbox img').length)", v => v.Trim('"').Trim() == "1", 15_000);
+                report["pictureShownBytes"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const i = document.querySelector('#panelBody .shotbox img'); return i ? String(i.src.length) : '0'; })()"), 12);
+                report["pictureShownKind"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const i = document.querySelector('#panelBody .shotbox img');" +
+                    " return i && i.src.startsWith('data:image/png') ? 'png' : 'not a picture'; })()"), 40);
+                await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('evidenceToggle').click()");
 
                 // A key press, the third way a skill starts. The chord was set from the window earlier in this check,
                 // so pressing it here is the same path a person's hand takes.

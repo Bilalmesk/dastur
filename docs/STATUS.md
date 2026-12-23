@@ -1871,6 +1871,21 @@ The answer is a project file rather than the command line - a `.wixproj` with th
 NuGet resolves it and the CLI's search path stops mattering. That is the next attempt at it. The step that would install
 the single .exe is written and switched off until there is one to install, so nothing claims it works.
 
+## A picture of every step
+
+A run records what it did - the step, how long it took, the sentence saying why that click went where it went - and
+none of that shows a person what was on the screen when it happened. The switch on the shelf ("Keep pictures") turns on
+a capture of every step, off until someone asks: a capture costs a moment per step, and a run measured against a bar
+should not pay for evidence nobody wanted. When it is on, the panel offers a **Picture** button on each step that has
+one, and pressing it shows that step's picture above the steps.
+
+What the installed check requires before any of that is called working, on the installed build from a setup run in
+Arabic: the switch pressed in the window turns itself on, the same skill run again keeps a picture for each of its three
+steps, the three pictures are not the same picture three times (their bytes are compared, because one image written
+under three names would pass a count), the panel offers a Picture button, and pressing it puts an image on the screen
+that is bigger than a placeholder. The first run to try any of this is the one for `da6b4b6`'s successor, so nothing
+here is claimed as proved yet.
+
 ## Nothing may be wider than the view
 
 The shelf picture showed two faults the layout audit called clean: the schedule on a card was cut off at the card's edge

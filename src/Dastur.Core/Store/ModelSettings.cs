@@ -41,6 +41,13 @@ public sealed class ModelSettings
     public bool Observe { get; set; }
 
     /// <summary>
+    /// Whether a run keeps a picture of every step. Off unless someone asks: a capture costs a moment per step, and a
+    /// run that is measured against a bar should not be paying for evidence nobody asked for. When it is on, the panel
+    /// offers the picture of the step a person is looking at, and the run's own record says where it is.
+    /// </summary>
+    public bool Evidence { get; set; }
+
+    /// <summary>
     /// Beside the skills folder, never inside it. The library lists every .json in its own folder as a skill, so a
     /// settings file kept there appeared on the shelf as a skill with no name and no steps, and pressing its key ran
     /// nothing. Found by the installer check, not by reading the code.
