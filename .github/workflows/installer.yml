@@ -236,6 +236,38 @@ jobs:
               throw "the window's page-error list did not catch an error written on purpose ('$($englishSaid.pageErrorProbe)'), so an empty list from it means nothing"
             }
 
+            # How long the window's own data takes to build, with a little history and with a lot. The number used to
+            # grow with the history - the state read every run of every skill, twice, to show three of them and fifty -
+            # so the same window, on the same machine, with five thousand runs behind it, must not take three times as
+            # long as it does with one. A ratio rather than a bar in milliseconds: the runner's speed is not the thing
+            # being measured.
+            $smallHistoryMs = [int]$englishSaid.stateMs
+            $bigHistory = Join-Path $env:LOCALAPPDATA "Dastur\skills\history"
+            New-Item -ItemType Directory -Force -Path $bigHistory | Out-Null
+            $bigSkillId = "notepad-note"
+            $bigLines = New-Object System.Collections.Generic.List[string]
+            for ($i = 0; $i -lt 20000; $i++) {
+              $started = (Get-Date "2026-01-01").AddMinutes($i).ToString("yyyy-MM-ddTHH:mm:ss+00:00")
+              $bigLines.Add("{`"runId`":`"bulk-$i`",`"skillId`":`"$bigSkillId`",`"skillName`":`"notepad note`",`"machine`":`"a Windows PC`",`"startedAt`":`"$started`",`"totalMs`":12,`"status`":`"verified`",`"trigger`":`"schedule`",`"steps`":[],`"assertions`":[],`"healing`":[],`"decisions`":[],`"learned`":[],`"slotsFilled`":[]}")
+            }
+            Set-Content -Path (Join-Path $bigHistory "$bigSkillId.jsonl") -Value $bigLines -Encoding UTF8
+            $bigShot = Join-Path $env:RUNNER_TEMP "selftest-big-history.png"
+            Remove-Item "$bigShot.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $bigShot | Out-Null
+            $bigDeadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $bigDeadline -and -not (Test-Path "$bigShot.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$bigShot.json")) { throw "the app never wrote its report with 20000 runs in the history" }
+            $bigSaid = Get-Content "$bigShot.json" -Raw | ConvertFrom-Json
+            $bigHistoryMs = [int]$bigSaid.stateMs
+            if (-not $bigSaid.pageLoaded) { throw "with 20000 runs in the history the window did not draw: $($bigSaid.error)" }
+            if ([int]$bigSaid.cards -lt 1) { throw "with 20000 runs in the history the shelf had no cards on it" }
+            $limitMs = [Math]::Max(3 * $smallHistoryMs, 250)
+            if ($bigHistoryMs -gt $limitMs) {
+              throw "the window's data took $bigHistoryMs ms with 20000 runs behind it and $smallHistoryMs ms with one, over the ${limitMs} ms limit - the work is growing with the history again"
+            }
+            Say "the window's data took $smallHistoryMs ms with one run behind it and $bigHistoryMs ms with 5000, and the shelf drew both times"
+            Remove-Item (Join-Path $bigHistory "$bigSkillId.jsonl") -Force -ErrorAction SilentlyContinue
+
             # A history line that cannot be read. A run cut off mid-write - the machine lost power, the disk filled -
             # used to take the whole history with it, and with it the window: every card and the panel are drawn from
             # it, so one bad byte meant an empty program. The line below is exactly what a half-written record looks

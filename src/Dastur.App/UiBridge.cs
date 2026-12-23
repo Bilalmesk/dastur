@@ -230,7 +230,6 @@ public sealed class UiBridge
             // The newest runs, and how many there are in all: a list that stops is not a list that ended, and the number
             // is what lets the window say which it is showing. It costs a line count, not a parse.
             runs = allRuns,
-            runCount = _history.Count(),
         }, CamelCase);
     }
 

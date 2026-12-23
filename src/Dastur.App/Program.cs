@@ -148,6 +148,7 @@ internal static class Program
                       ",\"addTile\":\"" + Escape(form.AddTile) + "\"" +
                       ",\"latinInArabic\":\"" + Escape(form.LatinInArabic) + "\"" +
                       ",\"stepSentences\":\"" + Escape(form.StepSentences) + "\"" +
+                      ",\"stateMs\":" + form.LastStateMs +
                       ",\"langButton\":\"" + Escape(form.LangButton) + "\"" +
                       ",\"addTileCards\":\"" + Escape(form.AddTileCards) + "\"" +
                       ",\"shelfSub\":\"" + Escape(form.ShelfSub) + "\"" +

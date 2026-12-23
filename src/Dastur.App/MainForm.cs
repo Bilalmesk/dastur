@@ -417,7 +417,12 @@ public sealed class MainForm : Form
                     ReadScheduleTimes();
                 }
 
-                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                // How long the window's own data took to build. This is the number that used to grow with the history:
+                // the state read every run of every skill, twice, to show three of them and fifty of them.
+                var stateClock = System.Diagnostics.Stopwatch.StartNew();
+                var stateJson = _bridge.State();
+                LastStateMs = (int)stateClock.ElapsedMilliseconds;
+                Post(new { type = "state", state = JsonDocument.Parse(stateJson).RootElement });
 
                 if (_editTo is not null && !_editDone)
                 {
@@ -4367,6 +4372,9 @@ public sealed class MainForm : Form
 
     /// <summary>Arabic strings that spell a name in Latin letters, which the language rule forbids: "none" or a list.</summary>
     public string LatinInArabic { get; private set; } = "";
+
+    /// <summary>How long the window's data took to build the last time the page asked for it, in milliseconds.</summary>
+    public int LastStateMs { get; private set; }
 
     /// <summary>Whether the step and assertion lines on screen are in the window's language. See the measurement.</summary>
     public string StepSentences { get; private set; } = "";

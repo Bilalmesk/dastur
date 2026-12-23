@@ -370,6 +370,11 @@ public static partial class Program
         // number is said out loud here rather than left as a short list that looks complete.
         if (history.Skipped > 0)
             Console.WriteLine($"{history.Skipped} line(s) in the history could not be read and were skipped");
+        // How many runs there are in all, because the list below stops at --limit and a list that stops is not a list
+        // that ended. It costs a line count, not a parse.
+        var total = history.Count();
+        if (total > runs.Count)
+            Console.WriteLine($"showing the newest {runs.Count} of {total} run(s) recorded");
 
         foreach (var run in runs)
         {

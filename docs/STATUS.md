@@ -2242,3 +2242,9 @@ library could not be read as a skill: ...", because a skill that vanishes withou
 and the folder is where the person would go to look. Measured by a test that puts a half-written file and a file that is
 not a skill beside a real one: the shelf holds the real one, and both others are named.
 
+What that is worth is now reported rather than assumed: the window's own data build (`stateMs`) is in every capture report,
+and the installer job measures the same window with one run behind it and with **20,000**, requiring the second to be no
+more than three times the first (or 250 ms, whichever is larger - the runner's speed is not the thing being measured). The
+20,000 are written straight into a history file rather than run, because the point is the reading. Its first run is in
+flight; until it comes back, that is the claim the check is held to.
+
