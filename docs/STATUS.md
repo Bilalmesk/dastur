@@ -1813,3 +1813,11 @@ not what a hand does either.
 
 The click that is meant to be seen by the same code a person is seen by now stays down for a tenth of a second. A
 zero-length press is still what replay sends, so no timing in the engine changed.
+
+That was not the fault either. `repairPickStarted` came back false on the next run, which says the app never heard the
+button at all: the listener for "Point at the control" was attached to the panel's buttons *before* the panel's body was
+rewritten, so it was bound to the buttons that were about to be thrown away. The button on the screen had no listener.
+That is the same fault as the blank panel, one layer down - the code was moved to where the names were in scope but not
+to after the DOM was written.
+
+Five runs, and the fault was in my own code each time; the checks were reporting it correctly.

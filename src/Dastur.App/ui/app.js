@@ -439,15 +439,6 @@ function panel(skill) {
 
   const assertions = skill.assertionText.map((a) => `<li><span class="tick">✓</span>${text(a)}</li>`).join("");
 
-  // The button on a step that stopped the run: pressing it starts pointing at the control this step should use. It
-  // lives here, where the panel's body and the skill are both in scope - in the shelf's render it was neither, and the
-  // page threw on every draw, which left the whole panel blank and the shelf looking fine.
-  body.querySelectorAll(".pick").forEach((el) => el.addEventListener("click", () => {
-    const stepIndex = Number(el.dataset.step);
-    pickedFor = { id: skill.id, index: stepIndex, target: "", said: "", found: false, picking: true };
-    panel(skill);
-    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "pick", id: skill.id, index: String(stepIndex) });
-  }));
   // A green tick beside "Failed" is the window saying two things at once. The mark follows the run.
   const mark = (status) => status === "failed" ? `<span class="tick failed">✕</span>`
     : status === "paused" ? `<span class="tick paused">–</span>`
@@ -511,6 +502,16 @@ function panel(skill) {
       <div class="t">${esc(t().historyTitle)}</div>
       <ul>${history || `<li>${esc(t().notRun)}</li>`}</ul>
     </div>`;
+  // The button on a step that stopped the run: pressing it starts pointing at the control this step should use. It
+  // lives here, where the panel's body and the skill are both in scope - in the shelf's render it was neither, and the
+  // page threw on every draw, which left the whole panel blank and the shelf looking fine.
+  body.querySelectorAll(".pick").forEach((el) => el.addEventListener("click", () => {
+    const stepIndex = Number(el.dataset.step);
+    pickedFor = { id: skill.id, index: stepIndex, target: "", said: "", found: false, picking: true };
+    panel(skill);
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "pick", id: skill.id, index: String(stepIndex) });
+  }));
+
 
   document.getElementById("rename").onclick = () => startRename(skill);
   document.getElementById("remove").onclick = () => {
