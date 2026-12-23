@@ -35,6 +35,17 @@ public sealed class SkillRunner
                 Reason = $"\"{skill.Name}\" is already running, so this one did not start",
             };
 
+        // And one run at a time for the whole library: two different skills at once are two runs driving one keyboard
+        // and one focus, and whichever window is in front gets both. A refused run names the skill that is going, and
+        // a run is only refused when that name is known.
+        using var screen = ScreenLease.TryEnter(_library.Root, skill.Id, skill.Name);
+        if (!screen.Held && screen.HeldBy.Length > 0)
+            return new RunResult
+            {
+                Busy = true,
+                Reason = $"\"{screen.HeldBy}\" is already running, so this one did not start",
+            };
+
         var startedAt = DateTimeOffset.UtcNow;
         var history = new SkillHistory(Path.Combine(_library.Root, "history"));
 

@@ -2248,3 +2248,23 @@ more than three times the first (or 250 ms, whichever is larger - the runner's s
 20,000 are written straight into a history file rather than run, because the point is the reading. Its first run is in
 flight; until it comes back, that is the claim the check is held to.
 
+## One run at a time for the whole screen, not just for one skill
+
+The lease that stops a skill running twice is per skill. Two *different* skills could run at once, and that is the worse
+fault: one typing into Notepad and one clicking Save in another window are both driving one keyboard and one focus.
+Whichever window is in front gets the keystrokes, both runs can end saying "verified", and neither did what its record says
+it did. A scheduled skill firing while the person runs another one is enough to do it, which is exactly when nobody is
+watching.
+
+There is a second lease now, on the library rather than on a skill, and it writes down which skill holds it. A run that
+cannot have the screen stands aside and names the one that is going - "holding the screen" is already running, so this one
+did not start - reusing the sentence the per-skill refusal already used, because the words were already right. A run is
+never refused on a name the guard does not have: if the record is missing or unreadable the run goes ahead, which is the
+same rule the per-skill lease follows.
+
+Held by five tests: a second skill stands aside and says whose run it is; the screen is free again and the record gone when
+the run ends; a record left by a run that died three days ago blocks nothing; a record that cannot be read names nobody;
+and another library is another screen. On the installed app, the background check now starts a second, *different* skill
+while one is running and requires the refusal to name it and to leave no record of its own. Before this it would have gone
+ahead and typed over the first run.
+

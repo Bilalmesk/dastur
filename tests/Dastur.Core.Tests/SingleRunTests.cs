@@ -23,8 +23,10 @@ public class SingleRunTests
     }
 
     [Fact]
-    public void Two_different_skills_run_at_the_same_time()
+    public void The_skill_lease_itself_is_per_skill_two_different_ones_both_take_their_own()
     {
+        // Only about this lease: what stops two different skills driving one keyboard is ScreenLease, and its tests say
+        // so. This one is here so a change to it cannot quietly make the per-skill guard library-wide.
         var root = Root();
         using var first = SingleRun.TryEnter(root, "notepad-note");
         using var other = SingleRun.TryEnter(root, "save-a-note");

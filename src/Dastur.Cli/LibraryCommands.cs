@@ -75,6 +75,21 @@ public static partial class Program
             return busy;
         }
 
+        // One run at a time for the whole library, not only for this skill: two different skills at once are two runs
+        // driving one keyboard and one focus. A scheduled run is exactly where this happens - it fires while the person
+        // is running something else.
+        using var screen = ScreenLease.TryEnter(library.Root, skill.Id, skill.Name);
+        if (!screen.Held && screen.HeldBy.Length > 0)
+        {
+            var busy = new RunResult
+            {
+                Busy = true,
+                Reason = $"\"{screen.HeldBy}\" is already running, so this one did not start",
+            };
+            Console.WriteLine($"{DateTimeOffset.Now:HH:mm:ss} {skill.Name} ({settings.Trigger}): {busy.Reason}");
+            return busy;
+        }
+
         var startedAt = DateTimeOffset.UtcNow;
         var history = new SkillHistory(Path.Combine(library.Root, "history"));
         var timedOut = false;

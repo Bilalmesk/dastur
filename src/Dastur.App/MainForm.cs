@@ -2180,6 +2180,80 @@ public sealed class MainForm : Form
                 report["parallelError"] = ex.Message;
             }
 
+            // Two *different* skills at once. The lease above is per skill; this one is the screen. A skill that types
+            // into Notepad and a skill that clicks Save in another window are both driving one keyboard and one focus,
+            // and both can end saying they worked. A scheduled skill firing while the person runs another one is enough
+            // to do it, so the second run has to stand aside and name the one that is going.
+            try
+            {
+                var holdingId = "holding-the-screen-for-the-check";
+                var waitingId = "waiting-behind-the-screen-for-the-check";
+                _library.Save(new Dastur.Core.Model.Skill
+                {
+                    Id = holdingId,
+                    Name = "holding the screen",
+                    Steps =
+                    {
+                        new Dastur.Core.Model.Step
+                        {
+                            Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                            Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.Delay, Value = "4000" },
+                        },
+                    },
+                    Assertions = { new Dastur.Core.Model.Assertion { Kind = Dastur.Core.Model.AssertionKind.FileExists, Value = _library.IndexPath } },
+                });
+                _library.Save(new Dastur.Core.Model.Skill
+                {
+                    Id = waitingId,
+                    Name = "waiting behind the screen",
+                    Steps =
+                    {
+                        new Dastur.Core.Model.Step
+                        {
+                            Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                            Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.Delay, Value = "1000" },
+                        },
+                    },
+                    Assertions = { new Dastur.Core.Model.Assertion { Kind = Dastur.Core.Model.AssertionKind.FileExists, Value = _library.IndexPath } },
+                });
+
+                var cliOther = Path.Combine(AppContext.BaseDirectory, "cli", "dastur.exe");
+                var rootOther = Path.GetFullPath(_library.Root);
+                var otherRefused = false;
+                var otherSaid = "";
+                var otherPairs = 0;
+                while (otherPairs < 3 && !otherRefused)
+                {
+                    otherPairs++;
+                    // Each attempt starts from a clean history for the skill that waits: an earlier attempt in which it
+                    // got in before the other run had taken the lease would otherwise leave a record behind and make
+                    // the last attempt look like a run that was not refused.
+                    try { File.Delete(Path.Combine(_library.Root, "history", waitingId + ".jsonl")); } catch { }
+                    var holding = StartRun(cliOther, holdingId, rootOther);
+                    await Task.Delay(900);
+                    var waiting = StartRun(cliOther, waitingId, rootOther);
+                    if (waiting is not null) otherSaid = (waiting.StandardOutput.ReadToEnd() + waiting.StandardError.ReadToEnd()).Trim();
+                    if (holding is not null) holding.WaitForExit(30_000);
+                    if (waiting is not null) waiting.WaitForExit(30_000);
+                    otherRefused = otherSaid.Contains("holding the screen", StringComparison.OrdinalIgnoreCase)
+                                   && otherSaid.Contains("already running", StringComparison.OrdinalIgnoreCase);
+                }
+
+                report["otherSkillAttempts"] = otherPairs;
+                report["otherSkillSaid"] = Trim(otherSaid, 300);
+                report["otherSkillRefused"] = otherRefused;
+                // A refused run that still writes a record of its own is worse than no guard: it would show on the shelf
+                // as a run that happened.
+                report["otherSkillRunsRecorded"] = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history")).Read(waitingId).Count;
+
+                _library.Delete(holdingId);
+                _library.Delete(waitingId);
+            }
+            catch (Exception ex)
+            {
+                report["otherSkillError"] = ex.Message;
+            }
+
             // A skill that outlives the program it was taught against. The sentence has to name the program and say it is
             // not on this machine: the operating system's own words - "The system cannot find the file specified" - send
             // a person looking at the wrong thing.
