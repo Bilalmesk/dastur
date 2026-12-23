@@ -230,4 +230,76 @@ public class HistoryTests
             try { Directory.Delete(library, recursive: true); } catch { }
         }
     }
+
+    [Fact]
+    public void The_newest_runs_are_read_without_reading_the_old_ones()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-history-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var history = new SkillHistory(root);
+            var skill = new Skill { Id = "busy-skill", Name = "a skill on a schedule" };
+            var path = history.FileFor(skill.Id);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            // One bad line in the middle, which the bounded read must not even look at: the last runs still come back.
+            var lines = Enumerable.Range(0, 400)
+                .Select(i => System.Text.Json.JsonSerializer.Serialize(
+                    new RunRecord { RunId = $"run-{i:000}", StartedAt = DateTimeOffset.UnixEpoch.AddMinutes(i), TotalMs = i },
+                    SkillHistory.Options))
+                .ToList();
+            lines.Insert(200, "{\"runId\":\"half");
+            File.WriteAllLines(path, lines);
+
+            var last = history.Last(skill.Id, 3);
+
+            // In the order they were written, like Read: the caller that wants the newest first reverses it, the same way
+            // it already does for the card.
+            Assert.Equal(new[] { "run-397", "run-398", "run-399" }, last.Select(r => r.RunId).ToArray());
+            // 401 records were written: the 400 runs and the damaged line, which was written even though it cannot be
+            // read. The count says what is on disk, not what could be parsed.
+            Assert.Equal(401, history.Count());
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void The_newest_runs_across_every_skill_are_the_newest_ones_and_the_count_says_how_many_there_are()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-history-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var history = new SkillHistory(root);
+            Directory.CreateDirectory(root);
+            for (var s = 0; s < 3; s++)
+            {
+                var skillId = $"skill-{s}";
+                var lines = Enumerable.Range(0, 60)
+                    .Select(i => System.Text.Json.JsonSerializer.Serialize(
+                        new RunRecord
+                        {
+                            RunId = $"{skillId}-{i:00}",
+                            StartedAt = DateTimeOffset.UnixEpoch.AddMinutes(i * 10 + s),
+                            TotalMs = i,
+                        },
+                        SkillHistory.Options));
+                File.WriteAllLines(history.FileFor(skillId), lines);
+            }
+
+            var recent = history.Recent(10);
+
+            Assert.Equal(10, recent.Count);
+            Assert.Equal(180, history.Count());
+            // Newest first across skills, not newest-first within one file.
+            Assert.Equal("skill-2-59", recent[0].RunId);
+            Assert.Equal("skill-0-59", recent[2].RunId);
+            Assert.True(recent.Zip(recent.Skip(1)).All(p => p.First.StartedAt >= p.Second.StartedAt));
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
 }

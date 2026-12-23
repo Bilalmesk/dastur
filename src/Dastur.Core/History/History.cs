@@ -238,6 +238,61 @@ public sealed class SkillHistory
         return runs;
     }
 
+    /// <summary>
+    /// The newest <paramref name="count"/> runs of a skill, parsing only those. The window needs the last run of every
+    /// skill on every redraw; reading and parsing the whole history to take the last line of it is the cost that made a
+    /// library with a year of runs slow.
+    /// </summary>
+    public IReadOnlyList<RunRecord> Last(string skillId, int count)
+    {
+        if (count <= 0) return Array.Empty<RunRecord>();
+        var path = FileFor(skillId);
+        if (!File.Exists(path)) return Array.Empty<RunRecord>();
+
+        string[] lines;
+        try { lines = File.ReadAllLines(path); }
+        catch { return Array.Empty<RunRecord>(); }
+
+        var tail = lines.Where(line => !string.IsNullOrWhiteSpace(line)).TakeLast(count);
+        return Parse(tail);
+    }
+
+    /// <summary>The newest runs across every skill, parsing only what it returns.</summary>
+    public IReadOnlyList<RunRecord> Recent(int count)
+    {
+        if (count <= 0 || !Directory.Exists(_root)) return Array.Empty<RunRecord>();
+        var runs = new List<RunRecord>();
+        foreach (var file in Directory.GetFiles(_root, "*.jsonl"))
+        {
+            string[] lines;
+            try { lines = File.ReadAllLines(file); }
+            catch { continue; }
+            runs.AddRange(Parse(lines.Where(line => !string.IsNullOrWhiteSpace(line)).TakeLast(count)));
+        }
+        return runs.OrderByDescending(r => r.StartedAt).Take(count).ToList();
+    }
+
+    /// <summary>
+    /// How many records were written, without parsing one of them: a line count is enough to say "the newest 100 of
+    /// 4,000" without reading four thousand records. A damaged line counts, because it was written - it just cannot be
+    /// read, and <see cref="Skipped"/> is where that shows.
+    /// </summary>
+    public int Count()
+    {
+        if (!Directory.Exists(_root)) return 0;
+        var total = 0;
+        foreach (var file in Directory.GetFiles(_root, "*.jsonl"))
+        {
+            try
+            {
+                foreach (var line in File.ReadLines(file))
+                    if (!string.IsNullOrWhiteSpace(line)) total++;
+            }
+            catch { }
+        }
+        return total;
+    }
+
     public IReadOnlyList<RunRecord> ReadAll()
     {
         if (!Directory.Exists(_root)) return Array.Empty<RunRecord>();

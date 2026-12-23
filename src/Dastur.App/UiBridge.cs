@@ -13,6 +13,17 @@ public sealed class UiBridge
     private readonly SkillLibrary _library;
     private readonly SkillHistory _history;
 
+    /// <summary>How many runs a card's own history keeps in hand: it draws the last one and lists three.</summary>
+    private const int RecentForCard = 3;
+
+    /// <summary>
+    /// How many runs the window is given. A person scrolls a handful of runs, not a year of them, and every run the
+    /// window is handed is drawn into the page on every redraw. What is left out is still on disk, and `dastur history`
+    /// shows it. The number was already 50 before this - what changed is that the 50 are now read and parsed, instead of
+    /// every run of every skill being parsed so that 50 of them could be kept.
+    /// </summary>
+    private const int RecentForActivity = 50;
+
     /// <summary>The state is written in camelCase because the page is JavaScript and reads it by those names.</summary>
     private static readonly System.Text.Json.JsonSerializerOptions CamelCase =
         new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
@@ -59,7 +70,9 @@ public sealed class UiBridge
 
         foreach (var skill in _library.List())
         {
-            var runs = _history.Read(skill.Id);
+            // Only the last few: the card and the panel show three, and parsing a year of runs to take three of them is
+            // what made the window slow on a library that had been used for a while.
+            var runs = _history.Last(skill.Id, RecentForCard);
             var last = runs.LastOrDefault();
             // The index maps a chord to a skill id, not the other way round: reading it the other way is why a skill
             // with a hotkey showed none on its row.
@@ -160,9 +173,9 @@ public sealed class UiBridge
 
         // Everything that has run, newest first, across every skill: the window's answer to "what did it do today".
         var allRuns = _library.List()
-            .SelectMany(skill => _history.Read(skill.Id).Select(run => new { Skill = skill, Run = run }))
+            .SelectMany(skill => _history.Last(skill.Id, RecentForActivity).Select(run => new { Skill = skill, Run = run }))
             .OrderByDescending(x => x.Run.StartedAt)
-            .Take(50)
+            .Take(RecentForActivity)
             .Select(x => new
             {
                 at = When(x.Run.StartedAt),
@@ -214,7 +227,10 @@ public sealed class UiBridge
                 .Select(p => new { id = p.Id, name = p.Skill.Name, why = p.Why, seen = p.Seen, steps = p.Skill.Steps.Count, refines = p.RefinesSkillId ?? "" })
                 .ToList(),
             skills,
+            // The newest runs, and how many there are in all: a list that stops is not a list that ended, and the number
+            // is what lets the window say which it is showing. It costs a line count, not a parse.
             runs = allRuns,
+            runCount = _history.Count(),
         }, CamelCase);
     }
 

@@ -2214,3 +2214,17 @@ cannot be simulated in a unit test, so that claim rests on the mechanism - a ren
 the installed check that saves a library many times and then requires no `*.writing` file to be left in it - which the
 run for **1e89542** reported as "the library has been saved many times and has no temporary file left in it".
 
+## The window's work does not grow with the history
+
+Capping what is kept made the files bounded; it did not make the window's reading cheap. Every redraw parsed every run
+of every skill twice - once for each card's last run, once for the Activity list - and then threw away all but three and
+fifty of them. With ten skills at the cap that is five thousand records parsed on every click, to show thirteen.
+
+The window now asks for what it shows: the last three runs of a skill, and the newest fifty across all of them, parsed
+from the end of each file. A line count gives the total, so a number can be said without reading the records. The count is
+of records written rather than of records readable - a damaged line was still written - and that is said in the code.
+
+Measured in tests, not on the runner: a 400-line history with a damaged line in the middle still answers "the last three
+runs" with the right three, and 180 runs across three skills answer "the newest ten" with the ten newest, in order. The
+installed app is not timed against a large history here, and this paragraph does not claim it is.
+
