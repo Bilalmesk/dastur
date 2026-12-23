@@ -12,6 +12,14 @@ internal static class Program
         // The library is wherever the command line puts it, so the window and the CLI always show the same skills.
         var root = args.Length > 0 && !args[0].StartsWith("--") ? args[0] : SkillLibrary.DefaultRoot();
 
+        // Nothing that goes wrong in this program is allowed to happen silently. A fault on the window's thread is
+        // written down and the window keeps going; a fault on a thread of its own is written down before the process
+        // ends. Either way there is a file in the library afterwards instead of "it stopped".
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => Dastur.Core.Store.CrashLog.Write(root, "the window's own thread", e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            Dastur.Core.Store.CrashLog.Write(root, "a thread of its own", e.ExceptionObject as Exception);
+
         var captureTo = Arg(args, "--selftest");
         var liveDemo = args.Contains("--live");
 
@@ -41,6 +49,9 @@ internal static class Program
         // it at a file of its own, so the runner proves the window's behaviour without the network deciding.
         var updateUrl = Arg(args, "--update-url");
         var updateTo = Arg(args, "--selfupdate");
+        // For the check: a fault thrown on the window's thread on purpose, to prove that it is written down and that the
+        // window survives it. Nothing else uses it.
+        var crashOnPurpose = args.Contains("--crash-on-purpose");
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
         if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
@@ -48,7 +59,7 @@ internal static class Program
         // and a check cannot, and the number that decides it should be a setting rather than a special case in the code.
         var observeGap = Arg(args, "--observe-gap-ms") is { } gapText && int.TryParse(gapText, out var gapMs) ? gapMs : (int?)null;
         var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo, lang, trayTo,
-            Arg(args, "--stub-model"), observeGap, machineLang, updateUrl, updateTo);
+            Arg(args, "--stub-model"), observeGap, machineLang, updateUrl, updateTo, crashOnPurpose);
 
         if (editTo is not null)
         {
@@ -149,6 +160,7 @@ internal static class Program
                       ",\"latinInArabic\":\"" + Escape(form.LatinInArabic) + "\"" +
                       ",\"stepSentences\":\"" + Escape(form.StepSentences) + "\"" +
                       ",\"stateMs\":" + form.LastStateMs +
+                      ",\"crashLogged\":" + (Dastur.Core.Store.CrashLog.Read(root).Contains("thrown on purpose") ? "true" : "false") +
                       ",\"langButton\":\"" + Escape(form.LangButton) + "\"" +
                       ",\"addTileCards\":\"" + Escape(form.AddTileCards) + "\"" +
                       ",\"shelfSub\":\"" + Escape(form.ShelfSub) + "\"" +

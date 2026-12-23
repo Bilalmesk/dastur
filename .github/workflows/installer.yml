@@ -271,6 +271,34 @@ jobs:
             Say "the window's data took $smallHistoryMs ms with one run behind it and $bigHistoryMs ms with $bigCount, and the shelf drew both times"
             Remove-Item (Join-Path $bigHistory "$bigSkillId.jsonl") -Force -ErrorAction SilentlyContinue
 
+            # A fault nobody caught. A desktop program that throws on the window's thread either takes the window with it
+            # or keeps going as if nothing happened, and either way the person has nothing to show anyone afterwards. The
+            # app throws on purpose here, once the page is up: the fault has to be written into the library's log, and
+            # the window has to be there afterwards.
+            $crashLib = Join-Path $env:RUNNER_TEMP "crash-skills"
+            Remove-Item $crashLib -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path $crashLib | Out-Null
+            $env:DASTUR_LIBRARY = $crashLib
+            $crashShot = Join-Path $env:RUNNER_TEMP "selftest-crash.png"
+            Remove-Item "$crashShot.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $crashShot, "--crash-on-purpose" | Out-Null
+            $crashDeadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $crashDeadline -and -not (Test-Path "$crashShot.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$crashShot.json")) { throw "the app never wrote its report after a fault thrown on purpose, so the window did not survive it" }
+            $crashSaid = Get-Content "$crashShot.json" -Raw | ConvertFrom-Json
+            $env:DASTUR_LIBRARY = $skills
+            if (-not $crashSaid.pageLoaded) { throw "after a fault thrown on purpose the window was gone: $($crashSaid.error)" }
+            if ($crashSaid.crashLogged -ne $true) {
+              throw "a fault thrown on purpose was not written to the log in the library: '$($crashSaid.crashLogged)'"
+            }
+            $crashLog = Join-Path $crashLib "dastur.log"
+            if (-not (Test-Path $crashLog)) { throw "no dastur.log was written into $crashLib" }
+            if (-not (Select-String -Path $crashLog -Pattern "thrown on purpose" -Quiet)) {
+              throw "the log does not hold the fault that was thrown: $(Get-Content $crashLog -Raw)"
+            }
+            Say "a fault thrown on the window's thread was written to $crashLog and the window drew anyway"
+            Copy-Item $crashLog (Join-Path $env:RUNNER_TEMP "dastur-crash.log") -Force
+
             # A history line that cannot be read. A run cut off mid-write - the machine lost power, the disk filled -
             # used to take the whole history with it, and with it the window: every card and the panel are drawn from
             # it, so one bad byte meant an empty program. The line below is exactly what a half-written record looks
@@ -1342,6 +1370,7 @@ jobs:
             ${{ runner.temp }}/selftest-edit.json
             ${{ runner.temp }}/selftest-ask.json
             ${{ runner.temp }}/selftest-ask-answered.png
+            ${{ runner.temp }}/dastur-crash.log
             ${{ runner.temp }}/selftest-update.json
             ${{ runner.temp }}/selftest-update.png
             ${{ runner.temp }}/selftest-teach.json

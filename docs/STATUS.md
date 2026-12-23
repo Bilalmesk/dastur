@@ -2291,3 +2291,19 @@ that decided the shelf was empty and wrote a new sample over it, would pass the 
 they had. The run for **303f108** reported it: "after a reinstall the shelf showed **1** card(s) and the person's skill file is
 byte for byte what it was".
 
+## When something goes wrong that nobody caught
+
+A desktop program that throws on its own thread does one of two things: it takes the window with it, or it keeps going as
+if nothing happened. Either way the person has nothing to show anyone afterwards, and "it stopped" is the whole bug report.
+The window's thread and every other thread are both hooked now, and a fault goes into **dastur.log** in the library - the
+time, what was being done, the exception, its stack and what caused it. The window keeps running after a fault on its own
+thread, so a person can save their work and say what they were doing.
+
+Writing the log never throws: a program that dies while reporting a fault is worse than the fault. And the file does not
+grow forever - past a quarter of a megabyte it becomes `dastur.log.old` and a new one starts, which is thousands of entries
+and still small enough to attach to a message.
+
+Measured: three tests (the entry is written with its time and stack; a log that cannot be written says so and does not
+throw; the file rotates), and on the installed app a fault is thrown on the window's thread on purpose - the app has to
+write it to the library's log and the window has to draw anyway. Its first run is in flight.
+

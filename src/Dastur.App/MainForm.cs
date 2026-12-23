@@ -146,6 +146,11 @@ public sealed class MainForm : Form
 
     private string? _notifiedSkillId;
     private bool _editDone;
+
+    /// <summary>Only for the check: throw on the window's thread on purpose, once the page is up.</summary>
+    private readonly bool _crashOnPurpose;
+
+    private bool _crashedOnPurpose;
     private bool _updateDone;
     private bool _askDone;
 
@@ -153,8 +158,9 @@ public sealed class MainForm : Form
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
-        string? updateUrl = null, string? updateTo = null)
+        string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false)
     {
+        _crashOnPurpose = crashOnPurpose;
         _updateUrl = string.IsNullOrWhiteSpace(updateUrl) ? Dastur.Core.Updates.UpdateCheck.DefaultUrl : updateUrl;
         _updateTo = updateTo;
         _observeGapMs = observeGapMs is > 0 ? observeGapMs.Value : 90_000;
@@ -462,6 +468,21 @@ public sealed class MainForm : Form
                         await ProveTeachAsync(_teachTo);
                     };
                     teachTimer.Start();
+                }
+
+                // The check's fault, thrown on the window's thread after the page is up. What is being proved is that
+                // the handler writes it down and that the window is still there afterwards.
+                if (_crashOnPurpose && !_crashedOnPurpose)
+                {
+                    _crashedOnPurpose = true;
+                    var crashTimer = new System.Windows.Forms.Timer { Interval = 600 };
+                    crashTimer.Tick += (_, _) =>
+                    {
+                        crashTimer.Stop();
+                        crashTimer.Dispose();
+                        throw new InvalidOperationException("this fault was thrown on purpose, to prove it is written down");
+                    };
+                    crashTimer.Start();
                 }
 
                 if (_updateTo is not null && !_updateDone)

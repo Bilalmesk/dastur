@@ -197,4 +197,67 @@ public class StoreTests
             try { Directory.Delete(dir, recursive: true); } catch { }
         }
     }
+
+    [Fact]
+    public void A_fault_is_written_where_somebody_can_read_it_afterwards()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-crash-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var wrote = CrashLog.Write(root, "the window's own thread", new InvalidOperationException("the disk went away"));
+
+            Assert.True(wrote);
+            var log = CrashLog.Read(root);
+            Assert.Contains("the window's own thread", log);
+            Assert.Contains("InvalidOperationException", log);
+            Assert.Contains("the disk went away", log);
+            // The time is in it, because "it stopped" without a when is not a report.
+            Assert.Matches(@"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", log);
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void Writing_the_log_never_throws_even_when_it_cannot_write()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-crash-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            // A file where the folder should be: every write below it fails.
+            File.WriteAllText(root, "not a folder");
+
+            var wrote = CrashLog.Write(root, "a thread of its own", new Exception("nothing can be written here"));
+
+            // It says it did not land, and it does not take the program down while reporting the fault it was given.
+            Assert.False(wrote);
+        }
+        finally
+        {
+            try { File.Delete(root); } catch { }
+        }
+    }
+
+    [Fact]
+    public void The_log_does_not_grow_forever()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-crash-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var filler = new string('x', 4096);
+            for (var i = 0; i < (CrashLog.MaxBytes / 4096) + 4; i++)
+                CrashLog.Write(root, "filling it up " + i + " " + filler, null);
+
+            var path = CrashLog.PathFor(root);
+            Assert.True(new FileInfo(path).Length <= CrashLog.MaxBytes + 8192, $"the log is {new FileInfo(path).Length} bytes");
+            // And the one before it was kept rather than thrown away.
+            Assert.True(File.Exists(Path.Combine(root, CrashLog.OldFileName)));
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
 }
