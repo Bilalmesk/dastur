@@ -1574,6 +1574,20 @@ writes history, the app notices the file change and posts the state back), so th
 read it, and `713218d` went red saying the check could not tell the old head from the new one. It can. The set, the read
 and the restore now happen inside one script, with the measurement defined once and used by both.
 
+## The audit at the sizes nobody measured
+
+Every audit above ran at the size the window picks for itself, which on the check's 1024x768 screen is 964x660. A person
+drags a window around, and the size nobody measured is the size they will use: the minimum is 1040x680, or the screen
+less a margin on a screen smaller than that, so 964 is already below the minimum and nothing has ever measured a
+narrower one.
+
+`--size WxH` opens the window at a size a check asks for, and lowers the minimum with it, because the point is to measure
+a size the minimum would otherwise refuse. The installer job now runs the whole audit at **800x660** and at **640x560**
+as well, and each run requires the same four things at that size: the audit clean, the planted out-of-place box caught,
+nothing wider than the view, and the planted too-wide box caught - plus no error from the page. Each writes its own
+report and picture into the evidence (`selftest-narrow-800x660.*`, `selftest-narrow-640x560.*`). Its first run is in
+flight; if the layout breaks at 800, the minimum is the thing that is wrong, and that is what this is for.
+
 ## The window measures its own layout, in both languages
 
 Every layout fault found on 22 December was found by squinting at a screenshot: a clipped reason, a dot between two

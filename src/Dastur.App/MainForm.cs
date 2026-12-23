@@ -158,7 +158,7 @@ public sealed class MainForm : Form
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
-        string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false)
+        string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null)
     {
         _crashOnPurpose = crashOnPurpose;
         _updateUrl = string.IsNullOrWhiteSpace(updateUrl) ? Dastur.Core.Updates.UpdateCheck.DefaultUrl : updateUrl;
@@ -198,6 +198,22 @@ public sealed class MainForm : Form
             : Dastur.Core.Store.WindowPlacement.ForScreen(screen.X, screen.Y, screen.Width, screen.Height);
 
         var (minWidth, minHeight) = Dastur.Core.Store.WindowPlacement.MinimumFor(screen.Width, screen.Height);
+
+        // A size a check asks for. A person drags the window to whatever their screen allows, and the sizes nobody
+        // measured are the ones they use, so the audit has to be able to run at one. The minimum is lowered with it:
+        // the point is to measure a size the minimum would otherwise refuse, and if the layout breaks there, the
+        // minimum is the thing that is wrong.
+        if (forcedSize is { } forced)
+        {
+            minWidth = Math.Min(minWidth, forced.Width);
+            minHeight = Math.Min(minHeight, forced.Height);
+            placement = new Dastur.Core.Store.WindowPlacement
+            {
+                X = placement.X, Y = placement.Y, Width = forced.Width, Height = forced.Height,
+                Maximized = placement.Maximized,
+            };
+        }
+
         MinimumSize = new Size(minWidth, minHeight);
         StartPosition = FormStartPosition.Manual;
         Bounds = new Rectangle(placement.X, placement.Y, placement.Width, placement.Height);

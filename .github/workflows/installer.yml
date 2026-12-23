@@ -206,6 +206,36 @@ jobs:
 
             # The app is asked to prove it drew: it captures its own page and writes one line about itself, or says
             # why it could not start. This is the difference between "a window appeared" and "it works".
+            # The sizes nobody measured. A person drags the window to whatever their screen allows, and the audit had
+            # only ever run at the size the window picks for itself (964x660 here). Two narrower ones, with the minimum
+            # lowered for the check so they can be reached at all: if the layout breaks at 800, the minimum is the thing
+            # that is wrong, and that is worth knowing before he drags it.
+            foreach ($size in @("800x660", "640x560")) {
+              $narrow = Join-Path $env:RUNNER_TEMP "selftest-narrow-$size"
+              Remove-Item "$narrow.json" -ErrorAction SilentlyContinue
+              Remove-Item "$narrow.png" -ErrorAction SilentlyContinue
+              Start-Process -FilePath $exe -ArgumentList "--selftest", $narrow, "--size", $size | Out-Null
+              $deadline = (Get-Date).AddSeconds(170)
+              while ((Get-Date) -lt $deadline -and -not (Test-Path "$narrow.json")) { Start-Sleep -Seconds 2 }
+              if (-not (Test-Path "$narrow.json")) { throw "the window never wrote its report at $size" }
+              $narrowJson = (Get-Content "$narrow.json" -Raw) | ConvertFrom-Json
+              Say "at $size the window was $($narrowJson.windowWidth)x$($narrowJson.windowHeight); the audit said '$($narrowJson.layoutAudit)' and the view '$($narrowJson.viewFits)'"
+              if ($narrowJson.layoutAudit -ne "clean") {
+                throw "at $size something on the shelf is out of place: $($narrowJson.layoutAudit) - $($narrowJson.layoutAuditLooked)"
+              }
+              if ($narrowJson.layoutAuditProbe -eq "clean") {
+                throw "at $size the out-of-place probe was not caught, so a clean audit there proves nothing"
+              }
+              if ($narrowJson.viewFits -ne "fits") { throw "at $size something is wider than the view: $($narrowJson.viewFits)" }
+              if ($narrowJson.viewFitsProbe -ne "caught") {
+                throw "at $size the too-wide probe was not caught, so 'fits' proves nothing"
+              }
+              if ($narrowJson.pageErrors -and $narrowJson.pageErrors -ne "none") {
+                throw "at $size the window's page threw while drawing: '$($narrowJson.pageErrors)'"
+              }
+            }
+            Say "the audit holds at 800x660 and at 640x560 as well, with the probes catching a planted fault at each size"
+
             Say "asking the installed app to prove it draws"
             $proof = Join-Path $env:RUNNER_TEMP "selftest.png"
             $report = "$proof.json"
@@ -1454,6 +1484,10 @@ jobs:
             ${{ runner.temp }}/selftest-update.png
             ${{ runner.temp }}/selftest-update-ar.json
             ${{ runner.temp }}/selftest-update-ar.png
+            ${{ runner.temp }}/selftest-narrow-800x660.json
+            ${{ runner.temp }}/selftest-narrow-800x660.png
+            ${{ runner.temp }}/selftest-narrow-640x560.json
+            ${{ runner.temp }}/selftest-narrow-640x560.png
             ${{ runner.temp }}/selftest-teach.json
             ${{ runner.temp }}/selftest-background.png
             ${{ runner.temp }}/selftest-background-repair.png

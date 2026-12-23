@@ -59,7 +59,10 @@ internal static class Program
         // and a check cannot, and the number that decides it should be a setting rather than a special case in the code.
         var observeGap = Arg(args, "--observe-gap-ms") is { } gapText && int.TryParse(gapText, out var gapMs) ? gapMs : (int?)null;
         var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo, lang, trayTo,
-            Arg(args, "--stub-model"), observeGap, machineLang, updateUrl, updateTo, crashOnPurpose);
+            Arg(args, "--stub-model"), observeGap, machineLang, updateUrl, updateTo, crashOnPurpose,
+            // The size a check asks for: a person's window is whatever their screen gives them, and the sizes nobody
+            // measured are the ones they use.
+            Arg(args, "--size") is { } sizeText ? SizeOf(sizeText) : null);
 
         if (editTo is not null)
         {
@@ -205,6 +208,15 @@ internal static class Program
     {
         var i = Array.IndexOf(args, flag);
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
+    /// <summary>"800x660" as a size, or nothing when it is not two numbers.</summary>
+    private static Size? SizeOf(string text)
+    {
+        var parts = text.ToLowerInvariant().Split('x');
+        if (parts.Length != 2) return null;
+        if (!int.TryParse(parts[0], out var width) || !int.TryParse(parts[1], out var height)) return null;
+        return width < 200 || height < 200 ? null : new Size(width, height);
     }
 
     private static string Escape(string text) =>
