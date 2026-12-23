@@ -6,14 +6,13 @@
   downloads and double-clicks. It carries the package inside it, so there is one file to fetch, one thing to run, and the
   app's own mark on it rather than a Windows Installer dialog with a progress bar and no name on it.
 
-  What the person should answer is the package's own wizard - cream, the green spine, the mark, and already translated
-  into Arabic - with this bootstrapper quiet behind it. Two wizards in a row is how an installer feels like two programs.
+  The wizard the person answers is the package's own - cream, the green spine, the mark, and already translated into
+  Arabic by Windows Installer itself - because this bootstrapper is the internal-UI one: it has no interface of its own,
+  it puts a splash screen up and hands the screen to the package. Two wizards in a row is how an installer feels like
+  two programs, and an English wizard in front of an Arabic one is worse than either.
 
-  It does not do that yet. This schema has no way for a bundle to ask for the package's interface (the attribute the
-  older one had for it does not exist here), so the bundle currently shows the standard bootstrapper's own small wizard
-  with Dastur's mark on it, in English, and the package installs behind that. Showing the package's wizard needs the
-  internal-UI bootstrapper application and a splash screen; that is the next step, and until it lands this file says
-  what actually happens rather than what was meant.
+  That costs one thing: this bootstrapper takes a single non-permanent package in the chain, and the package has to be
+  the last thing in it. Dastur is one package, so the chain below is the whole of it.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
@@ -23,24 +22,19 @@
           Manufacturer="Bilal Meskine"
           UpgradeCode="6E1B6C3A-9F41-4E2C-9B4D-2C7E5B1A0D41"
           IconSourceFile="..\..\src\Dastur.App\dastur.ico"
+          SplashScreenSourceFile="..\wix\dialog.bmp"
           AboutUrl="https://github.com/Bilalmesk/dastur">
 
     <!-- The bootstrapper application is a child of BootstrapperApplication in this schema, not the
          BootstrapperApplicationRef of the older one: written the older way the compiler says the element is unexpected,
          which is the whole of what that error meant. -->
     <BootstrapperApplication>
-      <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense"
-                                              LogoFile="..\wix\logo.bmp"
-                                              SuppressOptionsUI="yes"
-                                              LicenseUrl="https://github.com/Bilalmesk/dastur" />
+      <bal:WixInternalUIBootstrapperApplication Theme="standard" LogoFile="..\wix\logo.bmp" />
     </BootstrapperApplication>
 
     <Chain>
-      <!-- The package installs behind the bootstrapper's own wizard for now. This schema has no way for a bundle to ask
-           for the package's interface - the attribute the older one had for it does not exist here, and the compiler
-           says so by name. The package's own wizard, the one that is already translated into Arabic, is what this
-           should show; that needs the internal-UI bootstrapper application and a splash screen, and it is the next
-           step. Until then a person answers a small English wizard with Dastur's mark on it. -->
+      <!-- The one package, last in the chain, which is what the internal-UI bootstrapper requires. Its interface is the
+           interface the person answers. -->
       <MsiPackage Id="DasturPackage"
                   SourceFile="$(var.MsiPath)"
                   Compressed="yes"

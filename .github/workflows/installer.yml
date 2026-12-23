@@ -1308,6 +1308,35 @@ jobs:
           $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
           Remove-Item $target -Recurse -Force -ErrorAction SilentlyContinue
 
+          # What the single .exe puts on the screen first: the package's own wizard, in the language the package is
+          # built for, with the splash screen behind it. A bootstrapper that shows an English wizard in front of an
+          # Arabic one is the thing this was built to avoid, so the picture is taken before it is answered.
+          $shot = Join-Path $env:RUNNER_TEMP "setup-wizard.png"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $visible = Start-Process -FilePath $setup -PassThru
+          $deadline = (Get-Date).AddSeconds(30)
+          $drawn = $false
+          while ((Get-Date) -lt $deadline -and -not $drawn) {
+            Start-Sleep -Milliseconds 400
+            $window = Get-Process | Where-Object { $_.MainWindowTitle -like "*Dastur*" } | Select-Object -First 1
+            if ($window) { $drawn = $true; Write-Host "the single .exe drew: '$($window.MainWindowTitle)'" }
+          }
+          if (-not $drawn) {
+            Get-Process $visible.Id -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
+            throw "the single .exe never drew a window with Dastur in its title"
+          }
+          Start-Sleep -Seconds 2
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose(); $bitmap.Dispose()
+          Write-Host "the wizard the single .exe shows was photographed: $shot"
+          # Closed without answering it: the next lines install it the way a person's Next Next does, silently.
+          Get-Process | Where-Object { $_.MainWindowTitle -like "*Dastur*" } | ForEach-Object { $_.Kill() }
+          Start-Sleep -Seconds 3
+
           $install = Start-Process -FilePath $setup -ArgumentList "/quiet", "/norestart" -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "the single .exe did not install: exit $($install.ExitCode)" }
           Write-Host "installed from the single .exe: $target"
@@ -1327,6 +1356,16 @@ jobs:
             if ($app.MainWindowHandle -ne 0) { $shown = $true; Write-Host "the app from the single .exe drew: '$($app.MainWindowTitle)'" }
           }
           if (-not $shown) { throw "the app installed from the single .exe never showed a window" }
+          # The picture is of the installed copy, opened from what the single .exe put there - not of a build tree.
+          Start-Sleep -Seconds 2
+          $appShot = Join-Path $env:RUNNER_TEMP "setup-app.png"
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save($appShot, [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose(); $bitmap.Dispose()
+          Write-Host "the installed app was photographed: $appShot"
           $app.Kill()
           Start-Sleep -Seconds 3
 
@@ -1343,6 +1382,8 @@ jobs:
           path: |
             ${{ runner.temp }}/wix-build.txt
             ${{ runner.temp }}/wix-wizard.png
+            ${{ runner.temp }}/setup-wizard.png
+            ${{ runner.temp }}/setup-app.png
             ${{ runner.temp }}/wix-install.log
             ${{ runner.temp }}/wix-uninstall.log
           if-no-files-found: warn

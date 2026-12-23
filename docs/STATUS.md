@@ -1922,14 +1922,17 @@ moved on from the version this bundle was written against: the bootstrapper appl
 `DisplayInternalUICondition` where the older one took `DisplayInternalUI="yes"`. Both are fixed, and both were found by
 running the compiler rather than by reading about it.
 
-The second fix has a cost that has to be said out loud: this schema has no way for a bundle to show the package's own
-interface. The attribute that did it in the older one does not exist here, and neither does anything else on the package
-element that asks for it. So the bundle as it stands shows the standard bootstrapper's own small wizard - Dastur's mark
-on it, in English - and the package installs behind that. The package's wizard is the translated one, so an Arabic
-person installing from the single .exe would get an English wizard, which is worse than the package alone. The way to
-get it back is the internal-UI bootstrapper application (`WixInternalUIBootstrapperApplication`), which defers the
-interface to the primary package and wants a splash screen; it takes one non-permanent package, which is exactly what
-this chain has. That is the next step, and it is the thing to ask about before shipping a .exe to anybody.
+The second fix had a cost, and it was put to Bilal rather than chosen here: this schema has no way for a bundle to show
+the package's own interface, and the standard bootstrapper's own wizard is English-only. A first run in the wrong
+language is the one thing an app whose first requirement is Arabic done properly cannot have. So the bundle uses
+`WixInternalUIBootstrapperApplication`, which has no interface of its own: it shows a splash screen and hands the screen
+to the package, so the person answers the package's own wizard - the translated one the wix job already photographs. It
+takes a single non-permanent package, last in the chain, which is exactly what Dastur's chain is. The splash is the
+app's own dialog artwork.
+
+The step that installs from the single .exe is written to photograph both things a person sees: the wizard the .exe
+puts on the screen before it is answered, and the installed app on first run. It is still switched off until a run shows
+the bundle building.
 
 Whether the bundle itself builds is **not yet proved**: the job builds it after the package and fails the run if it does
 not, and it checks that what came out is a program with a package inside it rather than a few kilobytes that say they
