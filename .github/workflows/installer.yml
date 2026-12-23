@@ -1305,6 +1305,11 @@ jobs:
         timeout-minutes: 15
         run: |
           $ErrorActionPreference = "Stop"
+          # Everything this step says goes to a file that is published with the evidence: the first run of it failed
+          # with nothing but "the step failed" to go on, because a step's console output is not part of the evidence.
+          $transcript = Join-Path $env:RUNNER_TEMP "setup-install.txt"
+          Start-Transcript -Path $transcript -Force | Out-Null
+          try {
           $setup = Join-Path $PWD "dist\Dastur-Setup-0.1.0.exe"
           if (-not (Test-Path $setup)) { throw "no single .exe was built: $setup" }
           $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
@@ -1324,8 +1329,14 @@ jobs:
             if ($window) { $drawn = $true; Write-Host "the single .exe drew: '$($window.MainWindowTitle)'" }
           }
           if (-not $drawn) {
+            # Which of the two things happened matters: a .exe that installed without showing anything at all has
+            # skipped the package's wizard, and that is the one thing this bundle exists to show.
+            $installedAnyway = Test-Path (Join-Path $target "Dastur.exe")
             Get-Process $visible.Id -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
-            throw "the single .exe never drew a window with Dastur in its title"
+            if ($installedAnyway) {
+              throw "the single .exe installed Dastur without showing a window in 30 s, so the package's wizard is not what a person sees"
+            }
+            throw "the single .exe never drew a window with Dastur in its title and installed nothing"
           }
           Start-Sleep -Seconds 2
           $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -1375,6 +1386,8 @@ jobs:
           if ($remove.ExitCode -ne 0) { throw "the single .exe did not uninstall: exit $($remove.ExitCode)" }
           if (Test-Path $target) { throw "removing Dastur from the single .exe left $target behind" }
           Write-Host "removed from the single .exe: no folder left"
+          }
+          finally { Stop-Transcript | Out-Null }
 
       - name: Keep the wizard picture
         if: always()
@@ -1386,6 +1399,7 @@ jobs:
             ${{ runner.temp }}/wix-wizard.png
             ${{ runner.temp }}/setup-wizard.png
             ${{ runner.temp }}/setup-app.png
+            ${{ runner.temp }}/setup-install.txt
             ${{ runner.temp }}/wix-install.log
             ${{ runner.temp }}/wix-uninstall.log
           if-no-files-found: warn

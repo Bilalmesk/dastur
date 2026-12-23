@@ -1936,8 +1936,14 @@ first time this repository has produced one file a person can download.
 
 The step that installs from that file is switched on now. It photographs both things a person sees: the wizard the
 .exe puts on the screen before it is answered, and the app the .exe installed, opened from what the .exe put there
-rather than from a build tree. Both pictures are published with the WiX evidence. What that run says is the next thing
-this section will carry.
+rather than from a build tree. Both pictures are published with the WiX evidence.
+
+Its first run (`7bc52a2`) was red, and the bundle itself is fine: the file is **53 239 378 bytes** and `Build succeeded`
+with no warnings. What failed was the installing step, and its output was not part of the evidence - a step's console
+output never is - so the run said "the step failed" and nothing else. The step records everything it does into
+`setup-install.txt` now, published with the rest, and it tells the two possible failures apart: a .exe that installed
+Dastur without showing a window (the package's wizard is then not what a person sees) and a .exe that drew nothing and
+installed nothing.
 
 ## A picture of every step
 
