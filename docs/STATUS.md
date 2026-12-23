@@ -1822,7 +1822,7 @@ to after the DOM was written.
 
 Five runs, and the fault was in my own code each time; the checks were reporting it correctly.
 
-## A gap that is written down instead of papered over
+## Pointing at a control by hand
 
 Pointing at the control by hand - press "Point at the control", switch window, click the control - has been exercised on
 the runner. The flow starts and the click is seen (`repairPickStarted` true, "the click was at 512,45"), and then the
@@ -1857,6 +1857,13 @@ built for, which the thread pool is not - and it records the stage it had reache
 control at that point", "the control came back", or the exception it threw. The ten-second bound abandons the thread
 instead of waiting for it. So the next run's `repairPickByClick` says where it stopped rather than only that it stopped,
 and the guesswork goes out of the next fix.
+
+**Proved on the installed build, on the run for ca9b9ed.** The check pressed "Point at the control" with a real click at
+707,663; the flow started in **100 ms**; the read came back in a fraction of a second with `"Body" Edit in Dastur.TestTarget`
+- the field in the test app that had just been clicked; the offer was on the screen **250 ms** later, reading `You picked
+"Body" Edit in Dastur.TestTarget.` with **Use this** and **Leave it**; pressing **Use this** rewrote the step
+(`Changed: step 1 now uses "Body" Edit in Dastur.TestTarget`), and the page threw nothing at all (`pickPageErrors: none`).
+That is the whole path a person takes, from the button to the file, with no message written by the check in between.
 
 And the check takes the path a person takes instead of only reporting on it: it presses "Point at the control" with a
 real click on the button - a tenth of a second long, because the picker asks every 40 ms whether the button is down and
