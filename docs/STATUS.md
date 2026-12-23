@@ -1840,6 +1840,13 @@ which is always a success because it is the job that is running). So the read is
 `git show origin/ci-installer-evidence:conclusion.txt` - and absence of a change means exactly one thing: the run is
 still going.
 
+One more way that signal lied, found tonight: two runs that finish close together publish at the same moment, and the
+loser's `git push --force` is refused. The run then shows **red** although every check in it passed, and its numbers are
+never published - which is exactly what happened to `1d29186` (the header measured against the end of its row) and to
+`9546cca` (a docs-only commit): both runs' jobs succeeded, both publish steps failed, and both sets of evidence were
+lost. The publishing job now has a `concurrency` group per evidence branch, so one publisher per branch runs at a time
+and the other waits instead of losing. A red should mean a check failed, never that two green runs collided.
+
 ## The probe was never chosen
 
 The repair check writes a probe skill that looks for a control that is not there, runs it, and expects the panel to

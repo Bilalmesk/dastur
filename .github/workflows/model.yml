@@ -168,6 +168,11 @@ jobs:
 
   evidence:
     name: publish what the model did into the repo
+    # Two runs that finish close together publish at the same moment, and the loser's push is refused - which is how a
+    # run whose checks all passed showed up red, and how its numbers were lost. One publisher per branch at a time.
+    concurrency:
+      group: publish-ci-model-evidence
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     needs: [ real-model ]
     if: always()
