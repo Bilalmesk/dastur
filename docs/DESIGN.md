@@ -122,6 +122,12 @@ before anything ships, and the layout will be re-rendered with his wording.
 | Not now | ليس الآن |
 | Kept "Save note". It is on the shelf. | حُفظت «حفظ ملاحظة». إنها على الرف. |
 | Not kept. It will not ask about this one again. | لم تُحفظ. ولن يسأل عن هذه مرة أخرى. |
+| Keep pictures | احفظ الصور |
+| Stop keeping pictures | أوقِف حفظ الصور |
+| Dastur can keep a picture of every step, so a run can be looked at afterwards. | يستطيع دستور أن يحفظ صورة لكل خطوة، فتُنظَر الجولة بعدها. |
+| Keeping a picture of every step. Each run takes a little longer. | يحفظ صورة لكل خطوة. كل جولة تصير أطول قليلاً. |
+| Picture | الصورة |
+| There is no picture for this step. | لا صورة لهذه الخطوة. |
 
 ## What this pass does not decide
 

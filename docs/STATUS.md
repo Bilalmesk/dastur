@@ -1888,7 +1888,14 @@ switch had turned on in **3 ms**, so the setting was never the question: the che
 writing a message *from* the app, which goes to the page, and the page does nothing with it - so no run was started and
 the check waited forty seconds for a run nobody had asked for. It posts the page's own message now, waits for the run's
 record to appear (a record is written when a run finishes), and requires that run to have ended **verified** with three
-steps before it judges the pictures. Nothing here is claimed as proved yet.
+steps before it judges the pictures.
+
+Then the run for 968c123 passed with the numbers: the switch turned on in **4 ms**, the settings file said
+`"evidence": true`, the second run ended **verified** with **3 steps** and kept **3 pictures** (`step-00.png`,
+`step-01.png`, `step-02.png`), the three were all different from each other
+(`8651E0B7184B`, `7C93DC18D97A`, `8C6AF800ADFB`), the panel offered a **Picture** button on a step the moment it drew,
+and pressing it put a **png** of **215 014 characters** on the screen in **5 ms**. On the installed build, from a setup
+run in Arabic.
 
 ## Nothing may be wider than the view
 
