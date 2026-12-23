@@ -2247,7 +2247,8 @@ and the installer job measures the same window with one run behind it and with *
 more than five times the first (or 250 ms, whichever is larger - the runner's speed is not the thing being measured). The
 20,000 are written straight into a history file rather than run, because the point is the reading.
 
-The run for **0792930** measured **29 ms** with one run behind it and **73 ms** with twenty thousand. That run also reported
+The run for **0792930** measured **29 ms** with one run behind it and **73 ms** with twenty thousand, and the next run,
+**f02fc01**, measured **29 ms** and **75 ms** with the check in place. That run also reported
 the wrong number in its own log - it said 5000 while writing 20,000 - which is the kind of thing this file exists to catch:
 the count is a variable now, used by the loop and by every message, so a number in the log cannot say something the run did
 not do. The ratio was three when that pair was measured; it is five now, because three times twenty-nine milliseconds is a
@@ -2271,5 +2272,6 @@ Held by five tests: a second skill stands aside and says whose run it is; the sc
 the run ends; a record left by a run that died three days ago blocks nothing; a record that cannot be read names nobody;
 and another library is another screen. On the installed app, the background check now starts a second, *different* skill
 while one is running and requires the refusal to name it and to leave no record of its own. Before this it would have gone
-ahead and typed over the first run.
+ahead and typed over the first run. The run for **f02fc01** reported it in the app's own words: "waiting behind the screen
+(manual): \"holding the screen\" is already running, so this one did not start".
 
