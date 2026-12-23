@@ -1858,3 +1858,15 @@ rather than two wizards in a row.
 
 Proved or not: nothing yet. It is built and installed and removed on the runner in the same job as the package, and this
 file will say what that run said. The package underneath it is already proved on `7a84ad8`.
+
+## The single .exe is written and not yet built
+
+`installer/bundle/Bundle.wxs` is a Burn bundle around the package: one file, the app's mark on the small window while it
+unpacks, and the package's own themed wizard behind it. It does not build on the runner yet, and the reason is the
+toolset rather than the bundle: `wix extension add` reports success and then the compiler cannot find the extension it
+just installed. Global install found the UI extension and not the bundle one; per-user install found neither and called
+the bundle one "damaged". Both paths are in the published log.
+
+The answer is a project file rather than the command line - a `.wixproj` with the extension as a `PackageReference`, so
+NuGet resolves it and the CLI's search path stops mattering. That is the next attempt at it. The step that would install
+the single .exe is written and switched off until there is one to install, so nothing claims it works.
