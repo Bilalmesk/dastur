@@ -4258,12 +4258,18 @@ public sealed class MainForm : Form
                 " for (const el of Array.from(document.body.querySelectorAll('*'))) {" +
                 "  const r = el.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) continue;" +
                 "  if (r.right > vw + 1) { bad.push('past the edge of the window: ' + label(el) + ' by ' + Math.round(r.right - vw) + 'px'); continue; }" +
+                // The other direction. In a mirrored window an element that is too wide starts at the right and runs off
+                // the left, so a measurement that only looked at the right edge said "fits" about the very fault it is
+                // for: the Arabic running window caught a 2000px probe as "fits" and nothing failed.
+                "  if (r.left < -1) { bad.push('past the left edge of the window: ' + label(el) + ' by ' + Math.round(-r.left) + 'px'); continue; }" +
                 "  const pos = getComputedStyle(el).position; if (pos === 'absolute' || pos === 'fixed') continue;" +
                 "  const p = el.parentElement; if (!p) continue;" +
                 "  const pr = p.getBoundingClientRect(); if (pr.width <= 0) continue;" +
                 "  const pcs = getComputedStyle(p);" +
                 "  const pad = (parseFloat(pcs.paddingRight) || 0) + (parseFloat(pcs.borderRightWidth) || 0);" +
+                "  const padLeft = (parseFloat(pcs.paddingLeft) || 0) + (parseFloat(pcs.borderLeftWidth) || 0);" +
                 "  if (r.right > pr.right - pad + 1) bad.push('past the edge of ' + label(p) + ': ' + label(el) + ' by ' + Math.round(r.right - (pr.right - pad)) + 'px');" +
+                "  else if (r.left < pr.left + padLeft - 1) bad.push('past the left edge of ' + label(p) + ': ' + label(el) + ' by ' + Math.round((pr.left + padLeft) - r.left) + 'px');" +
                 " }" +
                 " return bad.length ? 'wider: ' + bad.slice(0, 3).join(' | ') : 'fits'; })()";
             ViewFits = Trim(await _web.CoreWebView2.ExecuteScriptAsync(fitsMeasure), 160);

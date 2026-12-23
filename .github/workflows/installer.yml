@@ -690,6 +690,22 @@ jobs:
               throw "an Arabic string spells a name in Latin letters: $($liveArJson.latinInArabic)"
             }
             Say "the note and found lines under each step are Arabic too: $($liveArJson.panelEnglish), and the step lines are $($liveArJson.stepSentences)"
+            # And the same two layout measurements in the mirrored window, with their probes. This is where the too-wide
+            # probe was "missed": in an RTL page an element that is too wide runs off the left, and the measurement only
+            # looked at the right edge - so it said "fits" about the very fault it exists for.
+            if ($liveArJson.viewFits -ne "fits") {
+              throw "something in the Arabic running window is wider than the view: '$($liveArJson.viewFits)'"
+            }
+            if ($liveArJson.viewFitsProbe -ne "caught") {
+              throw "in the Arabic running window the too-wide measurement did not catch a 2000px element put in the page on purpose ('$($liveArJson.viewFitsProbe)'), so its clean reading there proves nothing"
+            }
+            if ($liveArJson.layoutAudit -ne "clean") {
+              throw "something in the Arabic running window does not fit or has a mark off its line: $($liveArJson.layoutAudit)"
+            }
+            if ($liveArJson.layoutAuditProbe -eq "clean") {
+              throw "in the Arabic running window the out-of-place probe was not caught, so a clean audit there proves nothing"
+            }
+            Say "the Arabic running window is nothing wider than the view, and that measurement caught a 2000px element in it on purpose"
             if (-not $liveJson.pageLoaded) { throw "the installed app did not draw its page for the live run: $($liveJson.error)" }
             if (-not (Test-Path $live)) { throw "the live selftest wrote no picture" }
             # A run in progress has to be visible on the shelf, not only in the panel: the card of the skill that is

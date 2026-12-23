@@ -1647,6 +1647,14 @@ parsed a number and so read a fractional height as no height, a capture that nam
 that measured nothing because the shelf has no container of its own, and a probe whose "fault" shared the baseline of its
 own words. The measuring of the window was wrong five times before the window was ever wrong once.
 
+The sixth was the same shape and it only showed up when the Arabic window got a run in it. "Is anything wider than the
+view" looked at the right edge of every element and nothing else, which is the right question in an English window and
+half the question in a mirrored one: an element that is too wide in Arabic starts at the right and runs off the **left**.
+So the probe put a 2000px element in the Arabic running window, the measurement answered **fits**, and nothing failed -
+because the probe's answer in that window was not being asserted either. Both are fixed on `221eca5`: the measurement
+looks at both edges and at both paddings of the parent, and the Arabic running window's probe is required to be caught
+before its clean reading counts.
+
 ## A lesson ends from the keyboard
 
 Pressing Teach puts a bar in the window and asks the person to do the task in another one. The only way to stop was to
