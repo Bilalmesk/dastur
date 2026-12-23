@@ -1431,6 +1431,21 @@ check was testing a message with no handler. Another read a scheduled task's com
 contain it, so an empty answer looked the same as a task pointed at the wrong program. Both were repaired the same way:
 press the button, then read what is on screen; ask Windows to run the task, then read the record it wrote.
 
+And the rule that came out of the Arabic panel tonight, which is the same shape as the two examples above:
+
+> Every check has to prove it looked at something. It prints the count of what it examined, and it fails when that count
+> is zero.
+
+`panelEnglish` was written to read the note and the found line under each step in the Arabic window, and its first run
+answered **ok:0**: a quiet window has no run, so there was no found line to read, and a check that examined nothing
+called itself clean. It is measured on an Arabic window *with a run in it* now, and the assertion is `^ok:[1-9]` - the
+count is in the answer, and zero fails.
+
+The other half of the same rule: a check that reports a correct thing as broken teaches whoever reads it to ignore it.
+The same measurement answered **bad:2** for the English window, where " in " and " at " are the right words, so it says
+**not-arabic** there now instead of a failure nobody should act on. Both halves are cheap when a check is written and
+expensive afterwards.
+
 The corollary is about bars. A threshold is calibrated against a measured run and stated as a multiple of it - the
 replay bars are 1.5x 2365 ms total and 861 ms of work, the ask bar is 1.5x 507 ms - so a 50% regression fails. A round
 number picked to be safe only catches a catastrophe.
