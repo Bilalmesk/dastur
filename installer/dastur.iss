@@ -23,8 +23,8 @@ OutputBaseFilename=Dastur-Setup-{#AppVersion}
 SetupIconFile=..\src\Dastur.App\dastur.ico
 ; The wizard carries the app's own panel: the cream, the green spine, the mark and the name, the same artwork the
 ; program draws. A first screen that looks like a different program is a first screen that says the app is a wrapper.
-WizardImageFile=..\dastur-wizard.bmp
-WizardSmallImageFile=..\dastur-wizard-small.bmp
+WizardImageFile=dastur-wizard.bmp
+WizardSmallImageFile=dastur-wizard-small.bmp
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
 Compression=lzma2/max
