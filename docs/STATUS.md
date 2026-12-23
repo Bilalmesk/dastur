@@ -14,6 +14,30 @@ Dastur is a Windows program with a shelf of skills. A skill is taught by doing t
 window, from a key, or on a schedule - with no model in the loop, which is the whole point: the same work a model takes
 12.9 to 257 seconds to work out replays in **192 to 339 ms**.
 
+Everything below was measured in the **installed** app on the Windows runner, from the one setup .exe, and the run that
+measured it is still on an evidence branch. What a person can rely on now, in short:
+
+- **Teach it, run it, keep it**: a hand teaches a skill and it replays `verified`; it starts from the window, from a key
+  and on a schedule, and a run that is going can be stopped and says it was stopped.
+- **It says what went wrong**: a failed step says which step, why, and which programs were open; a failure on a schedule
+  reaches the person once; a fault nobody caught is written to `dastur.log` in their library and the window keeps
+  running.
+- **Their work is theirs**: every file is written through a temporary file and a rename, so nothing is ever half-written;
+  a history keeps the newest 500 runs of a skill and the window reads only what it shows; an uninstall takes the program
+  and nothing else, and installing again over the work shows the same card, byte for byte.
+- **One run at a time**: a second run of the same skill stands aside, and so does a *different* skill, naming the one
+  that is running - two runs driving one keyboard is how a person ends up with half a sentence in two windows.
+- **It speaks the machine's language**: a fresh install on an Arabic Windows opens in Arabic, its first card is written
+  in Arabic, and the steps, the assertions and the reasons a run gives are said in the window's language rather than in
+  the engine's English.
+- **It says when a newer one exists**: one plain read of a public file when the window opens, nothing about the person in
+  the request, and one line with the download if there is something newer.
+
+### The record, bullet by bullet
+
+Each line below is a fault or a claim that was settled by a check, and the run that settled it is named. It is long on
+purpose: it is the part nobody should have to take on trust.
+
 Proven in the **installed** app on the Windows runner, not in a test harness:
 
 - a hand teaches a skill: **32 recorded events became 2 steps**, replayed `verified` in **245 ms**;
@@ -28,9 +52,6 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   a check that breaks when the app gets faster;
 - the Ask box offers Stop while it is asking and takes it away when the answer lands (the window's own report says
   so); the stopping itself is proven in the engine tests, not yet against a real model in the installed app;
-- An ask that reaches a step which changes something stops before it, and the sentence says what happens next: nothing
-  was changed, and doing it once by hand is how the app learns it. There is no "do it anyway" button, and the window no
-  longer implies one.
 - An ask that reaches a step which changes something stops before it, and the sentence says what happens next: nothing
   was changed, and doing it once by hand is how the app learns it. There is deliberately no "do it anyway" button: a
   model choosing to delete something and a person clicking yes to it in a hurry is the one flow this app will not
@@ -255,7 +276,7 @@ no UI Automation tree fail rather than guess, and nothing observes anyone.
 
 ## Ran here, on Linux, against the engine
 
-`dotnet test tests/Dastur.Core.Tests` - 270 tests, all passing. They cover:
+`dotnet test tests/Dastur.Core.Tests` - 361 tests, all passing. They cover:
 
 - the compiler: keystroke merging, pause splitting, button-versus-field clicks, inserted window waits,
   path lifting, named parameters, assertions, and that the same recording compiles to the same steps twice;
