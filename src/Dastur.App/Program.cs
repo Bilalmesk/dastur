@@ -161,6 +161,7 @@ internal static class Program
                       ",\"view\":\"" + Escape(form.ViewCaptured) + "\"" +
                       ",\"lang\":\"" + Escape(form.PageLanguage) + "\"" +
                       ",\"railAudit\":\"" + Escape(form.RailAudit) + "\"" +
+                      ",\"headerActionsEnd\":\"" + Escape(form.HeaderActionsEndPx) + "\"" +
                       ",\"bands\":\"" + Escape(form.Bands) + "\"" +
                       ",\"addTile\":\"" + Escape(form.AddTile) + "\"" +
                       ",\"latinInArabic\":\"" + Escape(form.LatinInArabic) + "\"" +

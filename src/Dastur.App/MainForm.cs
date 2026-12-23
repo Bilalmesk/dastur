@@ -2868,11 +2868,10 @@ public sealed class MainForm : Form
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
 
             // When the two buttons drop under the title, they belong at the end of the row, not floating under the "1
-            // skill" line: read where they end against the header's own right edge.
-            report["headerActionsRight"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
-                "(() => { const h = document.querySelector('main.main .head');" +
-                " const a = h && h.querySelector('.actions'); if (!a) return 'no actions';" +
-                " return String(Math.round(h.getBoundingClientRect().right - a.getBoundingClientRect().right)); })()"), 10);
+            // skill" line: read where they end against the header's own end. Which end that is depends on the
+            // direction - the right in an English window, the left in a mirrored one - and a measurement that assumed
+            // the right would read the wrong side of the Arabic window and call it clean.
+            report["headerActionsRight"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(HeaderActionsEnd), 10);
 
             // The search box finds a skill by what it does, not only by what it is called: a person looking for the one
             // that saves their note types "save" and expects it. A word in neither the name nor the steps finds nothing,
@@ -3312,6 +3311,17 @@ public sealed class MainForm : Form
         }
         catch { }
     }
+
+    /// <summary>
+    /// How far the header's buttons sit from the end of the header's own row: the right edge in an English window, the
+    /// left in an Arabic one, because the end of a row moves with the direction. Zero means they end where the row ends.
+    /// </summary>
+    private const string HeaderActionsEnd =
+        "(() => { const h = document.querySelector('main.main .head');" +
+        " const a = h && h.querySelector('.actions'); if (!a) return 'no actions';" +
+        " const rtl = getComputedStyle(h).direction === 'rtl';" +
+        " const hr = h.getBoundingClientRect(), ar = a.getBoundingClientRect();" +
+        " return String(Math.round(rtl ? ar.left - hr.left : hr.right - ar.right)); })()";
 
     /// <summary>
     /// Proves the update line the way a person meets it: a release file that says a newer version exists makes the
@@ -4293,6 +4303,8 @@ public sealed class MainForm : Form
                 " if (!p) return 'no panel';" +
                 " return (c ? c.innerText.trim() : 'no card chosen') + '|' + p.innerText.trim(); })()"), 200);
 
+            HeaderActionsEndPx = Trim(await _web.CoreWebView2.ExecuteScriptAsync(HeaderActionsEnd), 10);
+
             RailAudit = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const rail = document.querySelector('.rail');" +
                 " const items = Array.from(document.querySelectorAll('.rail .nav'));" +
@@ -4495,6 +4507,9 @@ public sealed class MainForm : Form
 
     /// <summary>Whether the page-error instrument caught an error written on purpose: "caught" or "missed".</summary>
     public string PageErrorProbe { get; private set; } = "";
+
+    /// <summary>How far the header's buttons sit from the end of the header's row, in px: "0" when they end where it does.</summary>
+    public string HeaderActionsEndPx { get; private set; } = "";
 
     /// <summary>What the rail's labels measure at the size the window was photographed at.</summary>
     public string RailAudit { get; private set; } = "";

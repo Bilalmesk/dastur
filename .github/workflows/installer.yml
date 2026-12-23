@@ -706,6 +706,12 @@ jobs:
               throw "in the Arabic running window the out-of-place probe was not caught, so a clean audit there proves nothing"
             }
             Say "the Arabic running window is nothing wider than the view, and that measurement caught a 2000px element in it on purpose"
+            # And the header's buttons, in a mirrored row: the end of the row is the left one here, so a measurement that
+            # assumed the right edge would read the wrong side and call it clean.
+            if ([Math]::Abs([int]$liveArJson.headerActionsEnd) -gt 2) {
+              throw "in the Arabic window the header's buttons end $($liveArJson.headerActionsEnd) px from the end of the row, so they are floating"
+            }
+            Say "in the Arabic window the header's buttons end $($liveArJson.headerActionsEnd) px from the end of the row"
             if (-not $liveJson.pageLoaded) { throw "the installed app did not draw its page for the live run: $($liveJson.error)" }
             if (-not (Test-Path $live)) { throw "the live selftest wrote no picture" }
             # A run in progress has to be visible on the shelf, not only in the panel: the card of the skill that is
@@ -1294,7 +1300,7 @@ jobs:
             }
             # The header's buttons belong at the end of their row, whether or not they fit beside the title.
             if ([Math]::Abs([int]$bgJson.headerActionsRight) -gt 2) {
-              throw "the header's buttons end $($bgJson.headerActionsRight) px from the header's own right edge, so they are floating under the title"
+              throw "the header's buttons end $($bgJson.headerActionsRight) px from the end of the header's own row, so they are floating under the title"
             }
             Say "the header's buttons end level with the panel's edge"
             # The search box has to find a skill by what it does: the word below is in the steps and not in the name.
