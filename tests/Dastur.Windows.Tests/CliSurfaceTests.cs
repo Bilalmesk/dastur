@@ -1,0 +1,231 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.RegularExpressions;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Dastur.Windows.Tests;
+
+/// <summary>
+/// The command line's own surface, held to what it promises: every command the help names runs, every option the help
+/// names is one the program reads, and an option it does not read is refused instead of ignored.
+///
+/// This is the test that was missing when the help offered "export" and the dispatch had never heard of it. The
+/// library's tests called the export method directly, so they were green; the first thing to touch the command surface
+/// was the installer run, minutes later, on main. A promise the program cannot keep is worse than a missing feature,
+/// because a person reads the help and trusts it.
+///
+/// It drives the built dastur.exe as a process, the way a person does, rather than calling the code: what a person
+/// types goes in and what the program says comes back. Each command is given the argument that makes it explain
+/// itself, against an empty library in a temporary directory, so nothing here can touch the person's own skills.
+/// "record" is left out on purpose - it starts a recording and waits for a keypress, so the only harmless way to run
+/// it is not to. It is in the "desktop" collection so that the one command here which touches the desktop (listen,
+/// which asks for the hotkeys) cannot run beside a test that is recording a task and listening for the same key.
+/// </summary>
+[Collection("desktop")]
+public class CliSurfaceTests
+{
+    private readonly ITestOutputHelper _out;
+
+    public CliSurfaceTests(ITestOutputHelper output) => _out = output;
+
+    [Fact]
+    public void EveryCommandTheHelpNamesRunsAndAnswers()
+    {
+        var named = NamedInHelp();
+        _out.WriteLine($"the help names {named.Length} commands: {string.Join(", ", named)}");
+        Assert.True(named.Length >= 15, $"the help named only {named.Length} commands, so this check would prove almost nothing");
+
+        var library = NewLibrary();
+        try
+        {
+            var ran = 0;
+            foreach (var command in named)
+            {
+                if (command == "record") continue;
+                var (code, output) = Run(CliPath.Value, [command, "--library", library]);
+                _out.WriteLine($"dastur {command} -> {code}: {Flatten(output)}");
+                Assert.DoesNotContain("unknown command", output);
+                Assert.DoesNotContain("unknown option", output);
+                ran++;
+            }
+            Assert.Equal(named.Length - 1, ran);
+        }
+        finally
+        {
+            Clean(library);
+        }
+    }
+
+    [Fact]
+    public void EveryOptionTheHelpNamesIsOneTheProgramReads()
+    {
+        var named = FlagsInHelp();
+        _out.WriteLine($"the help names {named.Length} options: {string.Join(", ", named)}");
+        Assert.True(named.Length >= 10, $"the help named only {named.Length} options, so this check would prove almost nothing");
+
+        var library = NewLibrary();
+        try
+        {
+            foreach (var flag in named)
+            {
+                // list reads none of them but must accept them all: the refusal happens before a command is chosen.
+                var (code, output) = Run(CliPath.Value, ["list", "--library", library, flag]);
+                _out.WriteLine($"dastur list {flag} -> {code}: {Flatten(output)}");
+                Assert.DoesNotContain("unknown option", output);
+                Assert.Equal(0, code);
+            }
+        }
+        finally
+        {
+            Clean(library);
+        }
+    }
+
+    [Fact]
+    public void EveryCommandInTheDispatchIsInTheHelp()
+    {
+        var help = NamedInHelp();
+        var table = DispatchTable();
+        Assert.True(table.Length >= 15, $"read only {table.Length} commands out of the dispatch table, so this check is broken, not the help");
+        var undocumented = table.Where(n => !help.Contains(n)).ToArray();
+        Assert.True(undocumented.Length == 0,
+            $"the dispatch has {string.Join(", ", undocumented)} and the help never mentions it, so nobody can find it");
+    }
+
+    [Fact]
+    public void AMistypedOptionIsRefusedByNameRatherThanIgnored()
+    {
+        var library = NewLibrary();
+        try
+        {
+            var (code, output) = Run(CliPath.Value, ["import", "nowhere.dastur", "--overwite", "--library", library]);
+            _out.WriteLine($"dastur import --overwite -> {code}: {Flatten(output)}");
+            Assert.Equal(2, code);
+            Assert.Contains("unknown option \"--overwite\"", output);
+        }
+        finally
+        {
+            Clean(library);
+        }
+    }
+
+    /// <summary>Every word the help puts straight after "dastur".</summary>
+    private string[] NamedInHelp()
+    {
+        var (_, help) = Run(CliPath.Value, []);
+        var names = new List<string>();
+        foreach (var line in help.Split('\n'))
+        {
+            var text = line.Trim();
+            if (!text.StartsWith("dastur ", StringComparison.Ordinal)) continue;
+            var word = text["dastur ".Length..].Split(' ', '\t')[0];
+            if (word.Length > 0 && char.IsLetter(word[0])) names.Add(word);
+        }
+        return names.Distinct().OrderBy(n => n, StringComparer.Ordinal).ToArray();
+    }
+
+    /// <summary>Every option the help names, whether it takes a value or not.</summary>
+    private string[] FlagsInHelp()
+    {
+        var (_, help) = Run(CliPath.Value, []);
+        var flags = new List<string>();
+        for (var i = 0; i < help.Length - 1; i++)
+        {
+            if (help[i] != '-' || help[i + 1] != '-') continue;
+            if (i > 0 && !char.IsWhiteSpace(help[i - 1]) && help[i - 1] != '[') continue;
+            var end = i;
+            while (end < help.Length && (char.IsLetterOrDigit(help[end]) || help[end] == '-')) end++;
+            flags.Add(help[i..end]);
+            i = end - 1;
+        }
+        return flags.Distinct().OrderBy(f => f, StringComparer.Ordinal).ToArray();
+    }
+
+    /// <summary>
+    /// The commands the dispatch actually offers, read out of its table. A source check rather than a call, because
+    /// the question is "is this one documented", and a command that exists but is never named in the help cannot be
+    /// reached by a person to notice.
+    /// </summary>
+    private static string[] DispatchTable()
+    {
+        var program = Path.Combine(RepoRoot(), "src", "Dastur.Cli", "Program.cs");
+        Assert.True(File.Exists(program), $"no {program} to read the dispatch table from");
+        var text = File.ReadAllText(program);
+        return Regex.Matches(text, @"\(""([a-z][a-z-]*)"", [A-Z][A-Za-z]*\)")
+            .Select(m => m.Groups[1].Value)
+            .Distinct()
+            .OrderBy(n => n, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Dastur.sln"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException(
+            $"no Dastur.sln above {AppContext.BaseDirectory}, so the repository cannot be found from the test");
+    }
+
+    /// <summary>
+    /// The command line as built, from the solution build that ran before these tests. It is looked up loudly: a
+    /// missing exe is a check that never ran, which is worse than a check that failed.
+    /// </summary>
+    private static readonly Lazy<string> CliPath = new(Cli);
+
+    private static string Cli()
+    {
+        var bin = Path.Combine(RepoRoot(), "src", "Dastur.Cli", "bin");
+        var found = Directory.Exists(bin)
+            ? Directory.GetFiles(bin, "dastur.exe", SearchOption.AllDirectories)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .FirstOrDefault()
+            : null;
+        return found ?? throw new InvalidOperationException(
+            $"no dastur.exe under {bin}. Build the solution first: dotnet build Dastur.sln");
+    }
+
+    private static string NewLibrary()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "dastur-cli-surface-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    private static void Clean(string path)
+    {
+        try { Directory.Delete(path, true); } catch (IOException) { }
+    }
+
+    private static string Flatten(string output) => output.Replace("\r", "").Replace("\n", " / ");
+
+    /// <summary>Run dastur.exe and bring back its exit code and everything it said, or fail saying what it was doing.</summary>
+    private static (int Code, string Output) Run(string exe, string[] args)
+    {
+        var info = new ProcessStartInfo(exe)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            WorkingDirectory = Path.GetDirectoryName(exe)!,
+        };
+        foreach (var arg in args) info.ArgumentList.Add(arg);
+
+        using var process = Process.Start(info) ?? throw new InvalidOperationException($"could not start {exe}");
+        var said = new StringBuilder();
+        process.OutputDataReceived += (_, e) => { if (e.Data is not null) said.AppendLine(e.Data); };
+        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) said.AppendLine(e.Data); };
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+
+        if (!process.WaitForExit(60_000))
+        {
+            process.Kill(true);
+            Assert.Fail($"dastur {string.Join(" ", args)} was still running after 60 seconds and had said: {Flatten(said.ToString())}");
+        }
+        process.WaitForExit();
+        return (process.ExitCode, said.ToString());
+    }
+}

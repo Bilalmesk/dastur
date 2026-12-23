@@ -13,35 +13,62 @@ namespace Dastur.Cli;
 
 public static partial class Program
 {
+    /// <summary>
+    /// Every command the command line takes, in one place: the help is checked against this table and a command is
+    /// looked up in it, so the two cannot drift apart. They did - the help promised "export" for a day while the
+    /// dispatch had never heard of it, and only a person typing it found out.
+    /// </summary>
+    private static readonly (string Name, Func<string[], int> Handler)[] Commands =
+    {
+        ("record", Record), ("run", Run), ("verify", Verify), ("inspect", Inspect), ("list", List),
+        ("rename", Rename), ("hotkey", Hotkey), ("history", History), ("revert", Revert), ("listen", Listen),
+        ("schedule", Schedule), ("schedules", Schedules), ("ask", Ask), ("suggestions", Suggestions),
+        ("observe", Observe), ("tree", Tree), ("sample", Sample), ("export", Export), ("import", Import),
+    };
+
+    /// <summary>The command names, for the test that holds the help and this table to each other.</summary>
+    public static IReadOnlyList<string> CommandNames { get; } = Commands.Select(c => c.Name).ToArray();
+
+    /// <summary>
+    /// Options that take a value, so the argument after one is a value and never a positional argument.
+    /// </summary>
+    private static readonly HashSet<string> ValueFlags = new()
+    {
+        "--set", "--name", "--out", "--param", "--assert-file", "--library", "--limit", "--step",
+        "--model", "--heal-url", "--trigger", "--schedule", "--against", "--goal", "--keep",
+        "--slot-model", "--slot-url", "--key", "--base-url", "--max-steps", "--after",
+    };
+
+    /// <summary>Options that are a yes or a no.</summary>
+    private static readonly HashSet<string> SwitchFlags = new()
+    {
+        "--remember", "--heal", "--json", "--evidence", "--write-heal", "--overwrite", "--save", "--no-save",
+        "--on", "--allow-coordinates", "--help", "-h",
+    };
+
+    /// <summary>
+    /// Every option the command line reads. An option that is not here is refused by name instead of being
+    /// ignored: a mistyped --overwite used to import over nothing and say it had.
+    /// </summary>
+    public static IReadOnlyList<string> KnownFlags { get; } =
+        ValueFlags.Concat(SwitchFlags).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+
     public static int Main(string[] args)
     {
         if (args.Length == 0) return Usage();
         try
         {
-            return args[0] switch
+            if (UnknownOption(args) is { } option)
             {
-                "record" => Record(args.Skip(1).ToArray()),
-                "run" => Run(args.Skip(1).ToArray()),
-                "verify" => Verify(args.Skip(1).ToArray()),
-                "inspect" => Inspect(args.Skip(1).ToArray()),
-                "list" => List(args.Skip(1).ToArray()),
-                "rename" => Rename(args.Skip(1).ToArray()),
-                "hotkey" => Hotkey(args.Skip(1).ToArray()),
-                "history" => History(args.Skip(1).ToArray()),
-                "revert" => Revert(args.Skip(1).ToArray()),
-                "listen" => Listen(args.Skip(1).ToArray()),
-                "schedule" => Schedule(args.Skip(1).ToArray()),
-                "schedules" => Schedules(args.Skip(1).ToArray()),
-                "ask" => Ask(args.Skip(1).ToArray()),
-                "suggestions" => Suggestions(args.Skip(1).ToArray()),
-                "observe" => Observe(args.Skip(1).ToArray()),
-                "tree" => Tree(args.Skip(1).ToArray()),
-                "sample" => Sample(args.Skip(1).ToArray()),
-                "export" => Export(args.Skip(1).ToArray()),
-                "import" => Import(args.Skip(1).ToArray()),
-                "--help" or "-h" or "help" => Usage(),
-                _ => Unknown(args[0]),
-            };
+                Console.Error.WriteLine($"dastur: unknown option \"{option}\". Try: dastur help");
+                return 2;
+            }
+
+            var name = args[0];
+            if (name is "--help" or "-h" or "help") return Usage();
+            foreach (var (known, handler) in Commands)
+                if (known == name) return handler(args.Skip(1).ToArray());
+            return Unknown(name);
         }
         catch (Exception ex)
         {
@@ -50,9 +77,26 @@ public static partial class Program
         }
     }
 
+    /// <summary>The first option on the line that this program does not read, or null when it reads them all.</summary>
+    private static string? UnknownOption(string[] args)
+    {
+        foreach (var arg in args)
+            if (arg.StartsWith("--") && !ValueFlags.Contains(arg) && !SwitchFlags.Contains(arg))
+                return arg;
+        return null;
+    }
+
     private static int Usage()
     {
-        Console.WriteLine("""
+        Console.WriteLine(UsageText);
+        return 0;
+    }
+
+    /// <summary>
+    /// What the program says it does. Every command named here is checked against the dispatch table by a test,
+    /// and so is every option, so this page cannot promise something the program does not have.
+    /// </summary>
+    public const string UsageText = """
             dastur - teach a Windows task once, replay it forever
 
             THE SKILL
@@ -102,6 +146,13 @@ public static partial class Program
                   What happened last time, including every healing event.
               dastur revert <id> [--step 2]
                   Put back the target a healer rewrote.
+              dastur listen [--heal [--model NAME]]
+                  Run a skill when its hotkey is pressed. The window starts this for you; run it yourself when you
+                  want the hotkeys without the window.
+              dastur schedule <id> "daily 09:00"    (or "every 60", or "off")
+                  Have Windows run a skill on a timetable, whether or not Dastur is open.
+              dastur schedules
+                  What is on a timetable.
 
             HEALING
               --heal needs an endpoint and a key, and a model named either way:
@@ -110,9 +161,7 @@ public static partial class Program
                 DASTUR_HEAL_MODEL      or --model on the command line
               A healed step is never applied silently when it is destructive or lands on a different kind of
               control: the run pauses and the window is yours.
-            """);
-        return 0;
-    }
+            """;
 
     private static int Unknown(string cmd)
     {
@@ -502,12 +551,6 @@ public static partial class Program
         for (var i = 0; i < args.Length; i++)
             if (args[i] == flag && i + 1 < args.Length) yield return args[++i];
     }
-
-    private static readonly HashSet<string> ValueFlags = new()
-    {
-        "--set", "--name", "--out", "--param", "--assert-file", "--library", "--limit", "--step",
-        "--model", "--heal-url", "--trigger", "--schedule",
-    };
 
     private static string? Positional(string[] args)
     {
