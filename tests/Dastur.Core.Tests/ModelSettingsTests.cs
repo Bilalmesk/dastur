@@ -10,6 +10,25 @@ namespace Dastur.Core.Tests;
 /// </summary>
 public class ModelSettingsTests
 {
+    [Theory]
+    // The command line wins: it is how the checks photograph one language on purpose.
+    [InlineData("ar", "", "en", "ar")]
+    [InlineData("en", "ar", "ar", "en")]
+    // Then the person's own choice, remembered in the settings file.
+    [InlineData(null, "ar", "en", "ar")]
+    [InlineData(null, "en", "ar", "en")]
+    // Then the machine: a fresh install on an Arabic Windows opens in Arabic rather than in English, which is what it
+    // did until this existed.
+    [InlineData(null, "", "ar", "ar")]
+    [InlineData(null, null, "AR", "ar")]
+    [InlineData(null, "", "en", "en")]
+    [InlineData(null, "", "fr", "en")]
+    public void The_window_speaks_what_was_asked_for_then_what_was_chosen_then_what_the_machine_speaks(
+        string? asked, string? chosen, string? machine, string expected)
+    {
+        Assert.Equal(expected, ModelSettings.ResolveLanguage(asked, chosen, machine));
+    }
+
     private static string NewRoot() =>
         Path.Combine(Path.GetTempPath(), "dastur-settings-" + Guid.NewGuid().ToString("n")[..8]);
 

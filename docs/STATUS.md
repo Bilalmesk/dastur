@@ -1898,6 +1898,18 @@ a set of days" about a window that can. The save script now says whether it foun
 believes the page's own words instead of its own click, opens the form again if it went away, and the workflow names the
 page's answer when neither attempt saved.
 
+## The window speaks the machine's language before anybody chooses
+
+A fresh install opened in English and stayed there until somebody found the switch in the corner. On an Arabic copy of
+Windows that is the whole first impression wrong, and it is the one thing an Arabic-first program cannot do.
+
+The window now takes the language in this order: what the command line asked for (which is how the checks photograph one
+language on purpose), then what the person chose, which is remembered, then the language of the machine. The decision is
+a single function in `ModelSettings.ResolveLanguage` with eight cases in the unit tests, and it is proved on the runner
+too: the installer check starts the app with nothing asked for and the machine speaking Arabic, and fails unless the
+window opens in `ar` and draws its shelf. An English runner cannot be an Arabic Windows, so the machine's language is a
+setting for that check alone.
+
 ## One obvious .exe
 
 **The one file a person downloads is `Dastur-Setup-0.1.0.exe` from `installer/dastur.iss`, the Inno Setup installer.**

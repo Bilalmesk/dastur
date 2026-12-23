@@ -33,6 +33,9 @@ internal static class Program
         // shelf has ever been photographed.
         var viewTo = Arg(args, "--view");
         var lang = Arg(args, "--lang");
+        // Which language the machine speaks, for the check: an English runner cannot otherwise prove that a fresh
+        // install on an Arabic Windows opens in Arabic.
+        var machineLang = Arg(args, "--machine-lang");
         var trayTo = Arg(args, "--tray");
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
@@ -41,7 +44,7 @@ internal static class Program
         // and a check cannot, and the number that decides it should be a setting rather than a special case in the code.
         var observeGap = Arg(args, "--observe-gap-ms") is { } gapText && int.TryParse(gapText, out var gapMs) ? gapMs : (int?)null;
         var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo, lang, trayTo,
-            Arg(args, "--stub-model"), observeGap);
+            Arg(args, "--stub-model"), observeGap, machineLang);
 
         if (editTo is not null)
         {

@@ -134,12 +134,17 @@ public sealed class MainForm : Form
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
-        string? trayTo = null, string? stubModel = null, int? observeGapMs = null)
+        string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null)
     {
         _observeGapMs = observeGapMs is > 0 ? observeGapMs.Value : 90_000;
         _trayTo = trayTo;
         _stubModel = stubModel ?? "";
-        _lang = lang is "ar" or "en" ? lang : (Dastur.Core.Store.ModelSettings.Load(library.Root).Language == "ar" ? "ar" : "en");
+        // What the machine speaks, unless a check says otherwise: a runner's Windows is English, and the Arabic
+        // default has to be provable somewhere.
+        _lang = Dastur.Core.Store.ModelSettings.ResolveLanguage(
+            lang,
+            Dastur.Core.Store.ModelSettings.Load(library.Root).Language,
+            machineLang ?? System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
         _teachTo = teachTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;

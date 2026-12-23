@@ -52,6 +52,21 @@ public sealed class ModelSettings
     /// settings file kept there appeared on the shelf as a skill with no name and no steps, and pressing its key ran
     /// nothing. Found by the installer check, not by reading the code.
     /// </summary>
+    /// <summary>
+    /// Which language the window speaks: what was asked for on the command line, then what the person chose, then the
+    /// language of the machine.
+    ///
+    /// The last of those was missing, and it is the one that matters for an Arabic-first program: a fresh install on an
+    /// Arabic copy of Windows opened in English and stayed there until somebody found the switch in the corner. The
+    /// person's own choice still wins and is remembered; this only decides what happens before they have made one.
+    /// </summary>
+    public static string ResolveLanguage(string? asked, string? chosen, string? machine)
+    {
+        if (asked is "ar" or "en") return asked;
+        if (chosen is "ar" or "en") return chosen;
+        return string.Equals((machine ?? "").Trim(), "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
+    }
+
     public static string PathFor(string libraryRoot)
     {
         var root = (libraryRoot ?? "").TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

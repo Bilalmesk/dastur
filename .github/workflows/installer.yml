@@ -258,6 +258,24 @@ jobs:
             if ($arabicSaid.lang -ne "ar") { throw "the window was asked for Arabic and opened in '$($arabicSaid.lang)'" }
             if (-not $arabicSaid.pageLoaded) { throw "the Arabic window did not draw: $($arabicSaid.error)" }
             Say "the Arabic window drew and was photographed, with $($arabicSaid.cards) card(s) in it"
+
+            # And with nothing asked for at all, on a machine whose language is Arabic: a fresh install has to open in
+            # Arabic. Until this existed it opened in English and stayed there until somebody found the switch, which is
+            # the one thing an Arabic-first program cannot do. An English runner cannot be an Arabic Windows, so the
+            # app takes the machine's language as a setting for this check alone.
+            $freshShot = Join-Path $env:RUNNER_TEMP "selftest-fresh-arabic.png"
+            $freshReport = "$freshShot.json"
+            Remove-Item $freshReport -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $freshShot, "--machine-lang", "ar" | Out-Null
+            $freshDeadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $freshDeadline -and -not (Test-Path $freshReport)) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path $freshReport)) { throw "the app never wrote the report for a fresh install on an Arabic machine" }
+            $freshSaid = Get-Content $freshReport -Raw | ConvertFrom-Json
+            if ($freshSaid.lang -ne "ar") {
+              throw "nothing asked for the language and the machine speaks Arabic, and the window opened in '$($freshSaid.lang)'"
+            }
+            if (-not $freshSaid.pageLoaded) { throw "the fresh Arabic window did not draw: $($freshSaid.error)" }
+            Say "with nothing asked for on an Arabic machine the window opened in '$($freshSaid.lang)' and drew its shelf"
             # A page that threw while drawing is not a layout choice: it is a window with a hole in it, and the hole
             # reads as intentional. The app reports the page's own errors, so this is the fault itself and not a
             # symptom of it.
@@ -1105,6 +1123,7 @@ jobs:
             ${{ runner.temp }}/selftest-activity.png
             ${{ runner.temp }}/selftest-ask.png
             ${{ runner.temp }}/selftest-arabic.png
+            ${{ runner.temp }}/selftest-fresh-arabic.png
             ${{ runner.temp }}/selftest-tray.png
             ${{ runner.temp }}/setup-wizard.png
             ${{ runner.temp }}/selftest.png
