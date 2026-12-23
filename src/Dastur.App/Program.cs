@@ -139,6 +139,8 @@ internal static class Program
                       ",\"layoutAuditRestoredHead\":\"" + Escape(form.LayoutAuditRestoredHead) + "\"" +
                       ",\"panelAgreesWithCard\":\"" + Escape(form.PanelAgreesWithCard) + "\"" +
                       ",\"pageErrors\":\"" + Escape(form.PageErrors) + "\"" +
+                      ",\"viewFits\":\"" + Escape(form.ViewFits) + "\"" +
+                      ",\"viewFitsProbe\":\"" + Escape(form.ViewFitsProbe) + "\"" +
                       ",\"pageErrorProbe\":\"" + Escape(form.PageErrorProbe) + "\"" +
                       ",\"liveBadge\":\"" + Escape(form.LiveBadge) + "\"" +
                       ",\"liveSteps\":\"" + Escape(form.LiveSteps) + "\"" +

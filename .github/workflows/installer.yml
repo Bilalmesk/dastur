@@ -215,6 +215,15 @@ jobs:
             if ($englishSaid.pageErrors -and $englishSaid.pageErrors -ne "none") {
               throw "the window's page threw while drawing: '$($englishSaid.pageErrors)'"
             }
+            # Nothing on the shelf may be wider than the view: a schedule held on one line was cut off at the card's
+            # edge and pushed a scrollbar under the shelf, and the layout audit could not see it because the word sat
+            # inside something that scrolls. The measurement is shown a card made too wide on purpose first.
+            if ($englishSaid.viewFits -ne "fits") {
+              throw "something on the shelf is wider than the window: '$($englishSaid.viewFits)'"
+            }
+            if ($englishSaid.viewFitsProbe -ne "caught") {
+              throw "the 'nothing is wider than the view' measurement did not catch a card made too wide on purpose ('$($englishSaid.viewFitsProbe)'), so it proves nothing"
+            }
             if ($englishSaid.pageErrorProbe -ne "caught") {
               throw "the window's page-error list did not catch an error written on purpose ('$($englishSaid.pageErrorProbe)'), so an empty list from it means nothing"
             }

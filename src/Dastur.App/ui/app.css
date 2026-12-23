@@ -93,7 +93,7 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .foot{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);gap:8px}
 .key{font-family:Consolas,monospace;font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#3D4247;background:#FCFBF8;direction:ltr;unicode-bidi:isolate}
 
-.panel{width:392px;border-inline-start:1px solid var(--line);background:#FBFAF7;display:flex;flex-direction:column;min-height:0;flex:none}
+.panel{width:392px;flex:0 1 392px;min-width:320px;border-inline-start:1px solid var(--line);background:#FBFAF7;display:flex;flex-direction:column;min-height:0;flex:none}
 .panel .ph{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
 .phtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lastresult{font-size:12px;color:var(--muted);margin-top:6px;min-height:0}
@@ -243,7 +243,11 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
    floating under the "1 skill" line where they belong to nothing. */
 .head .actions{margin-inline-start:auto}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
-.foot .sched,.foot .key{white-space:nowrap}
+/* A chord is short and stays on one line. A schedule is a sentence - "every Monday and Thursday at 09:00 · next
+   12/24/2026" - and holding it on one line pushed it out of the card and the card out of the window, which is a date a
+   person reads as "next 12/24/20…" and a scrollbar under the shelf. */
+.foot .key{white-space:nowrap}
+.foot .sched{white-space:normal;min-width:0;overflow-wrap:anywhere}
 
 /* A skill can be renamed or taken off the shelf from the panel that shows it: the controls sit with the skill's
    own name, not in a menu, and deleting asks first in the same place. */

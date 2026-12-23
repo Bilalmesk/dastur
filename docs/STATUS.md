@@ -1870,3 +1870,14 @@ the bundle one "damaged". Both paths are in the published log.
 The answer is a project file rather than the command line - a `.wixproj` with the extension as a `PackageReference`, so
 NuGet resolves it and the CLI's search path stops mattering. That is the next attempt at it. The step that would install
 the single .exe is written and switched off until there is one to install, so nothing claims it works.
+
+## Nothing may be wider than the view
+
+The shelf picture showed two faults the layout audit called clean: the schedule on a card was cut off at the card's edge
+("next 12/24/20…"), and the window had a scrollbar under the shelf at its own size. The audit measures words against
+their own boxes, and a word inside something that scrolls answers to the scroll host - so nothing was out of place and
+something was out of view.
+
+Both fixed: a schedule wraps now instead of being held on one line, and the panel can give way. And the question the
+audit could not ask is asked directly - `viewFits` compares the page and every card against the width they were given,
+and the measurement is shown a card made too wide on purpose (`viewFitsProbe`) before it is trusted.

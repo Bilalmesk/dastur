@@ -3601,6 +3601,30 @@ public sealed class MainForm : Form
                 " if (window.__pageErrors) window.__pageErrors.length = before;" +
                 " return caught ? 'caught' : 'missed'; })()"), 20);
 
+            // Nothing may be wider than the view. The layout audit measures words against their own boxes, and a word
+            // inside something that scrolls answers to the scroll host - so a schedule held on one line could be cut
+            // off at the card's edge, and the card could push a scrollbar under the shelf, with the audit saying clean
+            // because nothing was out of place. This asks the other question: is anything out of view.
+            const string fitsScript =
+                "(() => { const d = document.documentElement; const page = d.scrollWidth - d.clientWidth;" +
+                " const cards = Array.from(document.querySelectorAll('.card')).map(c => c.scrollWidth - c.clientWidth);" +
+                " const worst = cards.length ? Math.max.apply(null, cards) : 0;" +
+                " return (page <= 0 && worst <= 1) ? 'fits' : 'wider: page ' + page + ' px, card ' + worst + ' px'; })()";
+            ViewFits = Trim(await _web.CoreWebView2.ExecuteScriptAsync(fitsScript), 80);
+
+            // And the measurement is shown a card that does not fit before it is trusted: the schedule is put back on
+            // one line and made too wide for the length of one script, and the check has to see it.
+            ViewFitsProbe = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const card = document.querySelector('.card'); if (!card) return 'no card on the shelf';" +
+                " const s = card.querySelector('.sched') || card;" +
+                " const was = s.style.whiteSpace; const wasWidth = s.style.width;" +
+                " if (s === card) { s.style.width = '2000px'; } else { s.style.whiteSpace = 'nowrap'; s.style.width = '420px'; }" +
+                " const d = document.documentElement; const page = d.scrollWidth - d.clientWidth;" +
+                " const cards = Array.from(document.querySelectorAll('.card')).map(c => c.scrollWidth - c.clientWidth);" +
+                " const worst = cards.length ? Math.max.apply(null, cards) : 0;" +
+                " s.style.whiteSpace = was; s.style.width = wasWidth;" +
+                " return (page > 0 || worst > 1) ? 'caught' : 'missed'; })()"), 40);
+
             PanelAgreesWithCard = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const c = document.querySelector('.card.sel h3');" +
                 " const p = document.getElementById('panelTitle');" +
@@ -3780,6 +3804,12 @@ public sealed class MainForm : Form
 
     /// <summary>The chosen card's name and the panel's name, side by side: they have to be the same.</summary>
     public string PanelAgreesWithCard { get; private set; } = "";
+
+    /// <summary>Whether anything on the shelf is wider than the view, or "wider: ...". Read by the installer check.</summary>
+    public string ViewFits { get; private set; } = "";
+
+    /// <summary>Whether that measurement caught a card made too wide on purpose: "caught" or "missed".</summary>
+    public string ViewFitsProbe { get; private set; } = "";
 
     /// <summary>What the page threw while drawing, or "none". Read so a blank screen can say why it is blank.</summary>
     public string PageErrors { get; private set; } = "";
