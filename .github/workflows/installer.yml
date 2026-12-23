@@ -319,6 +319,14 @@ jobs:
             if ($arabicSaid.latinInArabic -ne "none") {
               throw "an Arabic string spells a name in Latin letters: $($arabicSaid.latinInArabic)"
             }
+            # And what the panel actually says. The strings table can be all Arabic while the sentences the engine
+            # builds are English: a fresh Arabic install showed a card named "notepad note" with "open notepad",
+            # 'type into "Text Editor" in notepad' and ProcessRunning("notepad") under it. Every step line and every
+            # assertion line has to carry Arabic letters and none may carry an English verb.
+            if ($arabicSaid.stepSentences -notmatch "^ok:") {
+              throw "a step or assertion line in the Arabic window is not in Arabic: $($arabicSaid.stepSentences)"
+            }
+            Say "the panel's lines are Arabic: $($arabicSaid.stepSentences)"
             Say "no Arabic string spells Ask or Dastur in Latin letters"
             Say "the Arabic window counts in bands: $($arabicSaid.bands), and the shelf says '$($arabicSaid.shelfSub)'"
             # The same audit, in a mirrored window: a label that fits in English can overflow in Arabic, and a mark

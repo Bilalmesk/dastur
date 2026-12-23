@@ -83,6 +83,40 @@ public sealed class Step
         };
     }
 
+    /// <summary>
+    /// The same step as fields instead of a sentence, for a window that is not in English. The words above are the
+    /// engine's own and are English, which is right for a log and wrong for a card in an Arabic window: a person reading
+    /// their own skill should not meet "type into \"Text Editor\" in notepad" in the middle of Arabic. The window has
+    /// both languages and can say it properly; what it cannot do is take an English sentence apart.
+    ///
+    /// The control's own name is passed through as it was found, because that is what is on their screen - on an Arabic
+    /// Windows it is the Arabic name of the control, and it is the one word here that should not be translated.
+    /// </summary>
+    public StepShape Shape()
+    {
+        var control = Target?.Name;
+        if (string.IsNullOrWhiteSpace(control)) control = Target?.AutomationId ?? "";
+        var waitKind = Wait?.Kind switch
+        {
+            WaitKind.WindowPresent => "window",
+            WaitKind.ElementPresent => "element",
+            WaitKind.ElementGone => "gone",
+            WaitKind.Delay => "moment",
+            _ => "",
+        };
+        var waitOn = Wait?.Kind == WaitKind.WindowPresent
+            ? Program(Wait.Value)
+            : Wait?.Target?.Name ?? Wait?.Target?.AutomationId ?? "";
+
+        return new StepShape(
+            Kind.ToString(),
+            Program(Kind == StepKind.Launch ? Text : Target?.Process),
+            control,
+            string.Join("+", Keys ?? new List<string>()),
+            waitKind,
+            waitOn);
+    }
+
     /// <summary>A program as a person writes it: no extension, no path.</summary>
     private static string Program(string? process)
     {
@@ -110,6 +144,12 @@ public sealed class Step
     }
 }
 
+/// <summary>An assertion as fields rather than a sentence. See <see cref="Assertion.Shape"/>.</summary>
+public sealed record AssertionShape(string Kind, string Value, string Control, string Program);
+
+/// <summary>A step as fields rather than a sentence. See <see cref="Step.Shape"/>.</summary>
+public sealed record StepShape(string Kind, string Program, string Control, string Keys, string Wait, string WaitOn);
+
 public enum AssertionKind
 {
     WindowPresent,
@@ -127,6 +167,17 @@ public sealed class Assertion
     public string Value { get; set; } = "";
     public ElementTarget? Target { get; set; }
     public string Describe() => Target is null ? $"{Kind}(\"{Value}\")" : $"{Kind}(\"{Value}\" on {Target.Describe()})";
+
+    /// <summary>
+    /// The assertion as fields, for the same reason <see cref="Step.Shape"/> exists: "ProcessRunning(\"notepad\")" is a
+    /// function call, and a person reading a card in Arabic should get a sentence in Arabic.
+    /// </summary>
+    public AssertionShape Shape()
+    {
+        var control = Target?.Name;
+        if (string.IsNullOrWhiteSpace(control)) control = Target?.AutomationId ?? "";
+        return new AssertionShape(Kind.ToString(), Value, control, Target?.Process ?? "");
+    }
 }
 
 public enum ParameterKind

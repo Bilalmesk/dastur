@@ -99,6 +99,9 @@ public sealed class UiBridge
                     index = s.Index + 1,
                     // The plain line is what a person reads; the exact one sits under it for whoever needs it.
                     plain = s.Plainly(),
+                    // The same step as fields, so the window can say it in the language it is in rather than showing an
+                    // English sentence inside an Arabic card. `plain` stays for anything that has no shape.
+                    shape = s.Shape(),
                     text = s.Describe(),
                     note = s.Destructive ? "changes something" : s.Healed is { Count: > 0 } ? "repaired by the healer" : "",
                     state = s.Healed is { Count: > 0 } ? "heal" : "ok",
@@ -135,6 +138,8 @@ public sealed class UiBridge
                     confidence = l.Confidence,
                 }),
                 assertionText = skill.Assertions.Select(a => a.Describe()),
+                // And the same assertions as fields, for a window that says them in its own language.
+                assertionShapes = skill.Assertions.Select(a => a.Shape()),
                 history = runs.TakeLast(3).Reverse().Select(r => new
                 {
                     at = When(r.StartedAt),

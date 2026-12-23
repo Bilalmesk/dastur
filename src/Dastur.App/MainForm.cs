@@ -1018,6 +1018,9 @@ public sealed class MainForm : Form
 
             // Each step goes to the page as it happens, so a person watching sees the work rather than a spinner.
             var wantPictures = Dastur.Core.Store.ModelSettings.Load(_library.Root).Evidence;
+            // Each step's fields, so the line a person watches arrive during a run is in their language too. Read once,
+            // before the run: the file does not change under it, and a lookup per step would be a read per step.
+            var stepShapes = skill.Steps.ToDictionary(x => x.Index, x => x.Shape());
             var result = new SkillRunner(_library).Run(skill, trigger: trigger,
                 healer: null, evidence: wantPictures, shouldStop: () => _stopRequested, onStep: step =>
                 BeginInvoke(new Action(() => Post(new
@@ -1029,6 +1032,7 @@ public sealed class MainForm : Form
                     index = step.Index,
                     text = step.Step,
                     plain = step.Plain,
+                    shape = stepShapes.TryGetValue(step.Index, out var shape) ? shape : null,
                     ok = step.Ok,
                     ms = step.ElapsedMs,
                 }))),
@@ -4177,6 +4181,12 @@ public sealed class MainForm : Form
             // no surface may say one while another says the other. That is enforced here rather than trusted: every
             // Arabic string the window can show is called with sample arguments and read for the Latin spelling, so a
             // ninth string added later cannot land in the wrong form without this failing.
+            // What the panel actually says, in the language the window is in. The strings table can be all Arabic while
+            // the sentences the engine builds are English - which is exactly what a fresh Arabic install showed: a card
+            // named "notepad note" with "open notepad", type into "Text Editor", and ProcessRunning("notepad") under it,
+            // in the middle of Arabic. So this reads the lines on the screen, not the table.
+            StepSentences = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(stepSentencesToken())"), 240);
+
             LatinInArabic = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const bad = []; const ar = strings.ar;" +
                 " for (const k of Object.keys(ar)) {" +
@@ -4355,6 +4365,9 @@ public sealed class MainForm : Form
 
     /// <summary>Arabic strings that spell a name in Latin letters, which the language rule forbids: "none" or a list.</summary>
     public string LatinInArabic { get; private set; } = "";
+
+    /// <summary>Whether the step and assertion lines on screen are in the window's language. See the measurement.</summary>
+    public string StepSentences { get; private set; } = "";
 
     /// <summary>What the next slot on the shelf says, and whether it was counted as a skill.</summary>
     public string AddTile { get; private set; } = "";

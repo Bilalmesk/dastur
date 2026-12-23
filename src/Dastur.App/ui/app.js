@@ -132,6 +132,26 @@ const strings = {
     // The version is put in by renderUpdate, isolated so a number does not jump sides in an Arabic line.
     updateSays: (v) => `A newer Dastur is out: ${v}`,
     updateGet: "Download",
+    // Steps and assertions, said in the language the window is in. The engine's own sentences are English and stay
+    // that way in the log and the command line; a card a person reads is not a log.
+    it: "it",
+    inProgram: (p) => ` in ${p}`,
+    stepOpen: (p) => `open ${p}`,
+    stepPress: (c, w) => `press ${c}${w}`,
+    stepFocus: (c, w) => `put the cursor in ${c}${w}`,
+    stepType: (c, w) => `type into ${c}${w}`,
+    stepClick: (c, w) => `click ${c}${w}`,
+    stepKeys: (k) => `press ${k}`,
+    stepWaitWindow: (p) => `wait for ${p} to open`,
+    stepWaitElement: (c) => `wait for ${c} to appear`,
+    stepWaitGone: (c) => `wait for ${c} to go away`,
+    stepWaitMoment: "wait a moment",
+    assertWindow: (v) => `the window ${v} is on screen`,
+    assertText: (v, c) => `${v} is in ${c}`,
+    assertElement: (c) => `${c} is on screen`,
+    assertValue: (c, v) => `${c} reads ${v}`,
+    assertFile: (v) => `the file ${v} exists`,
+    assertProcess: (p) => `${p} is running`,
   },
   ar: {
     dir: "rtl",
@@ -260,6 +280,24 @@ const strings = {
     stepNoPicture: "لا صورة لهذه الخطوة.",
     updateSays: (v) => `صدر إصدار أحدث من دستور: ${v}`,
     updateGet: "تنزيل",
+    it: "العنصر",
+    inProgram: (p) => ` في ${p}`,
+    stepOpen: (p) => `افتح ${p}`,
+    stepPress: (c, w) => `اضغط ${c}${w}`,
+    stepFocus: (c, w) => `ضع المؤشر في ${c}${w}`,
+    stepType: (c, w) => `اكتب في ${c}${w}`,
+    stepClick: (c, w) => `انقر ${c}${w}`,
+    stepKeys: (k) => `اضغط ${k}`,
+    stepWaitWindow: (p) => `انتظر حتى يُفتح ${p}`,
+    stepWaitElement: (c) => `انتظر حتى يظهر ${c}`,
+    stepWaitGone: (c) => `انتظر حتى يختفي ${c}`,
+    stepWaitMoment: "انتظر لحظة",
+    assertWindow: (v) => `النافذة ${v} على الشاشة`,
+    assertText: (v, c) => `${v} موجود في ${c}`,
+    assertElement: (c) => `${c} على الشاشة`,
+    assertValue: (c, v) => `${c} يعرض ${v}`,
+    assertFile: (v) => `الملف ${v} موجود`,
+    assertProcess: (p) => `${p} قيد التشغيل`,
   },
 };
 
@@ -351,6 +389,78 @@ function applyLanguage() {
 // A skill that has run and needed no decisions is not a skill that has never run: the two sentences are different,
 // and the wrong one makes a person think the run was lost.
 const hasRun = (skill) => skill.hasRun === true || (skill.hasRun === undefined && skill.status !== "never");
+
+// Machine text - a program, a control's name, a typed value - is put in a left-to-right island: an Arabic sentence
+// carrying a Latin program name must not reorder it, and a control named in Arabic must stay Arabic. The quotes are the
+// language's own, because a straight quote inside Arabic text reads like a symbol that fell in.
+// In an English window nothing can reorder, and the isolation span only adds a hair of space inside the quotes.
+const lit = (x) => (lang === "ar" ? `<span class="ltr">${esc(x)}</span>` : esc(x));
+const q = (x) => (lang === "ar" ? `«${x}»` : `"${x}"`);
+
+// A step as the fields the app sent, in the window's language. The English sentence the engine builds is still there,
+// under this one in small type: it is what the run log says and what a bug report should quote.
+function stepSaid(s) {
+  if (!s || !s.shape) return esc(s ? s.plain || s.text : "");
+  const L = t();
+  const shape = s.shape;
+  const control = shape.control ? q(lit(shape.control)) : L.it;
+  const where = shape.program ? L.inProgram(lit(shape.program)) : "";
+  switch (shape.kind) {
+    case "Launch": return L.stepOpen(lit(shape.program));
+    case "Invoke": return L.stepPress(control, where);
+    case "Focus": return L.stepFocus(control, where);
+    case "SetText": return L.stepType(control, where);
+    case "Click": return L.stepClick(control, where);
+    case "Keys": return L.stepKeys(lit(shape.keys));
+    case "Wait":
+      switch (shape.wait) {
+        case "window": return L.stepWaitWindow(lit(shape.waitOn));
+        case "element": return L.stepWaitElement(q(lit(shape.waitOn)));
+        case "gone": return L.stepWaitGone(q(lit(shape.waitOn)));
+        default: return L.stepWaitMoment;
+      }
+    default: return esc(s.plain || s.text);
+  }
+}
+
+// The same for what a skill promises at the end. "ProcessRunning(\"notepad\")" is a function call, and a person who
+// reads Arabic should not be handed one.
+function assertionSaid(a, fallback) {
+  if (!a) return esc(fallback || "");
+  const L = t();
+  const value = q(lit(a.value || ""));
+  const control = a.control ? q(lit(a.control)) : L.it;
+  switch (a.kind) {
+    case "WindowPresent": return L.assertWindow(value);
+    case "TextPresent": return L.assertText(value, control);
+    case "ElementPresent": return L.assertElement(control);
+    case "ElementValue": return L.assertValue(control, value);
+    case "FileExists": return L.assertFile(value);
+    case "ProcessRunning": return L.assertProcess(lit(a.program || a.value || ""));
+    default: return esc(fallback || "");
+  }
+}
+
+// Whether the panel's own lines are in the window's language, as one token the app can read: "ok:<steps>+<asserts>",
+// "bad:<count>:<the first line that is wrong>", or "none" when there is nothing to read. The strings table being Arabic
+// is not the question - a card named "notepad note" with "open notepad" under it is all-Arabic strings and still an
+// English card, which is what a fresh Arabic install showed. This asks the lines themselves.
+function stepSentencesToken() {
+  const arabic = /[\u0600-\u06FF]/;
+  const english = /(open |type into|press |wait for |click |put the cursor|is on screen|is running)/i;
+  const steps = [...document.querySelectorAll(".panel .steplist .what")]
+    .map((e) => ((e.childNodes[0] || {}).textContent || "").trim());
+  // The assertions section by its own title, not every list item: the decisions and the learned entries are the
+  // policy's own English prose, which is a separate piece of work.
+  const want = (strings[lang] || {}).assertionsTitle || "Assertions";
+  const block = [...document.querySelectorAll(".panel .assert")]
+    .find((d) => ((d.querySelector(".t") || {}).textContent || "").trim() === want);
+  const asserts = block ? [...block.querySelectorAll("li")].map((li) => li.textContent.replace("\u2713", "").trim()) : [];
+  const lines = [...steps, ...asserts];
+  if (!lines.length) return "none";
+  const bad = lines.filter((t) => !arabic.test(t) || english.test(t));
+  return bad.length ? `bad:${bad.length}:${bad[0]}` : `ok:${steps.length}+${asserts.length}`;
+}
 
 function statusPill(skill) {
   return `<div class="pill ${skill.status}">${esc(t()[skill.status])}</div>`;
@@ -444,7 +554,7 @@ function panel(skill) {
     const failed = skill.failedStep === s.index;
     return `<div class="step${failed ? " failed" : ""}">
       <div class="n ${failed ? "bad" : s.state}">${s.index}</div>
-      <div class="what">${esc(s.plain || s.text)}<small class="ltr">${esc(s.text)}</small>${
+      <div class="what">${stepSaid(s)}<small class="ltr">${esc(s.text)}</small>${
         s.note ? `<small>${esc(s.note)}</small>` : ""
       }${s.found ? `<small class="found">${esc(t().foundIt(s.found))}</small>` : ""}${
         s.used ? `<small class="found">${esc(t().usedIt(s.used))}</small>` : ""
@@ -455,7 +565,10 @@ function panel(skill) {
     </div>`;
   }).join("");
 
-  const assertions = skill.assertionText.map((a) => `<li><span class="tick">✓</span>${text(a)}</li>`).join("");
+  const shapes = skill.assertionShapes || [];
+  const assertions = skill.assertionText
+    .map((a, i) => `<li><span class="tick">✓</span>${shapes[i] ? assertionSaid(shapes[i], a) : text(a)}</li>`)
+    .join("");
 
   // A green tick beside "Failed" is the window saying two things at once. The mark follows the run.
   const mark = (status) => status === "failed" ? `<span class="tick failed">✕</span>`
@@ -991,11 +1104,18 @@ const demo = {
         { step: 4, why: "the only button that saves", consultant: "qwen2.5vl:3b", confidence: 0.75 },
       ],
       stepDetail: [
-        { index: 1, text: "Open Notepad", note: "", state: "ok" },
-        { index: 2, text: "Type into Text editor", note: "", state: "ok" },
-        { index: 3, text: "Click Save", note: "", state: "ok" },
-        { index: 4, text: "Press Ctrl+S", note: "", state: "ok" }],
+        { index: 1, text: "Open Notepad", note: "", state: "ok",
+          shape: { kind: "Launch", program: "notepad", control: "", keys: "", wait: "", waitOn: "" } },
+        { index: 2, text: "Type into Text editor", note: "", state: "ok",
+          shape: { kind: "SetText", program: "notepad", control: "Text Editor", keys: "", wait: "", waitOn: "" } },
+        { index: 3, text: "Click Save", note: "", state: "ok",
+          shape: { kind: "Invoke", program: "notepad", control: "Save", keys: "", wait: "", waitOn: "" } },
+        { index: 4, text: "Press Ctrl+S", note: "", state: "ok",
+          shape: { kind: "Keys", program: "notepad", control: "", keys: "ctrl+s", wait: "", waitOn: "" } }],
       assertionText: ["window \"Untitled - Notepad\" is on screen", "\"Text editor\" reads \"hello from Dastur\""],
+      assertionShapes: [
+        { kind: "WindowPresent", value: "Untitled - Notepad", control: "", program: "" },
+        { kind: "TextPresent", value: "hello from Dastur", control: "Text Editor", program: "notepad" }],
       history: [{ atIso: new Date(Date.now() - 50 * 60000).toISOString(), status: "verified", ms: 438 }] },
     { id: "rename-invoices", name: "Rename this month's invoices", steps: 7, assertions: 3, hotkey: "Ctrl Alt 2", status: "healed",
       statusText: "Verified, healed", lastRunAt: new Date(Date.now() - 30 * 3600000).toISOString(), ms: 1100, stepDetail: [
@@ -1228,7 +1348,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     // A step the app refused stays in the list, dimmed: it happened, and it is not one of the steps that were kept.
     if (message.refused) line.className = "refused";
     line.innerHTML = `<span class="n ${message.ok ? "ok" : "bad"}">${message.index}</span>` +
-      `<span class="t">${esc(message.plain || message.text || "")}</span>` +
+      `<span class="t">${stepSaid({ shape: message.shape, plain: message.plain, text: message.text })}</span>` +
       // A step that was never measured shows no time: "0 ms" reads as instant, and nothing about that step was instant.
       (message.ms > 0 ? `<span class="ms ltr">${message.ms} ms</span>` : "");
     list.append(line);
@@ -1277,7 +1397,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     live.hidden = false;
     const line = document.createElement("li");
     line.innerHTML = `<span class="n ${message.ok ? "ok" : "bad"}">${message.index}</span>` +
-      `<span class="t">${esc(message.plain || message.text || "")}</span>` +
+      `<span class="t">${stepSaid({ shape: message.shape, plain: message.plain, text: message.text })}</span>` +
       `<span class="ms ltr">${message.ms} ms</span>`;
     live.append(line);
     live.scrollTop = live.scrollHeight;

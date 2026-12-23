@@ -263,7 +263,7 @@ jobs:
           # The picture of the Ask view: the window gets out of the way while the model works, so the app takes it
           # after it comes back. Nobody has seen this screen with a real model behind it, and a step list that is
           # drawn wrongly cannot be read out of a JSON field.
-          $askShot = Join-Path $env:RUNNER_TEMP "selftest-ask-model-ask.png"
+          $askShot = Join-Path $env:RUNNER_TEMP "selftest-ask-model-answered.png"
           if (-not (Test-Path $askShot)) { throw "the ask finished but no picture of the Ask view was taken: $said" }
           Say "the picture of the Ask view: $askShot ($((Get-Item $askShot).Length) bytes)"
 
@@ -285,7 +285,7 @@ jobs:
           name: ask-window-evidence
           path: |
             ${{ runner.temp }}/selftest-ask-model.json
-            ${{ runner.temp }}/selftest-ask-model-ask.png
+            ${{ runner.temp }}/selftest-ask-model-answered.png
             ${{ runner.temp }}/ask-proof.txt
             ${{ runner.temp }}/dastur-ask-note.txt
             ${{ runner.temp }}/ask-install.txt

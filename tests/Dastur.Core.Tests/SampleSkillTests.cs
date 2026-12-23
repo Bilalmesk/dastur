@@ -131,3 +131,104 @@ public class LibraryRootTests
         }
     }
 }
+
+/// <summary>
+/// A step and an assertion as fields, so a window that is not in English can say them in its own language. The engine's
+/// sentences stay English - that is what a log should be - but a card a person reads in Arabic must not carry them.
+/// </summary>
+public class ShapeTests
+{
+    private static ElementTarget Editor => new()
+    {
+        Process = "notepad", ControlType = "Document", Name = "Text Editor", AutomationId = "15",
+    };
+
+    [Fact]
+    public void A_launch_names_the_program_and_nothing_else()
+    {
+        var shape = new Step { Kind = StepKind.Launch, Text = "notepad.exe" }.Shape();
+
+        Assert.Equal("Launch", shape.Kind);
+        Assert.Equal("notepad", shape.Program);
+        Assert.Equal("", shape.Control);
+    }
+
+    [Fact]
+    public void Typing_names_the_control_it_types_into_and_the_program_it_is_in()
+    {
+        var shape = new Step { Kind = StepKind.SetText, Target = Editor, Text = "hello" }.Shape();
+
+        Assert.Equal("SetText", shape.Kind);
+        Assert.Equal("notepad", shape.Program);
+        // The control's own name, as it was found: on an Arabic Windows that is the Arabic name, and it is the one word
+        // here that must not be translated.
+        Assert.Equal("Text Editor", shape.Control);
+    }
+
+    [Fact]
+    public void A_control_with_no_name_is_named_by_its_automation_id()
+    {
+        var shape = new Step
+        {
+            Kind = StepKind.Invoke,
+            Target = new ElementTarget { Process = "notepad", ControlType = "Button", AutomationId = "save" },
+        }.Shape();
+
+        Assert.Equal("save", shape.Control);
+    }
+
+    [Fact]
+    public void A_key_chord_is_the_keys_themselves()
+    {
+        var shape = new Step { Kind = StepKind.Keys, Keys = new List<string> { "ctrl", "s" } }.Shape();
+
+        Assert.Equal("ctrl+s", shape.Keys);
+    }
+
+    [Theory]
+    [InlineData(WaitKind.WindowPresent, "window")]
+    [InlineData(WaitKind.ElementPresent, "element")]
+    [InlineData(WaitKind.ElementGone, "gone")]
+    [InlineData(WaitKind.Delay, "moment")]
+    public void A_wait_says_which_kind_it_is(WaitKind kind, string expected)
+    {
+        var shape = new Step
+        {
+            Kind = StepKind.Wait,
+            Wait = new WaitFor { Kind = kind, Value = "notepad", Target = Editor },
+        }.Shape();
+
+        Assert.Equal(expected, shape.Wait);
+    }
+
+    [Fact]
+    public void A_wait_for_a_window_names_the_program_and_a_wait_for_a_control_names_the_control()
+    {
+        var window = new Step { Kind = StepKind.Wait, Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "notepad.exe" } }.Shape();
+        var element = new Step { Kind = StepKind.Wait, Wait = new WaitFor { Kind = WaitKind.ElementPresent, Target = Editor } }.Shape();
+
+        Assert.Equal("notepad", window.WaitOn);
+        Assert.Equal("Text Editor", element.WaitOn);
+    }
+
+    [Theory]
+    [InlineData(AssertionKind.ProcessRunning, "notepad")]
+    [InlineData(AssertionKind.WindowPresent, "Untitled - Notepad")]
+    [InlineData(AssertionKind.FileExists, "C:\\notes.txt")]
+    public void An_assertion_is_fields_rather_than_a_function_call(AssertionKind kind, string value)
+    {
+        var shape = new Assertion { Kind = kind, Value = value }.Shape();
+
+        Assert.Equal(kind.ToString(), shape.Kind);
+        Assert.Equal(value, shape.Value);
+    }
+
+    [Fact]
+    public void An_assertion_about_a_control_carries_that_control()
+    {
+        var shape = new Assertion { Kind = AssertionKind.TextPresent, Value = "hello", Target = Editor }.Shape();
+
+        Assert.Equal("Text Editor", shape.Control);
+        Assert.Equal("notepad", shape.Program);
+    }
+}

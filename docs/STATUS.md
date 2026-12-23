@@ -2073,3 +2073,33 @@ and the Ask one is added to the upload list.
 
 The layout of the line, in both directions, was looked at before the next run: rendered from the page in a browser, not
 from the installed app, English and Arabic, with the button at the far end of the sentence in each.
+
+## The panel in the window's own language
+
+A fresh install on an Arabic Windows opened in Arabic and then showed a card named **notepad note**, with
+**open notepad**, **type into "Text Editor" in notepad** and **ProcessRunning("notepad")** under it. The strings table
+was entirely Arabic; the sentences were the engine's, and the engine's sentences are English, which is right for a log
+and wrong for a card a person reads. A translated window around English steps is not an Arabic window.
+
+The step and the assertion are now sent to the window as fields - the kind, the program, the control's own name, the
+keys - and the window says them in the language it is in: "اكتب في «Text Editor» في notepad", "النافذة «Untitled -
+Notepad» على الشاشة". The engine's English sentence is still on the card, small, under the sentence a person reads:
+that is what the run log says and what a bug report should quote. A control's own name is passed through as it was
+found, because on an Arabic Windows that name is Arabic and it is the one word here that must not be translated.
+
+What is measured, and how it was shown to be able to fail: the app asks the page for one token about the lines it has
+drawn - `ok:<steps>+<assertions>`, `bad:<count>:<the first line that is wrong>`, or `none` - where a line counts as
+wrong if it has no Arabic letter in it or still carries an English step verb. Run against the page as it was before this
+change, in Arabic, the token was **bad:6:open notepad**; against the page now it is **ok:4+2**. In an English window the
+same token is **bad:6**, which is why it is only read where the window is Arabic - it is not a check that can pass by
+saying nothing. The installer job requires `^ok:` on the Arabic window it already photographs.
+
+Still English in an Arabic window, and not touched here: the "why it went there" reasons ("the Save button is at
+1146,88, exactly where the skill put it") and the "learned on this screen" notes. Those are the targeting policy's own
+prose, and they need the same treatment the steps just had.
+
+One more thing went red on the way, and it was mine: renaming the Ask check's picture from `selftest-ask-ask.png` to
+`selftest-ask-answered.png` broke the "ask in the window" job, which was looking for `selftest-ask-model-ask.png` by the
+old name. The fix is the next commit on top - the file that job looks for is named after what it now publishes - and the
+lesson is the one this file keeps recording: a file renamed in one place is a claim broken in another.
+
