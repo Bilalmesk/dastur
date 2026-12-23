@@ -1919,6 +1919,11 @@ Bilal looked at the wizard picture for a second and asked why the installer's ic
 Menu shortcut, the desktop shortcut, the installer's title bar and the entry in Apps and Features all showed a picture
 of some other program - while the app's own screenshots showed the green mark with the Arabic dal.
 
+**Proved on the run for `cdb2794`:** the installer's own title bar carries the green mark with the white dal, at 16 px,
+and the wizard around it is Arabic from the title to the buttons. The picture is `setup-wizard.png` on the evidence
+branch. The MSI's wizard window, for the record, has no icon at all - Windows Installer draws that window itself - but
+the entry in Apps and Features does, from the same file.
+
 `scripts/make-icon.py` draws the icon now from the same numbers the page draws the mark from - the accent `#0E6A5B`, a
 7-in-22 corner, the dal - at every size Windows asks for, with a larger letter at 16 and 24 pixels where a faithful
 scale is a smudge. The same script draws the installer's own panel and corner image from that mark, so the wizard and
