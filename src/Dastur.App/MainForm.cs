@@ -158,7 +158,8 @@ public sealed class MainForm : Form
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
-        string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null)
+        string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
+        bool ignoreMinimum = false)
     {
         _crashOnPurpose = crashOnPurpose;
         _updateUrl = string.IsNullOrWhiteSpace(updateUrl) ? Dastur.Core.Updates.UpdateCheck.DefaultUrl : updateUrl;
@@ -205,11 +206,17 @@ public sealed class MainForm : Form
         // minimum is the thing that is wrong.
         if (forcedSize is { } forced)
         {
-            minWidth = Math.Min(minWidth, forced.Width);
-            minHeight = Math.Min(minHeight, forced.Height);
+            // The minimum is the floor the layout can survive, and it stays unless the check asks for it to be ignored -
+            // a measurement of a size below the floor, not a smaller window a person could end up with.
+            if (ignoreMinimum)
+            {
+                minWidth = Math.Min(minWidth, forced.Width);
+                minHeight = Math.Min(minHeight, forced.Height);
+            }
             placement = new Dastur.Core.Store.WindowPlacement
             {
-                X = placement.X, Y = placement.Y, Width = forced.Width, Height = forced.Height,
+                X = placement.X, Y = placement.Y,
+                Width = Math.Max(forced.Width, minWidth), Height = Math.Max(forced.Height, minHeight),
                 Maximized = placement.Maximized,
             };
         }

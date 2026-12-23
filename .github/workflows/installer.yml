@@ -214,7 +214,7 @@ jobs:
               $narrow = Join-Path $env:RUNNER_TEMP "selftest-narrow-$size"
               Remove-Item "$narrow.json" -ErrorAction SilentlyContinue
               Remove-Item "$narrow.png" -ErrorAction SilentlyContinue
-              Start-Process -FilePath $exe -ArgumentList "--selftest", $narrow, "--size", $size | Out-Null
+              Start-Process -FilePath $exe -ArgumentList "--selftest", $narrow, "--size", $size, "--ignore-minimum" | Out-Null
               $deadline = (Get-Date).AddSeconds(170)
               while ((Get-Date) -lt $deadline -and -not (Test-Path "$narrow.json")) { Start-Sleep -Seconds 2 }
               if (-not (Test-Path "$narrow.json")) { throw "the window never wrote its report at $size" }
@@ -235,6 +235,25 @@ jobs:
               }
             }
             Say "the audit holds at 800x660 and at 640x560 as well, with the probes catching a planted fault at each size"
+
+            # And the floor itself: a window asked for at 400x300 comes out no smaller than the minimum the layout can
+            # survive. A program that lets a person drag it into a size it cannot draw is the fault the minimum exists
+            # to prevent, so the minimum is proved rather than assumed.
+            $floor = Join-Path $env:RUNNER_TEMP "selftest-floor"
+            Remove-Item "$floor.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $floor, "--size", "400x300" | Out-Null
+            $deadline = (Get-Date).AddSeconds(170)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$floor.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$floor.json")) { throw "the window never wrote its report when asked for 400x300" }
+            $floorJson = (Get-Content "$floor.json" -Raw) | ConvertFrom-Json
+            Say "asked for 400x300, the window came out $($floorJson.windowWidth)x$($floorJson.windowHeight)"
+            if ([int]$floorJson.windowWidth -lt 900 -or [int]$floorJson.windowHeight -lt 600) {
+              throw "the window let itself be made $($floorJson.windowWidth)x$($floorJson.windowHeight), which is below the floor the layout is built for"
+            }
+            if ($floorJson.layoutAudit -ne "clean" -or $floorJson.viewFits -ne "fits") {
+              throw "at its floor the window's audit said '$($floorJson.layoutAudit)' and '$($floorJson.viewFits)'"
+            }
+            Say "the floor holds: the window stops at $($floorJson.windowWidth)x$($floorJson.windowHeight) and is clean there"
 
             Say "asking the installed app to prove it draws"
             $proof = Join-Path $env:RUNNER_TEMP "selftest.png"
@@ -1488,6 +1507,8 @@ jobs:
             ${{ runner.temp }}/selftest-narrow-800x660.png
             ${{ runner.temp }}/selftest-narrow-640x560.json
             ${{ runner.temp }}/selftest-narrow-640x560.png
+            ${{ runner.temp }}/selftest-floor.json
+            ${{ runner.temp }}/selftest-floor.png
             ${{ runner.temp }}/selftest-teach.json
             ${{ runner.temp }}/selftest-background.png
             ${{ runner.temp }}/selftest-background-repair.png

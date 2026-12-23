@@ -62,7 +62,10 @@ internal static class Program
             Arg(args, "--stub-model"), observeGap, machineLang, updateUrl, updateTo, crashOnPurpose,
             // The size a check asks for: a person's window is whatever their screen gives them, and the sizes nobody
             // measured are the ones they use.
-            Arg(args, "--size") is { } sizeText ? SizeOf(sizeText) : null);
+            Arg(args, "--size") is { } sizeText ? SizeOf(sizeText) : null,
+            // Only for the measurement of a size below the floor the window is allowed to be. A smaller window a person
+            // could end up with is what the minimum exists to prevent, so it takes a second flag to ask for one.
+            args.Contains("--ignore-minimum"));
 
         if (editTo is not null)
         {

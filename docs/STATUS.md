@@ -1581,12 +1581,18 @@ drags a window around, and the size nobody measured is the size they will use: t
 less a margin on a screen smaller than that, so 964 is already below the minimum and nothing has ever measured a
 narrower one.
 
-`--size WxH` opens the window at a size a check asks for, and lowers the minimum with it, because the point is to measure
-a size the minimum would otherwise refuse. The installer job now runs the whole audit at **800x660** and at **640x560**
-as well, and each run requires the same four things at that size: the audit clean, the planted out-of-place box caught,
-nothing wider than the view, and the planted too-wide box caught - plus no error from the page. Each writes its own
-report and picture into the evidence (`selftest-narrow-800x660.*`, `selftest-narrow-640x560.*`). Its first run is in
-flight; if the layout breaks at 800, the minimum is the thing that is wrong, and that is what this is for.
+`--size WxH` opens the window at a size a check asks for, and the window still stops at its minimum: a size below the
+floor comes out at the floor, which is a claim of its own and the installer job now proves it (asked for 400x300, the
+window has to come out no smaller than 900x600, and clean there). A second flag, `--ignore-minimum`, is the only way to
+measure below the floor, and only the measurement uses it - a smaller window a person could end up with is exactly what
+the minimum exists to prevent, so it cannot happen by accident.
+
+With it, the job runs the whole audit at **800x660** and at **640x560** and requires the same four things at each size:
+the audit clean, the planted out-of-place box caught, nothing wider than the view, and the planted too-wide box caught,
+plus no error from the page. Each writes its own report and picture into the evidence (`selftest-narrow-800x660.*`,
+`selftest-narrow-640x560.*`, `selftest-floor.*`). Its first run is in flight. What those numbers decide: if the layout
+holds at 800 the floor can be argued down to 800 deliberately, and if it does not, the floor stands where it is and the
+run that measures below it goes. The one thing that does not happen is the floor moving to make a red go green.
 
 ## The window measures its own layout, in both languages
 
