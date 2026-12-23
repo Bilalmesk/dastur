@@ -13,6 +13,11 @@ public sealed record ScreenInfo(int Width, int Height, double DpiScale)
 
     public string Describe() => IsKnown ? $"{Width}x{Height} at {DpiScale:0.##}x" : "an unknown screen";
 
+    /// <summary>The screen as a person reads it in a sentence: the size, and the scale only when it is not 1.</summary>
+    public string Plain() => IsKnown
+        ? (Math.Abs(DpiScale - 1) < 0.01 ? $"{Width}x{Height}" : $"{Width}x{Height} at {DpiScale:0.##}x")
+        : "an unknown screen";
+
     public bool SameAs(ScreenInfo other) =>
         IsKnown && other.IsKnown && Width == other.Width && Height == other.Height &&
         Math.Abs(DpiScale - other.DpiScale) < 0.01;
@@ -70,7 +75,18 @@ public sealed record Decision(
     double Confidence,
     string Reason,
     FoundElement? Element = null,
-    PolicyQuestion? Question = null);
+    PolicyQuestion? Question = null,
+    WhyShape? Why = null);
+
+/// <summary>A control as a person names it: its name, or its automation id when it has no name.</summary>
+internal static class WhyWords
+{
+    public static string ControlOf(ElementTarget? target)
+    {
+        if (target is null) return "";
+        return !string.IsNullOrWhiteSpace(target.Name) ? target.Name : target.AutomationId ?? "";
+    }
+}
 
 /// <summary>What one step of a run decided, kept in the run's record so the history can explain itself.</summary>
 public sealed class StepDecision
@@ -81,7 +97,28 @@ public sealed class StepDecision
     public double Confidence { get; set; }
     public string Reason { get; set; } = "";
     public bool Learned { get; set; }
+
+    /// <summary>
+    /// The same explanation as fields, for a window that is not in English. Absent in records written before it existed,
+    /// which is why the page falls back to <see cref="Reason"/>: an old run still explains itself, in English.
+    /// </summary>
+    public WhyShape? Why { get; set; }
 }
+
+/// <summary>
+/// Why a step went where it went, as fields rather than a sentence: the control, where it was found, what the screen is,
+/// and - for a screen that was worked out before - what the model said and when. The kinds are the sentences the policy
+/// knows how to say; anything not here falls back to the English sentence.
+/// </summary>
+public sealed record WhyShape(
+    string Kind,
+    string Control = "",
+    string ControlType = "",
+    string Where = "",
+    string Screen = "",
+    string LearnedWhy = "",
+    string LearnedOn = "",
+    string Consultant = "");
 
 /// <summary>Everything the policy is allowed to look at when it decides.</summary>
 public sealed class PolicyContext
@@ -182,16 +219,22 @@ public sealed class GeometryRule : IPolicyRule
             return new Decision(Name, PolicyOutcome.Act, 0.97,
                 $"{wanted.Describe()} is {ax},{ay} inside its window, which is now at {window.X},{window.Y} on " +
                 $"{context.Screen.Describe()}: the window moved, the control did not",
-                match);
+                match,
+                Why: new WhyShape("window-moved", WhyWords.ControlOf(wanted), wanted.ControlType,
+                    Where: $"{ax},{ay}", Screen: context.Screen.Plain()));
         }
 
         return atRecorded
             ? new Decision(Name, PolicyOutcome.Act, 0.99,
                 $"{wanted.Describe()} is at {where} on {context.Screen.Describe()}, exactly where the skill put it",
-                match)
+                match,
+                Why: new WhyShape("where-recorded", WhyWords.ControlOf(wanted), wanted.ControlType,
+                    Where: where, Screen: context.Screen.Plain()))
             : new Decision(Name, PolicyOutcome.Act, 0.9,
                 $"{wanted.Describe()} is on {context.Screen.Describe()} where the skill recorded it, though the window moved",
-                match);
+                match,
+                Why: new WhyShape("screen-moved", WhyWords.ControlOf(wanted), wanted.ControlType,
+                    Where: where, Screen: context.Screen.Plain()));
     }
 
     private static ScreenInfo SkillScreen(Skill skill) =>
@@ -218,7 +261,10 @@ public sealed class DescriptionRule : IPolicyRule
             byId
                 ? $"{wanted.Describe()} was found by its automation id, so it is the same control even though the screen is not the recorded one"
                 : $"{wanted.Describe()} was found by name and type on {context.Screen.Describe()}",
-            unique.Element);
+            unique.Element,
+            Why: new WhyShape(byId ? "by-id" : "by-name", WhyWords.ControlOf(wanted), wanted.ControlType,
+                Where: found.LastBounds is { } at ? $"{at.X},{at.Y}" : "",
+                Screen: context.Screen.Plain()));
     }
 }
 
@@ -233,7 +279,8 @@ public sealed class WindowRule : IPolicyRule
     public Decision? Consider(PolicyContext context) =>
         context.WindowOnScreen
             ? new Decision(Name, PolicyOutcome.Act, 0.6,
-                $"\"{context.Step.WindowTitle}\" is on screen, so the window is right and the control is not visible yet")
+                $"\"{context.Step.WindowTitle}\" is on screen, so the window is right and the control is not visible yet",
+                Why: new WhyShape("window-right", Screen: context.Step.WindowTitle ?? ""))
             : null;
 }
 
@@ -256,7 +303,9 @@ public sealed class ShapeRule : IPolicyRule
 
         return new Decision(Name, PolicyOutcome.Act, Math.Min(learned.Confidence, 0.9),
             $"this screen has been worked out before: {learned.Why} (learned {learned.At:yyyy-MM-dd} from {learned.Consultant})",
-            element);
+            element,
+            Why: new WhyShape("learned-before", WhyWords.ControlOf(learned.Target), learned.Target?.ControlType ?? "",
+                LearnedWhy: learned.Why, LearnedOn: learned.At.ToString("yyyy-MM-dd"), Consultant: learned.Consultant));
     }
 
     private static bool Same(ElementTarget a, ElementTarget b) =>

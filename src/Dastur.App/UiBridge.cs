@@ -130,6 +130,9 @@ public sealed class UiBridge
                     rule = d.Rule,
                     confidence = d.Confidence,
                     reason = d.Reason,
+                    // The same explanation as fields, for a window that is not in English. Old run records have no
+                    // shape, and the page falls back to the sentence above - an old run still explains itself.
+                    why = d.Why,
                     learned = d.Learned,
                 }),
 

@@ -2134,6 +2134,32 @@ id: on an Arabic machine it would have found nothing and reported a sample that 
 
 What is measured: a fresh library on a machine that speaks Arabic, in the installed app, has to write a sample named
 **مذكرة في المفكرة** whose typing step is Arabic, and the check reads both out of the file the app wrote. It is a read of
-the file rather than of the pixels, and the picture of that window is kept beside it. Its first run is the next one; until it
-comes back, this paragraph is the claim the check is held to, not a measured fact.
+the file rather than of the pixels, and the picture of that window is kept beside it. The run for a0a68d4 came back **green** with it, on the installed app: a fresh library on a machine that speaks Arabic
+wrote **مذكرة في المفكرة**, typing **ملاحظة بتاريخ {{today}}**, and the picture of that window is in the evidence at
+`selftest-arabic-first.png` - the card named in Arabic, its three steps in Arabic ("افتح notepad", "انتظر حتى يُفتح
+notepad", "اكتب في «Text Editor» في notepad") and both assertions in Arabic, with the engine's own English line kept
+small under each step.
+
+## Why it went there, in the window's language
+
+The panel's last English prose in an Arabic window was the explanation under each decision: "Document "Text Editor" #15
+in notepad was found by its automation id, so it is the same control even though the screen is not the recorded one".
+The rule, the confidence and the sentence were all English, in the one section a person opens when a run did something
+they did not expect.
+
+The policy now carries the same explanation as fields beside the sentence: which rule spoke, the control's own name,
+where it was found, the size of the screen, and - for a screen that was worked out before - the model's words, the date
+and the consultant. The window says it in its own language: "«Save» عند 1146,88 على 1920x1080، تماماً حيث وضعتها
+المهارة". The model's words are quoted rather than translated, because they are what the model said.
+
+What is covered: the four rules that explain an ordinary run - the control where the skill left it, the window that
+moved while the control did not, the control found by its automation id or by name and type, and a screen worked out
+before. What is not: the rule that asks a model, and the stop when no model is configured. Those still fall back to the
+English sentence, and a run recorded before these fields existed falls back to it too, which is why the page keeps both.
+
+How it is held: the policy tests that already prove each rule now also read the fields it produces (four of them, on the
+same runs), and the page's own sentences are checked by eye in both languages. It is not measured on the installed app
+in an Arabic window, because the Arabic window in that check has no run history - the card has never been run, so there
+is no decision to explain. That is a gap in the measurement, not in the feature, and it is written here rather than left
+to be assumed.
 

@@ -152,6 +152,15 @@ const strings = {
     assertValue: (c, v) => `${c} reads ${v}`,
     assertFile: (v) => `the file ${v} exists`,
     assertProcess: (p) => `${p} is running`,
+    // Why a step went where it went. The policy's own sentences are English and stay in the log; these are the same
+    // facts said in the window's language.
+    whyWhereRecorded: (c, w, s) => `${c} is at ${w} on ${s}, exactly where the skill put it`,
+    whyWindowMoved: (c, w, s) => `${c} is ${w} inside its window, on ${s}: the window moved, the control did not`,
+    whyScreenMoved: (c, s) => `${c} is on ${s} where the skill recorded it, though the window moved`,
+    whyById: (c) => `${c} was found by its automation id, so it is the same control even on a screen that is not the recorded one`,
+    whyByName: (c, s) => `${c} was found by name and type on ${s}`,
+    whyWindowRight: (w) => `the window ${w} is on screen, so the window is right and the control is not visible yet`,
+    whyLearnedBefore: (why, when, who) => `this screen has been worked out before: ${why} (learned ${when} from ${who})`,
   },
   ar: {
     dir: "rtl",
@@ -298,6 +307,13 @@ const strings = {
     assertValue: (c, v) => `${c} يعرض ${v}`,
     assertFile: (v) => `الملف ${v} موجود`,
     assertProcess: (p) => `${p} قيد التشغيل`,
+    whyWhereRecorded: (c, w, s) => `${c} عند ${w} على ${s}، تماماً حيث وضعتها المهارة`,
+    whyWindowMoved: (c, w, s) => `${c} عند ${w} داخل نافذتها، على ${s}: تحرّكت النافذة ولم يتحرّك العنصر`,
+    whyScreenMoved: (c, s) => `${c} على ${s} حيث سجّلتها المهارة، وإن كانت النافذة قد تحرّكت`,
+    whyById: (c) => `وُجد ${c} بمعرّف الأتمتة، فهو العنصر نفسه وإن لم تكن الشاشة هي المسجَّلة`,
+    whyByName: (c, s) => `وُجد ${c} بالاسم والنوع على ${s}`,
+    whyWindowRight: (w) => `النافذة ${w} على الشاشة، فالنافذة صحيحة والعنصر لم يظهر بعد`,
+    whyLearnedBefore: (why, when, who) => `عُرفت هذه الشاشة من قبل: ${why} (تعلّمها في ${when} من ${who})`,
   },
 };
 
@@ -462,6 +478,30 @@ function stepSentencesToken() {
   return bad.length ? `bad:${bad.length}:${bad[0]}` : `ok:${steps.length}+${asserts.length}`;
 }
 
+// Why a step went where it went, in the window's language, from the fields the policy sent. A run recorded before those
+// fields existed has only the English sentence, and that is what it gets: an old run still explains itself.
+function whySaid(d) {
+  const w = d.why;
+  if (!w || !w.kind) return esc(d.reason);
+  const L = t();
+  const control = w.control ? q(lit(w.control)) : L.it;
+  const where = w.where ? lit(w.where) : "";
+  const screen = w.screen ? lit(w.screen) : "";
+  switch (w.kind) {
+    case "where-recorded": return L.whyWhereRecorded(control, where, screen);
+    case "window-moved": return L.whyWindowMoved(control, where, screen);
+    case "screen-moved": return L.whyScreenMoved(control, screen);
+    case "by-id": return L.whyById(control);
+    case "by-name": return L.whyByName(control, screen);
+    // The window's own title is what is on screen, so it is passed through rather than translated.
+    case "window-right": return L.whyWindowRight(q(lit(w.control || "")));
+    case "learned-before":
+      // What the model said is quoted, not translated, and isolated: it is English prose inside an Arabic sentence.
+      return L.whyLearnedBefore(lit(w.learnedWhy || ""), lit(w.learnedOn || ""), lit(w.consultant || ""));
+    default: return esc(d.reason);
+  }
+}
+
 function statusPill(skill) {
   return `<div class="pill ${skill.status}">${esc(t()[skill.status])}</div>`;
 }
@@ -582,7 +622,7 @@ function panel(skill) {
       <span class="tick">•</span>
       <div class="d">
         <span class="says"><span class="num ltr">${d.step}</span> · ${esc(d.rule)} · <span class="num ltr">${Math.round(d.confidence * 100)}%</span>${d.learned ? " · " + esc(t().learnedTitle.toLowerCase()) : ""}</span>
-        <small>${esc(d.reason)}</small>
+        <small>${whySaid(d)}</small>
       </div></li>`).join("");
 
   const learned = (skill.learned || []).map((l) => `<li class="decision">
@@ -1097,8 +1137,10 @@ const demo = {
     { id: "save-a-note", name: "Save a note", steps: 4, assertions: 2, hotkey: "Ctrl Alt 1", status: "verified",
       statusText: "Verified", lastRunAt: new Date(Date.now() - 4 * 60000).toISOString(), ms: 438,
       decisions: [
-        { step: 1, rule: "geometry", confidence: 0.99, reason: "the Save button is at 1146,88, exactly where the skill put it", learned: false },
-        { step: 4, rule: "shape", confidence: 0.75, reason: "this screen has been worked out before", learned: true },
+        { step: 1, rule: "geometry", confidence: 0.99, reason: "the Save button is at 1146,88, exactly where the skill put it", learned: false,
+          why: { kind: "where-recorded", control: "Save", where: "1146,88", screen: "1920x1080" } },
+        { step: 4, rule: "shape", confidence: 0.75, reason: "this screen has been worked out before", learned: true,
+          why: { kind: "learned-before", learnedWhy: "the only button that saves", learnedOn: "2026-12-19", consultant: "qwen2.5vl:3b" } },
       ],
       learned: [
         { step: 4, why: "the only button that saves", consultant: "qwen2.5vl:3b", confidence: 0.75 },

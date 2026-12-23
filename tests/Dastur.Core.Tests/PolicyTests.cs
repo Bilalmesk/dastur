@@ -79,6 +79,11 @@ public class PolicyTests
         Assert.True(decision.Confidence >= 0.95, $"confidence was {decision.Confidence}");
         Assert.Contains("1146,88", decision.Reason);
         Assert.Contains("1920x1080", decision.Reason);
+        // And the same explanation as fields, so a window that is not in English can say it in its own language.
+        Assert.Equal("where-recorded", decision.Why?.Kind);
+        Assert.Equal("Save", decision.Why?.Control);
+        Assert.Equal("1146,88", decision.Why?.Where);
+        Assert.Equal("1920x1080", decision.Why?.Screen);
     }
 
     [Fact]
@@ -95,6 +100,10 @@ public class PolicyTests
         Assert.Equal("description", decision.Rule);
         Assert.True(decision.Confidence < 0.99 && decision.Confidence >= 0.9, $"confidence was {decision.Confidence}");
         Assert.Contains("automation id", decision.Reason);
+        Assert.Equal("by-id", decision.Why?.Kind);
+        Assert.Equal("Save", decision.Why?.Control);
+        // The screen it was found on, which is this machine's, not the one the skill was recorded on.
+        Assert.Equal("1920x1080", decision.Why?.Screen);
     }
 
     [Fact]
@@ -117,6 +126,8 @@ public class PolicyTests
         Assert.Equal("geometry", decision.Rule);
         Assert.True(decision.Confidence >= 0.95, $"confidence was {decision.Confidence}");
         Assert.Contains("the window moved", decision.Reason);
+        Assert.Equal("window-moved", decision.Why?.Kind);
+        Assert.Equal("46,88", decision.Why?.Where);
     }
 
     [Fact]
@@ -236,6 +247,11 @@ public class PolicyTests
         Assert.Equal("shape", decision.Rule);
         Assert.False(decision.Learned);
         Assert.Contains("worked out before", decision.Reason);
+        // The model's own words are carried, not translated: the window quotes them inside its own sentence.
+        Assert.Equal("learned-before", decision.Why?.Kind);
+        Assert.Equal("the only button that saves", decision.Why?.LearnedWhy);
+        Assert.Equal("stub-consultant", decision.Why?.Consultant);
+        Assert.False(string.IsNullOrEmpty(decision.Why?.LearnedOn));
     }
 
     [Fact]

@@ -390,6 +390,8 @@ public sealed class ReplayEngine
             Rule = decision.Rule,
             Confidence = decision.Confidence,
             Reason = decision.Reason,
+            // The same explanation as fields, so the window can say it in its own language.
+            Why = decision.Why,
         });
 
         switch (decision.Outcome)
