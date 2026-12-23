@@ -1915,6 +1915,13 @@ not a guess about how the SDK behaves - the build log shows the compiler being h
 (`-ext .../wixtoolset.bal.wixext/5.0.2/wixext5/WixToolset.BootstrapperApplications.wixext.dll`), which is the one thing
 the command line would not do.
 
+The first run with the project file came back red, and it was the best kind of red: the compiler stopped saying "I
+cannot find the extension" and started saying what was wrong with the file. Two things, both of them the schema having
+moved on from the version this bundle was written against: the bootstrapper application is a child of
+`<BootstrapperApplication>` rather than the `<BootstrapperApplicationRef>` of the older schema, and `MsiPackage` takes a
+`DisplayInternalUICondition` where the older one took `DisplayInternalUI="yes"`. Both are fixed, and both were found by
+running the compiler rather than by reading about it.
+
 Whether the bundle itself builds is **not yet proved**: the job builds it after the package and fails the run if it does
 not, and it checks that what came out is a program with a package inside it rather than a few kilobytes that say they
 built. The step that installs from the single .exe is still switched off, deliberately, until a run shows the bundle

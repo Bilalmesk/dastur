@@ -20,20 +20,24 @@
           IconSourceFile="..\..\src\Dastur.App\dastur.ico"
           AboutUrl="https://github.com/Bilalmesk/dastur">
 
-    <BootstrapperApplicationRef Id="WixStandardBootstrapperApplication.HyperlinkLicense">
+    <!-- The bootstrapper application is a child of BootstrapperApplication in this schema, not the
+         BootstrapperApplicationRef of the older one: written the older way the compiler says the element is unexpected,
+         which is the whole of what that error meant. -->
+    <BootstrapperApplication>
       <bal:WixStandardBootstrapperApplication LogoFile="..\wix\logo.bmp"
                                               SuppressOptionsUI="yes"
                                               LicenseUrl="https://github.com/Bilalmesk/dastur" />
-    </BootstrapperApplicationRef>
+    </BootstrapperApplication>
 
     <Chain>
       <!-- The package's own interface is what the person answers: the bootstrapper's window is only there while it is
-           unpacking and starting it. -->
+           unpacking and starting it. A condition of "1" means it is always shown - this schema asks for a condition
+           where the older one took a yes/no, and the compiler refuses the older attribute by name. -->
       <MsiPackage Id="DasturPackage"
                   SourceFile="$(var.MsiPath)"
                   Compressed="yes"
                   Vital="yes"
-                  DisplayInternalUI="yes" />
+                  DisplayInternalUICondition="1" />
     </Chain>
   </Bundle>
 </Wix>
