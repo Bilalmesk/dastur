@@ -1847,6 +1847,12 @@ never published - which is exactly what happened to `1d29186` (the header measur
 lost. The publishing job now has a `concurrency` group per evidence branch, so one publisher per branch runs at a time
 and the other waits instead of losing. A red should mean a check failed, never that two green runs collided.
 
+The race was only one way to lose evidence, so the publishing job now reads its own work back:
+`scripts/check-published.sh` fetches the branch again and requires `runs/<commit>/run.json` to be on it and to name this
+commit, and prints what the root says the newest run ended as. A publisher that failed quietly for any other reason is
+the same outcome - a green run whose numbers do not exist - and it is caught the same way. Tried against both answers:
+it passes for a published commit and fails, with the reason, for `1d29186`, whose evidence the race did lose.
+
 ## The probe was never chosen
 
 The repair check writes a probe skill that looks for a control that is not there, runs it, and expects the panel to

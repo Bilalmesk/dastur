@@ -212,3 +212,10 @@ jobs:
         run: |
           cd out
           bash "$GITHUB_WORKSPACE/scripts/publish-evidence.sh" ci-model-evidence 5
+
+      # And it is read back: a publisher that failed quietly leaves a green run whose numbers do not exist, which is the
+      # same outcome as the race that showed two green runs as red. This run's own record has to be on the branch.
+      - name: Read back what was published
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash "$GITHUB_WORKSPACE/scripts/check-published.sh" ci-model-evidence
