@@ -1264,6 +1264,8 @@ jobs:
               $before = @(Get-ChildItem $keptSkills -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($keptSkills.Length) })
             }
             if ($before.Count -lt 1) { throw "there is no work of the person's in $keptSkills to protect, so this check would prove nothing" }
+            $beforeSkill = Join-Path $keptSkills "notepad-note.json"
+            $beforeHash = (Get-FileHash $beforeSkill).Hash
             Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
             if (-not (Wait-Until { -not (Test-Path $exe) } "the uninstaller to take $exe away" -TimeoutMs 20000 -PollMs 250)) {
               throw "the uninstaller left $exe behind"
@@ -1281,6 +1283,30 @@ jobs:
               throw "uninstalling took $($lost.Count) of the person's own files with it: $($lost -join ', ')"
             }
             Say "the person's own work is untouched by the uninstall: all $($before.Count) file(s) under $keptSkills are still there"
+
+            # And installing it again puts the person back where they were. The files being there is the first half;
+            # the second is that the program shows them and does not overwrite them - a reinstall that quietly rewrote
+            # the skill, or a first launch that decided the shelf was empty and wrote a new sample over it, would pass
+            # the file check above and still lose what they had.
+            Say "installing it again over the work that was left behind"
+            Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LANG=arabic" -Wait
+            if (-not (Test-Path $exe)) { throw "the second install finished but $exe is not there" }
+            $againProof = Join-Path $env:RUNNER_TEMP "selftest-reinstall.png"
+            Remove-Item "$againProof.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $againProof | Out-Null
+            $againDeadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $againDeadline -and -not (Test-Path "$againProof.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$againProof.json")) { throw "the app never wrote its report after the reinstall" }
+            $againSaid = Get-Content "$againProof.json" -Raw | ConvertFrom-Json
+            if (-not $againSaid.pageLoaded) { throw "after a reinstall the window did not draw: $($againSaid.error)" }
+            if ([int]$againSaid.cards -lt 1) {
+              throw "after a reinstall the shelf was empty, so the skills left on the disk were not shown: '$($againSaid.seeded)'"
+            }
+            $afterHash = (Get-FileHash $beforeSkill).Hash
+            if ($afterHash -ne $beforeHash) {
+              throw "the reinstall or the first launch after it rewrote the person's skill file ($beforeHash became $afterHash)"
+            }
+            Say "after a reinstall the shelf showed $($againSaid.cards) card(s) and the person's skill file is byte for byte what it was"
           }
           catch {
             Say "FAILED: $($_.Exception.Message)"
