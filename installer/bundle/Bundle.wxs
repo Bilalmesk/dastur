@@ -6,9 +6,14 @@
   downloads and double-clicks. It carries the package inside it, so there is one file to fetch, one thing to run, and the
   app's own mark on it rather than a Windows Installer dialog with a progress bar and no name on it.
 
-  The wizard the person answers is the package's own - cream, the green spine, the mark - because this bootstrapper is
-  deliberately quiet: it draws a small progress window with the logo, runs the package's interface, and gets out of the
-  way. Two wizards in a row is how an installer feels like two programs.
+  What the person should answer is the package's own wizard - cream, the green spine, the mark, and already translated
+  into Arabic - with this bootstrapper quiet behind it. Two wizards in a row is how an installer feels like two programs.
+
+  It does not do that yet. This schema has no way for a bundle to ask for the package's interface (the attribute the
+  older one had for it does not exist here), so the bundle currently shows the standard bootstrapper's own small wizard
+  with Dastur's mark on it, in English, and the package installs behind that. Showing the package's wizard needs the
+  internal-UI bootstrapper application and a splash screen; that is the next step, and until it lands this file says
+  what actually happens rather than what was meant.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
@@ -24,20 +29,22 @@
          BootstrapperApplicationRef of the older one: written the older way the compiler says the element is unexpected,
          which is the whole of what that error meant. -->
     <BootstrapperApplication>
-      <bal:WixStandardBootstrapperApplication LogoFile="..\wix\logo.bmp"
+      <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense"
+                                              LogoFile="..\wix\logo.bmp"
                                               SuppressOptionsUI="yes"
                                               LicenseUrl="https://github.com/Bilalmesk/dastur" />
     </BootstrapperApplication>
 
     <Chain>
-      <!-- The package's own interface is what the person answers: the bootstrapper's window is only there while it is
-           unpacking and starting it. A condition of "1" means it is always shown - this schema asks for a condition
-           where the older one took a yes/no, and the compiler refuses the older attribute by name. -->
+      <!-- The package installs behind the bootstrapper's own wizard for now. This schema has no way for a bundle to ask
+           for the package's interface - the attribute the older one had for it does not exist here, and the compiler
+           says so by name. The package's own wizard, the one that is already translated into Arabic, is what this
+           should show; that needs the internal-UI bootstrapper application and a splash screen, and it is the next
+           step. Until then a person answers a small English wizard with Dastur's mark on it. -->
       <MsiPackage Id="DasturPackage"
                   SourceFile="$(var.MsiPath)"
                   Compressed="yes"
-                  Vital="yes"
-                  DisplayInternalUICondition="1" />
+                  Vital="yes" />
     </Chain>
   </Bundle>
 </Wix>

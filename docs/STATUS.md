@@ -1922,6 +1922,15 @@ moved on from the version this bundle was written against: the bootstrapper appl
 `DisplayInternalUICondition` where the older one took `DisplayInternalUI="yes"`. Both are fixed, and both were found by
 running the compiler rather than by reading about it.
 
+The second fix has a cost that has to be said out loud: this schema has no way for a bundle to show the package's own
+interface. The attribute that did it in the older one does not exist here, and neither does anything else on the package
+element that asks for it. So the bundle as it stands shows the standard bootstrapper's own small wizard - Dastur's mark
+on it, in English - and the package installs behind that. The package's wizard is the translated one, so an Arabic
+person installing from the single .exe would get an English wizard, which is worse than the package alone. The way to
+get it back is the internal-UI bootstrapper application (`WixInternalUIBootstrapperApplication`), which defers the
+interface to the primary package and wants a splash screen; it takes one non-permanent package, which is exactly what
+this chain has. That is the next step, and it is the thing to ask about before shipping a .exe to anybody.
+
 Whether the bundle itself builds is **not yet proved**: the job builds it after the package and fails the run if it does
 not, and it checks that what came out is a program with a package inside it rather than a few kilobytes that say they
 built. The step that installs from the single .exe is still switched off, deliberately, until a run shows the bundle
