@@ -1881,3 +1881,11 @@ something was out of view.
 Both fixed: a schedule wraps now instead of being held on one line, and the panel can give way. And the question the
 audit could not ask is asked directly - `viewFits` compares the page and every card against the width they were given,
 and the measurement is shown a card made too wide on purpose (`viewFitsProbe`) before it is trusted.
+
+That first attempt at it was refused by its own probe: the run for 880704d came back **red** with "the 'nothing is wider
+than the view' measurement did not catch a card made too wide on purpose ('missed'), so it proves nothing". The probe was
+right. The measurement asked the page's own scroll width and each card's own scroll width, and neither grows when what
+overflows is a child of a card sitting in the scrolling column - which is exactly the fault it was written for. It is one
+measurement now, used twice: every element's right edge against the window's edge and against its parent's box, with
+absolutely placed things left alone because they are put where they are put on purpose. The probe runs that same script,
+so the two cannot drift apart again.

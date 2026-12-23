@@ -3605,25 +3605,39 @@ public sealed class MainForm : Form
             // inside something that scrolls answers to the scroll host - so a schedule held on one line could be cut
             // off at the card's edge, and the card could push a scrollbar under the shelf, with the audit saying clean
             // because nothing was out of place. This asks the other question: is anything out of view.
-            const string fitsScript =
-                "(() => { const d = document.documentElement; const page = d.scrollWidth - d.clientWidth;" +
-                " const cards = Array.from(document.querySelectorAll('.card')).map(c => c.scrollWidth - c.clientWidth);" +
-                " const worst = cards.length ? Math.max.apply(null, cards) : 0;" +
-                " return (page <= 0 && worst <= 1) ? 'fits' : 'wider: page ' + page + ' px, card ' + worst + ' px'; })()";
-            ViewFits = Trim(await _web.CoreWebView2.ExecuteScriptAsync(fitsScript), 80);
+            // One measurement, used twice: once on the window, and once on a card made too wide on purpose. It used to be
+            // two scripts, and the copy used for the probe measured the page and the cards' own scroll widths - neither of
+            // which grows when the thing that overflows is a child of a card inside the scrolling column. The probe then
+            // said 'missed' about the very fault the measurement exists for, which is the probe doing its job.
+            const string fitsMeasure =
+                " (() => {" +
+                " const vw = document.documentElement.clientWidth;" +
+                " const label = (el) => el.id ? '#' + el.id :" +
+                "  (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\\s+/).join('.') : el.tagName.toLowerCase());" +
+                " const bad = [];" +
+                " for (const el of Array.from(document.body.querySelectorAll('*'))) {" +
+                "  const r = el.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) continue;" +
+                "  if (r.right > vw + 1) { bad.push('past the edge of the window: ' + label(el) + ' by ' + Math.round(r.right - vw) + 'px'); continue; }" +
+                "  const pos = getComputedStyle(el).position; if (pos === 'absolute' || pos === 'fixed') continue;" +
+                "  const p = el.parentElement; if (!p) continue;" +
+                "  const pr = p.getBoundingClientRect(); if (pr.width <= 0) continue;" +
+                "  const pcs = getComputedStyle(p);" +
+                "  const pad = (parseFloat(pcs.paddingRight) || 0) + (parseFloat(pcs.borderRightWidth) || 0);" +
+                "  if (r.right > pr.right - pad + 1) bad.push('past the edge of ' + label(p) + ': ' + label(el) + ' by ' + Math.round(r.right - (pr.right - pad)) + 'px');" +
+                " }" +
+                " return bad.length ? 'wider: ' + bad.slice(0, 3).join(' | ') : 'fits'; })()";
+            ViewFits = Trim(await _web.CoreWebView2.ExecuteScriptAsync(fitsMeasure), 160);
 
-            // And the measurement is shown a card that does not fit before it is trusted: the schedule is put back on
-            // one line and made too wide for the length of one script, and the check has to see it.
+            // And the measurement is shown a card that does not fit before it is trusted: the schedule is put back on one
+            // line and made too wide for the length of one script, and the same measurement has to see it.
             ViewFitsProbe = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
-                "(() => { const card = document.querySelector('.card'); if (!card) return 'no card on the shelf';" +
+                " (() => { const card = document.querySelector('.card'); if (!card) return 'no card on the shelf';" +
                 " const s = card.querySelector('.sched') || card;" +
-                " const was = s.style.whiteSpace; const wasWidth = s.style.width;" +
-                " if (s === card) { s.style.width = '2000px'; } else { s.style.whiteSpace = 'nowrap'; s.style.width = '420px'; }" +
-                " const d = document.documentElement; const page = d.scrollWidth - d.clientWidth;" +
-                " const cards = Array.from(document.querySelectorAll('.card')).map(c => c.scrollWidth - c.clientWidth);" +
-                " const worst = cards.length ? Math.max.apply(null, cards) : 0;" +
-                " s.style.whiteSpace = was; s.style.width = wasWidth;" +
-                " return (page > 0 || worst > 1) ? 'caught' : 'missed'; })()"), 40);
+                " const wasSpace = s.style.whiteSpace; const wasWidth = s.style.width;" +
+                " s.style.whiteSpace = 'nowrap'; s.style.width = '420px';" +
+                " const seen = " + fitsMeasure.Trim() + ";" +
+                " s.style.whiteSpace = wasSpace; s.style.width = wasWidth;" +
+                " return seen === 'fits' ? 'missed' : 'caught'; })()"), 40);
 
             PanelAgreesWithCard = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const c = document.querySelector('.card.sel h3');" +
