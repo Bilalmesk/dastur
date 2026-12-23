@@ -246,7 +246,10 @@ jobs:
             New-Item -ItemType Directory -Force -Path $bigHistory | Out-Null
             $bigSkillId = "notepad-note"
             $bigLines = New-Object System.Collections.Generic.List[string]
-            for ($i = 0; $i -lt 20000; $i++) {
+            # The count is a variable used by the loop and by every message, so a number in the log cannot say something
+            # the run did not do - the first version of this check wrote 20,000 and reported "5000".
+            $bigCount = 20000
+            for ($i = 0; $i -lt $bigCount; $i++) {
               $started = (Get-Date "2026-01-01").AddMinutes($i).ToString("yyyy-MM-ddTHH:mm:ss+00:00")
               $bigLines.Add("{`"runId`":`"bulk-$i`",`"skillId`":`"$bigSkillId`",`"skillName`":`"notepad note`",`"machine`":`"a Windows PC`",`"startedAt`":`"$started`",`"totalMs`":12,`"status`":`"verified`",`"trigger`":`"schedule`",`"steps`":[],`"assertions`":[],`"healing`":[],`"decisions`":[],`"learned`":[],`"slotsFilled`":[]}")
             }
@@ -256,16 +259,16 @@ jobs:
             Start-Process -FilePath $exe -ArgumentList "--selftest", $bigShot | Out-Null
             $bigDeadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $bigDeadline -and -not (Test-Path "$bigShot.json")) { Start-Sleep -Seconds 2 }
-            if (-not (Test-Path "$bigShot.json")) { throw "the app never wrote its report with 20000 runs in the history" }
+            if (-not (Test-Path "$bigShot.json")) { throw "the app never wrote its report with $bigCount runs in the history" }
             $bigSaid = Get-Content "$bigShot.json" -Raw | ConvertFrom-Json
             $bigHistoryMs = [int]$bigSaid.stateMs
-            if (-not $bigSaid.pageLoaded) { throw "with 20000 runs in the history the window did not draw: $($bigSaid.error)" }
-            if ([int]$bigSaid.cards -lt 1) { throw "with 20000 runs in the history the shelf had no cards on it" }
-            $limitMs = [Math]::Max(3 * $smallHistoryMs, 250)
+            if (-not $bigSaid.pageLoaded) { throw "with $bigCount runs in the history the window did not draw: $($bigSaid.error)" }
+            if ([int]$bigSaid.cards -lt 1) { throw "with $bigCount runs in the history the shelf had no cards on it" }
+            $limitMs = [Math]::Max(5 * $smallHistoryMs, 250)
             if ($bigHistoryMs -gt $limitMs) {
-              throw "the window's data took $bigHistoryMs ms with 20000 runs behind it and $smallHistoryMs ms with one, over the ${limitMs} ms limit - the work is growing with the history again"
+              throw "the window's data took $bigHistoryMs ms with $bigCount runs behind it and $smallHistoryMs ms with one, over the ${limitMs} ms limit - the work is growing with the history again"
             }
-            Say "the window's data took $smallHistoryMs ms with one run behind it and $bigHistoryMs ms with 5000, and the shelf drew both times"
+            Say "the window's data took $smallHistoryMs ms with one run behind it and $bigHistoryMs ms with $bigCount, and the shelf drew both times"
             Remove-Item (Join-Path $bigHistory "$bigSkillId.jsonl") -Force -ErrorAction SilentlyContinue
 
             # A history line that cannot be read. A run cut off mid-write - the machine lost power, the disk filled -

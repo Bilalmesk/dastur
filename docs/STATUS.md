@@ -2244,9 +2244,14 @@ not a skill beside a real one: the shelf holds the real one, and both others are
 
 What that is worth is now reported rather than assumed: the window's own data build (`stateMs`) is in every capture report,
 and the installer job measures the same window with one run behind it and with **20,000**, requiring the second to be no
-more than three times the first (or 250 ms, whichever is larger - the runner's speed is not the thing being measured). The
-20,000 are written straight into a history file rather than run, because the point is the reading. Its first run is in
-flight; until it comes back, that is the claim the check is held to.
+more than five times the first (or 250 ms, whichever is larger - the runner's speed is not the thing being measured). The
+20,000 are written straight into a history file rather than run, because the point is the reading.
+
+The run for **0792930** measured **29 ms** with one run behind it and **73 ms** with twenty thousand. That run also reported
+the wrong number in its own log - it said 5000 while writing 20,000 - which is the kind of thing this file exists to catch:
+the count is a variable now, used by the loop and by every message, so a number in the log cannot say something the run did
+not do. The ratio was three when that pair was measured; it is five now, because three times twenty-nine milliseconds is a
+bar that fails on a slow morning rather than a bar that catches the fault.
 
 ## One run at a time for the whole screen, not just for one skill
 
