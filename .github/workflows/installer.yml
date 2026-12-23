@@ -1087,9 +1087,15 @@ jobs:
           Join-Path $env:USERPROFILE ".dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
           $ext = wix extension add -g WixToolset.UI.wixext/5.0.2 *>&1 | Out-String
+          $extCode = $LASTEXITCODE
           Write-Host $ext
-          "the toolset said: $said`nthe extension said: $ext" | Out-File -FilePath $log -Encoding utf8
-          if ($LASTEXITCODE -ne 0) { throw "could not add the WiX UI extension: $ext" }
+          $bal = wix extension add -g WixToolset.Bal.wixext/5.0.2 *>&1 | Out-String
+          $balCode = $LASTEXITCODE
+          Write-Host $bal
+          "the toolset said: $said`nthe UI extension said ($extCode): $ext`nthe bundle extension said ($balCode): $bal" |
+            Out-File -FilePath $log -Encoding utf8
+          if ($extCode -ne 0) { throw "could not add the WiX UI extension ($extCode): $ext" }
+          if ($balCode -ne 0) { throw "could not add the WiX bundle extension ($balCode): $bal" }
 
       - name: Build the package
         shell: pwsh
@@ -1111,8 +1117,6 @@ jobs:
 
           # And the single .exe a person downloads: the package carried inside it, with the app's own mark on the window
           # that is on screen while it unpacks.
-          $bal = wix extension add -g WixToolset.Bal.wixext/5.0.2 *>&1 | Out-String
-          Write-Host $bal
           Push-Location installer\bundle
           try {
             wix build Bundle.wxs -ext WixToolset.Bal.wixext -culture en-US -d MsiPath="$dist\Dastur-0.1.0.msi" `
