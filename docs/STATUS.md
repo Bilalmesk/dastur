@@ -1889,3 +1889,9 @@ overflows is a child of a card sitting in the scrolling column - which is exactl
 measurement now, used twice: every element's right edge against the window's edge and against its parent's box, with
 absolutely placed things left alone because they are put where they are put on purpose. The probe runs that same script,
 so the two cannot drift apart again.
+
+The green run for 39f1021 then showed the same probe answering **'missed'** in the second window - the one with a run
+in flight - and nothing complained, because only the shelf's answer was checked. The probe had borrowed the page's own
+state: it widened a card's schedule, and with a run in flight that card is not painted, so there was nothing to widen.
+It puts its own 2000 px element into the page for the length of one script now and takes it away again, and the running
+window's answer is checked as well as the shelf's. A probe that cannot fail for the right reason cannot pass either.

@@ -485,6 +485,15 @@ jobs:
               throw "something in the running window does not fit or has a mark off its line: $($liveJson.layoutAudit)"
             }
             Say "nothing in the running window is out of place either: $($liveJson.layoutAuditLooked)"
+            # And the too-wide measurement has to prove itself here too, not only on the shelf: with a run in flight the
+            # probe used to answer 'missed' and nothing said anything, because only the shelf's answer was checked.
+            if ($liveJson.viewFits -ne "fits") {
+              throw "something in the running window is wider than the view: '$($liveJson.viewFits)'"
+            }
+            if ($liveJson.viewFitsProbe -ne "caught") {
+              throw "in the running window the 'nothing is wider than the view' measurement did not catch a too-wide element put in the page on purpose ('$($liveJson.viewFitsProbe)'), so its clean reading there proves nothing"
+            }
+            Say "the running window is nothing wider than the view, and that measurement caught a 2000px element put in it on purpose"
             if (-not $liveJson.pageLoaded) { throw "the installed app did not draw its page for the live run: $($liveJson.error)" }
             if (-not (Test-Path $live)) { throw "the live selftest wrote no picture" }
             # A run in progress has to be visible on the shelf, not only in the panel: the card of the skill that is

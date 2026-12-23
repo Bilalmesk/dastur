@@ -3628,16 +3628,18 @@ public sealed class MainForm : Form
                 " return bad.length ? 'wider: ' + bad.slice(0, 3).join(' | ') : 'fits'; })()";
             ViewFits = Trim(await _web.CoreWebView2.ExecuteScriptAsync(fitsMeasure), 160);
 
-            // And the measurement is shown a card that does not fit before it is trusted: the schedule is put back on one
-            // line and made too wide for the length of one script, and the same measurement has to see it.
+            // And the measurement is shown something too wide before it is trusted: an element wider than the window is
+            // put into the page for the length of one script and taken away again. It used to widen a card's schedule,
+            // which borrowed the page's state - with a run in flight the card was not painted, so there was nothing to
+            // widen and the probe answered 'missed'. A probe that cannot fail for the right reason cannot pass either.
             ViewFitsProbe = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
-                " (() => { const card = document.querySelector('.card'); if (!card) return 'no card on the shelf';" +
-                " const s = card.querySelector('.sched') || card;" +
-                " const wasSpace = s.style.whiteSpace; const wasWidth = s.style.width;" +
-                " s.style.whiteSpace = 'nowrap'; s.style.width = '420px';" +
+                " (() => { const host = document.querySelector('.main') || document.body;" +
+                " const probe = document.createElement('div');" +
+                " probe.id = 'view-fits-probe'; probe.style.cssText = 'width:2000px;height:8px';" +
+                " host.appendChild(probe);" +
                 " const seen = " + fitsMeasure.Trim() + ";" +
-                " s.style.whiteSpace = wasSpace; s.style.width = wasWidth;" +
-                " return seen === 'fits' ? 'missed' : 'caught'; })()"), 40);
+                " probe.remove();" +
+                " return seen === 'fits' ? 'missed: the page said it fits with a 2000px element in it' : 'caught'; })()"), 90);
 
             PanelAgreesWithCard = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const c = document.querySelector('.card.sel h3');" +
