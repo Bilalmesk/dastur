@@ -33,6 +33,16 @@ html[dir="rtl"] body{font-family:"Segoe UI","Noto Sans Arabic",system-ui,sans-se
 .lang{height:26px;padding-inline:10px;border-radius:7px;border:1px solid var(--line-strong);background:#fff;font-size:12px;font-weight:600;color:#3D4247;cursor:pointer}
 .lang:hover{background:#FAF8F3}
 
+/* The update line: one sentence and one button, the width of the window, quieter than the title bar so it reads as a
+   notice rather than an alarm. It does not take the app's room - it sits between the title bar and the views. */
+.updatebar{flex:none;display:flex;align-items:center;gap:9px;min-height:34px;padding:5px 14px;
+  background:var(--accent-soft);border-bottom:1px solid #CFE3DC;color:#124F44;font-size:12.5px}
+.updatebar svg{color:var(--accent);flex:none}
+.updatebar .utext{flex:1;min-width:0}
+.updatebar .ubtn{flex:none;height:26px;padding-inline:12px;border-radius:7px;border:1px solid var(--accent);
+  background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.updatebar .ubtn:hover{background:#0B5749;border-color:#0B5749}
+
 .app{flex:1;display:flex;min-height:0}
 .rail{width:216px;border-inline-end:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;background:#F8F6F1;flex:none}
 .nav{display:flex;align-items:center;gap:10px;height:34px;padding-inline:10px;border-radius:8px;color:#3D4247;font-size:13.5px;cursor:default}

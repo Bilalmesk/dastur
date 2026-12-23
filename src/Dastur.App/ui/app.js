@@ -129,6 +129,9 @@ const strings = {
     evidenceStop: "Stop keeping pictures",
     stepPicture: "Picture",
     stepNoPicture: "There is no picture for this step.",
+    // The version is put in by renderUpdate, isolated so a number does not jump sides in an Arabic line.
+    updateSays: (v) => `A newer Dastur is out: ${v}`,
+    updateGet: "Download",
   },
   ar: {
     dir: "rtl",
@@ -255,6 +258,8 @@ const strings = {
     evidenceStop: "أوقِف حفظ الصور",
     stepPicture: "الصورة",
     stepNoPicture: "لا صورة لهذه الخطوة.",
+    updateSays: (v) => `صدر إصدار أحدث من دستور: ${v}`,
+    updateGet: "تنزيل",
   },
 };
 
@@ -814,6 +819,7 @@ function renderRuns() {
 // The page says when it has drawn, so the app's "the page has drawn" report is the page's own answer instead of a
 // guess made the moment the data was handed over. Set on every render, after the shelf is actually in the document.
 function render() {
+  renderUpdate();
   renderWatch();
   renderEvidence();
   renderOffer();
@@ -825,6 +831,26 @@ function render() {
 // Which skill is going, in the title bar, so the answer to "what is it doing" does not depend on which view is open.
 // The word is the same one the card's pill uses, without the dots a pill can carry: this is a sentence with a name on
 // the end of it.
+// Whether a newer Dastur exists, as the app heard it. The page shows the version the app compared and the address the
+// app will hand to the browser - it decides nothing about updates itself, and it never counts the days since it asked.
+function renderUpdate() {
+  const bar = document.getElementById("updatebar");
+  if (!bar) return;
+  const text = document.getElementById("updateText");
+  // What this build is, on the element, so the check can read the number the window is comparing against.
+  text.dataset.running = state.version || "";
+  const update = state.update || null;
+  const button = document.getElementById("updateGet");
+  if (!update) {
+    bar.hidden = true;
+    button.dataset.url = "";
+    return;
+  }
+  text.innerHTML = t().updateSays(`<span class="ltr num">${esc(update.version || "")}</span>`);
+  button.dataset.url = update.download || "";
+  bar.hidden = false;
+}
+
 // The watch switch, and the card a repeat turns into. Both are drawn from the app's own state, so a switch that says
 // "watching" is a switch the app is actually watching behind.
 function renderWatch() {
@@ -997,6 +1023,9 @@ const demo = {
 function ask() {
   if (window.chrome?.webview) {
     window.chrome.webview.postMessage({ type: "state" });
+    // Once, as the window opens: which version exists. It is one plain read of a public file, and the answer is drawn
+    // only if it is newer than this build - there is no timer, no retry and nothing that runs while nobody is looking.
+    window.chrome.webview.postMessage({ type: "update-check" });
     return;
   }
   state = demo;
@@ -1409,6 +1438,13 @@ document.getElementById("lang").addEventListener("click", () => {
   // The app keeps the choice and moves the tray into it: the tray is not the window, and a program that is half in one
   // language is a program a person has to translate for themselves.
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "lang", lang });
+});
+
+document.getElementById("updateGet").addEventListener("click", () => {
+  // The address is the release file's, not one this page made up: a button that opens something else is worse than no
+  // button at all.
+  const url = document.getElementById("updateGet").dataset.url || "";
+  if (url) window.chrome?.webview?.postMessage({ type: "update-open", url });
 });
 
 document.getElementById("openLibrary").addEventListener("click", () => {

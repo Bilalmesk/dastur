@@ -2036,3 +2036,27 @@ in flight - and nothing complained, because only the shelf's answer was checked.
 state: it widened a card's schedule, and with a run in flight that card is not painted, so there was nothing to widen.
 It puts its own 2000 px element into the page for the length of one script now and takes it away again, and the running
 window's answer is checked as well as the shelf's. A probe that cannot fail for the right reason cannot pass either.
+
+## Hearing about a newer version
+
+A person who installed 0.1.0 and never hears about 0.2.0 is holding a program that quietly stopped being current. The
+smallest honest piece of that is a file and a line: `latest.json` at the root of the repository says which version exists
+and where a person gets it, the window asks for it once when it opens, and if the answer is newer than the build it is
+running it says so above the views - the version, and one button that opens the download. No settings page, no nav item,
+no tour.
+
+The request carries nothing about the person: no name, no identifier, no version of its own, no counter. It is a plain
+GET of a public file, the same request anyone could make from a browser. A failure - offline, slow, the file not there
+yet - says nothing at all; a check that cannot answer is not an error the window should hand to someone. And a file that
+is not a release, or a version that is the same or older, also says nothing: a typo in a file must not be able to make
+the window claim an update exists.
+
+What the installed check requires, on the installed build, in one run: the line appears and names the version, the
+button hands over exactly the address the release file named, the same file rewritten to the version that is running
+makes the line go away, a file that is not JSON leaves it away, and a newer version again brings it back - the last one
+because the two silences must be the window answering, not a page that stopped drawing. The picture the run keeps is
+there because a line of text under the title bar is a thing on a screen, and its size, its ink and its place are not
+visible in the report's JSON.
+
+Its first run is in flight. Until it comes back with numbers, this paragraph is the claim the check is held to, not a
+measured fact.

@@ -22,6 +22,19 @@ public sealed class UiBridge
     /// <summary>Whether the app is watching for a task worth suggesting. Off unless the person turned it on.</summary>
     public bool Observing { get; set; }
 
+    /// <summary>
+    /// The newest release the app has heard about, or nothing. A function, because the answer arrives after the window
+    /// is open and the bridge is rebuilt whenever the hotkeys or the schedule change.
+    /// </summary>
+    public Func<Dastur.Core.Updates.Release?>? LatestRelease { get; set; }
+
+    /// <summary>
+    /// What this build is, as the page shows it. Read from the assembly rather than typed in two places: a version that
+    /// says 0.1.0 in the installer and 0.2.0 in the window is a version nobody can talk about.
+    /// </summary>
+    public static string Running { get; } =
+        (System.Windows.Forms.Application.ProductVersion ?? "0.0.0").Split('+')[0].Trim();
+
     /// <summary>The suggestions waiting for an answer. A function, because they arrive while the window is open.</summary>
     public Func<IReadOnlyList<Dastur.Core.Learning.SkillProposal>>? PendingProposals { get; set; }
 
@@ -174,6 +187,12 @@ public sealed class UiBridge
             // listening is worse than no switch.
             observing = Observing,
             evidence = model.Evidence,
+            // Only when it is newer: a line about an update that does not exist is noise, and a person who is up to date
+            // should never be told anything at all.
+            version = Running,
+            update = LatestRelease?.Invoke() is { } release && Dastur.Core.Updates.UpdateCheck.IsNewer(release.Version, Running)
+                ? new { version = release.Version, download = release.Download, running = Running, notes = release.Notes }
+                : null,
             proposals = (PendingProposals?.Invoke() ?? Array.Empty<Dastur.Core.Learning.SkillProposal>())
                 .Select(p => new { id = p.Id, name = p.Skill.Name, why = p.Why, seen = p.Seen, steps = p.Skill.Steps.Count, refines = p.RefinesSkillId ?? "" })
                 .ToList(),

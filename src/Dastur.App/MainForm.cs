@@ -127,15 +127,36 @@ public sealed class MainForm : Form
     private readonly List<string> _notifiedFailures = new();
 
     /// <summary>The skill the last notification was about, so clicking the notification opens that skill.</summary>
+    /// <summary>
+    /// The release file the window asks about. A path in the check's stub, the repository's own file otherwise.
+    /// </summary>
+    private readonly string _updateUrl;
+
+    /// <summary>Where the update check writes what it proved, when a check asked for it.</summary>
+    private readonly string? _updateTo;
+
+    /// <summary>One ask at a time: the page can ask again while an answer is in flight, and two answers race.</summary>
+    private bool _updateChecking;
+
+    /// <summary>The newest release the app has heard about, or nothing. Read by the bridge, so it survives a redraw.</summary>
+    private Dastur.Core.Updates.Release? _release;
+
+    /// <summary>The address the window handed the app when a person pressed Get it, for the check to read.</summary>
+    private string _updateOpened = "";
+
     private string? _notifiedSkillId;
     private bool _editDone;
+    private bool _updateDone;
     private bool _askDone;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
-        string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null)
+        string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
+        string? updateUrl = null, string? updateTo = null)
     {
+        _updateUrl = string.IsNullOrWhiteSpace(updateUrl) ? Dastur.Core.Updates.UpdateCheck.DefaultUrl : updateUrl;
+        _updateTo = updateTo;
         _observeGapMs = observeGapMs is > 0 ? observeGapMs.Value : 90_000;
         _trayTo = trayTo;
         _stubModel = stubModel ?? "";
@@ -151,7 +172,7 @@ public sealed class MainForm : Form
         _askTo = askTo;
         _askGoal = askGoal;
         _library = library;
-        _bridge = new UiBridge(library);
+        _bridge = new UiBridge(library) { LatestRelease = () => _release };
         _captureTo = captureTo;
         _watchTestTo = watchTo;
         _shownTo = shownTo;
@@ -251,7 +272,8 @@ public sealed class MainForm : Form
             // is not where a desktop program should be started from: here it runs as the person, in their session.
             // Not while a check is driving the window: those open their own programs, and a Notepad appearing under a
             // teaching check would be the app interfering with the thing it is being measured on.
-            var checking = _editTo is not null || _askTo is not null || _teachTo is not null || _backgroundTo is not null;
+            var checking = _editTo is not null || _askTo is not null || _teachTo is not null || _backgroundTo is not null
+                || _updateTo is not null;
 
             // The first skill is written for the Notepad on this machine, and reading its editor takes a moment: the app
             // used to do that before showing anything, so a person's first launch was a wait with no window at all -
@@ -435,6 +457,19 @@ public sealed class MainForm : Form
                         await ProveTeachAsync(_teachTo);
                     };
                     teachTimer.Start();
+                }
+
+                if (_updateTo is not null && !_updateDone)
+                {
+                    _updateDone = true;
+                    var updateTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    updateTimer.Tick += async (_, _) =>
+                    {
+                        updateTimer.Stop();
+                        updateTimer.Dispose();
+                        await ProveUpdateAsync(_updateTo);
+                    };
+                    updateTimer.Start();
                 }
 
                 if (_askTo is not null && !_askDone)
@@ -940,6 +975,27 @@ public sealed class MainForm : Form
                 break;
             }
 
+            // The window asks which version exists when it opens. The app answers with its state, so the page draws
+            // the answer rather than holding one of its own.
+            case "update-check":
+                _ = CheckForUpdateAsync();
+                break;
+
+            // A person pressed Get it. The address is the one the release file gave, and it is opened in the browser
+            // they already have: an update is a download, and the download is where the new installer is.
+            case "update-open":
+                _updateOpened = Field(e.WebMessageAsJson, "url") ?? "";
+                if (_updateTo is null && Uri.TryCreate(_updateOpened, UriKind.Absolute, out var link)
+                    && (link.Scheme == Uri.UriSchemeHttps || link.Scheme == Uri.UriSchemeHttp))
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = link.AbsoluteUri,
+                        UseShellExecute = true,
+                    });
+                }
+                break;
+
             case "open-library":
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
@@ -1375,6 +1431,7 @@ public sealed class MainForm : Form
         _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext)
         {
             Observing = _observing,
+            LatestRelease = () => _release,
         };
         if (_proposals is not null) _bridge.PendingProposals = () => _proposals.Pending();
 
@@ -1417,7 +1474,7 @@ public sealed class MainForm : Form
 
         // The page reads the state again, so a combination that is already taken is visible on the skill's row rather
         // than being pressed into silence.
-        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext);
+        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext) { LatestRelease = () => _release };
     }
 
     /// <summary>When each scheduled skill next runs, as Windows reports it, so a person can see it coming.</summary>
@@ -1432,7 +1489,7 @@ public sealed class MainForm : Form
             var next = NextRunIn(text);
             if (!string.IsNullOrWhiteSpace(next)) _scheduleNext[skill.Id] = next!;
         }
-        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext);
+        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext) { LatestRelease = () => _release };
     }
 
     /// <summary>The "Next Run Time:" line of a scheduled task, in the few words a card can show.</summary>
@@ -3060,6 +3117,154 @@ public sealed class MainForm : Form
                     "(document.getElementById('panelTitle') || {}).textContent || ''"), 120);
             }
             report["askWaitedMs"] = waitedMs;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Quit();
+    }
+
+    /// <summary>
+    /// Asks the release file which version exists and tells the page. Silent on every failure: no file, no network, a
+    /// file that is not a release - a check that cannot answer says nothing, and the window says nothing with it.
+    ///
+    /// The request carries nothing we add about the person or the machine. No name, no id, no version, no counter. A
+    /// program that phones home to ask whether it is current should be indistinguishable from anyone else asking for a
+    /// public file, and this one is: it is a plain GET of a file the whole world can read.
+    /// </summary>
+    private async Task CheckForUpdateAsync()
+    {
+        if (_updateChecking) return;
+        _updateChecking = true;
+        try
+        {
+            string text;
+            if (File.Exists(_updateUrl))
+            {
+                // The check's stub, so the runner proves the window's behaviour without the network deciding.
+                text = await File.ReadAllTextAsync(_updateUrl);
+            }
+            else
+            {
+                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+                text = await http.GetStringAsync(_updateUrl);
+            }
+            _release = Dastur.Core.Updates.UpdateCheck.Parse(text);
+        }
+        catch (Exception)
+        {
+            // Offline, slow, a 404 on a file that has not been made yet: the app is not less useful for it.
+            _release = null;
+        }
+        finally
+        {
+            _updateChecking = false;
+        }
+
+        // The answer comes back on a thread that is not the window's, and the page is redrawn with it whether or not
+        // anything is newer: the page decides what to show, from the version it is running.
+        try
+        {
+            if (_web.CoreWebView2 is not null)
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// Proves the update line the way a person meets it: a release file that says a newer version exists makes the
+    /// window say so, and the button hands over the address in that file. Then the same file is changed to the version
+    /// running, and the line has to go - a line that only ever appears proves nothing about the day there is nothing
+    /// to say.
+    /// </summary>
+    private async Task ProveUpdateAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            const string barShown = "(() => { const b = document.getElementById('updatebar'); return String(!!b && !b.hidden); })()";
+            const string barText = "(document.getElementById('updateText')||{}).innerText || ''";
+            const string getLabel = "(document.getElementById('updateGet')||{}).innerText || ''";
+
+            // What the app is running, read the way the page reads it, so the versions in the report are the page's own.
+            // The app's own version, and the page's reading of it: a window that shows a version the build does not have
+            // is a window nobody can report a bug against.
+            report["running"] = UiBridge.Running;
+            report["runningOnPage"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('updateText')||{}).dataset.running || ''"), 30);
+            report["pageAgreesWithBuild"] = (report["runningOnPage"] as string) == UiBridge.Running;
+            report["stub"] = _updateUrl;
+
+            // The stub the check wrote says 0.2.0. The page asks when it opens; the answer is a state message, and the
+            // line is in it.
+            report["newerShownAfterMs"] = await WaitForPage(barShown, v => v.Contains("true", StringComparison.Ordinal), 25_000);
+            var shownText = Trim(await _web.CoreWebView2.ExecuteScriptAsync(barText), 200);
+            report["newerSaid"] = shownText;
+            report["newerNamesVersion"] = shownText.Contains("0.2.0", StringComparison.Ordinal);
+            report["newerSaysDownload"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(getLabel), 60).Length > 0;
+
+            // The button a person presses. On the runner the press is recorded rather than handed to a browser: what
+            // this check is about is that the address the window gives is the one the release file named.
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('updateGet').click()");
+            report["openedAfterMs"] = await WaitUntil(() => Task.FromResult(_updateOpened.Length > 0), 10_000);
+            report["openedUrl"] = _updateOpened;
+            report["openedIsTheReleaseAddress"] = _updateOpened == "https://example.invalid/dastur-0.2.0-setup.exe";
+
+            // A picture, because the line is a thing on a screen: its size, its place under the title bar and its ink
+            // are not visible in the JSON above.
+            try
+            {
+                var shot = new Dastur.Windows.ScreenCapture().Capture();
+                if (shot is not null)
+                {
+                    var shotPath = Path.ChangeExtension(path, null) + "-update.png";
+                    File.WriteAllBytes(shotPath, shot);
+                    report["picture"] = Path.GetFileName(shotPath);
+                }
+            }
+            catch (Exception ex) { report["pictureError"] = ex.Message; }
+
+            // The same file, saying the version that is running. Nothing to say, so nothing said.
+            var release = new Dictionary<string, string>
+            {
+                ["version"] = UiBridge.Running,
+                ["download"] = "https://example.invalid/dastur-current-setup.exe",
+            };
+            File.WriteAllText(_updateUrl, JsonSerializer.Serialize(release));
+            await _web.CoreWebView2.ExecuteScriptAsync("window.chrome.webview.postMessage({type:'update-check'})");
+            report["sameHiddenAfterMs"] = await WaitForPage(barShown, v => v.Contains("false", StringComparison.Ordinal), 25_000);
+            report["sameHidden"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(barShown), 6);
+
+            // And a file that is not a release at all. A typo in a file must not make the window claim an update.
+            File.WriteAllText(_updateUrl, "{ this is not json");
+            await _web.CoreWebView2.ExecuteScriptAsync("window.chrome.webview.postMessage({type:'update-check'})");
+            await WaitForPage(barShown, v => v.Contains("false", StringComparison.Ordinal), 25_000);
+            report["brokenStillHidden"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(barShown), 6);
+
+            // Newer again, because the two hidden answers above must be answers and not a page that stopped listening.
+            File.WriteAllText(_updateUrl, JsonSerializer.Serialize(new Dictionary<string, string>
+            {
+                ["version"] = "9.9.9",
+                ["download"] = "https://example.invalid/dastur-9.9.9-setup.exe",
+            }));
+            await _web.CoreWebView2.ExecuteScriptAsync("window.chrome.webview.postMessage({type:'update-check'})");
+            await WaitForPage(barShown, v => v.Contains("true", StringComparison.Ordinal), 25_000);
+            report["newerAgainShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(barShown), 6);
+            report["newerAgainSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(barText), 200);
+            report["newerAgainNamesVersion"] = report["newerAgainSaid"]?.ToString()?.Contains("9.9.9", StringComparison.Ordinal) == true;
+
+            report["ok"] = true;
         }
         catch (Exception ex)
         {

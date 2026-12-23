@@ -37,6 +37,10 @@ internal static class Program
         // install on an Arabic Windows opens in Arabic.
         var machineLang = Arg(args, "--machine-lang");
         var trayTo = Arg(args, "--tray");
+        // Whether a newer Dastur exists: the window asks a plain file in the repository when it opens. The check points
+        // it at a file of its own, so the runner proves the window's behaviour without the network deciding.
+        var updateUrl = Arg(args, "--update-url");
+        var updateTo = Arg(args, "--selfupdate");
         var goal = Arg(args, "--goal");
         var goalFile = Arg(args, "--goal-file");
         if (goalFile is not null && File.Exists(goalFile)) goal = File.ReadAllText(goalFile).Trim();
@@ -44,7 +48,7 @@ internal static class Program
         // and a check cannot, and the number that decides it should be a setting rather than a special case in the code.
         var observeGap = Arg(args, "--observe-gap-ms") is { } gapText && int.TryParse(gapText, out var gapMs) ? gapMs : (int?)null;
         var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo, lang, trayTo,
-            Arg(args, "--stub-model"), observeGap, machineLang);
+            Arg(args, "--stub-model"), observeGap, machineLang, updateUrl, updateTo);
 
         if (editTo is not null)
         {
@@ -71,6 +75,20 @@ internal static class Program
                 form.Quit();
             };
             backgroundTimeout.Start();
+        }
+
+        if (updateTo is not null)
+        {
+            // Four asks, each waited for: a newer file, the same version, a broken one, and a newer one again. The bound
+            // is those waits with room to spare, and it reports itself rather than being killed by the job.
+            var updateTimeout = new System.Windows.Forms.Timer { Interval = 150_000 };
+            updateTimeout.Tick += (_, _) =>
+            {
+                updateTimeout.Stop();
+                File.WriteAllText(updateTo + ".json", "{\"ok\":false,\"error\":\"the update check did not finish within 150 seconds\"}");
+                form.Quit();
+            };
+            updateTimeout.Start();
         }
 
         if (watchTo is not null)

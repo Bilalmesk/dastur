@@ -687,6 +687,48 @@ jobs:
             Say "the window told the person what it needs: $($askJson.goalHintShown)"
             Say "the window answered in $($askJson.askMs) ms with: $($askJson.askSaid)"
 
+            # Whether a newer Dastur exists, and whether the window says so. The release file is a plain JSON file the
+            # app reads; here it is a file of this check's own, so the runner proves what the window does rather than
+            # what GitHub happens to be serving. Four answers in one run: newer says so, the same version says nothing, a
+            # broken file says nothing, and newer again says so - the last one because the two silences above must be
+            # answers and not a window that stopped listening.
+            Say "asking the installed window whether a newer Dastur exists"
+            $release = Join-Path $env:RUNNER_TEMP "release.json"
+            $newer = @{ version = "0.2.0"; download = "https://example.invalid/dastur-0.2.0-setup.exe" } | ConvertTo-Json -Compress
+            Set-Content -Path $release -Value $newer -Encoding UTF8
+            $update = Join-Path $env:RUNNER_TEMP "selftest-update"
+            Remove-Item "$update.json" -ErrorAction SilentlyContinue
+            Remove-Item "$update.png" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfupdate", $update, "--update-url", $release | Out-Null
+            $deadline = (Get-Date).AddSeconds(170)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$update.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$update.json")) { throw "the app never wrote its update report" }
+            $updateSaid = Get-Content "$update.json" -Raw
+            Say "update check said: $updateSaid"
+            $updateJson = $updateSaid | ConvertFrom-Json
+            if (-not $updateJson.ok) { throw "the update check failed: $($updateJson.error)" }
+            if ($updateJson.running -ne "0.1.0") { throw "the window says it is running '$($updateJson.running)', and this build is 0.1.0" }
+            if (-not $updateJson.pageAgreesWithBuild) {
+              throw "the page shows '$($updateJson.runningOnPage)' where the build is '$($updateJson.running)'"
+            }
+            # The line appears, names the version, and offers the download. A sentence without the version in it is a
+            # notice a person cannot act on.
+            if (-not $updateJson.newerNamesVersion) {
+              throw "the window did not name the newer version: '$($updateJson.newerSaid)'"
+            }
+            if (-not $updateJson.newerSaysDownload) { throw "the update line has no button to press: $updateSaid" }
+            # The button hands over the address the release file named, and nothing else.
+            if (-not $updateJson.openedIsTheReleaseAddress) {
+              throw "the button handed over '$($updateJson.openedUrl)', not the address in the release file"
+            }
+            # The other three answers. Each is waited for, and each has to be the window's answer rather than a page
+            # that stopped drawing.
+            if ($updateJson.sameHidden -ne "false") { throw "the window still offers an update when it is running the newest version: $updateSaid" }
+            if ($updateJson.brokenStillHidden -ne "false") { throw "a release file that is not JSON made the window claim an update: $updateSaid" }
+            if ($updateJson.newerAgainShown -ne "true") { throw "the window stopped showing the update line altogether: $updateSaid" }
+            if (-not $updateJson.newerAgainNamesVersion) { throw "the line came back without the version in it: '$($updateJson.newerAgainSaid)'" }
+            Say "the window said '$($updateJson.newerSaid)' for 0.2.0 and handed over $($updateJson.openedUrl); it said nothing for 0.1.0 or for a broken file, and said '$($updateJson.newerAgainSaid)' when a newer one came back"
+
             # Teaching, in the installed window, the way a person teaches: press Teach, do the task in the other
             # window with a real hand, press Stop, name it - and then run it, because a recording is only a skill if
             # replaying it works.
@@ -1141,6 +1183,8 @@ jobs:
             ${{ runner.temp }}/selftest-live.png.json
             ${{ runner.temp }}/selftest-edit.json
             ${{ runner.temp }}/selftest-ask.json
+            ${{ runner.temp }}/selftest-update.json
+            ${{ runner.temp }}/selftest-update.png
             ${{ runner.temp }}/selftest-teach.json
             ${{ runner.temp }}/selftest-background.png
             ${{ runner.temp }}/selftest-background-repair.png
