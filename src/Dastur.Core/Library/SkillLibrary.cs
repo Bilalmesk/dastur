@@ -154,8 +154,16 @@ public sealed class SkillLibrary
         return skill;
     }
 
+    /// <summary>The index that was written before the current one, for a file that cannot be read.</summary>
+    public string BackupIndexPath => IndexPath + ".bak";
+
+    /// <summary>Set when the index on disk could not be read and the backup was used instead, so a caller can say so
+    /// rather than leaving a person to wonder why their hotkeys came back a version older.</summary>
+    public bool IndexRecovered { get; private set; }
+
     public LibraryIndex ReadIndex()
     {
+        IndexRecovered = false;
         if (!File.Exists(IndexPath)) return new LibraryIndex();
         try
         {
@@ -163,6 +171,24 @@ public sealed class SkillLibrary
         }
         catch
         {
+            // The index holds the hotkeys and the schedules. Reading it as empty used to be the end of the story: the
+            // next write put the empty one in its place, and every key and every time a person had set was gone with
+            // nothing said. The previous version is kept beside it for exactly this, and the unreadable file is kept
+            // too, because it is the only copy of what they set and somebody may be able to read it.
+            try { if (File.Exists(IndexPath)) File.Copy(IndexPath, IndexPath + ".bad", overwrite: true); } catch { }
+            try
+            {
+                if (File.Exists(BackupIndexPath))
+                {
+                    var recovered = JsonSerializer.Deserialize<LibraryIndex>(File.ReadAllText(BackupIndexPath), Json);
+                    if (recovered is not null)
+                    {
+                        IndexRecovered = true;
+                        return recovered;
+                    }
+                }
+            }
+            catch { }
             return new LibraryIndex();
         }
     }
@@ -170,7 +196,8 @@ public sealed class SkillLibrary
     public void WriteIndex(LibraryIndex index)
     {
         Directory.CreateDirectory(_root);
-        File.WriteAllText(IndexPath, JsonSerializer.Serialize(index, Json));
+        // Atomic, and the version it replaces kept: the index is every hotkey and every schedule in the library.
+        AtomicFile.WriteKeepingBackup(IndexPath, JsonSerializer.Serialize(index, Json), BackupIndexPath);
     }
 
     public void SetHotkey(string skillId, string chord)

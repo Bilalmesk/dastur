@@ -2192,3 +2192,22 @@ the three differed, on this one two of them did not. The check asked for more th
 other fault, one image written under three names, and that shows up as **all three** being identical. It refuses that
 now, and says how many distinct pictures it saw.
 
+## A save that cannot leave half a skill
+
+Every file the app wrote - a skill, the index of hotkeys and schedules - was written with `File.WriteAllText`, which
+empties the file first and then writes it. Between those two moments the file is empty, and a machine that loses power, a
+disk that fills or a process killed from the task manager in that moment leaves an empty or half-written file where the
+person's skill was. The index was worse than empty: an index that could not be read was read as nothing, the next write
+put the empty one in its place, and every hotkey and every time a person had set was gone with nothing said.
+
+Now a write goes through a temporary file beside the real one, is flushed to the disk, and is renamed over it - so the file
+is the old one or the new one, never half of either - and the index keeps the version it replaces as `library.json.bak`.
+An index that cannot be read falls back to that backup and says so, and the unreadable file is kept as `library.json.bad`
+rather than destroyed, because it is the only copy of what the person set.
+
+What is measured: four tests. Two of them were shown failing against the old code first - with the old read put back, the
+backup test and the keep-the-unreadable-file test both fail. The other two are about the write path itself: a normal save
+leaves no temporary file behind, and a write that cannot finish leaves the old file exactly as it was. The crash itself
+cannot be simulated in a unit test, so that claim rests on the mechanism - a rename either happened or did not - and on
+the installed check that saves a library many times and then requires no `*.writing` file to be left in it.
+

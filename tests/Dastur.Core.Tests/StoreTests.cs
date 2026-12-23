@@ -1,6 +1,7 @@
 using Dastur.Core.Model;
 using Dastur.Core.Store;
 using Xunit;
+using Dastur.Core.Library;
 
 namespace Dastur.Core.Tests;
 
@@ -71,5 +72,129 @@ public class StoreTests
         var skill = Sample();
         skill.Steps[1].Target = null;
         Assert.Contains(SkillStore.Validate(skill), p => p.Contains("no target"));
+    }
+
+    [Fact]
+    public void A_file_is_written_whole_or_not_at_all()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "dastur-atomic-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var path = Path.Combine(dir, "skill.json");
+            AtomicFile.Write(path, "first");
+
+            Assert.Equal("first", File.ReadAllText(path));
+            // No half-written file left lying beside it: the write goes through a temporary file and one rename, so the
+            // only file a reader can ever open is a whole one.
+            Assert.Empty(Directory.GetFiles(dir, "*" + AtomicFile.Suffix));
+
+            AtomicFile.Write(path, "second");
+            Assert.Equal("second", File.ReadAllText(path));
+            Assert.Empty(Directory.GetFiles(dir, "*" + AtomicFile.Suffix));
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void A_skill_saved_twice_is_readable_at_every_moment_it_exists()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "dastur-atomic-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var path = Path.Combine(dir, "a-skill.json");
+            var skill = new Dastur.Core.Model.Skill { Id = "a-skill", Name = "a skill" };
+            SkillStore.Save(skill, path);
+            skill.Name = "renamed";
+            SkillStore.Save(skill, path);
+
+            Assert.Equal("renamed", SkillStore.Load(path).Name);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void An_index_that_cannot_be_read_falls_back_to_the_one_before_it_and_says_so()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-index-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var library = new SkillLibrary(root);
+            library.SetHotkey("save-a-note", "ctrl+alt+1");
+            var withSchedule = library.ReadIndex();
+            withSchedule.Schedules["save-a-note"] = "every day at 09:00";
+            library.WriteIndex(withSchedule);
+            // A second write, so there is a version before the current one to fall back to.
+            library.SetHotkey("other-skill", "ctrl+alt+2");
+            Assert.False(library.IndexRecovered);
+
+            // The file cut off mid-write, which is what a power cut leaves.
+            var index = library.IndexPath;
+            File.WriteAllText(index, "{\"hotkeys\":{\"ctrl+alt+1\":\"save-a-no");
+
+            var read = library.ReadIndex();
+
+            Assert.True(library.IndexRecovered, "an index read from the backup has to say so");
+            // The backup is the version before the last write: the first skill's key and time are there, and the whole
+            // point is that they came back rather than being read as nothing.
+            Assert.Equal("save-a-note", read.Hotkeys["ctrl+alt+1"]);
+            Assert.Equal("every day at 09:00", read.Schedules["save-a-note"]);
+            // And the unreadable file is kept: it is the only copy of what the person set.
+            Assert.True(File.Exists(index + ".bad"));
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void A_corrupt_index_with_no_backup_is_empty_and_still_kept_for_someone_to_read()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-index-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var library = new SkillLibrary(root);
+            Directory.CreateDirectory(root);
+            File.WriteAllText(library.IndexPath, "not json at all");
+
+            var read = library.ReadIndex();
+
+            Assert.Empty(read.Hotkeys);
+            Assert.False(library.IndexRecovered);
+            Assert.Equal("not json at all", File.ReadAllText(library.IndexPath + ".bad"));
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void A_write_that_cannot_finish_leaves_the_old_file_exactly_as_it_was()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "dastur-atomic-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var path = Path.Combine(dir, "skill.json");
+            AtomicFile.Write(path, "the version that works");
+
+            // Something in the way of the write, which is what a full disk or a locked folder looks like from here.
+            Directory.CreateDirectory(path + AtomicFile.Suffix);
+
+            Assert.ThrowsAny<Exception>(() => AtomicFile.Write(path, "the version that does not"));
+
+            // The file a person's skill is in is the one that was there before: a failed save is not a lost skill.
+            Assert.Equal("the version that works", File.ReadAllText(path));
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
     }
 }

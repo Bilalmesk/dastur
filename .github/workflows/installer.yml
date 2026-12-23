@@ -620,6 +620,14 @@ jobs:
             Say "the window renamed it to '$($editJson.renamed)', set $($editJson.hotkey) and $($editJson.scheduled) (next run $($editJson.taskNextRun), running $($editJson.taskCommand))"
             Say "Windows ran that task itself, and the history shows a scheduled run: $($editJson.scheduledRunRecorded) after $($editJson.scheduledRunWaitedMs) ms, ending $($editJson.scheduledRunStatus)"
             Say "deleting it from the window took the file, the hotkey, the schedule and the task"
+            # Saving a skill goes through a temporary file and one rename, so a crash cannot leave half a skill. The
+            # other half of that promise: no temporary file is left lying beside a skill after a normal save. This
+            # library has been written to many times by now - renamed, given a key, given a time, run.
+            $leftovers = Get-ChildItem $editLib -Filter "*.writing" -Recurse -ErrorAction SilentlyContinue
+            if ($leftovers) {
+              throw "a save left its temporary file behind: $($leftovers.Name -join ', ')"
+            }
+            Say "the library has been saved many times and has no temporary file left in it"
             $env:DASTUR_LIBRARY = $skills
 
             # Ask, in the window, the way a person asks. With no model set up the answer has to be a sentence that

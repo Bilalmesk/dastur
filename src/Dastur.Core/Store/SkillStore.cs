@@ -25,9 +25,8 @@ public static class SkillStore
 
     public static void Save(Skill skill, string path)
     {
-        var dir = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        File.WriteAllText(path, ToJson(skill));
+        // Atomic, because a skill is the person's own work: half a file is a skill that is gone.
+        AtomicFile.Write(path, ToJson(skill));
     }
 
     public static Skill Load(string path) => FromJson(File.ReadAllText(path));
