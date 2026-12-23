@@ -158,11 +158,18 @@ jobs:
               # a picture of Arabic that nobody asserts is a picture, not a check.
               Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
               $tasksShot = Join-Path $env:RUNNER_TEMP "setup-wizard-tasks.png"
+              # Found by its title, not by the process that was started: Inno unpacks itself and runs Setup.tmp as a
+              # child process, so the window belongs to a different process than the one Start-Process returned - which
+              # is what the first attempt found out, with "the wizard's window is not in the accessibility tree".
               $probe = [System.Windows.Automation.AutomationElement]::RootElement
-              $mine = New-Object System.Windows.Automation.PropertyCondition(
-                [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $wizard.Id)
-              $win = $probe.FindFirst([System.Windows.Automation.TreeScope]::Children, $mine)
-              if (-not $win) { throw "the wizard's window is not in the accessibility tree, so its task lines cannot be read" }
+              $wins = $probe.FindAll([System.Windows.Automation.TreeScope]::Children,
+                [System.Windows.Automation.Condition]::TrueCondition)
+              $titles = @($wins | ForEach-Object { $_.Current.Name } | Where-Object { $_ })
+              $win = @($wins | Where-Object { $_.Current.Name -like "*Dastur*" }) | Select-Object -First 1
+              if (-not $win) {
+                throw "no window with Dastur in its title is in the accessibility tree, so its task lines cannot be read. The windows that were there: $($titles -join ' | ')"
+              }
+              Say "the wizard's window is '$($win.Current.Name)' in process $($win.Current.ProcessId)"
               $next = $win.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
                 (New-Object System.Windows.Automation.PropertyCondition(
                   [System.Windows.Automation.AutomationElement]::AutomationIdProperty, "NextButton")))
@@ -185,7 +192,9 @@ jobs:
                 throw "the start-with-Windows line is not in Arabic on the page that shows it: $($names -join ' | ')"
               }
               Say "the installer's own words are in Arabic on the page that shows them: $tasksShot"
-              $wizard.Kill()
+              # The window's process, which is the unpacked Setup.tmp rather than the file that was started.
+              Get-Process -Id $win.Current.ProcessId -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
+              if (-not $wizard.HasExited) { $wizard.Kill() }
               Start-Sleep -Seconds 2
             }
 
