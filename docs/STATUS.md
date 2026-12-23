@@ -2284,6 +2284,8 @@ program could do.
 
 The installed check now takes the list of every file under the person's folder before the uninstall, runs the uninstaller
 silently, and requires every one of those files to still be there afterwards. It refuses to run at all if the folder holds
-nothing, because a comparison of nothing with nothing proves nothing. What it does not do is reinstall afterwards and show
-the same card coming back; the app reads that folder the same way it did before, and that is the one step left unproven.
+nothing, because a comparison of nothing with nothing proves nothing. The run for **faaed1f** reported it in the app's own words: "the person's own work is untouched by the uninstall: all
+**9** file(s) under C:\Users\runneradmin\AppData\Local\Dastur\skills are still there". What it does not do is reinstall
+afterwards and show the same card coming back; the app reads that folder the same way it did before, and that is the one
+step left unproven.
 
