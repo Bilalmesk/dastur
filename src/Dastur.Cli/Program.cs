@@ -360,6 +360,11 @@ public static partial class Program
             return 0;
         }
 
+        // A history file can lose a line without losing the rest - a run cut off mid-write, a file edited by hand. The
+        // number is said out loud here rather than left as a short list that looks complete.
+        if (history.Skipped > 0)
+            Console.WriteLine($"{history.Skipped} line(s) in the history could not be read and were skipped");
+
         foreach (var run in runs)
         {
             Console.WriteLine($"{run.StartedAt:yyyy-MM-dd HH:mm}  {run.Status,-16} {run.TotalMs,6} ms  {run.Machine}");

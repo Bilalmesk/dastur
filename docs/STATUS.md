@@ -2163,3 +2163,24 @@ in an Arabic window, because the Arabic window in that check has no run history 
 is no decision to explain. That is a gap in the measurement, not in the feature, and it is written here rather than left
 to be assumed.
 
+## A history that stays quick, and one bad line that cannot empty the window
+
+Two quiet faults in the same file. The first: a skill's history is a line per run, appended and never pruned, and the
+window reads **every run of every skill** each time it redraws. A skill on a schedule every ten minutes writes a hundred
+and forty runs a day, and each of those runs carries its steps, its decisions and its healing - so the program gets slower
+every day somebody uses it, and eventually the file is not worth reading at all. The second: a run cut off mid-write -
+the machine lost power, the disk filled - leaves half a line, and half a line used to throw while reading, which took the
+whole history with it. Every card, the panel and the Activity view are drawn from that history, so one bad byte was an
+empty program.
+
+Now: a line that does not parse is skipped and counted, not thrown, and the rest of the history comes back. A skill's
+history is kept to its newest **500** runs, rewritten only once the file has grown past 600 so an ordinary append is still
+one line, and the pictures of a dropped run go with it. Only folders directly under the runs folder are ever removed, and
+a run id that could point anywhere else is refused rather than trusted - it deletes files, so it does not take an id's
+word for it. The number of skipped lines is printed by `dastur history`, so a short list does not read as a complete one.
+
+Shown to fail before it was trusted: with the old read put back for one run, the new test fails with the real exception -
+`JsonException: Expected end of string, but instead reached end of data` - and the pruning test reports **651** runs where
+the bound is **500**. On the installed app, the Activity view is now photographed with a half-written record left in the
+library, and that capture has to draw a card anyway; before this it would have drawn nothing.
+

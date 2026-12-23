@@ -73,7 +73,34 @@ public sealed class SkillHistory
 
     private readonly string _root;
 
-    public SkillHistory(string root) => _root = root;
+    /// <summary>
+    /// How many runs of one skill are kept. A skill on a schedule every ten minutes writes a hundred and forty a day, and
+    /// the window reads every run of every skill each time it redraws - so an unbounded file is a program that gets slower
+    /// every day somebody uses it, and one that eventually cannot be read at all.
+    /// </summary>
+    public const int KeepRuns = 500;
+
+    /// <summary>
+    /// The file is rewritten only once it has grown well past the bound. Pruning on every append would rewrite the whole
+    /// history on every run, which is the cost this is meant to avoid.
+    /// </summary>
+    private const int PruneAt = KeepRuns + 100;
+
+
+    /// <summary>Where a run's pictures live. Only folders directly under it are ever removed, and only for a run that
+    /// was just dropped from the history.</summary>
+    private readonly string? _evidenceRoot;
+
+    /// <summary>How many lines were dropped because they did not parse, so a person can be told their history lost
+    /// something rather than being shown a short history that looks complete.</summary>
+    public int Skipped { get; private set; }
+
+    public SkillHistory(string root, string? evidenceRoot = null)
+    {
+        _root = root;
+        var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)));
+        _evidenceRoot = evidenceRoot ?? (parent is null ? null : Path.Combine(parent, "runs"));
+    }
 
     public string FileFor(string skillId) => Path.Combine(_root, Safe(skillId) + ".jsonl");
 
@@ -116,32 +143,111 @@ public sealed class SkillHistory
 
         Directory.CreateDirectory(_root);
         File.AppendAllText(FileFor(skill.Id), JsonSerializer.Serialize(record, Options) + Environment.NewLine);
+        Prune(skill.Id);
         return record;
+    }
+
+    /// <summary>
+    /// Keeps the newest <see cref="KeepRuns"/> runs of a skill and takes the pictures of the ones it drops. A history is
+    /// for the recent past: what a person needs is the run that just happened and the few before it, not every run since
+    /// the skill was taught.
+    /// </summary>
+    private void Prune(string skillId)
+    {
+        var path = FileFor(skillId);
+        string[] lines;
+        try { lines = File.ReadAllLines(path); } catch { return; }
+        if (lines.Length <= PruneAt) return;
+
+        var drop = lines.Take(lines.Length - KeepRuns).ToList();
+        var keep = lines.Skip(lines.Length - KeepRuns).ToList();
+        var temp = path + ".tmp";
+        try
+        {
+            File.WriteAllLines(temp, keep);
+            File.Move(temp, path, overwrite: true);
+        }
+        catch
+        {
+            // A history that cannot be rewritten is left as it was: losing the old runs is not worth losing the new one.
+            try { File.Delete(temp); } catch { }
+            return;
+        }
+
+        // Only after the file is safely rewritten: the pictures of runs nobody can read about any more.
+        foreach (var line in drop) DeleteEvidence(RunIdIn(line));
+    }
+
+    private static string? RunIdIn(string line)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<RunRecord>(line, Options)?.RunId;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Removes one run's folder of pictures. Nothing outside the evidence folder is ever touched, and a run id that
+    /// could point somewhere else is refused: this deletes files, so it does not take an id's word for it.
+    /// </summary>
+    private void DeleteEvidence(string? runId)
+    {
+        if (string.IsNullOrWhiteSpace(runId) || _evidenceRoot is null) return;
+        if (runId.IndexOfAny(new[] { '/', '\\' }) >= 0 || runId.Contains("..")) return;
+
+        var root = Path.GetFullPath(_evidenceRoot);
+        var dir = Path.GetFullPath(Path.Combine(root, runId));
+        if (!dir.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return;
+        if (!Directory.Exists(dir)) return;
+        try { Directory.Delete(dir, recursive: true); } catch { }
     }
 
     public IReadOnlyList<RunRecord> Read(string skillId)
     {
         var path = FileFor(skillId);
         if (!File.Exists(path)) return Array.Empty<RunRecord>();
-        return File.ReadAllLines(path)
-            .Where(line => !string.IsNullOrWhiteSpace(line))
-            .Select(line => JsonSerializer.Deserialize<RunRecord>(line, Options))
-            .Where(r => r is not null)
-            .Select(r => r!)
-            .ToList();
+        return Parse(File.ReadAllLines(path));
+    }
+
+    /// <summary>
+    /// Reads a history file, dropping a line that does not parse instead of failing the whole read. A run that was cut
+    /// off mid-write - the machine lost power, the disk filled - used to take the entire history with it, and with it the
+    /// window: every skill's card and the panel are drawn from this. One unreadable line costs that run, not the rest.
+    /// </summary>
+    private List<RunRecord> Parse(IEnumerable<string> lines)
+    {
+        var runs = new List<RunRecord>();
+        foreach (var line in lines)
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            try
+            {
+                var run = JsonSerializer.Deserialize<RunRecord>(line, Options);
+                if (run is null) { Skipped++; continue; }
+                runs.Add(run);
+            }
+            catch (JsonException)
+            {
+                Skipped++;
+            }
+        }
+        return runs;
     }
 
     public IReadOnlyList<RunRecord> ReadAll()
     {
         if (!Directory.Exists(_root)) return Array.Empty<RunRecord>();
-        return Directory.GetFiles(_root, "*.jsonl")
-            .SelectMany(f => File.ReadAllLines(f))
-            .Where(line => !string.IsNullOrWhiteSpace(line))
-            .Select(line => JsonSerializer.Deserialize<RunRecord>(line, Options))
-            .Where(r => r is not null)
-            .Select(r => r!)
-            .OrderByDescending(r => r.StartedAt)
-            .ToList();
+        var lines = Directory.GetFiles(_root, "*.jsonl")
+            .SelectMany(f =>
+            {
+                try { return File.ReadAllLines(f); }
+                catch { return Array.Empty<string>(); }
+            });
+        return Parse(lines).OrderByDescending(r => r.StartedAt).ToList();
     }
 
     private static string Safe(string id)

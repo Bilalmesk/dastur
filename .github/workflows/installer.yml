@@ -236,6 +236,15 @@ jobs:
               throw "the window's page-error list did not catch an error written on purpose ('$($englishSaid.pageErrorProbe)'), so an empty list from it means nothing"
             }
 
+            # A history line that cannot be read. A run cut off mid-write - the machine lost power, the disk filled -
+            # used to take the whole history with it, and with it the window: every card and the panel are drawn from
+            # it, so one bad byte meant an empty program. The line below is exactly what a half-written record looks
+            # like, and the next two captures have to draw anyway.
+            $halfHistory = Join-Path $skills "history"
+            New-Item -ItemType Directory -Force -Path $halfHistory | Out-Null
+            Set-Content -Path (Join-Path $halfHistory "notepad-note.jsonl") -Value '{"runId":"half-a-record","skillId":"notepad-note","startedAt":"2026-12' -Encoding UTF8
+            Say "a history file with half a record in it was left in the library, and the window has to draw anyway"
+
             # The other two screens, photographed the same way. Only the shelf had ever been looked at, and a view
             # nobody has seen is a view with whatever faults nobody has seen.
             $views = @("activity", "ask")
@@ -250,6 +259,9 @@ jobs:
               $viewSaid = Get-Content $viewReport -Raw | ConvertFrom-Json
               if (Test-Path "$viewShot.error.txt") { Say "the $view picture failed: $(Get-Content "$viewShot.error.txt" -Raw)" }
               if ($viewSaid.view -ne $view) { throw "the picture was taken of '$($viewSaid.view)' instead of '$view'" }
+              if ($view -eq "activity" -and $viewSaid.cards -lt 1) {
+                throw "a history file with half a record in it left the window with no cards at all: '$($viewSaid.seeded)'"
+              }
               Say "the $view view drew and was photographed"
             }
 

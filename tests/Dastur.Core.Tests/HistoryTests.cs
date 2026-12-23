@@ -125,4 +125,109 @@ public class HistoryTests
         var dir = Path.Combine(Path.GetTempPath(), "dastur-history-" + Guid.NewGuid().ToString("N"));
         Assert.Empty(new SkillHistory(dir).Read("never-ran"));
     }
+
+    [Fact]
+    public void A_line_that_does_not_parse_costs_that_run_and_not_the_rest_of_the_history()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "dastur-history-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var history = new SkillHistory(dir);
+            var skill = new Skill { Id = "save-a-note-1", Name = "save a note" };
+            history.Append(skill, new RunResult { Verified = true, TotalMs = 5 }, DateTimeOffset.UtcNow, "a Windows PC");
+
+            // A run that was cut off mid-write: the machine lost power, or the disk filled. Half a record, then the
+            // next run written normally. Before this, the whole file failed to read and the window drew nothing.
+            var path = history.FileFor(skill.Id);
+            var whole = File.ReadAllLines(path);
+            File.WriteAllLines(path, whole.Concat(new[] { "{\"runId\":\"half-a-record\",\"starts" }));
+            history.Append(skill, new RunResult { Verified = true, TotalMs = 7 }, DateTimeOffset.UtcNow, "a Windows PC");
+
+            var runs = history.Read(skill.Id);
+
+            Assert.Equal(2, runs.Count);
+            Assert.Equal(1, history.Skipped);
+            Assert.All(runs, r => Assert.True(r.TotalMs is 5 or 7));
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void A_history_that_grows_past_the_bound_keeps_the_newest_runs_and_drops_the_pictures_of_the_old()
+    {
+        var library = Path.Combine(Path.GetTempPath(), "dastur-library-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var history = new SkillHistory(Path.Combine(library, "history"));
+            var skill = new Skill { Id = "every-ten-minutes", Name = "a skill that runs all day" };
+
+            // A skill on a schedule writes a hundred and forty runs a day. Written straight into the file rather than
+            // through Append, because this is about what happens to a history that is already long.
+            var path = history.FileFor(skill.Id);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var old = Enumerable.Range(0, SkillHistory.KeepRuns + 150)
+                .Select(i => System.Text.Json.JsonSerializer.Serialize(
+                    new RunRecord { RunId = $"old-{i:0000}", SkillId = skill.Id, StartedAt = DateTimeOffset.UnixEpoch.AddMinutes(i), TotalMs = i },
+                    SkillHistory.Options));
+            File.WriteAllLines(path, old);
+
+            // Two of those runs kept pictures, and one folder that is not a run sits beside them.
+            var runsRoot = Path.Combine(library, "runs");
+            var dropped = Path.Combine(runsRoot, "old-0000");
+            var kept = Path.Combine(runsRoot, "old-0649");
+            var notARun = Path.Combine(runsRoot, "a folder a person made");
+            foreach (var d in new[] { dropped, kept, notARun }) Directory.CreateDirectory(d);
+            File.WriteAllText(Path.Combine(dropped, "step-00.png"), "not really a png");
+
+            history.Append(skill, new RunResult { Verified = true, TotalMs = 9 }, DateTimeOffset.UtcNow, "a Windows PC");
+
+            var runs = history.Read(skill.Id);
+            Assert.Equal(SkillHistory.KeepRuns, runs.Count);
+            Assert.Equal(9, runs[^1].TotalMs);
+            // The oldest are the ones that went, and the newest are still there.
+            Assert.DoesNotContain(runs, r => r.RunId == "old-0000");
+            Assert.Contains(runs, r => r.RunId == "old-0649");
+            // A dropped run takes its pictures with it, and nothing that is not a run is touched.
+            Assert.False(Directory.Exists(dropped));
+            Assert.True(Directory.Exists(kept));
+            Assert.True(Directory.Exists(notARun));
+        }
+        finally
+        {
+            try { Directory.Delete(library, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void Pruning_never_deletes_anything_outside_the_folder_it_owns()
+    {
+        var library = Path.Combine(Path.GetTempPath(), "dastur-library-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var history = new SkillHistory(Path.Combine(library, "history"));
+            var skill = new Skill { Id = "sneaky", Name = "a skill whose history was edited by hand" };
+            var path = history.FileFor(skill.Id);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
+            // A run id that tries to point outside the evidence folder. It is refused rather than trusted.
+            var outside = Path.Combine(library, "keep-me");
+            Directory.CreateDirectory(outside);
+            var old = Enumerable.Range(0, SkillHistory.KeepRuns + 150)
+                .Select(i => System.Text.Json.JsonSerializer.Serialize(
+                    new RunRecord { RunId = i == 0 ? "../../keep-me" : $"run-{i:0000}", StartedAt = DateTimeOffset.UnixEpoch.AddMinutes(i) },
+                    SkillHistory.Options));
+            File.WriteAllLines(path, old);
+
+            history.Append(skill, new RunResult { Verified = true }, DateTimeOffset.UtcNow, "a Windows PC");
+
+            Assert.True(Directory.Exists(outside), "a run id must not be able to point the pruner outside its own folder");
+        }
+        finally
+        {
+            try { Directory.Delete(library, recursive: true); } catch { }
+        }
+    }
 }
