@@ -128,6 +128,11 @@ before anything ships, and the layout will be re-rendered with his wording.
 | Keeping a picture of every step. Each run takes a little longer. | يحفظ صورة لكل خطوة. كل جولة تصير أطول قليلاً. |
 | Picture | الصورة |
 | There is no picture for this step. | لا صورة لهذه الخطوة. |
+| Create a desktop shortcut | أنشئ اختصاراً على سطح المكتب |
+| Shortcuts: | الاختصارات: |
+| Start Dastur when Windows starts | شغّل دستور عند بدء تشغيل ويندوز |
+| Startup: | بدء التشغيل: |
+| Launch Dastur | شغّل دستور |
 
 ## What this pass does not decide
 

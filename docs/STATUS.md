@@ -1906,6 +1906,12 @@ wizard a person answers is Arabic and right to left - the picture is on the evid
 (`setup-wizard.png`): "تثبيت Dastur 0.1.0", "أين يجب تثبيت Dastur؟", the app's own icon in the corner, and the folder it
 is about to install into. That path is proved end to end and it does not depend on the WiX toolset.
 
+The wizard itself now carries the app's own artwork - the cream panel, the green spine, the mark and the name, the same
+picture the program draws - and the words the installer adds (the two task lines, their group headings and the launch
+checkbox) are in Arabic as well as English. Inno's own Arabic covers the wizard's chrome, not the words this installer
+adds, so those five were English inside an Arabic wizard until now. The Arabic is mine and it is in the review table in
+DESIGN.md with the rest.
+
 ### The Burn bundle that was built and then removed
 
 A Burn bundle (`installer/bundle/`) was built around the MSI and got as far as a **53 239 378 byte** single .exe that

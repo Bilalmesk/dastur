@@ -1,4 +1,4 @@
-; Dastur's installer. One obvious .exe: double-click, Next, Next, done. Per user, so it never asks for an
+﻿; Dastur's installer. One obvious .exe: double-click, Next, Next, done. Per user, so it never asks for an
 ; administrator password, and it puts a shortcut where a person expects to find it.
 ;
 ; Built by .github/workflows/installer.yml, which then installs it, launches the app, photographs it and uninstalls
@@ -21,6 +21,10 @@ DisableProgramGroupPage=yes
 OutputDir=..\dist
 OutputBaseFilename=Dastur-Setup-{#AppVersion}
 SetupIconFile=..\src\Dastur.App\dastur.ico
+; The wizard carries the app's own panel: the cream, the green spine, the mark and the name, the same artwork the
+; program draws. A first screen that looks like a different program is a first screen that says the app is a wrapper.
+WizardImageFile=..\dastur-wizard.bmp
+WizardSmallImageFile=..\dastur-wizard-small.bmp
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
 Compression=lzma2/max
@@ -40,12 +44,27 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 ; something written here, so it is a real translation rather than a machine one.
 Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
+[CustomMessages]
+; Inno's own Arabic covers the wizard's chrome, not the words this installer adds. These are the words it adds, in both
+; languages, so an Arabic wizard has no English left in it. Written by me, not a native speaker: they are in the review
+; table in docs/DESIGN.md like every other Arabic string in this project.
+english.desktopicon=Create a desktop shortcut
+arabic.desktopicon=أنشئ اختصاراً على سطح المكتب
+english.shortcutgroup=Shortcuts:
+arabic.shortcutgroup=الاختصارات:
+english.startupicon=Start Dastur when Windows starts
+arabic.startupicon=شغّل دستور عند بدء تشغيل ويندوز
+english.startupgroup=Startup:
+arabic.startupgroup=بدء التشغيل:
+english.launch=Launch Dastur
+arabic.launch=شغّل دستور
+
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: checkedonce
+Name: "desktopicon"; Description: "{cm:desktopicon}"; GroupDescription: "{cm:shortcutgroup}"; Flags: checkedonce
 ; A hotkey that stops working after a reboot is a hotkey a person cannot trust, and the tray is where a failure while
 ; they were not looking reaches them. So the app starts with Windows unless they say otherwise, and the box is on the
 ; wizard for anyone who would rather it did not.
-Name: "startupicon"; Description: "Start {#AppName} when Windows starts"; GroupDescription: "Startup:"; Flags: checkedonce
+Name: "startupicon"; Description: "{cm:startupicon}"; GroupDescription: "{cm:startupgroup}"; Flags: checkedonce
 
 [Files]
 Source: "..\publish\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -61,7 +80,7 @@ Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: startupico
 ; The first skill is written by the app on its first run, not here: an elevated setup with a hidden window is the
 ; wrong place to start a desktop program, and the app can write it as the person, in their own session. The command
 ; line still has "dastur sample" for anyone who wants it.
-Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "{cm:launch}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; The library and the history are the person's own work, so they are left alone unless they are inside {app}.
