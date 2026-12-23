@@ -1883,8 +1883,12 @@ What the installed check requires before any of that is called working, on the i
 Arabic: the switch pressed in the window turns itself on, the same skill run again keeps a picture for each of its three
 steps, the three pictures are not the same picture three times (their bytes are compared, because one image written
 under three names would pass a count), the panel offers a Picture button, and pressing it puts an image on the screen
-that is bigger than a placeholder. The first run to try any of this is the one for `da6b4b6`'s successor, so nothing
-here is claimed as proved yet.
+that is bigger than a placeholder. Its first run came back **red** with "asking for a picture of every step left 0 picture(s) for a 3-step run". The
+switch had turned on in **3 ms**, so the setting was never the question: the check had asked for the second run by
+writing a message *from* the app, which goes to the page, and the page does nothing with it - so no run was started and
+the check waited forty seconds for a run nobody had asked for. It posts the page's own message now, waits for the run's
+record to appear (a record is written when a run finishes), and requires that run to have ended **verified** with three
+steps before it judges the pictures. Nothing here is claimed as proved yet.
 
 ## Nothing may be wider than the view
 

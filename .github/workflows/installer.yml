@@ -912,8 +912,17 @@ jobs:
             # ("weekly mon,thu 09:15") is what the form sends, not what comes back.
             # A picture of every step, asked for in the window: three steps, three pictures, and not the same picture
             # three times. A capture that silently wrote one image under three names would pass a count.
+            if ($editJson.picturedRunFound -ne "true") {
+              throw "after the switch was turned on, no second run was ever recorded in $($editJson.picturedWaitedMs) ms, so there are no pictures to judge"
+            }
+            if ($editJson.picturedStatus -ne "verified") {
+              throw "the run made with pictures on ended '$($editJson.picturedStatus)' instead of verified, so its pictures would be of a run that did not work"
+            }
+            if ([int]$editJson.picturedRunSteps -lt 3) {
+              throw "the run made with pictures on recorded $($editJson.picturedRunSteps) step(s) instead of 3"
+            }
             if ([int]$editJson.picturedSteps -lt 3) {
-              throw "asking for a picture of every step left $($editJson.picturedSteps) picture(s) for a 3-step run: '$($editJson.picturedFiles)'"
+              throw "asking for a picture of every step left $($editJson.picturedSteps) picture(s) for a $($editJson.picturedRunSteps)-step run that ended $($editJson.picturedStatus) ('$($editJson.picturedFiles)'), and the settings file says '$($editJson.settingsEvidence)'"
             }
             if ($editJson.picturesDiffer -ne "true") {
               throw "the step pictures are not different from each other, so they are one picture written three times: '$($editJson.picturedHashes)'"

@@ -3037,24 +3037,35 @@ public sealed class MainForm : Form
 
                 // A picture of every step, when the person asks for it: the switch is pressed in the window, the same
                 // skill runs again, and every step of that run has to have a picture of its own - three steps, three
-                // pictures, and pictures that are not the same one three times.
+                // pictures, and pictures that are not the same one three times. The run is started the way the page
+                // starts one, by posting its own message; writing the message from here would talk to the page instead
+                // of to the app, and nothing would run at all. That is how this check first came back red with zero
+                // pictures: it had been waiting for a run that was never asked for.
                 await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('evidenceToggle').click()");
                 report["evidenceOnAfterMs"] = await WaitForPage(
                     "String(document.getElementById('evidenceToggle').dataset.on)", v => v.Contains("true"), 10_000);
-                Post(new { type = "run", id });
+                var settingsFile = Dastur.Core.Store.ModelSettings.PathFor(_library.Root);
+                report["settingsEvidence"] = Trim(File.Exists(settingsFile) ? File.ReadAllText(settingsFile) : "no settings file", 160);
+                var picturesRunsBefore = history.Read(id).Count(r => r.Trigger == "app");
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'run',id:" + idJson + "})");
                 var pictureWait = 0;
                 Dastur.Core.History.RunRecord? pictured = null;
-                while (pictureWait < 40_000)
+                // A run's record is written when the run finishes, so the record appearing is the run being over.
+                while (pictureWait < 60_000)
                 {
-                    await Task.Delay(500);
-                    pictureWait += 500;
-                    pictured = history.Read(id).Where(r => r.Trigger == "app").LastOrDefault();
-                    if (pictured is not null && pictured.Steps.Any(st => !string.IsNullOrEmpty(st.Evidence))) break;
+                    await Task.Delay(1000);
+                    pictureWait += 1000;
+                    var runs = history.Read(id).Where(r => r.Trigger == "app").ToList();
+                    if (runs.Count > picturesRunsBefore) { pictured = runs.Last(); break; }
                 }
 
+                report["picturedWaitedMs"] = pictureWait;
+                report["picturedRunFound"] = pictured is not null;
+                report["picturedStatus"] = pictured?.Status.ToString() ?? "";
+                report["picturedRunSteps"] = pictured?.Steps.Count ?? 0;
                 var withPictures = pictured?.Steps.Where(st => !string.IsNullOrEmpty(st.Evidence)).ToList() ?? new();
                 report["picturedSteps"] = withPictures.Count;
-                report["picturedWaitedMs"] = pictureWait;
                 report["picturedFiles"] = string.Join(",", withPictures.Select(st => Path.GetFileName(st.Evidence ?? "")));
                 var hashes = new List<string>();
                 foreach (var st in withPictures)
