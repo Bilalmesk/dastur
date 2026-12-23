@@ -2346,7 +2346,9 @@ replace what is already there. The first run for it was **red** - `dastur: unkno
 commands were written and the dispatch table never got them; the tests called the library directly and could not have
 caught it, and the usage text named a command that did not exist. The dispatch is wired now. On the installed app the check exports the library, wipes it, imports it back, requires the
 same file by hash, and then runs the skill that came back - a green there means a person can move their work to another
-machine and it still does what it did. Its first run is in flight.
+machine and it still does what it did. That run is green (`e277db7`): `export said: wrote 1 skill(s) and 11 run(s) into
+dastur-skills.zip`, `import said: added 1 skill(s), left 0 that were already there`, and `exported, wiped and imported:
+the same skill file came back and ran - VERIFIED in 316 ms`, on the installed app.
 
 The gap that let that happen is closed rather than the one instance of it. `CliSurfaceTests` runs the built
 `dastur.exe` the way a person does, and holds the help and the dispatch to each other: every command the help names is
@@ -2358,7 +2360,8 @@ read is now refused by name instead of ignored: `--overwite` used to import over
 Four tests, each with its own floor so a broken check cannot pass as a clean one: the help must name at least 15
 commands and 10 options before the comparison counts for anything, and the dispatch table must yield at least 15 names
 or the check says it is the check that is broken. `record` is left out of the run because it waits for a keypress; its
-place in the table is still held by the help test. Their first run is in flight - until it is read, this is a check
-that has not been shown to pass, and the refusal of a mistyped option is code the build compiles rather than something
-a run has seen.
+place in the table is still held by the help test. Green on the runner (`e277db7`): the help named 19 commands and all
+18 that can run answered without "unknown command", the 22 options the help names were all accepted, the dispatch table
+and the help named the same set, and `dastur import --overwite` was refused with `unknown option "--overwite"` and exit
+code 2.
 
