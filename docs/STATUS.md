@@ -2182,7 +2182,9 @@ word for it. The number of skipped lines is printed by `dastur history`, so a sh
 Shown to fail before it was trusted: with the old read put back for one run, the new test fails with the real exception -
 `JsonException: Expected end of string, but instead reached end of data` - and the pruning test reports **651** runs where
 the bound is **500**. On the installed app, the Activity view is now photographed with a half-written record left in the
-library, and that capture has to draw a card anyway; before this it would have drawn nothing.
+library, and that capture has to draw a card anyway; the run for **1e89542** did exactly that - "a history file with half
+a record in it was left in the library, and the window has to draw anyway", followed by the Activity view drawing and
+being photographed.
 
 And the run for fabfb45 came back **red**, on a check that had nothing to do with what it changed: "the step pictures are
 not different from each other, so they are one picture written three times: **4F0AD1E055FC,4F0AD1E055FC,C085A953B579**".
@@ -2190,7 +2192,7 @@ Two of the three step pictures were identical. The app was right: the first step
 it to appear, and whether the first picture catches the window before or after it paints is a race - on every earlier run
 the three differed, on this one two of them did not. The check asked for more than its own claim: what it is for is the
 other fault, one image written under three names, and that shows up as **all three** being identical. It refuses that
-now, and says how many distinct pictures it saw.
+now, and says how many distinct pictures it saw - **3 distinct** on the next run, which is the number it should be.
 
 ## A save that cannot leave half a skill
 
@@ -2209,5 +2211,6 @@ What is measured: four tests. Two of them were shown failing against the old cod
 backup test and the keep-the-unreadable-file test both fail. The other two are about the write path itself: a normal save
 leaves no temporary file behind, and a write that cannot finish leaves the old file exactly as it was. The crash itself
 cannot be simulated in a unit test, so that claim rests on the mechanism - a rename either happened or did not - and on
-the installed check that saves a library many times and then requires no `*.writing` file to be left in it.
+the installed check that saves a library many times and then requires no `*.writing` file to be left in it - which the
+run for **1e89542** reported as "the library has been saved many times and has no temporary file left in it".
 
