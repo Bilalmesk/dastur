@@ -1059,8 +1059,13 @@ jobs:
             if ([int]$editJson.picturedSteps -lt 3) {
               throw "asking for a picture of every step left $($editJson.picturedSteps) picture(s) for a $($editJson.picturedRunSteps)-step run that ended $($editJson.picturedStatus) ('$($editJson.picturedFiles)'), and the settings file says '$($editJson.settingsEvidence)'"
             }
-            if ($editJson.picturesDiffer -ne "true") {
-              throw "the step pictures are not different from each other, so they are one picture written three times: '$($editJson.picturedHashes)'"
+            # Not "all three differ": two steps can legitimately look at the same screen, and whether the launch step's
+            # picture catches Notepad before or after it paints is a race - on the run for fabfb45 the first two hashes
+            # were the same and the app was right. What the check is for is the other fault: one image written under
+            # three names. That shows up as all three being identical, so that is what is refused.
+            $distinctPictures = ($editJson.picturedHashes -split ',' | Select-Object -Unique).Count
+            if ($distinctPictures -lt 2) {
+              throw "all three step pictures are the same picture, so one image was written under three names: '$($editJson.picturedHashes)'"
             }
             if ($editJson.pictureButton -notmatch "Picture") {
               throw "a step with a picture does not offer it: '$($editJson.pictureButton)'"
@@ -1071,7 +1076,7 @@ jobs:
             if ([int]$editJson.pictureShownBytes -lt 1000) {
               throw "the picture the panel showed is only $($editJson.pictureShownBytes) characters, which is not an image"
             }
-            Say "a picture of every step: $($editJson.picturedSteps) picture(s) for a 3-step run in $($editJson.picturedWaitedMs) ms, all different ($($editJson.picturedHashes)), and the panel showed one after $($editJson.pictureShownAfterMs) ms"
+            Say "a picture of every step: $($editJson.picturedSteps) picture(s) for a 3-step run in $($editJson.picturedWaitedMs) ms, $distinctPictures distinct ($($editJson.picturedHashes)), and the panel showed one after $($editJson.pictureShownAfterMs) ms"
             if ($editJson.weeklyStored -notmatch "every Monday and Thursday at 09:15") {
               throw "the window did not set a weekly schedule on a set of days: '$($editJson.weeklyStored)'"
             }
