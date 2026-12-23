@@ -2103,3 +2103,12 @@ One more thing went red on the way, and it was mine: renaming the Ask check's pi
 old name. The fix is the next commit on top - the file that job looks for is named after what it now publishes - and the
 lesson is the one this file keeps recording: a file renamed in one place is a claim broken in another.
 
+And the run for 6317256 came back **red**, with the new check doing exactly its job: "a step or assertion line in the
+Arabic window is not in Arabic: **bad:5:open notepad**", on the installed app, while the same page in a browser read
+`ok:4+2`. The cause was one line of plumbing: the app writes its state with `JsonSerializer`, the anonymous objects in
+it are camelCase by hand, and a record's own properties are PascalCase - so a step's shape arrived in the page as
+`{Kind, Program, ...}`, the page read `shape.kind`, found nothing, and fell back to the engine's English sentence. The
+preview could not catch it, because the preview's shapes are hand-written camelCase in the page itself. The state is
+serialized with the camelCase policy now, and that is the case for measuring the installed app rather than the page: the
+browser agreed with the code, and the app did not.
+

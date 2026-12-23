@@ -13,6 +13,10 @@ public sealed class UiBridge
     private readonly SkillLibrary _library;
     private readonly SkillHistory _history;
 
+    /// <summary>The state is written in camelCase because the page is JavaScript and reads it by those names.</summary>
+    private static readonly System.Text.Json.JsonSerializerOptions CamelCase =
+        new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+
     /// <summary>Why a skill's hotkey could not be registered, if it could not. Keyed by skill id.</summary>
     private readonly IReadOnlyDictionary<string, string> _hotkeyProblems;
 
@@ -184,6 +188,11 @@ public sealed class UiBridge
         // The model a person typed into the window, so the fields can show it back and Ask can say whether it is set up.
         var model = Dastur.Core.Store.ModelSettings.Load(_library.Root);
 
+        // camelCase, and it matters: the anonymous objects below are written in camelCase by hand, but a record's own
+        // properties are PascalCase - so a step's shape arrived in the page as {Kind, Program, ...}, the page read
+        // shape.kind, found nothing, and fell back to the engine's English sentence. The installed check in an Arabic
+        // window is what caught it (bad:5:open notepad); the preview could not, because the preview's shapes are
+        // hand-written camelCase in the page itself.
         return System.Text.Json.JsonSerializer.Serialize(new
         {
             library = Path.GetFullPath(_library.Root),
@@ -203,7 +212,7 @@ public sealed class UiBridge
                 .ToList(),
             skills,
             runs = allRuns,
-        });
+        }, CamelCase);
     }
 
     private static string StatusOf(RunRecord? run)
