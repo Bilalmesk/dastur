@@ -113,7 +113,11 @@ public static partial class Program
     private static int Sample(string[] args)
     {
         var library = Library(args);
-        var (wrote, said) = SampleSeeder.Seed(library, Has(args, "--overwrite"));
+        var (wrote, said) = SampleSeeder.Seed(library, Has(args, "--overwrite"), language:
+            Dastur.Core.Store.ModelSettings.ResolveLanguage(
+                null,
+                Dastur.Core.Store.ModelSettings.Load(library.Root).Language,
+                System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName));
         Console.WriteLine($"{DateTimeOffset.Now:HH:mm:ss} {said}");
         if (wrote)
             Console.WriteLine($"{DateTimeOffset.Now:HH:mm:ss} shelf: {Path.GetFullPath(library.Root)}");

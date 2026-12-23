@@ -19,7 +19,8 @@ public static class SampleSeeder
     /// Writes the sample into a library if it has no skills yet. Returns what it did, in a sentence, whether or not it
     /// wrote anything: a caller that seeds silently cannot tell a machine without Notepad from one where it worked.
     /// </summary>
-    public static (bool Wrote, string Said) Seed(SkillLibrary library, bool overwrite = false, TimeSpan? budget = null)
+    public static (bool Wrote, string Said) Seed(SkillLibrary library, bool overwrite = false, TimeSpan? budget = null,
+        string? language = null)
     {
         if (!overwrite && library.List().Count > 0)
             return (false, "the shelf already has a skill, so nothing was added");
@@ -41,7 +42,8 @@ public static class SampleSeeder
             if (editor is null)
                 return (false, "no editor control could be found in Notepad, so the sample was not written");
 
-            var skill = SampleSkill.For(editor, DateTimeOffset.Now);
+            // The window's language, so the first card a person reads is in it.
+            var skill = SampleSkill.For(editor, DateTimeOffset.Now, language);
             var problems = SkillStore.Validate(skill);
             if (problems.Count > 0)
                 return (false, "the sample this machine would need cannot verify itself: " + string.Join("; ", problems));

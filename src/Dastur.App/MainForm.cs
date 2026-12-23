@@ -2607,7 +2607,9 @@ public sealed class MainForm : Form
 
             // The skill that stays on the shelf is put on a set of days, so the picture the workflow takes of the
             // installed window afterwards shows the shape a person asked for rather than the one that was already there.
-            var seeded = _library.List().FirstOrDefault(sk => sk.Name.Contains("notepad note", StringComparison.OrdinalIgnoreCase));
+            // By id: the sample's name follows the machine's language, and a lookup by the English words would find
+            // nothing on an Arabic machine - which would report a sample that was written as one that was not.
+            var seeded = _library.List().FirstOrDefault(sk => string.Equals(sk.Id, Dastur.Core.Library.SampleSkill.Id, StringComparison.OrdinalIgnoreCase));
             if (seeded is not null)
             {
                 await _web.CoreWebView2.ExecuteScriptAsync(
@@ -4298,7 +4300,7 @@ public sealed class MainForm : Form
         try
         {
             if (_library.List().Count > 0) return;
-            var (wrote, said) = await Task.Run(() => SampleSeeder.Seed(_library, budget: TimeSpan.FromSeconds(12)));
+            var (wrote, said) = await Task.Run(() => SampleSeeder.Seed(_library, budget: TimeSpan.FromSeconds(12), language: _lang));
             if (wrote) _seeded = said;
         }
         catch

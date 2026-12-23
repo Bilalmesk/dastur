@@ -20,7 +20,20 @@ public static class SampleSkill
     /// <summary>The note the sample writes, with the day in it so two runs are visibly two runs.</summary>
     public const string Note = "Note for {{today}}";
 
-    public static Skill For(SampleEditor editor, DateTimeOffset now)
+    /// <summary>
+    /// The same note and the same name on a machine that speaks Arabic. The first card is the first thing a person
+    /// reads, and "notepad note" with "Note for 2026-12-23" typed into Notepad is an English program with an Arabic
+    /// menu bar. The id does not change with the language: a skill is the same skill whichever language the window it
+    /// was written in is, and everything that looks the sample up does it by id.
+    /// </summary>
+    public static string NameIn(string? language) => IsArabic(language) ? "مذكرة في المفكرة" : Name;
+
+    public static string NoteIn(string? language) => IsArabic(language) ? "ملاحظة بتاريخ {{today}}" : Note;
+
+    private static bool IsArabic(string? language) =>
+        string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
+
+    public static Skill For(SampleEditor editor, DateTimeOffset now, string? language = null)
     {
         var target = new ElementTarget
         {
@@ -34,7 +47,7 @@ public static class SampleSkill
         return new Skill
         {
             Id = Id,
-            Name = Name,
+            Name = NameIn(language),
             RecordedAt = now,
             RecordedOn = new RecordedOn { Machine = "this PC", Windows = Environment.OSVersion.VersionString, DpiScale = 1 },
             Parameters =
@@ -54,7 +67,7 @@ public static class SampleSkill
                     WindowTitle = Process,
                     TimeoutMs = 15000,
                 },
-                new Step { Index = 2, Kind = StepKind.SetText, Target = target, Text = Note, WindowTitle = Process, TimeoutMs = 5000 },
+                new Step { Index = 2, Kind = StepKind.SetText, Target = target, Text = NoteIn(language), WindowTitle = Process, TimeoutMs = 5000 },
             },
             // No ctrl+s: saving opens a Save As dialog, which is a window the skill did not expect and the first thing a
             // person would see it leave on their screen. The first card shows what the app does - it types the note -
@@ -62,7 +75,7 @@ public static class SampleSkill
             Assertions =
             {
                 new Assertion { Kind = AssertionKind.ProcessRunning, Value = Process },
-                new Assertion { Kind = AssertionKind.TextPresent, Value = Note, Target = target },
+                new Assertion { Kind = AssertionKind.TextPresent, Value = NoteIn(language), Target = target },
             },
         };
     }

@@ -71,6 +71,30 @@ public class SampleSkillTests
     }
 
     [Fact]
+    public void On_an_Arabic_machine_the_first_card_is_named_and_written_in_Arabic()
+    {
+        var editor = new SampleEditor("notepad", "Document", "Text Editor", "15");
+        var arabic = SampleSkill.For(editor, Now, "ar");
+        var english = SampleSkill.For(editor, Now, "en");
+        var none = SampleSkill.For(editor, Now);
+
+        Assert.Equal("مذكرة في المفكرة", arabic.Name);
+        Assert.Equal("ملاحظة بتاريخ {{today}}", arabic.Steps.Single(s => s.Kind == StepKind.SetText).Text);
+        Assert.Contains(arabic.Assertions, a => a.Kind == AssertionKind.TextPresent && a.Value == "ملاحظة بتاريخ {{today}}");
+        // The same skill in every language, so anything that looks it up does it by id and never by the words.
+        Assert.Equal(SampleSkill.Id, arabic.Id);
+        Assert.Equal(SampleSkill.Id, english.Id);
+        Assert.Equal(SampleSkill.Id, none.Id);
+        Assert.Equal("notepad note", english.Name);
+        Assert.Equal(SampleSkill.Note, english.Steps.Single(s => s.Kind == StepKind.SetText).Text);
+        // A machine that says nothing about its language gets the words this repository has always used.
+        Assert.Equal("notepad note", none.Name);
+        // And what it types is not the same sentence with a different name on the card: it is Arabic.
+        Assert.NotEqual(english.Name, arabic.Name);
+        Assert.Empty(SkillStore.Validate(arabic));
+    }
+
+    [Fact]
     public void The_sample_round_trips_through_the_file_a_person_can_edit()
     {
         var root = Path.Combine(Path.GetTempPath(), "dastur-sample-" + Guid.NewGuid().ToString("n")[..8]);

@@ -2074,6 +2074,12 @@ and the Ask one is added to the upload list.
 The layout of the line, in both directions, was looked at before the next run: rendered from the page in a browser, not
 from the installed app, English and Arabic, with the button at the far end of the sentence in each.
 
+The run for 371e15f then kept the picture the report had been claiming, at `selftest-update.png` in the evidence: the
+installed window with its title bar in frame and, under it, "A newer Dastur is out: 0.2.0" with the Download button at
+the far end of the line. The same run also published `selftest-ask-answered.png`, which had never existed before. The
+Arabic version of that line is still only a picture of the page in a browser: the update check runs on the English leg of
+the installer job, and an Arabic window with an update waiting has not been photographed.
+
 ## The panel in the window's own language
 
 A fresh install on an Arabic Windows opened in Arabic and then showed a card named **notepad note**, with
@@ -2090,9 +2096,10 @@ found, because on an Arabic Windows that name is Arabic and it is the one word h
 What is measured, and how it was shown to be able to fail: the app asks the page for one token about the lines it has
 drawn - `ok:<steps>+<assertions>`, `bad:<count>:<the first line that is wrong>`, or `none` - where a line counts as
 wrong if it has no Arabic letter in it or still carries an English step verb. Run against the page as it was before this
-change, in Arabic, the token was **bad:6:open notepad**; against the page now it is **ok:4+2**. In an English window the
-same token is **bad:6**, which is why it is only read where the window is Arabic - it is not a check that can pass by
-saying nothing. The installer job requires `^ok:` on the Arabic window it already photographs.
+change, in Arabic, the token was **bad:6:open notepad**; in the installed app now it is **ok:3+2** - three steps and two
+assertions, every one of them in Arabic. In an English window the same token is **bad:6**, which is why it is only read
+where the window is Arabic: it is not a check that can pass by saying nothing. The installer job requires `^ok:` on the
+Arabic window it already photographs.
 
 Still English in an Arabic window, and not touched here: the "why it went there" reasons ("the Save button is at
 1146,88, exactly where the skill put it") and the "learned on this screen" notes. Those are the targeting policy's own
@@ -2111,4 +2118,22 @@ it are camelCase by hand, and a record's own properties are PascalCase - so a st
 preview could not catch it, because the preview's shapes are hand-written camelCase in the page itself. The state is
 serialized with the camelCase policy now, and that is the case for measuring the installed app rather than the page: the
 browser agreed with the code, and the app did not.
+
+## The first card, on a machine that speaks Arabic
+
+The sample a fresh install writes is built for the Notepad that machine has - its editor is a Document with automation
+id 15 on Windows 11, an Edit with no id on the classic one - and the card was named **notepad note** on every machine,
+typing **Note for 2026-12-23** into the window. On an Arabic Windows that is an English program behind an Arabic menu
+bar: the first thing a person reads is in the wrong language, and it is the first thing they press.
+
+The sample's name and the note it types now follow the machine's language, by the same rule the window already uses to
+decide which language to open in: **مذكرة في المفكرة**, typing **ملاحظة بتاريخ {{today}}**. The id does not change with
+the language - a skill is the same skill whichever language the window it was written in is - and everything that looks
+the sample up does it by id, which is why a lookup that used to search for the words "notepad note" now searches for the
+id: on an Arabic machine it would have found nothing and reported a sample that was written as one that was not.
+
+What is measured: a fresh library on a machine that speaks Arabic, in the installed app, has to write a sample named
+**مذكرة في المفكرة** whose typing step is Arabic, and the check reads both out of the file the app wrote. It is a read of
+the file rather than of the pixels, and the picture of that window is kept beside it. Its first run is the next one; until it
+comes back, this paragraph is the claim the check is held to, not a measured fact.
 

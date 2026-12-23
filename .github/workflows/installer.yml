@@ -284,6 +284,33 @@ jobs:
             }
             if (-not $freshSaid.pageLoaded) { throw "the fresh Arabic window did not draw: $($freshSaid.error)" }
             Say "with nothing asked for on an Arabic machine the window opened in '$($freshSaid.lang)' and drew its shelf"
+            # And the first card on that machine: the sample is written for the Notepad this PC has, and it is written in
+            # the language the window is in. It used to be "notepad note" typing "Note for 2026-12-23" into an Arabic
+            # window - an English program behind an Arabic menu bar. A fresh library is used so the sample really is
+            # written here rather than found already written by the English run above.
+            $arFirstLib = Join-Path $env:RUNNER_TEMP "arabic-first-skills"
+            Remove-Item $arFirstLib -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path $arFirstLib | Out-Null
+            $env:DASTUR_LIBRARY = $arFirstLib
+            $arFirstShot = Join-Path $env:RUNNER_TEMP "selftest-arabic-first.png"
+            Remove-Item "$arFirstShot.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $arFirstShot, "--machine-lang", "ar" | Out-Null
+            $arFirstDeadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $arFirstDeadline -and -not (Test-Path "$arFirstShot.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$arFirstShot.json")) { throw "the app never wrote the report for a fresh library on an Arabic machine" }
+            $arFirstSaid = Get-Content "$arFirstShot.json" -Raw | ConvertFrom-Json
+            $env:DASTUR_LIBRARY = $skills
+            if (-not $arFirstSaid.pageLoaded) { throw "a fresh library on an Arabic machine did not draw: $($arFirstSaid.error)" }
+            $arSampleFile = Join-Path $arFirstLib "notepad-note.json"
+            if (-not (Test-Path $arSampleFile)) { throw "no sample was written into a fresh library on an Arabic machine: $($arFirstSaid.seeded)" }
+            $arSample = Get-Content $arSampleFile -Raw | ConvertFrom-Json
+            if ($arSample.name -ne "مذكرة في المفكرة") {
+              throw "the first card on an Arabic machine is named '$($arSample.name)', not the Arabic name"
+            }
+            if ($arSample.steps[2].text -notmatch "ملاحظة") {
+              throw "the first card on an Arabic machine types '$($arSample.steps[2].text)', which is not Arabic"
+            }
+            Say "a fresh library on an Arabic machine wrote '$($arSample.name)', which types '$($arSample.steps[2].text)'"
             # A page that threw while drawing is not a layout choice: it is a window with a hole in it, and the hole
             # reads as intentional. The app reports the page's own errors, so this is the fault itself and not a
             # symptom of it.
@@ -1182,6 +1209,8 @@ jobs:
             ${{ runner.temp }}/selftest-ask.png
             ${{ runner.temp }}/selftest-arabic.png
             ${{ runner.temp }}/selftest-fresh-arabic.png
+            ${{ runner.temp }}/selftest-arabic-first.png
+            ${{ runner.temp }}/selftest-arabic-first.png.json
             ${{ runner.temp }}/selftest-tray.png
             ${{ runner.temp }}/setup-wizard.png
             ${{ runner.temp }}/selftest.png
