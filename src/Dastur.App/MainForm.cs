@@ -2458,6 +2458,17 @@ public sealed class MainForm : Form
                         report["pickProposalAfterMs"] = proposalMs;
                         report["pickProposal"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                             "(() => { const p = document.querySelector('#panelBody .picked'); return p ? p.innerText : 'no proposal'; })()"), 200);
+                        // Why there is no proposal is a fact the page can give: its own error list, what the panel is
+                        // showing, and the line the page writes when the window has gone out of the way.
+                        report["pickPageErrors"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                            "(() => { const e = window.__pageErrors || []; return e.length ? e.join(' | ') : 'none'; })()"), 300);
+                        report["pickPanel"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                            "(() => { const b = document.getElementById('panelBody');" +
+                            " const p = document.querySelector('#panelBody .picked');" +
+                            " return (p ? 'block: ' + p.innerText : 'no block') +" +
+                            " ' | title: ' + ((document.getElementById('panelTitle') || {}).innerText || 'none') +" +
+                            " ' | panel children: ' + (b ? b.children.length : -1) +" +
+                            " | line: ' + ((document.getElementById('lastResult') || {}).innerText || 'none'); })()"), 300);
                         if (proposalMs >= 0)
                         {
                             await _web.CoreWebView2.ExecuteScriptAsync(
