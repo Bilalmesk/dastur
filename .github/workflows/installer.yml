@@ -240,7 +240,10 @@ jobs:
             # used to take the whole history with it, and with it the window: every card and the panel are drawn from
             # it, so one bad byte meant an empty program. The line below is exactly what a half-written record looks
             # like, and the next two captures have to draw anyway.
-            $halfHistory = Join-Path $skills "history"
+            # The library this point in the job is using is the installed app's own: $skills is not set until later, and
+            # naming it here cost a run - "Cannot bind argument to parameter 'Path' because it is null".
+            $defaultSkills = Join-Path $env:LOCALAPPDATA "Dastur\skills"
+            $halfHistory = Join-Path $defaultSkills "history"
             New-Item -ItemType Directory -Force -Path $halfHistory | Out-Null
             Set-Content -Path (Join-Path $halfHistory "notepad-note.jsonl") -Value '{"runId":"half-a-record","skillId":"notepad-note","startedAt":"2026-12' -Encoding UTF8
             Say "a history file with half a record in it was left in the library, and the window has to draw anyway"
