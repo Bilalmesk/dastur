@@ -2275,3 +2275,15 @@ while one is running and requires the refusal to name it and to leave no record 
 ahead and typed over the first run. The run for **f02fc01** reported it in the app's own words: "waiting behind the screen
 (manual): \"holding the screen\" is already running, so this one did not start".
 
+## What an uninstall must not take
+
+The installer's uninstaller deletes the program's own folder and nothing else, and the installer script says so in a
+comment: the library and the history are the person's own work. That comment had never been checked. A skill is something
+they taught by doing it once - there is no second copy - and an uninstall that took the folder would be the worst thing this
+program could do.
+
+The installed check now takes the list of every file under the person's folder before the uninstall, runs the uninstaller
+silently, and requires every one of those files to still be there afterwards. It refuses to run at all if the folder holds
+nothing, because a comparison of nothing with nothing proves nothing. What it does not do is reinstall afterwards and show
+the same card coming back; the app reads that folder the same way it did before, and that is the one step left unproven.
+

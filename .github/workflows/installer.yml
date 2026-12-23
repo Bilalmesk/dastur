@@ -1255,12 +1255,32 @@ jobs:
 
             $uninstaller = Join-Path $target "unins000.exe"
             if (-not (Test-Path $uninstaller)) { throw "no uninstaller was installed" }
+
+            # What the person has, before the uninstall takes anything: every file of their own work, so the comparison
+            # after it is exact rather than a guess about which files should still be there.
+            $keptSkills = Join-Path $env:LOCALAPPDATA "Dastur\skills"
+            $before = @()
+            if (Test-Path $keptSkills) {
+              $before = @(Get-ChildItem $keptSkills -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($keptSkills.Length) })
+            }
+            if ($before.Count -lt 1) { throw "there is no work of the person's in $keptSkills to protect, so this check would prove nothing" }
             Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
             if (-not (Wait-Until { -not (Test-Path $exe) } "the uninstaller to take $exe away" -TimeoutMs 20000 -PollMs 250)) {
               throw "the uninstaller left $exe behind"
             }
             if (Test-Path $startup) { throw "the uninstaller left Dastur in the Startup folder, so Windows would try to start a program that is gone" }
             Say "uninstalled cleanly, and nothing of it starts with Windows any more"
+
+            # The one thing an uninstall must never take is the person's work. Their skills and their history live in
+            # their own folder, outside the program's, and the uninstaller is supposed to leave them there - which was
+            # written in the installer script and never checked until now. A skill is something they taught by doing it
+            # once; there is no second copy.
+            $after = @(Get-ChildItem $keptSkills -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($keptSkills.Length) })
+            $lost = @($before | Where-Object { $after -notcontains $_ })
+            if ($lost.Count -gt 0) {
+              throw "uninstalling took $($lost.Count) of the person's own files with it: $($lost -join ', ')"
+            }
+            Say "the person's own work is untouched by the uninstall: all $($before.Count) file(s) under $keptSkills are still there"
           }
           catch {
             Say "FAILED: $($_.Exception.Message)"
