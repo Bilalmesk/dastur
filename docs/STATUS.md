@@ -1910,6 +1910,11 @@ too: the installer check starts the app with nothing asked for and the machine s
 window opens in `ar` and draws its shelf. An English runner cannot be an Arabic Windows, so the machine's language is a
 setting for that check alone.
 
+**Proved on the run for `edd4e0c`:** the check's own sentence is "with nothing asked for on an Arabic machine the window
+opened in 'ar' and drew its shelf", and the picture it took (`selftest-fresh-arabic.png` on the evidence branch) is the
+window a person would get on first launch - Arabic and right to left from the rail to the panel, with the shelf, the
+watch row, the picture switch and the card in their places.
+
 ## One obvious .exe
 
 **The one file a person downloads is `Dastur-Setup-0.1.0.exe` from `installer/dastur.iss`, the Inno Setup installer.**
