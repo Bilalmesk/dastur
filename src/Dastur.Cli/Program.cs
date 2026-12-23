@@ -43,7 +43,7 @@ public static partial class Program
     private static readonly HashSet<string> SwitchFlags = new()
     {
         "--remember", "--heal", "--json", "--evidence", "--write-heal", "--overwrite", "--save", "--no-save",
-        "--on", "--allow-coordinates", "--help", "-h",
+        "--on", "--list", "--allow-coordinates", "--help", "-h",
     };
 
     /// <summary>
@@ -107,8 +107,9 @@ public static partial class Program
                   Write the whole library - every skill, the index and the history - into one archive, so a copy of it
                   can live somewhere that is not this disk.
 
-              dastur import <file> [--library <dir>] [--overwrite]
+              dastur import <file> [--library <dir>] [--overwrite] [--list]
                   Put an archive back. A skill that is already there is left alone unless --overwrite is given.
+                  --list says what the archive holds and which of it is already here, and writes nothing.
 
               dastur sample [--library <dir>] [--overwrite]
                   Write the first skill for the Notepad that is on this machine, if the shelf is empty. The installer

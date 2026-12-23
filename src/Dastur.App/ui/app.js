@@ -457,6 +457,20 @@ function assertionSaid(a, fallback) {
   }
 }
 
+// The English that used to leak through the panel: the engine glued "in" and "at" into the found line and sent the note
+// as a sentence. Both come from the table now. This reads the lines on the screen - not the table - and answers
+// "ok:<n>" or "bad:<n>:<first>". A Latin word inside a literal (a control's name, a program, a document) is not a leak,
+// so only the glue words are looked for; the step's own line is marked ltr and is left out on purpose.
+const PANEL_GLUE = /\b(in|at|found|used|changes|repaired)\b/;
+function panelEnglishToken() {
+  const lines = [...document.querySelectorAll(".panel .steplist .what small")]
+    .filter((el) => !el.classList.contains("ltr"));
+  const bad = lines
+    .map((el) => (el.textContent || "").replace(/\s+/g, " ").trim())
+    .filter((text) => text.length > 0 && PANEL_GLUE.test(text));
+  return bad.length ? `bad:${bad.length}:${bad[0]}` : `ok:${lines.length}`;
+}
+
 // Whether the panel's own lines are in the window's language, as one token the app can read: "ok:<steps>+<asserts>",
 // "bad:<count>:<the first line that is wrong>", or "none" when there is nothing to read. The strings table being Arabic
 // is not the question - a card named "notepad note" with "open notepad" under it is all-Arabic strings and still an
@@ -480,6 +494,24 @@ function stepSentencesToken() {
 
 // Why a step went where it went, in the window's language, from the fields the policy sent. A run recorded before those
 // fields existed has only the English sentence, and that is what it gets: an old run still explains itself.
+// What the step found, said in the window's language: the control's name, its type, the program and where it was are
+// literals - what the automation tree says, and what a person pastes into a bug report - and every word between them is
+// the table's. The engine used to glue this together in English ("... in notepad at 112,155 752x437"), which read as
+// English prose inside an Arabic sentence.
+function foundSaid(f) {
+  if (!f) return "";
+  const L = t();
+  // A step that looked and found nothing. There is no Arabic for this sentence yet - it is on the review list - so it
+  // is shown as a literal rather than invented here.
+  if (f.missing) return `<span class="ltr">no control matched</span>`;
+  const bits = [];
+  if (f.name) bits.push(q(lit(f.name)));
+  if (f.type) bits.push(lit(f.type));
+  if (f.program) bits.push(L.inProgram(lit(f.program)));
+  if (f.at) bits.push(`<span class="ltr num">${esc(f.at)}</span>`);
+  return bits.join(" ");
+}
+
 function whySaid(d) {
   const w = d.why;
   if (!w || !w.kind) return esc(d.reason);
@@ -595,8 +627,8 @@ function panel(skill) {
     return `<div class="step${failed ? " failed" : ""}">
       <div class="n ${failed ? "bad" : s.state}">${s.index}</div>
       <div class="what">${stepSaid(s)}<small class="ltr">${esc(s.text)}</small>${
-        s.note ? `<small>${esc(s.note)}</small>` : ""
-      }${s.found ? `<small class="found">${esc(t().foundIt(s.found))}</small>` : ""}${
+        s.note ? `<small>${esc(t()[s.note] || s.note)}</small>` : ""
+      }${s.found ? `<small class="found">${t().foundIt(foundSaid(s.found))}</small>` : ""}${
         s.used ? `<small class="found">${esc(t().usedIt(s.used))}</small>` : ""
       }${s.picture ? `<button class="btn quiet shot" data-step="${s.index - 1}">${esc(t().stepPicture)}</button>` : ""}${
         s.ms > 0 ? `<small class="num ltr">${s.ms} ms</small>` : ""}${
@@ -1162,14 +1194,14 @@ const demo = {
     { id: "rename-invoices", name: "Rename this month's invoices", steps: 7, assertions: 3, hotkey: "Ctrl Alt 2", status: "healed",
       statusText: "Verified, healed", lastRunAt: new Date(Date.now() - 30 * 3600000).toISOString(), ms: 1100, stepDetail: [
         { index: 1, text: "Open Explorer", note: "", state: "ok" },
-        { index: 2, text: "Click Invoices", note: "repaired by the healer", state: "heal" },
+        { index: 2, text: "Click Invoices", note: "repaired", state: "heal" },
         { index: 3, text: "Press F2", note: "", state: "ok" }],
       assertionText: ["3 files renamed", "window \"Invoices\" is on screen", "the folder reads 2026-12"],
       history: [{ atIso: new Date(Date.now() - 31 * 3600000).toISOString(), status: "healed", ms: 1100 }] },
     { id: "export-report", name: "Export the weekly report", steps: 6, assertions: 1, hotkey: "Ctrl Alt 3", status: "paused",
       statusText: "Paused for you", lastRunAt: new Date(Date.now() - 26 * 3600000).toISOString(), ms: 0, stepDetail: [
         { index: 1, text: "Open the report", note: "", state: "ok" },
-        { index: 2, text: "Click Delete row", note: "changes something", state: "ok" }],
+        { index: 2, text: "Click Delete row", note: "changes", state: "ok" }],
       assertionText: ["the report window is on screen"], history: [] },
     { id: "upload-drive", name: "Upload to the shared drive", steps: 9, assertions: 2, hotkey: "Ctrl Alt 4", status: "failed",
       statusText: "Failed at step 5", lastRunAt: new Date(Date.now() - 3 * 86400000).toISOString(), ms: 0, stepDetail: [

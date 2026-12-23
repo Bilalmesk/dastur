@@ -151,10 +151,37 @@ public static partial class Program
         var library = Library(args);
         var overwrite = Has(args, "--overwrite");
 
+        // An import writes into what a person has. Before it does, they can look: what the archive holds, and which of
+        // it is already here - the difference between "this adds a skill" and "this replaces one".
+        if (Has(args, "--list")) return LookInside(path, library);
+
         var (added, skipped, problems) = LibraryArchive.Import(path, library, overwrite);
         Console.WriteLine($"added {added} skill(s), left {skipped} that were already there");
         foreach (var problem in problems) Console.WriteLine($"  not read: {problem}");
         return added > 0 || skipped > 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// What an archive holds, said without writing anything: the manifest it carries, each skill in it, and whether
+    /// that skill is already in this library. Reading is the whole of it - the library is only ever read.
+    /// </summary>
+    private static int LookInside(string path, SkillLibrary library)
+    {
+        var (manifest, skills, problems) = LibraryArchive.Inspect(path);
+        var here = library.List().Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+
+        if (manifest is not null)
+            Console.WriteLine($"{Path.GetFullPath(path)}: {manifest.Skills} skill(s) and {manifest.Runs} run(s), " +
+                              $"written by {manifest.MadeBy} on {manifest.MadeAt:yyyy-MM-dd HH:mm} UTC");
+        else
+            Console.WriteLine($"{Path.GetFullPath(path)}: {skills.Count} skill(s), and the archive says nothing about itself");
+
+        foreach (var skill in skills)
+            Console.WriteLine($"  {skill.Name}{(here.Contains(skill.Id) ? "  (already on this machine)" : "")}");
+        foreach (var problem in problems) Console.WriteLine($"  not read: {problem}");
+
+        Console.WriteLine("nothing was written. The same command without --list puts these in the library.");
+        return skills.Count > 0 ? 0 : 1;
     }
 
     private static int Sample(string[] args)

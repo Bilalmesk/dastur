@@ -159,6 +159,7 @@ internal static class Program
                       ",\"addTile\":\"" + Escape(form.AddTile) + "\"" +
                       ",\"latinInArabic\":\"" + Escape(form.LatinInArabic) + "\"" +
                       ",\"stepSentences\":\"" + Escape(form.StepSentences) + "\"" +
+                      ",\"panelEnglish\":\"" + Escape(form.PanelEnglish) + "\"" +
                       ",\"stateMs\":" + form.LastStateMs +
                       ",\"crashLogged\":" + (Dastur.Core.Store.CrashLog.Read(root).Contains("thrown on purpose") ? "true" : "false") +
                       ",\"langButton\":\"" + Escape(form.LangButton) + "\"" +

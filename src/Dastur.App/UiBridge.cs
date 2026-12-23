@@ -120,14 +120,17 @@ public sealed class UiBridge
                     // English sentence inside an Arabic card. `plain` stays for anything that has no shape.
                     shape = s.Shape(),
                     text = s.Describe(),
-                    note = s.Destructive ? "changes something" : s.Healed is { Count: > 0 } ? "repaired by the healer" : "",
+                    // A token, not a sentence: the page says it in the language the window is in. The English sentence
+                    // used to be built here and printed there, which is how "repaired by the healer" ended up in the
+                    // middle of an Arabic panel with its Arabic already sitting in the table, unused.
+                    note = s.Destructive ? "changes" : s.Healed is { Count: > 0 } ? "repaired" : "",
                     state = s.Healed is { Count: > 0 } ? "heal" : "ok",
                     // Zero for a step the last run never reached, and the page draws nothing for it.
                     ms = RunTiming.ByStep(last).TryGetValue(s.Index, out var ms) ? ms : 0,
                     // What the step was called with at that moment: the control it actually resolved and the value it
                     // used. The step's own description says what was asked for; this says what was answered, which is
                     // the only way a person can see that it went to the wrong place and fix that step.
-                    found = FoundSaid(last, s.Index),
+                    found = FoundFields(last, s.Index),
                     used = UsedSaid(last, s.Index),
                     // Whether this step kept a picture, so the panel can offer it without asking for every one of them.
                     picture = last?.Steps.FirstOrDefault(r => r.Index == s.Index)?.Evidence is { Length: > 0 },
@@ -277,19 +280,22 @@ public sealed class UiBridge
     /// A step that looked and found nothing says that, because an empty line cannot tell "nothing matched" from
     /// "nothing was recorded".
     /// </summary>
-    private static string FoundSaid(Dastur.Core.History.RunRecord? run, int index)
+    private static object? FoundFields(Dastur.Core.History.RunRecord? run, int index)
     {
         var record = StepRecordOf(run, index);
-        if (record is null) return "";
-        if (record.Resolution == "no-control-matched") return "no control matched";
+        if (record is null) return null;
+        if (record.Resolution == "no-control-matched") return new { missing = true };
         var target = record.Found;
-        if (target is null) return "";
-        var bits = new List<string>();
-        if (!string.IsNullOrWhiteSpace(target.Name)) bits.Add("\"" + target.Name + "\"");
-        if (!string.IsNullOrWhiteSpace(target.ControlType)) bits.Add(target.ControlType!);
-        if (!string.IsNullOrWhiteSpace(target.Process)) bits.Add("in " + target.Process);
-        if (target.LastBounds is { } b) bits.Add($"at {b.X},{b.Y} {b.Width}x{b.Height}");
-        return string.Join(" ", bits);
+        if (target is null) return null;
+        // The parts, not a sentence: the name, the type, the program and the geometry are the literals, and the words
+        // around them belong to the window's language. "in" and "at" used to be glued on here.
+        return new
+        {
+            name = target.Name ?? "",
+            type = target.ControlType ?? "",
+            program = target.Process ?? "",
+            at = target.LastBounds is { } b ? $"{b.X},{b.Y} {b.Width}x{b.Height}" : "",
+        };
     }
 
     /// <summary>What the step typed or pressed, as it was used.</summary>

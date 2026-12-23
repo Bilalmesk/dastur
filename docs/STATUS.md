@@ -2116,6 +2116,12 @@ address in the release file, the same version took the line away in **103 ms**, 
 brought it back - all four answers in the Arabic window. The picture is 182,032 bytes and shows the installed window
 with its title bar, the sentence at the right and **تنزيل** at the far end of it.
 
+`dastur import <file> --list` reads an archive and writes nothing: the manifest it carries (how many skills, how many
+runs, when and by what), each skill in it, and whether that skill is already in this library - the difference between
+"this adds a skill" and "this replaces one". The engine could already inspect an archive; the command line had no way to
+ask, so a person handed a file from somewhere else had to import it to find out what was in it. Its first run is in
+flight, and the check around it reads the skill file's hash and the shelf's count on both sides of the look.
+
 ## The panel in the window's own language
 
 A fresh install on an Arabic Windows opened in Arabic and then showed a card named **notepad note**, with
@@ -2175,6 +2181,26 @@ wrote **مذكرة في المفكرة**, typing **ملاحظة بتاريخ {{t
 `selftest-arabic-first.png` - the card named in Arabic, its three steps in Arabic ("افتح notepad", "انتظر حتى يُفتح
 notepad", "اكتب في «Text Editor» في notepad") and both assertions in Arabic, with the engine's own English line kept
 small under each step.
+
+## The last English under a step
+
+Two lines under each step were still English in the Arabic window: the note ("changes something", "repaired by the
+healer") and the line saying what the step found ("Text Editor" Document in notepad at 112,155 752x437). Neither was a
+missing translation - the Arabic for both was already in the table, unused - because the app sent the *sentence* and the
+page printed it, and the engine glued "in" and "at" into the found line itself.
+
+Both are the table's now. The app sends a token (`changes`, `repaired`) and the four parts of what it found (name, type,
+program, geometry); the page says them with the words it already had, including the `في <program>` template the step
+headings use. The position and size are numbers in an LTR span, so nothing in that line is an English word any more. The
+step's own line stays exactly as it was, LTR, because it is the string a person pastes into a report.
+
+There is a measurement now instead of an eye: `panelEnglish` reads the rendered step lines - not the table - and answers
+`ok:<n>` or `bad:<n>:<first>` by looking for the six glue words that used to be English (`in`, `at`, `found`, `used`,
+`changes`, `repaired`). A Latin word inside a literal, which is the control's name, its type and the program, is not a
+glue word and does not count. Its first run is in flight.
+
+One English sentence is left in that panel and it is on the list for Bilal rather than invented here: a step that looked
+and found nothing says "no control matched", and there is no Arabic for it yet.
 
 ## Why it went there, in the window's language
 

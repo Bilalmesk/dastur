@@ -119,6 +119,47 @@ public class LibraryArchiveTests
         }
     }
 
+    /// <summary>
+    /// Looking inside an archive is reading, and only reading. A person about to put a file from somewhere else into
+    /// their own library has to be able to see what is in it first, and the look must not be the thing that changes it.
+    /// </summary>
+    [Fact]
+    public void Looking_inside_an_archive_writes_nothing()
+    {
+        var source = Dir("source");
+        var looker = Dir("looker");
+        try
+        {
+            var library = new SkillLibrary(source);
+            library.Save(ASkill());
+            var archive = Path.Combine(Dir("file"), "skills.zip");
+            LibraryArchive.Write(library, archive);
+
+            // A library of their own, with one skill already in it, and a record of every file in it before the look.
+            var mine = new SkillLibrary(looker);
+            mine.Save(ASkill("mine", "mine"));
+            var before = Directory.GetFiles(looker, "*", SearchOption.AllDirectories)
+                .ToDictionary(f => f, File.ReadAllText);
+
+            var (manifest, skills, problems) = LibraryArchive.Inspect(archive);
+
+            Assert.NotNull(manifest);
+            Assert.Single(skills);
+            Assert.Empty(problems);
+            Assert.Equal("save a note", skills[0].Name);
+
+            var after = Directory.GetFiles(looker, "*", SearchOption.AllDirectories)
+                .ToDictionary(f => f, File.ReadAllText);
+            Assert.Equal(before.Keys.OrderBy(k => k), after.Keys.OrderBy(k => k));
+            foreach (var (file, text) in before) Assert.Equal(text, after[file]);
+        }
+        finally
+        {
+            try { Directory.Delete(source, recursive: true); } catch { }
+            try { Directory.Delete(looker, recursive: true); } catch { }
+        }
+    }
+
     [Fact]
     public void An_archive_that_is_not_one_says_so_instead_of_throwing()
     {

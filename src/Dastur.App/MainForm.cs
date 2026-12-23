@@ -4289,6 +4289,11 @@ public sealed class MainForm : Form
             // in the middle of Arabic. So this reads the lines on the screen, not the table.
             StepSentences = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(stepSentencesToken())"), 240);
 
+            // The panel's own lines: the note under a step and the "what it found" line. Those two were the last English
+            // in the Arabic window - the engine glued "in" and "at" into the found line and sent the note as a sentence,
+            // while the Arabic for both sat in the table unused. This reads the rendered lines.
+            PanelEnglish = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(panelEnglishToken())"), 240);
+
             LatinInArabic = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const bad = []; const ar = strings.ar;" +
                 " for (const k of Object.keys(ar)) {" +
@@ -4467,6 +4472,9 @@ public sealed class MainForm : Form
 
     /// <summary>Arabic strings that spell a name in Latin letters, which the language rule forbids: "none" or a list.</summary>
     public string LatinInArabic { get; private set; } = "";
+
+    /// <summary>Whether the panel's note and found lines are in the window's language: "ok:&lt;n&gt;" or "bad:&lt;n&gt;:&lt;first&gt;".</summary>
+    public string PanelEnglish { get; private set; } = "";
 
     /// <summary>How long the window's data took to build the last time the page asked for it, in milliseconds.</summary>
     public int LastStateMs { get; private set; }

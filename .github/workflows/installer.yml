@@ -432,6 +432,13 @@ jobs:
               throw "a step or assertion line in the Arabic window is not in Arabic: $($arabicSaid.stepSentences)"
             }
             Say "the panel's lines are Arabic: $($arabicSaid.stepSentences)"
+            # And the two lines under a step: the note ("changes something", "repaired by the healer") and the line that
+            # says what the step found. Both used to be sentences the engine built in English, printed inside an Arabic
+            # panel with their Arabic sitting in the table unused. The words between the literals are the table's now.
+            if ($arabicSaid.panelEnglish -notmatch "^ok:") {
+              throw "a step's note or found line in the Arabic window still has English glue in it: $($arabicSaid.panelEnglish)"
+            }
+            Say "the note and found lines under each step are Arabic too: $($arabicSaid.panelEnglish)"
             Say "no Arabic string spells Ask or Dastur in Latin letters"
             Say "the Arabic window counts in bands: $($arabicSaid.bands), and the shelf says '$($arabicSaid.shelfSub)'"
             # The same audit, in a mirrored window: a label that fits in English can overflow in Arabic, and a mark
@@ -1322,6 +1329,21 @@ jobs:
             $exportSaid = (& $cli export $archive --library $defaultSkills 2>&1 | Out-String).Trim()
             Say "export said: $exportSaid"
             if (-not (Test-Path $archive)) { throw "export wrote no archive: $exportSaid" }
+            # Before anything is written: what the archive holds, and which of it is already here. A person about to put
+            # a file from somewhere else into their own library has to be able to look first, and the look must be the
+            # thing that writes nothing - the skill file's hash and the count of skills are read on both sides of it.
+            $lookBefore = (Get-FileHash $roundTripSkill).Hash
+            $lookCount = (& $cli list --library $defaultSkills 2>&1 | Out-String).Trim()
+            $listSaid = (& $cli import $archive --library $defaultSkills --list 2>&1 | Out-String).Trim()
+            Say "import --list said: $listSaid"
+            if ($listSaid -notmatch "notepad note") { throw "import --list did not name the skill the archive holds: $listSaid" }
+            if ($listSaid -notmatch "already on this machine") { throw "import --list did not say the skill is already on this machine: $listSaid" }
+            if ($listSaid -notmatch "nothing was written") { throw "import --list did not say that it wrote nothing: $listSaid" }
+            if ((Get-FileHash $roundTripSkill).Hash -ne $lookBefore) { throw "looking inside the archive changed the skill file" }
+            if ((& $cli list --library $defaultSkills 2>&1 | Out-String).Trim() -ne $lookCount) {
+              throw "looking inside the archive changed the shelf"
+            }
+            Say "looking inside the archive named the skill, said it is already here, and changed nothing"
             Remove-Item $defaultSkills -Recurse -Force
             if (Test-Path $roundTripSkill) { throw "the library was not wiped, so the import would prove nothing" }
             $importSaid = (& $cli import $archive --library $defaultSkills 2>&1 | Out-String).Trim()
