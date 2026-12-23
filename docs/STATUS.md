@@ -1803,3 +1803,13 @@ Two things about the toolset, both learned by running it:
 
 Still missing before it replaces Inno: the single `.exe`. A Burn bundle in front of the MSI gives one obvious
 double-click, the launch-at-the-end option and an uninstall that looks like the app.
+
+## A click that was never down
+
+The repair check pressed "Point at the control", the window got out of the way, the check clicked the field in the test
+app - and no proposal ever appeared. The picker asks whether the left button is down every 40 ms, and `WinInput.Click`
+sent the press and the release in one call: a press that lasts microseconds is not something a poll can see, and it is
+not what a hand does either.
+
+The click that is meant to be seen by the same code a person is seen by now stays down for a tenth of a second. A
+zero-length press is still what replay sends, so no timing in the engine changed.

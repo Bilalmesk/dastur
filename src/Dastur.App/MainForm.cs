@@ -2277,7 +2277,9 @@ public sealed class MainForm : Form
             using (var resolver = new UiaResolver())
                 probeBounds = ElementMatcher.Choose(probeField, resolver.Find(probeField)).Element?.Target.LastBounds;
             report["repairTargetFound"] = probeBounds is not null;
-            if (probeBounds is not null) new WinInput().Click(probeBounds.CenterX, probeBounds.CenterY);
+            // Held down for a tenth of a second: the picker asks whether the button is down every 40 ms, and a
+            // zero-length press is not something it can see - nor is it something a hand does.
+            if (probeBounds is not null) new WinInput().Click(probeBounds.CenterX, probeBounds.CenterY, 100);
 
             report["repairPickedAfterMs"] = await WaitForPage(
                 "(document.querySelector('.picked span')||{}).innerText || ''", v => v.Trim().Length > 5, 20_000);

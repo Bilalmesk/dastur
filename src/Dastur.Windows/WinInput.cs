@@ -31,15 +31,33 @@ public sealed class WinInput : IInputSink
         Send(inputs.ToArray());
     }
 
-    public void Click(int x, int y)
+    public void Click(int x, int y) => Click(x, y, 0);
+
+    /// <summary>
+    /// A click that stays down for <paramref name="holdMs"/> before coming up.
+    ///
+    /// A zero-length press is not what a hand does, and anything that watches the button by asking whether it is down -
+    /// the "point at the control" picker asks every 40 ms - can miss it entirely. A person's press lasts something like
+    /// a tenth of a second; a check that wants to be seen by the same code a person is seen by has to press for about
+    /// as long.
+    /// </summary>
+    public void Click(int x, int y, int holdMs)
     {
         SetCursorPos(x, y);
-        var inputs = new[]
+        if (holdMs <= 0)
         {
-            MouseInput(MOUSEEVENTF_LEFTDOWN),
-            MouseInput(MOUSEEVENTF_LEFTUP),
-        };
-        Send(inputs);
+            var inputs = new[]
+            {
+                MouseInput(MOUSEEVENTF_LEFTDOWN),
+                MouseInput(MOUSEEVENTF_LEFTUP),
+            };
+            Send(inputs);
+            return;
+        }
+
+        Send(new[] { MouseInput(MOUSEEVENTF_LEFTDOWN) });
+        Thread.Sleep(holdMs);
+        Send(new[] { MouseInput(MOUSEEVENTF_LEFTUP) });
     }
 
     private static (List<ushort> Mods, ushort Key) Parse(IReadOnlyList<string> keys) => KeyChord.Parse(keys);
