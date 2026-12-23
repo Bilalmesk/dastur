@@ -3059,23 +3059,40 @@ public sealed class MainForm : Form
 
                 // And a set of days, set the way a person sets it: open the schedule, choose "on certain days", tick two
                 // days, save. A weekday schedule is a set of days, not a mode, so the window has to be able to say it.
-                await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('setWhen').click()");
-                await WaitForPage("String(!!document.getElementById('whenKind'))", v => v.Contains("true"), 5_000);
-                await _web.CoreWebView2.ExecuteScriptAsync(
-                    "(() => { const k = document.getElementById('whenKind'); k.value = 'days';" +
-                    " k.dispatchEvent(new Event('change'));" +
-                    " document.querySelectorAll('#whenDays input').forEach((i) => { i.checked = i.value === 'mon' || i.value === 'thu'; });" +
-                    " document.getElementById('whenTime').value = '09:15';" +
-                    " document.getElementById('whenSave').click(); })()");
-                // The index holds the sentence the window shows, not the command line's spec: "every Monday and Thursday
-                // at 09:15". Asking it for a value starting with "weekly" waited out its bound on a schedule that had in
-                // fact been set, which is the shape of a check that is wrong about the app rather than one that found a
-                // fault.
-                report["weeklySetAfterMs"] = await WaitUntil(
-                    () => Task.FromResult(_library.ReadIndex().Schedules.TryGetValue(id, out var w)
-                                          && w.Contains("Monday", StringComparison.Ordinal)
-                                          && w.Contains("Thursday", StringComparison.Ordinal)),
-                    15_000);
+                //
+                // The form is opened again if it is not there any more. The page redraws the panel whenever the app posts
+                // state - a run finishing does it - and a redraw puts the form away, so a save clicked into a form that
+                // had just been taken off the screen did nothing at all, silently: the index kept the daily schedule and
+                // the check reported "the window cannot say a set of days". The script now says whether it found the
+                // form and clicked Save, and the check believes the page's own words rather than its own click.
+                var weeklyMs = -1;
+                for (var attempt = 1; attempt <= 2 && weeklyMs < 0; attempt++)
+                {
+                    await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('setWhen').click()");
+                    await WaitForPage("String(!!document.getElementById('whenKind'))", v => v.Contains("true"), 5_000);
+                    report["weeklySave" + attempt] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const k = document.getElementById('whenKind'); if (!k) return 'the form is not there';" +
+                        " k.value = 'days'; k.dispatchEvent(new Event('change'));" +
+                        " const boxes = Array.from(document.querySelectorAll('#whenDays input'));" +
+                        " if (boxes.length !== 7) return 'the days are not all there: ' + boxes.length;" +
+                        " boxes.forEach((i) => { i.checked = i.value === 'mon' || i.value === 'thu'; });" +
+                        " document.getElementById('whenTime').value = '09:15';" +
+                        " const save = document.getElementById('whenSave');" +
+                        " if (!save) return 'the form went away before Save';" +
+                        " save.click(); return 'saved'; })()"), 60);
+                    if (report["weeklySave" + attempt] is not string said || said != "saved") break;
+                    // The index holds the sentence the window shows, not the command line's spec: "every Monday and
+                    // Thursday at 09:15". Asking it for a value starting with "weekly" waited out its bound on a
+                    // schedule that had in fact been set, which is the shape of a check that is wrong about the app
+                    // rather than one that found a fault.
+                    weeklyMs = await WaitUntil(
+                        () => Task.FromResult(_library.ReadIndex().Schedules.TryGetValue(id, out var w)
+                                              && w.Contains("Monday", StringComparison.Ordinal)
+                                              && w.Contains("Thursday", StringComparison.Ordinal)),
+                        15_000);
+                }
+
+                report["weeklySetAfterMs"] = weeklyMs;
                 report["weeklyStored"] = _library.ReadIndex().Schedules.TryGetValue(id, out var weekly) ? weekly : "";
                 report["weeklyOnCard"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "(() => { const c = document.querySelector('.card.sel .sched'); return c ? c.innerText : 'no schedule on the card'; })()"), 120);

@@ -1863,6 +1863,13 @@ skill and left nothing behind - and the Windows Installer package built, install
 The watch card in Arabic and the shelf with the Monday/Thursday card are photographed by the checks that made them, and
 the pictures are on the evidence branches.
 
+The run for e9bc1ec then came back red on that set of days, and the fault was in the check: the schedule form is put
+away by any redraw of the panel - a run finishing does it - so a Save clicked into a form that had just been taken off
+the screen did nothing at all, silently. The index kept the daily schedule, and the check reported "the window cannot say
+a set of days" about a window that can. The save script now says whether it found the form and clicked Save, the check
+believes the page's own words instead of its own click, opens the form again if it went away, and the workflow names the
+page's answer when neither attempt saved.
+
 ## One obvious .exe
 
 `installer/bundle/Bundle.wxs` wraps the package in a Burn bundle: one file to download, one thing to double-click, the
