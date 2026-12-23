@@ -1930,14 +1930,14 @@ to the package, so the person answers the package's own wizard - the translated 
 takes a single non-permanent package, last in the chain, which is exactly what Dastur's chain is. The splash is the
 app's own dialog artwork.
 
-The step that installs from the single .exe is written to photograph both things a person sees: the wizard the .exe
-puts on the screen before it is answered, and the installed app on first run. It is still switched off until a run shows
-the bundle building.
+**The bundle builds.** The run for `41cb3b0` says `Bundle -> ...\Dastur-Setup-0.1.0.exe` and `Build succeeded` with no
+warnings, and the job fails the run if what comes out is smaller than a program with a package inside it. That is the
+first time this repository has produced one file a person can download.
 
-Whether the bundle itself builds is **not yet proved**: the job builds it after the package and fails the run if it does
-not, and it checks that what came out is a program with a package inside it rather than a few kilobytes that say they
-built. The step that installs from the single .exe is still switched off, deliberately, until a run shows the bundle
-building - an install step that runs and fails is worse than one that is off.
+The step that installs from that file is switched on now. It photographs both things a person sees: the wizard the
+.exe puts on the screen before it is answered, and the app the .exe installed, opened from what the .exe put there
+rather than from a build tree. Both pictures are published with the WiX evidence. What that run says is the next thing
+this section will carry.
 
 ## A picture of every step
 

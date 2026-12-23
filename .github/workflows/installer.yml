@@ -1212,6 +1212,9 @@ jobs:
           $bytes = (Get-Item "dist\Dastur-Setup-0.1.0.exe").Length
           if ($bytes -lt 1000000) { throw "the single .exe is only $bytes bytes, which is not a program with a package inside it" }
           Write-Host "the single .exe is $bytes bytes: $built"
+          # In the log as well as the console: the log is what gets published with the evidence, and the size is the
+          # difference between a bootstrapper with a package inside it and a file that says it built.
+          "the single .exe is $bytes bytes: $built" | Out-File -FilePath $log -Append -Encoding utf8
 
       - name: Install it, look at what it put there, run it, and remove it
         shell: pwsh
@@ -1295,10 +1298,9 @@ jobs:
           Write-Host "removed: no folder, no Start Menu entry, no desktop icon"
 
       - name: The single .exe, installed and removed the way a person does it
-        # Switched on only once the bundle builds: an install step that runs and fails is worse than one that is off.
-        # The step above builds the single .exe; the next commit turns this one on to install from it and photograph what
-        # a person sees, rather than photographing the build tree.
-        if: false
+        # Switched on now that a run has shown the bundle building (41cb3b0). It installs from the single .exe, opens
+        # what that installed, and photographs both things a person sees: the wizard before it is answered, and the app
+        # on first run.
         shell: pwsh
         timeout-minutes: 15
         run: |
