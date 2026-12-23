@@ -45,6 +45,9 @@ so the same screen is never asked about twice. `docs/ALGORITHM.md` is the whole 
   window is how a step ends up unable to tell its control from another. A tie between two identical controls is reported as ambiguous instead of clicking one.
 - **Verify.** A run is only `verified` when every step ran and every assertion held. Anything else is
   `failed`, with the step, the reason and the evidence.
+- **Carry.** `dastur export <file>` writes every skill, the index and the history into one archive, and
+  `dastur import <file>` puts it back - on another machine, a skill already there is left alone unless
+  `--overwrite` says otherwise.
 
 ## The window
 
@@ -96,13 +99,15 @@ number that was measured. Anything not proven says so.
 
 | Claim | Where it is proven | Status |
 | --- | --- | --- |
-| The compiler, matcher, replay engine, assertions, healer policy, library, repetition detector, ask loop and goal evidence behave as described | `tests/Dastur.Core.Tests`, **242 tests**, any OS | proven, green on every push |
+| The compiler, matcher, replay engine, assertions, healer policy, library, repetition detector, ask loop and goal evidence behave as described | `tests/Dastur.Core.Tests`, **366 tests**, any OS | proven, green on every push |
 | A hand teaches a skill in the **installed** app and it runs | CI job `installer`, `windows-latest`, the installed `Dastur.exe` | proven: **32 recorded events became 2 steps**, replayed `verified` in **245 ms** (commit `d648bb7`) |
 | A skill can be started three ways - the window's Run button, a global key, a Windows scheduled task - and the record says which | CI job `installer`, the installed app presses Run, sends the chord with `SendInput`, and asks Windows to run the task | proven: window **1658 ms**, key **1567 ms**, scheduled run recorded **4000 ms** after Windows fired the task, all `verified`; history triggers `schedule,app,hotkey` (`4ca25f5`) |
 | Deleting a skill takes its file, its hotkey and its Windows task with it; renaming writes back to the skill's own file | CI job `installer`, through the page's own messages | proven: `fileGone`, `hotkeyGone`, `scheduleGone`, `taskGone`, `cardsAfter 0` (`13d35e0`) |
 | A run that is going can be stopped, and stopping it records `paused` rather than `failed` | CI job `installer`, the installed app presses Stop mid-run; `tests/Dastur.Core.Tests/EngineTests.cs` | proven: stopped before step 4, `paused`, seen **500 ms** later (`e2570ed`) |
 | The Ask view answers in the installed window | CI job `installer` (no model) and `model` (real models, one runner each) | proven: no model **505-517 ms** with the sentence that says so (`aca409a`); real models `Done` in **65,854 ms** (8b), **82,936 ms** (3b) and **448,156 ms** (vision) on `d9ddbf7`, each kept as a skill and the run ended by the app's own reading of the screen |
 | A fresh install has a skill on the shelf, written for the Notepad that machine has, and it runs | CI job `installer`, the installed app's own report | proven on `aca409a`: the window said *"wrote "notepad note" for the Document this Notepad has (#15)"*, the file was `%LOCALAPPDATA%\Dastur\skills\notepad-note.json`, 3 steps, `VERIFIED in 566 ms` with both assertions holding |
+| A person's whole library can leave the machine and come back | CI job `installer`, the installed app exports its own library, wipes it and imports it back | proven on `2ecea7c`: `wrote 1 skill(s) and 11 run(s)`, `added 1 skill(s), left 0 that were already there`, and the same skill file came back and ran, `VERIFIED in 330 ms` |
+| The window says when a newer Dastur exists, and says nothing when it does not, in English and in Arabic | CI job `installer`, a release file of the check's own, read by the installed app | proven on `2ecea7c`: the line named 0.2.0 in **2 ms** and the button handed over the address in that file; the same version took the line away in **103 ms**, a broken file left it away, and a newer one brought it back. In the Arabic window it read *صدر إصدار أحدث من دستور: 0.2.0*, with no Latin letters in it, and the picture is `selftest-update-ar.png` |
 | A run that cannot finish ends, says why, and shows it on the card | CI job `installer`, the window's own run path with a ceiling no run can meet | proven on `aca409a`: cut off at **168 ms** against a 150 ms ceiling, recorded `failed`, the card naming the last step that worked and the programs that were open |
 | A run started outside the window appears on the shelf without anyone touching it | CI job `installer`, a command-line run under an open window | proven on `42b7efa`: the card went from `1540 ms` to `21489 ms`, the outside run's own number, seen **2000 ms** after it finished |
 | A skill that fails on its key or its schedule tells the person, once | CI job `installer`, a scheduled failure written the way a run writes one | proven on `d64f3cf`: *"notepad note did not work on its schedule: ..."*, and not repeated on the next look |

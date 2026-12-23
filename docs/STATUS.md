@@ -1683,7 +1683,9 @@ sentences, and which brand the tray carries.
   it is worth it.
 - The watch is off until it is turned on, and what it writes is a suggestion in the person's own library. It is not
   proved on a human hand yet: the check drives the same three actions with `SendInput`, which is what a hook sees from a
-  hand but is not a hand. The command line still has no `observe`.
+  hand but is not a hand. The command line reaches the same engine with `observe --on`, which is the window's own
+  switch from a terminal; it is the switch that is reachable there, not a second implementation, and no run has driven
+  it from a terminal either.
 - Ask needs the person to name the words in quotes and say how they would know it worked. With neither, the app has
   nothing to type and nothing to check, and the run is whatever the model manages alone - at 3b, pressing Save. The
   window says so while they type.
@@ -2100,13 +2102,19 @@ from the installed app, English and Arabic, with the button at the far end of th
 
 The run for 371e15f then kept the picture the report had been claiming, at `selftest-update.png` in the evidence: the
 installed window with its title bar in frame and, under it, "A newer Dastur is out: 0.2.0" with the Download button at
-the far end of the line. The same run also published `selftest-ask-answered.png`, which had never existed before. The Arabic version of that line used to be only a picture of the page in a browser, because the update check ran on
+the far end of the line. The same run also published `selftest-ask-answered.png`, which had never existed before.
+
+The Arabic version of that line used to be only a picture of the page in a browser, because the update check ran on
 the English leg of the installer job. It now runs a second time with `--lang ar` on the installed app, and requires four
 things of it: the line names 0.2.0, it has a button, the sentence has no Latin letters in it (a sentence with Latin
 letters is the English one, whatever language the window was asked for), and the line still comes and goes with the
 release file - the same-version and broken-file silences, and the newer-again line, all in Arabic. The picture it takes
-is published as `selftest-update-ar.png`, and a picture under 5000 bytes fails as "not a window". Its first run is in
-flight.
+is published as `selftest-update-ar.png`, and a picture under 5000 bytes fails as "not a window".
+
+Green on `2ecea7c`: the Arabic window said **صدر إصدار أحدث من دستور: 0.2.0** in **2 ms**, the button handed over the
+address in the release file, the same version took the line away in **103 ms**, a broken file left it away, and 9.9.9
+brought it back - all four answers in the Arabic window. The picture is 182,032 bytes and shows the installed window
+with its title bar, the sentence at the right and **تنزيل** at the far end of it.
 
 ## The panel in the window's own language
 
