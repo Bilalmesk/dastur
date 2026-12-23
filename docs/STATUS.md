@@ -1728,6 +1728,21 @@ the shelf says: مهارة واحدة
 Two Arabic questions are still the owner's and are untouched until he answers: whether "Ask" stays Latin inside Arabic
 sentences, and which brand the tray carries.
 
+## Waiting for a decision
+
+Six things, all Arabic wording, all waiting for Bilal in one pass. Nothing here is written into the window before he
+answers, and the drafts went to him with the two pictures:
+
+1. The **five rule names** in the decision line (`3 · description · 95%`): geometry, description, window, shape, model.
+   This is his own open question from the first review.
+2. The **position and size** in the found line, which is numbers in an LTR span today: `112,155 752x437`. The words
+   around it would make it a sentence.
+3. **"no control matched"** - a step that looked and found nothing says it in English, because there is no Arabic for it
+   yet.
+
+Everything else in that panel is the table's now: the step headings, the assertions, the note under a step, and the
+words around the literals in the found line.
+
 ## Known limits of week one
 
 - The keyboard hook has recorded synthesised input in the installed app - thirty-two events, two steps, replayed in
