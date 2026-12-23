@@ -1530,8 +1530,22 @@ public sealed class MainForm : Form
                 return;
             }
 
-            ElementTarget? target;
-            using (var observer = new UiaObserver()) target = observer.ElementAt(point.Value.X, point.Value.Y);
+            // Reading the tree at a point can be slow - a busy window, a deep tree - and a person who has just clicked
+            // is owed an answer in a moment or a sentence saying it could not be read. Ten seconds is the moment.
+            ElementTarget? target = null;
+            var read = Task.Run(() =>
+            {
+                using var observer = new UiaObserver();
+                return observer.ElementAt(point.Value.X, point.Value.Y);
+            });
+            if (await Task.WhenAny(read, Task.Delay(10_000)) != read)
+            {
+                PickNote += "; reading the control at that point took longer than ten seconds";
+                Post(new { type = "picked", id, index, found = false, said = "that took too long to read, so nothing was changed" });
+                return;
+            }
+
+            target = await read;
             PickNote += target is null ? "; nothing named at that point" : "; " + Describe(target);
             if (target is null)
             {
@@ -2295,8 +2309,10 @@ public sealed class MainForm : Form
             // zero-length press is not something it can see - nor is it something a hand does.
             if (probeBounds is not null) new WinInput().Click(probeBounds.CenterX, probeBounds.CenterY, 100);
 
+            // Longer than the app's own ten-second bound for reading the control, so a slow tree is reported by the app
+            // rather than by this wait running out first.
             report["repairPickedAfterMs"] = await WaitForPage(
-                "(document.querySelector('.picked span')||{}).innerText || ''", v => v.Trim().Length > 5, 25_000);
+                "(document.querySelector('.picked span')||{}).innerText || ''", v => v.Trim().Length > 5, 40_000);
             report["repairPickedSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.querySelector('.picked span')||{}).innerText || ''"), 160);
             report["repairPickNote"] = Trim(PickNote, 200);
