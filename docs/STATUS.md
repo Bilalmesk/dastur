@@ -1584,15 +1584,19 @@ narrower one.
 `--size WxH` opens the window at a size a check asks for, and the window still stops at its minimum: a size below the
 floor comes out at the floor, which is a claim of its own and the installer job now proves it (asked for 400x300, the
 window has to come out no smaller than 900x600, and clean there). A second flag, `--ignore-minimum`, is the only way to
-measure below the floor, and only the measurement uses it - a smaller window a person could end up with is exactly what
-the minimum exists to prevent, so it cannot happen by accident.
+measure below the floor.
 
-With it, the job runs the whole audit at **800x660** and at **640x560** and requires the same four things at each size:
-the audit clean, the planted out-of-place box caught, nothing wider than the view, and the planted too-wide box caught,
-plus no error from the page. Each writes its own report and picture into the evidence (`selftest-narrow-800x660.*`,
-`selftest-narrow-640x560.*`, `selftest-floor.*`). Its first run is in flight. What those numbers decide: if the layout
-holds at 800 the floor can be argued down to 800 deliberately, and if it does not, the floor stands where it is and the
-run that measures below it goes. The one thing that does not happen is the floor moving to make a red go green.
+That measurement was made, and it answered the question the other way. On `9519721` the whole audit ran at **800x660**
+with the minimum lowered, and the three-column layout does not survive it: the header's actions sat **131 px** past the
+edge of the header, the watch switch **101 px** and the evidence switch **93 px** past theirs, and four boxes held words
+outside themselves (**116**, **78**, **70** and **105 px**). The shelf, the panel and the 216 px rail do not fit in 800.
+
+So **964 stays the floor** - it is the size the layout is built for, and it is already the size a 1024-wide screen
+allows - and the job proves the floor rather than driving the program into a size it cannot draw. The 800 measurement is
+recorded here because it is the number behind that decision, not because the run is repeated: a check that drives the
+product into a size it cannot handle is worse than no check, and the floor exists so a window never gets smaller than
+the layout can survive. What would change the answer is a layout that holds at 800, and that is a piece of work with a
+design decision in it rather than a flag.
 
 ## The window measures its own layout, in both languages
 

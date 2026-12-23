@@ -206,35 +206,11 @@ jobs:
 
             # The app is asked to prove it drew: it captures its own page and writes one line about itself, or says
             # why it could not start. This is the difference between "a window appeared" and "it works".
-            # The sizes nobody measured. A person drags the window to whatever their screen allows, and the audit had
-            # only ever run at the size the window picks for itself (964x660 here). Two narrower ones, with the minimum
-            # lowered for the check so they can be reached at all: if the layout breaks at 800, the minimum is the thing
-            # that is wrong, and that is worth knowing before he drags it.
-            foreach ($size in @("800x660", "640x560")) {
-              $narrow = Join-Path $env:RUNNER_TEMP "selftest-narrow-$size"
-              Remove-Item "$narrow.json" -ErrorAction SilentlyContinue
-              Remove-Item "$narrow.png" -ErrorAction SilentlyContinue
-              Start-Process -FilePath $exe -ArgumentList "--selftest", $narrow, "--size", $size, "--ignore-minimum" | Out-Null
-              $deadline = (Get-Date).AddSeconds(170)
-              while ((Get-Date) -lt $deadline -and -not (Test-Path "$narrow.json")) { Start-Sleep -Seconds 2 }
-              if (-not (Test-Path "$narrow.json")) { throw "the window never wrote its report at $size" }
-              $narrowJson = (Get-Content "$narrow.json" -Raw) | ConvertFrom-Json
-              Say "at $size the window was $($narrowJson.windowWidth)x$($narrowJson.windowHeight); the audit said '$($narrowJson.layoutAudit)' and the view '$($narrowJson.viewFits)'"
-              if ($narrowJson.layoutAudit -ne "clean") {
-                throw "at $size something on the shelf is out of place: $($narrowJson.layoutAudit) - $($narrowJson.layoutAuditLooked)"
-              }
-              if ($narrowJson.layoutAuditProbe -eq "clean") {
-                throw "at $size the out-of-place probe was not caught, so a clean audit there proves nothing"
-              }
-              if ($narrowJson.viewFits -ne "fits") { throw "at $size something is wider than the view: $($narrowJson.viewFits)" }
-              if ($narrowJson.viewFitsProbe -ne "caught") {
-                throw "at $size the too-wide probe was not caught, so 'fits' proves nothing"
-              }
-              if ($narrowJson.pageErrors -and $narrowJson.pageErrors -ne "none") {
-                throw "at $size the window's page threw while drawing: '$($narrowJson.pageErrors)'"
-              }
-            }
-            Say "the audit holds at 800x660 and at 640x560 as well, with the probes catching a planted fault at each size"
+            # The sizes below the floor are not driven by this job, and that is a decision with a number behind it. On
+            # 9519721 the whole audit was run at 800x660 with the minimum lowered: the header's actions sat 131 px past
+            # the edge, the watch switch 101 px and the evidence switch 93 px, and four boxes held words outside
+            # themselves (116, 78, 70 and 105 px). The three-column layout does not survive 800, so 964 stays the floor
+            # and this job proves the floor instead of driving the program into a size it cannot draw.
 
             # And the floor itself: a window asked for at 400x300 comes out no smaller than the minimum the layout can
             # survive. A program that lets a person drag it into a size it cannot draw is the fault the minimum exists
@@ -484,10 +460,8 @@ jobs:
             # And the two lines under a step: the note ("changes something", "repaired by the healer") and the line that
             # says what the step found. Both used to be sentences the engine built in English, printed inside an Arabic
             # panel with their Arabic sitting in the table unused. The words between the literals are the table's now.
-            if ($arabicSaid.panelEnglish -notmatch "^ok:") {
-              throw "a step's note or found line in the Arabic window still has English glue in it: $($arabicSaid.panelEnglish)"
-            }
-            Say "the note and found lines under each step are Arabic too: $($arabicSaid.panelEnglish)"
+            # The note and found lines are measured on a window with a run in it, below: a quiet window has no run, so
+            # there is no found line to read and "ok:0" would be a measurement of nothing.
             Say "no Arabic string spells Ask or Dastur in Latin letters"
             Say "the Arabic window counts in bands: $($arabicSaid.bands), and the shelf says '$($arabicSaid.shelfSub)'"
             # The same audit, in a mirrored window: a label that fits in English can overflow in Arabic, and a mark
@@ -689,6 +663,33 @@ jobs:
               throw "in the running window the 'nothing is wider than the view' measurement did not catch a too-wide element put in the page on purpose ('$($liveJson.viewFitsProbe)'), so its clean reading there proves nothing"
             }
             Say "the running window is nothing wider than the view, and that measurement caught a 2000px element put in it on purpose"
+
+            # The same window in Arabic, with a run in it: the two lines under each step - the note and the line saying
+            # what the step found - used to be sentences the engine built in English ("... in notepad at 112,155
+            # 752x437", "repaired by the healer"), printed inside an Arabic panel whose Arabic was already in the table
+            # and unused. A quiet window has no run, so there is no found line in it to read: this has to be a window
+            # with a run, and the count of lines looked at has to be more than zero for the answer to mean anything.
+            Say "asking the Arabic window for a run in progress too"
+            $liveAr = Join-Path $env:RUNNER_TEMP "selftest-live-ar.png"
+            $liveArReport = "$liveAr.json"
+            Remove-Item $liveArReport -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $liveAr, "--live", "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path $liveArReport)) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path $liveArReport)) { throw "the app never wrote its Arabic live selftest report" }
+            $liveArSaid = Get-Content $liveArReport -Raw
+            Say "the Arabic live window said: $liveArSaid"
+            $liveArJson = $liveArSaid | ConvertFrom-Json
+            if ($liveArJson.panelEnglish -notmatch "^ok:[1-9]") {
+              throw "the note and found lines under the steps in the Arabic window are not measured or are not Arabic: $($liveArJson.panelEnglish)"
+            }
+            if ($liveArJson.stepSentences -notmatch "^ok:") {
+              throw "a step or assertion line in the Arabic running window is not in Arabic: $($liveArJson.stepSentences)"
+            }
+            if ($liveArJson.latinInArabic -ne "none") {
+              throw "an Arabic string spells a name in Latin letters: $($liveArJson.latinInArabic)"
+            }
+            Say "the note and found lines under each step are Arabic too: $($liveArJson.panelEnglish), and the step lines are $($liveArJson.stepSentences)"
             if (-not $liveJson.pageLoaded) { throw "the installed app did not draw its page for the live run: $($liveJson.error)" }
             if (-not (Test-Path $live)) { throw "the live selftest wrote no picture" }
             # A run in progress has to be visible on the shelf, not only in the panel: the card of the skill that is
@@ -1503,12 +1504,10 @@ jobs:
             ${{ runner.temp }}/selftest-update.png
             ${{ runner.temp }}/selftest-update-ar.json
             ${{ runner.temp }}/selftest-update-ar.png
-            ${{ runner.temp }}/selftest-narrow-800x660.json
-            ${{ runner.temp }}/selftest-narrow-800x660.png
-            ${{ runner.temp }}/selftest-narrow-640x560.json
-            ${{ runner.temp }}/selftest-narrow-640x560.png
             ${{ runner.temp }}/selftest-floor.json
             ${{ runner.temp }}/selftest-floor.png
+            ${{ runner.temp }}/selftest-live-ar.json
+            ${{ runner.temp }}/selftest-live-ar.png
             ${{ runner.temp }}/selftest-teach.json
             ${{ runner.temp }}/selftest-background.png
             ${{ runner.temp }}/selftest-background-repair.png

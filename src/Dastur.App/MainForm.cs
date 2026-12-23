@@ -4315,7 +4315,13 @@ public sealed class MainForm : Form
             // The panel's own lines: the note under a step and the "what it found" line. Those two were the last English
             // in the Arabic window - the engine glued "in" and "at" into the found line and sent the note as a sentence,
             // while the Arabic for both sat in the table unused. This reads the rendered lines.
-            PanelEnglish = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(panelEnglishToken())"), 240);
+            // Only an Arabic window can leak English into those lines: the English table's own glue is " in " and " at ",
+            // which is right there. And the token counts the lines it looked at, because a quiet window has no run to
+            // have found anything in - "ok:0" is a measurement of nothing, which is how this check passed the first time
+            // it ran.
+            PanelEnglish = _lang == "ar"
+                ? Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(panelEnglishToken())"), 240)
+                : "not-arabic";
 
             LatinInArabic = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const bad = []; const ar = strings.ar;" +
