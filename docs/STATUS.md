@@ -1843,6 +1843,13 @@ control at that point", "the control came back", or the exception it threw. The 
 instead of waiting for it. So the next run's `repairPickByClick` says where it stopped rather than only that it stopped,
 and the guesswork goes out of the next fix.
 
+And the check takes the path a person takes instead of only reporting on it: it presses "Point at the control" with a
+real click on the button - a tenth of a second long, because the picker asks every 40 ms whether the button is down and
+a zero-length press is exactly the one it cannot see - waits for the window to get out of the way, and clicks the field
+in the test app. If the pick is still waiting for a click after that, the check puts the window back rather than letting
+a minute of waiting break everything after it. What the read does is recorded, not required: a red would only repeat
+what this section says. The facts are the stage it stopped in, and whether the press and the click were seen at all.
+
 ## The first fully green installer run
 
 `7a84ad8` is the first run in a long chain where the whole installer job passed: the app built, installed in Arabic,

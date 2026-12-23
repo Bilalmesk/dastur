@@ -2370,23 +2370,92 @@ public sealed class MainForm : Form
             report["repairFoundLine"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const f = document.querySelector('#panelBody .step .found'); return f ? f.innerText : 'no line'; })()"), 120);
 
-            // The half of this that changes the file is the rewrite, and that is what is proved here. The half before
-            // it - a person pressing "Point at the control" and clicking the control - has been pressed on the runner
-            // and the app has entered the flow and seen the click (repairPickStarted true, "the click was at 512,45"),
-            // but the read of the control at that point never came back, so the proposal never appeared. That is a
-            // real gap and it is written down as one in docs/STATUS.md rather than papered over: the message the page
-            // posts after a pick is posted here instead, so the rewrite is still proved end to end.
-            // Where the read stopped, not just that it did: making the reader and asking it are the two places it can
-            // stop, and the note now names the one it was in when the ten seconds ran out.
-            report["repairPickByClick"] = PickStarted
-                ? "the flow started and the click was seen; " + Trim(PickNote, 200)
-                : "not exercised";
+            // The test app's field, found the way the app finds it, so the check clicks the same control a person would.
             var probeField = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
             Bounds? probeBounds = null;
             using (var resolver = new UiaResolver())
                 probeBounds = ElementMatcher.Choose(probeField, resolver.Find(probeField)).Element?.Target.LastBounds;
             report["repairTargetFound"] = probeBounds is not null;
 
+            // The one path a person takes that this check has never taken: press "Point at the control" with a real
+            // click on the button, let the window get out of the way, and click the field in the test app. What the read
+            // at that point does is recorded rather than required - it has never come back on the runner, and a red
+            // would only repeat what STATUS already says. What is new is the stage the note names, and whether the
+            // press and the click are seen at all.
+            try
+            {
+                Invoke(new Action(() => Activate()));
+                await Task.Delay(400);
+                var rectJson = await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const b = document.querySelector('.pick'); if (!b) return 'none';" +
+                    " const r = b.getBoundingClientRect();" +
+                    " return JSON.stringify({x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2)}); })()");
+                var inner = JsonDocument.Parse(rectJson).RootElement.GetString() ?? "none";
+                if (inner == "none")
+                {
+                    report["pickButtonAt"] = "no pick button on the panel";
+                }
+                else
+                {
+                    var origin = Invoke(new Func<System.Drawing.Point>(() => PointToScreen(new System.Drawing.Point(0, 0))));
+                    var at = JsonDocument.Parse(inner).RootElement;
+                    var bx = ((System.Drawing.Point)origin).X + at.GetProperty("x").GetInt32();
+                    var by = ((System.Drawing.Point)origin).Y + at.GetProperty("y").GetInt32();
+                    report["pickButtonAt"] = bx + "," + by;
+                    // A press that lasts a tenth of a second, like a hand's, because the picker asks every 40 ms
+                    // whether the button is down and a zero-length press is exactly the one it cannot see.
+                    new WinInput().Click(bx, by, 100);
+                    var started = 0;
+                    while (started < 5_000 && !PickStarted)
+                    {
+                        await Task.Delay(100);
+                        started += 100;
+                    }
+
+                    report["pickStartedAfterMs"] = PickStarted ? started : -1;
+                    if (PickStarted && probeBounds is not null)
+                    {
+                        // The window has got out of the way by now; the test app's field is the thing a person clicks.
+                        foreach (var target in System.Diagnostics.Process.GetProcessesByName("Dastur.TestTarget"))
+                            SetForegroundWindow(target.MainWindowHandle);
+                        await Task.Delay(900);
+                        new WinInput().Click(probeBounds.CenterX, probeBounds.CenterY, 100);
+                        var noted = 0;
+                        while (noted < 15_000 && PickNote.Length == 0)
+                        {
+                            await Task.Delay(200);
+                            noted += 200;
+                        }
+
+                        report["pickNoteAfterMs"] = noted;
+                    }
+                }
+            }
+            catch (Exception pickProblem)
+            {
+                report["pickAttemptProblem"] = pickProblem.Message;
+            }
+
+            // A pick that is still waiting for a click keeps the window out of the way for a minute, and everything
+            // after this needs it back. It is put back here rather than trusted to come back on its own.
+            var back = 0;
+            while (back < 20_000 && Invoke(new Func<bool>(() => WindowState == FormWindowState.Minimized)) is true)
+            {
+                await Task.Delay(500);
+                back += 500;
+            }
+
+            if (Invoke(new Func<bool>(() => WindowState == FormWindowState.Minimized)) is true)
+            {
+                Invoke(new Action(() => WindowState = FormWindowState.Normal));
+                report["windowPutBackByCheck"] = true;
+            }
+
+            // Where the read stopped, not just that it did: making the reader and asking it are the two places it can
+            // stop, and the note names the one it was in when the ten seconds ran out.
+            report["repairPickByClick"] = PickStarted
+                ? "the flow started; " + Trim(PickNote, 200)
+                : "not exercised";
             var chosen = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
             await _web.CoreWebView2.ExecuteScriptAsync(
                 "window.chrome.webview.postMessage({type:'retarget', id:'repair-probe', index:'0', target:" +
