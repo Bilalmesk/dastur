@@ -1086,13 +1086,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "could not install the WiX toolset: $said" }
           Join-Path $env:USERPROFILE ".dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
-          $ext = wix extension add -g WixToolset.UI.wixext/5.0.2 *>&1 | Out-String
+          # Per-user, not global: the compiler looks in %USERPROFILE%\.wix\extensions, and "add -g" puts an extension
+          # somewhere else entirely - it reports success, and then the build says it cannot find the extension it just
+          # installed. The list is written to the log so the next reader can see what was actually there.
+          $ext = wix extension add WixToolset.UI.wixext/5.0.2 *>&1 | Out-String
           $extCode = $LASTEXITCODE
           Write-Host $ext
-          $bal = wix extension add -g WixToolset.Bal.wixext/5.0.2 *>&1 | Out-String
+          $bal = wix extension add WixToolset.Bal.wixext/5.0.2 *>&1 | Out-String
           $balCode = $LASTEXITCODE
           Write-Host $bal
-          "the toolset said: $said`nthe UI extension said ($extCode): $ext`nthe bundle extension said ($balCode): $bal" |
+          $list = wix extension list *>&1 | Out-String
+          Write-Host $list
+          "the toolset said: $said`nthe UI extension said ($extCode): $ext`nthe bundle extension said ($balCode): $bal`nextensions now: $list" |
             Out-File -FilePath $log -Encoding utf8
           if ($extCode -ne 0) { throw "could not add the WiX UI extension ($extCode): $ext" }
           if ($balCode -ne 0) { throw "could not add the WiX bundle extension ($balCode): $bal" }
