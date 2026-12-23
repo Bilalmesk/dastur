@@ -2169,6 +2169,12 @@ runs, when and by what), each skill in it, and whether that skill is already in 
 ask, so a person handed a file from somewhere else had to import it to find out what was in it. Its first run is in
 flight, and the check around it reads the skill file's hash and the shelf's count on both sides of the look.
 
+A history record says where a step's picture was written, and that path is absolute. After a library comes back out of an
+archive - or after the runs folder is tidied - the record still names a picture that is gone, and the panel offered the
+button anyway because it asked whether the record had a path rather than whether the file was there. It asks the file
+now, and `UiBridgeTests` proves both answers: no file, no button; file written, button offered. A button that opens
+nothing is worse than no button.
+
 ## The panel in the window's own language
 
 A fresh install on an Arabic Windows opened in Arabic and then showed a card named **notepad note**, with
