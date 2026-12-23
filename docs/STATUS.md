@@ -1771,8 +1771,14 @@ newest UI extension pulled 7.x, which refuses to run without accepting a paid ma
 extension are pinned to 5.0.2 now, and the compiler's own output is published with the evidence, because a build that
 fails on a runner whose log nobody can open is a build that fails for reasons nobody can act on.
 
-The Inno Setup installer is still the one the download link points at until the package has been installed, run and
-removed on the runner.
+The package has since been installed, launched, photographed and removed on the runner (`7a84ad8` and every run since),
+so it works. It is still not the download: the one file a person gets is the Inno Setup installer, and the reasoning is
+in "One obvious .exe".
+
+One lesson learned twice, and worth writing down the second time: a step's console output is not part of the evidence.
+The MSI job tees its compiler output into a published file for exactly this reason, and the step that first installed
+from the single .exe did not - so its red run said "the step failed" and nothing else. Any step whose failure would need
+explaining has to write what it did into a file that gets published, not into a console nobody can open.
 
 ## A condition that asked for the quotes
 
@@ -1894,56 +1900,34 @@ page's answer when neither attempt saved.
 
 ## One obvious .exe
 
-`installer/bundle/Bundle.wxs` wraps the package in a Burn bundle: one file to download, one thing to double-click, the
-app's own mark on the small window that is on screen while it unpacks, and the package's own themed wizard behind it
-rather than two wizards in a row.
+**The one file a person downloads is `Dastur-Setup-0.1.0.exe` from `installer/dastur.iss`, the Inno Setup installer.**
+It is built on the runner, installed with `/LANG=arabic`, launched, photographed and removed again on every run, and the
+wizard a person answers is Arabic and right to left - the picture is on the evidence branch
+(`setup-wizard.png`): "تثبيت Dastur 0.1.0", "أين يجب تثبيت Dastur؟", the app's own icon in the corner, and the folder it
+is about to install into. That path is proved end to end and it does not depend on the WiX toolset.
 
-Proved or not: nothing yet. It is built and installed and removed on the runner in the same job as the package, and this
-file will say what that run said. The package underneath it is already proved on `7a84ad8`.
+### The Burn bundle that was built and then removed
 
-## The single .exe is written, and its toolset problem is solved
+A Burn bundle (`installer/bundle/`) was built around the MSI and got as far as a **53 239 378 byte** single .exe that
+compiled with no warnings. It was removed, and the reason is worth keeping.
 
-`installer/bundle/Bundle.wxs` is a Burn bundle around the package: one file, the app's mark on the small window while it
-unpacks, and the package's own themed wizard behind it. It did not build on the runner, and the reason was the toolset
-rather than the bundle: `wix extension add` reported success and then the compiler could not find the extension it had
-just installed. Global install found the UI extension and not the bundle one; per-user install found neither and called
-the bundle one "damaged". Both paths are in the published log.
+It added a second single-file installer and nothing a person needed. Two installers in one repository is the state where
+"which one do I run" depends on who wrote the release notes. The one thing it would have added is the app's own wizard -
+cream, the green spine, the mark, which the MSI carries - and that is a look, not a capability. The way to get that look
+without a second installer is to give the Inno wizard the app's own artwork, which Inno supports directly
+(`WizardImageFile`, `WizardSmallImageFile`). That is a change to the one installer rather than a second one.
 
-The answer was a project file rather than the command line: `installer/bundle/Bundle.wixproj` names
-`WixToolset.Bal.wixext` as a `PackageReference`, so NuGet resolves it and the CLI's search path stops mattering. That is
-not a guess about how the SDK behaves - the build log shows the compiler being handed the extension by its own path
-(`-ext .../wixtoolset.bal.wixext/5.0.2/wixext5/WixToolset.BootstrapperApplications.wixext.dll`), which is the one thing
-the command line would not do.
+Everything the bundle needed is written down here because it cost two hours and a run: the toolset's extension problem
+is solved by a project file rather than the command line (`WixToolset.Bal.wixext` as a `PackageReference`, so restore
+hands the compiler the extension by path), the schema this file was written against had moved on (the bootstrapper
+application is a child of `<BootstrapperApplication>`, the standard bootstrapper needs a `Theme`, and `MsiPackage` has no
+way to ask for the package's own interface), and the bootstrapper that shows the package's own wizard is
+`WixInternalUIBootstrapperApplication`. If a bundle is ever wanted again - for a download that carries several packages
+in a fixed order - that is the recipe.
 
-The first run with the project file came back red, and it was the best kind of red: the compiler stopped saying "I
-cannot find the extension" and started saying what was wrong with the file. Two things, both of them the schema having
-moved on from the version this bundle was written against: the bootstrapper application is a child of
-`<BootstrapperApplication>` rather than the `<BootstrapperApplicationRef>` of the older schema, and `MsiPackage` takes a
-`DisplayInternalUICondition` where the older one took `DisplayInternalUI="yes"`. Both are fixed, and both were found by
-running the compiler rather than by reading about it.
-
-The second fix had a cost, and it was put to Bilal rather than chosen here: this schema has no way for a bundle to show
-the package's own interface, and the standard bootstrapper's own wizard is English-only. A first run in the wrong
-language is the one thing an app whose first requirement is Arabic done properly cannot have. So the bundle uses
-`WixInternalUIBootstrapperApplication`, which has no interface of its own: it shows a splash screen and hands the screen
-to the package, so the person answers the package's own wizard - the translated one the wix job already photographs. It
-takes a single non-permanent package, last in the chain, which is exactly what Dastur's chain is. The splash is the
-app's own dialog artwork.
-
-**The bundle builds.** The run for `41cb3b0` says `Bundle -> ...\Dastur-Setup-0.1.0.exe` and `Build succeeded` with no
-warnings, and the job fails the run if what comes out is smaller than a program with a package inside it. That is the
-first time this repository has produced one file a person can download.
-
-The step that installs from that file is switched on now. It photographs both things a person sees: the wizard the
-.exe puts on the screen before it is answered, and the app the .exe installed, opened from what the .exe put there
-rather than from a build tree. Both pictures are published with the WiX evidence.
-
-Its first run (`7bc52a2`) was red, and the bundle itself is fine: the file is **53 239 378 bytes** and `Build succeeded`
-with no warnings. What failed was the installing step, and its output was not part of the evidence - a step's console
-output never is - so the run said "the step failed" and nothing else. The step records everything it does into
-`setup-install.txt` now, published with the rest, and it tells the two possible failures apart: a .exe that installed
-Dastur without showing a window (the package's wizard is then not what a person sees) and a .exe that drew nothing and
-installed nothing.
+The MSI itself is still built and still proved by its own job: it installs, launches the app, is photographed and is
+removed. It is not the download; it is the package a company could deploy without anybody clicking. If one installer and
+nothing else is wanted in this repository, that job is the next thing to go.
 
 ## A picture of every step
 

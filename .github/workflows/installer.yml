@@ -1188,34 +1188,6 @@ jobs:
           }
           Get-ChildItem dist | Select-Object Name, Length | Out-String | Write-Host
 
-      - name: Build the single .exe
-        shell: pwsh
-        run: |
-          # The bundle is built from a project file, not from the command line, because the command line could not find
-          # the Bal extension: `wix extension add` reported success and the compiler still said the extension was not
-          # there; globally it found the UI extension but not Bal; per-user it found neither and called Bal "damaged". In
-          # a project the extension is a NuGet package, so restore puts it where the compiler is told to look - and the
-          # build log shows the compiler being handed its path.
-          $log = Join-Path $env:RUNNER_TEMP "wix-build.txt"
-          $msi = (Resolve-Path (Get-ChildItem dist\*.msi | Select-Object -First 1).FullName).Path
-          Write-Host "carrying the package at $msi"
-          $said = dotnet build installer\bundle\Bundle.wixproj -c Release -p:MsiPath="$msi" *>&1 | Out-String
-          $code = $LASTEXITCODE
-          $said | Out-File -FilePath $log -Append -Encoding utf8
-          Write-Host $said
-          if ($code -ne 0) { throw "the single .exe did not build (exit $code): $(($said -replace "`r`n", " | "))" }
-          $built = Get-ChildItem installer\bundle\bin\Release\*.exe | Select-Object -First 1
-          if (-not $built) { throw "the build said it worked and left no .exe behind" }
-          Copy-Item $built.FullName (Join-Path $PWD "dist\Dastur-Setup-0.1.0.exe") -Force
-          # A bootstrapper with a package inside it is megabytes. A file of a few kilobytes that says it built is not a
-          # program anybody can install from.
-          $bytes = (Get-Item "dist\Dastur-Setup-0.1.0.exe").Length
-          if ($bytes -lt 1000000) { throw "the single .exe is only $bytes bytes, which is not a program with a package inside it" }
-          Write-Host "the single .exe is $bytes bytes: $built"
-          # In the log as well as the console: the log is what gets published with the evidence, and the size is the
-          # difference between a bootstrapper with a package inside it and a file that says it built.
-          "the single .exe is $bytes bytes: $built" | Out-File -FilePath $log -Append -Encoding utf8
-
       - name: Install it, look at what it put there, run it, and remove it
         shell: pwsh
         timeout-minutes: 15
@@ -1297,98 +1269,6 @@ jobs:
           if (Test-Path $desktop) { throw "removing Dastur left its desktop icon behind" }
           Write-Host "removed: no folder, no Start Menu entry, no desktop icon"
 
-      - name: The single .exe, installed and removed the way a person does it
-        # Switched on now that a run has shown the bundle building (41cb3b0). It installs from the single .exe, opens
-        # what that installed, and photographs both things a person sees: the wizard before it is answered, and the app
-        # on first run.
-        shell: pwsh
-        timeout-minutes: 15
-        run: |
-          $ErrorActionPreference = "Stop"
-          # Everything this step says goes to a file that is published with the evidence: the first run of it failed
-          # with nothing but "the step failed" to go on, because a step's console output is not part of the evidence.
-          $transcript = Join-Path $env:RUNNER_TEMP "setup-install.txt"
-          Start-Transcript -Path $transcript -Force | Out-Null
-          try {
-          $setup = Join-Path $PWD "dist\Dastur-Setup-0.1.0.exe"
-          if (-not (Test-Path $setup)) { throw "no single .exe was built: $setup" }
-          $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
-          Remove-Item $target -Recurse -Force -ErrorAction SilentlyContinue
-
-          # What the single .exe puts on the screen first: the package's own wizard, in the language the package is
-          # built for, with the splash screen behind it. A bootstrapper that shows an English wizard in front of an
-          # Arabic one is the thing this was built to avoid, so the picture is taken before it is answered.
-          $shot = Join-Path $env:RUNNER_TEMP "setup-wizard.png"
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $visible = Start-Process -FilePath $setup -PassThru
-          $deadline = (Get-Date).AddSeconds(30)
-          $drawn = $false
-          while ((Get-Date) -lt $deadline -and -not $drawn) {
-            Start-Sleep -Milliseconds 400
-            $window = Get-Process | Where-Object { $_.MainWindowTitle -like "*Dastur*" } | Select-Object -First 1
-            if ($window) { $drawn = $true; Write-Host "the single .exe drew: '$($window.MainWindowTitle)'" }
-          }
-          if (-not $drawn) {
-            # Which of the two things happened matters: a .exe that installed without showing anything at all has
-            # skipped the package's wizard, and that is the one thing this bundle exists to show.
-            $installedAnyway = Test-Path (Join-Path $target "Dastur.exe")
-            Get-Process $visible.Id -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
-            if ($installedAnyway) {
-              throw "the single .exe installed Dastur without showing a window in 30 s, so the package's wizard is not what a person sees"
-            }
-            throw "the single .exe never drew a window with Dastur in its title and installed nothing"
-          }
-          Start-Sleep -Seconds 2
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          $bitmap.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
-          $graphics.Dispose(); $bitmap.Dispose()
-          Write-Host "the wizard the single .exe shows was photographed: $shot"
-          # Closed without answering it: the next lines install it the way a person's Next Next does, silently.
-          Get-Process | Where-Object { $_.MainWindowTitle -like "*Dastur*" } | ForEach-Object { $_.Kill() }
-          Start-Sleep -Seconds 3
-
-          $install = Start-Process -FilePath $setup -ArgumentList "/quiet", "/norestart" -Wait -PassThru
-          if ($install.ExitCode -ne 0) { throw "the single .exe did not install: exit $($install.ExitCode)" }
-          Write-Host "installed from the single .exe: $target"
-          foreach ($needed in @("Dastur.exe", "ui\index.html", "cli\dastur.exe")) {
-            $path = Join-Path $target $needed
-            Write-Host "  $needed present: $(Test-Path $path)"
-            if (-not (Test-Path $path)) { throw "the single .exe did not put $needed where it belongs" }
-          }
-
-          $app = Start-Process -FilePath (Join-Path $target "Dastur.exe") -PassThru
-          $shown = $false
-          $deadline = (Get-Date).AddSeconds(45)
-          while ((Get-Date) -lt $deadline -and -not $shown) {
-            Start-Sleep -Milliseconds 500
-            $app.Refresh()
-            if ($app.HasExited) { throw "the installed app exited with $($app.ExitCode) before showing a window" }
-            if ($app.MainWindowHandle -ne 0) { $shown = $true; Write-Host "the app from the single .exe drew: '$($app.MainWindowTitle)'" }
-          }
-          if (-not $shown) { throw "the app installed from the single .exe never showed a window" }
-          # The picture is of the installed copy, opened from what the single .exe put there - not of a build tree.
-          Start-Sleep -Seconds 2
-          $appShot = Join-Path $env:RUNNER_TEMP "setup-app.png"
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          $bitmap.Save($appShot, [System.Drawing.Imaging.ImageFormat]::Png)
-          $graphics.Dispose(); $bitmap.Dispose()
-          Write-Host "the installed app was photographed: $appShot"
-          $app.Kill()
-          Start-Sleep -Seconds 3
-
-          $remove = Start-Process -FilePath $setup -ArgumentList "/uninstall", "/quiet", "/norestart" -Wait -PassThru
-          if ($remove.ExitCode -ne 0) { throw "the single .exe did not uninstall: exit $($remove.ExitCode)" }
-          if (Test-Path $target) { throw "removing Dastur from the single .exe left $target behind" }
-          Write-Host "removed from the single .exe: no folder left"
-          }
-          finally { Stop-Transcript | Out-Null }
-
       - name: Keep the wizard picture
         if: always()
         uses: actions/upload-artifact@v4
@@ -1397,9 +1277,6 @@ jobs:
           path: |
             ${{ runner.temp }}/wix-build.txt
             ${{ runner.temp }}/wix-wizard.png
-            ${{ runner.temp }}/setup-wizard.png
-            ${{ runner.temp }}/setup-app.png
-            ${{ runner.temp }}/setup-install.txt
             ${{ runner.temp }}/wix-install.log
             ${{ runner.temp }}/wix-uninstall.log
           if-no-files-found: warn
