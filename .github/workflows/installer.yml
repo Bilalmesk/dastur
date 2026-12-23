@@ -151,6 +151,40 @@ jobs:
               $wbm.Save($wizardShot, [System.Drawing.Imaging.ImageFormat]::Png)
               $wgg.Dispose(); $wbm.Dispose()
               Say "the wizard was photographed: $wizardShot"
+
+              # The words the installer adds - the two task lines, their headings and the launch box - are the
+              # installer's own, not Windows Installer's, so Inno's Arabic does not cover them and the first page does not
+              # show them. One press of Next reaches the page that does, and the page is read as well as photographed:
+              # a picture of Arabic that nobody asserts is a picture, not a check.
+              Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+              $tasksShot = Join-Path $env:RUNNER_TEMP "setup-wizard-tasks.png"
+              $probe = [System.Windows.Automation.AutomationElement]::RootElement
+              $mine = New-Object System.Windows.Automation.PropertyCondition(
+                [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $wizard.Id)
+              $win = $probe.FindFirst([System.Windows.Automation.TreeScope]::Children, $mine)
+              if (-not $win) { throw "the wizard's window is not in the accessibility tree, so its task lines cannot be read" }
+              $next = $win.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+                (New-Object System.Windows.Automation.PropertyCondition(
+                  [System.Windows.Automation.AutomationElement]::AutomationIdProperty, "NextButton")))
+              if (-not $next) { throw "the wizard has no Next button to press, so the task page cannot be reached" }
+              $next.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+              Start-Sleep -Seconds 2
+              $tb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $tbm = New-Object System.Drawing.Bitmap $tb.Width, $tb.Height
+              $tgg = [System.Drawing.Graphics]::FromImage($tbm)
+              $tgg.CopyFromScreen($tb.Location, [System.Drawing.Point]::Empty, $tb.Size)
+              $tbm.Save($tasksShot, [System.Drawing.Imaging.ImageFormat]::Png)
+              $tgg.Dispose(); $tbm.Dispose()
+              $names = @($win.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+                [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name })
+              Say "the task page says: $($names -join ' | ')"
+              if (-not ($names -contains "أنشئ اختصاراً على سطح المكتب")) {
+                throw "the page where the installer asks about shortcuts has no Arabic for it, so the words it adds are still English: $($names -join ' | ')"
+              }
+              if (-not ($names -contains "شغّل دستور عند بدء تشغيل ويندوز")) {
+                throw "the start-with-Windows line is not in Arabic on the page that shows it: $($names -join ' | ')"
+              }
+              Say "the installer's own words are in Arabic on the page that shows them: $tasksShot"
               $wizard.Kill()
               Start-Sleep -Seconds 2
             }
@@ -1126,6 +1160,7 @@ jobs:
             ${{ runner.temp }}/selftest-fresh-arabic.png
             ${{ runner.temp }}/selftest-tray.png
             ${{ runner.temp }}/setup-wizard.png
+            ${{ runner.temp }}/setup-wizard-tasks.png
             ${{ runner.temp }}/selftest.png
             ${{ runner.temp }}/selftest.png.json
             ${{ runner.temp }}/selftest.png.error.txt

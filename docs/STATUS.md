@@ -201,11 +201,12 @@ Proven in the **installed** app on the Windows runner, not in a test harness:
   called stuck. The ask now judges the window of **the program it is working on**, by process, and falls back to the
   window in front only when that program has no window to read. A test holds it: a decoy window in front with a
   "Saved" line and none of the person's words, and the program's own screen behind it, has to end `Done`;
-- that fix is proved against a real window and **not yet proved in the installed app**: on `42f838d` the window still
-  said "not kept", and the run's own record says why - at the save after the words went in it found the quoted words on
-  the screen and did not find the word "saved" - while the same decision on the same target app in the Windows suite
-  finds it. The difference is which screen the app is reading while it runs, and the run now records that window and
-  those controls so the next run says it instead of leaving it to be guessed;
+- that fix was proved against a real window and **not yet proved in the installed app** when it was written: on
+  `42f838d` the window still said "not kept", and the run's own record said why - at the save after the words went in it
+  found the quoted words on the screen and did not find the word "saved" - while the same decision on the same target
+  app in the Windows suite found it. It is proved now: the ask job's run for `f2cc69b` is green, the window keeps the
+  skill ("the window offers to run what it kept"), the step list it drew is the four steps that were recorded, and the
+  Ask view's picture is on the evidence branch. The claim above is kept because the road to it is the useful part;
 - the app called a run stuck after the task had worked: on the runner it typed the words, the save wrote them to the
   file, the field was cleared, the status line said "Saved" - and the app, which requires the quoted words to be on
   screen, found an empty field and stopped. A save that works usually clears the field it saved. The app now counts
@@ -1928,6 +1929,11 @@ picture the program draws - and the words the installer adds (the two task lines
 checkbox) are in Arabic as well as English. Inno's own Arabic covers the wizard's chrome, not the words this installer
 adds, so those five were English inside an Arabic wizard until now. The Arabic is mine and it is in the review table in
 DESIGN.md with the rest.
+
+The check does not take that on trust: it presses Next once to reach the page that shows the task lines, photographs it,
+and reads the page through the accessibility tree - the run fails unless the Arabic for the desktop shortcut and for
+start-with-Windows are both on it, and the page's whole text is written into the proof so a red says what was there
+instead.
 
 ### The icon was not the app's
 
