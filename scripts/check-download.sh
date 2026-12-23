@@ -14,8 +14,23 @@ set -euo pipefail
 expected="${1:-}"
 attempts="${2:-10}"
 
+# Whether this run is a release decides what "no installer" means. A pull request or an ordinary push that failed to
+# build one is a red of its own, and this check has nothing to add; a tag or a release that published no installer is
+# the precise failure this exists to catch, and saying so and passing would make it unable to fail on the day it
+# matters. RELEASE=0|1 overrides both, so the rule itself can be tried.
+on_release="${RELEASE:-}"
+if [ -z "$on_release" ]; then
+  on_release=0
+  case "${GITHUB_REF:-}" in refs/tags/*) on_release=1 ;; esac
+  case "${GITHUB_EVENT_NAME:-}" in release) on_release=1 ;; esac
+fi
+
 if [ -z "$expected" ] || [ ! -f "$expected" ]; then
-  echo "check-download: this run published no installer, so there is no link to check"
+  if [ "$on_release" = "1" ]; then
+    echo "check-download: this is a release run and it published no installer, so the link on the front page would hand a person whatever was there before" >&2
+    exit 1
+  fi
+  echo "check-download: this run published no installer, so there is no link to check (a release run fails here)"
   exit 0
 fi
 

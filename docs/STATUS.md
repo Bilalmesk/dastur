@@ -1860,6 +1860,14 @@ installer this run published. Followed by hand tonight: the link answers `200` w
 `86a53ee1...`, the same hash as the file on the evidence branch. The script was tried on both answers - it passes on that
 file and fails, saying which hash it got, when handed something that is not the installer.
 
+What "no installer" means depends on what started the run. An ordinary push that failed to build one is already red, and
+this check has nothing to add, so it says so and passes. A **tag or release** run that published no installer is the
+precise failure it exists to catch - the page would hand a person whatever was there before - so it fails, naming that.
+The script reads `GITHUB_REF` and `GITHUB_EVENT_NAME` for it, with `RELEASE=0|1` to override, and all four answers were
+tried before it landed: ordinary push with nothing passes, tag with nothing fails, release event with nothing fails, tag
+with the installer passes. This workflow does not run on tags yet; the rule is what a release trigger gets the day one is
+added.
+
 ## The probe was never chosen
 
 The repair check writes a probe skill that looks for a control that is not there, runs it, and expects the panel to

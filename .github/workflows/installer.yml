@@ -1759,6 +1759,9 @@ jobs:
 
       # And the front door. Every stranger's first action is clicking the download link on the front page, and it can
       # break in ways nothing else notices: the artifact renamed, the branch moved, the file replaced by a run that
-      # produced nothing. The link is followed and the bytes are compared with the installer this run built.
+      # produced nothing. The link is followed and the bytes are compared with the installer this run built. A run that
+      # published no installer passes here and says so - unless it is a release, where that is the failure itself; the
+      # script reads the trigger to know which. This workflow does not run on tags yet, so the release rule is the rule
+      # a tag or release trigger will get the day one is added, not dead code to be discovered then.
       - name: The link on the front page hands over this run's installer
         run: bash scripts/check-download.sh "$(ls out/*Dastur-Setup-*.exe 2>/dev/null | head -1 || true)"
