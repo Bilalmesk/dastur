@@ -37,6 +37,8 @@ public static partial class Program
                 "observe" => Observe(args.Skip(1).ToArray()),
                 "tree" => Tree(args.Skip(1).ToArray()),
                 "sample" => Sample(args.Skip(1).ToArray()),
+                "export" => Export(args.Skip(1).ToArray()),
+                "import" => Import(args.Skip(1).ToArray()),
                 "--help" or "-h" or "help" => Usage(),
                 _ => Unknown(args[0]),
             };

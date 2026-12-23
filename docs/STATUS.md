@@ -2342,7 +2342,9 @@ that is already in the library is left alone unless `--overwrite` is given, and 
 that entry rather than the archive.
 
 Measured: five tests, including that a round trip gives back the skill file byte for byte and that an import does not
-replace what is already there. On the installed app the check exports the library, wipes it, imports it back, requires the
+replace what is already there. The first run for it was **red** - `dastur: unknown command "export"` - because the two
+commands were written and the dispatch table never got them; the tests called the library directly and could not have
+caught it, and the usage text named a command that did not exist. The dispatch is wired now. On the installed app the check exports the library, wipes it, imports it back, requires the
 same file by hash, and then runs the skill that came back - a green there means a person can move their work to another
 machine and it still does what it did. Its first run is in flight.
 
