@@ -850,6 +850,39 @@ jobs:
             if (-not $updateJson.newerAgainNamesVersion) { throw "the line came back without the version in it: '$($updateJson.newerAgainSaid)'" }
             Say "the window said '$($updateJson.newerSaid)' for 0.2.0 and handed over $($updateJson.openedUrl); it said nothing for 0.1.0 or for a broken file, and said '$($updateJson.newerAgainSaid)' when a newer one came back"
 
+            # The same line in the Arabic window. The notice sits under the title bar on every screen, so an Arabic
+            # window with an English sentence in it is the one thing this must not show - and it was the one part of
+            # the Arabic the runner had only ever photographed from the browser, never from the installed app. The
+            # words are the ones already on main: nothing new is written here, so nothing waits for a review.
+            Say "asking the Arabic window whether a newer Dastur exists"
+            Set-Content -Path $release -Value $newer -Encoding UTF8
+            $updateAr = Join-Path $env:RUNNER_TEMP "selftest-update-ar"
+            Remove-Item "$updateAr.json" -ErrorAction SilentlyContinue
+            Remove-Item "$updateAr.png" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfupdate", $updateAr, "--update-url", $release, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(170)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$updateAr.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$updateAr.json")) { throw "the Arabic window never wrote its update report" }
+            $updateArSaid = Get-Content "$updateAr.json" -Raw
+            Say "the Arabic update check said: $updateArSaid"
+            $updateArJson = $updateArSaid | ConvertFrom-Json
+            if (-not $updateArJson.ok) { throw "the Arabic update check failed: $($updateArJson.error)" }
+            if (-not $updateArJson.newerNamesVersion) {
+              throw "the Arabic window did not name the newer version: '$($updateArJson.newerSaid)'"
+            }
+            if (-not $updateArJson.newerSaysDownload) { throw "the Arabic update line has no button to press: $updateArSaid" }
+            # A sentence with Latin letters in it is the English one, whatever language the window was asked for.
+            if ($updateArJson.newerSaid -match '[A-Za-z]') {
+              throw "the Arabic update line has Latin letters in it, so it is not the Arabic sentence: '$($updateArJson.newerSaid)'"
+            }
+            if ($updateArJson.sameHidden -ne "false" -or $updateArJson.brokenStillHidden -ne "false" -or $updateArJson.newerAgainShown -ne "true") {
+              throw "in Arabic the line did not come and go with the release file: $updateArSaid"
+            }
+            if (-not (Test-Path "$updateAr.png")) { throw "the Arabic update line was not photographed" }
+            $arBytes = (Get-Item "$updateAr.png").Length
+            if ($arBytes -lt 5000) { throw "the Arabic update picture is $arBytes bytes, which is not a window" }
+            Say "the Arabic window said '$($updateArJson.newerSaid)' and put it in a picture of $arBytes bytes"
+
             # Teaching, in the installed window, the way a person teaches: press Teach, do the task in the other
             # window with a real hand, press Stop, name it - and then run it, because a recording is only a skill if
             # replaying it works.
@@ -1397,6 +1430,8 @@ jobs:
             ${{ runner.temp }}/dastur-crash.log
             ${{ runner.temp }}/selftest-update.json
             ${{ runner.temp }}/selftest-update.png
+            ${{ runner.temp }}/selftest-update-ar.json
+            ${{ runner.temp }}/selftest-update-ar.png
             ${{ runner.temp }}/selftest-teach.json
             ${{ runner.temp }}/selftest-background.png
             ${{ runner.temp }}/selftest-background-repair.png
