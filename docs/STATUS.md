@@ -1831,8 +1831,16 @@ way.
 
 That is a real gap and it is named as one: the check posts the message the page would post after a pick, so the half
 that changes the file - the step being rewritten rather than annotated - is still proved end to end, and the half that
-needs the read is recorded in the report on every run as `repairPickByClick`. What is not proved is that a person can
-complete the pick by clicking.
+needs the read is recorded in the report on every run as `repairPickByClick`.
+
+**It is closed.** The read comes back now, and what it was reading was the wrong thing: the window was put back on
+screen the moment the click was seen, before the tree at that point was read, so the read found the app's own window
+over the point - "Pane in msedgewebview2" where the test app's field should have been. The window now stays out of the
+way until the read is done and comes back in a `finally`, so every way out of the flow leaves a window on screen. And
+the check no longer posts the message a pick would post: it presses "Point at the control" with a real click, clicks the
+field in the test app, and requires the app to offer the control it read and the step to be rewritten by pressing that
+offer's own button. The report carries `pickStartedAfterMs`, `pickProposalAfterMs`, the sentence of the offer and
+whether pressing it did the rewrite.
 
 Next attempt at it should start from the read: `UiaObserver.ElementAt` at a point, on a runner, with a bound, and a
 sentence when it does not come back.

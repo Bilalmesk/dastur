@@ -1570,17 +1570,20 @@ public sealed class MainForm : Form
     /// </summary>
     private async Task PickForStepAsync(string id, int index)
     {
+        var was = WindowState;
         try
         {
             PickStarted = true;
             PickNote = "asked for a click";
             Post(new { type = "picking", id, index });
-            var was = WindowState;
             WindowState = FormWindowState.Minimized;
             await Task.Delay(400);
 
+            // The window stays out of the way until the read is done. It used to come back the moment the click was
+            // seen, and the read then found the app's own window over the point the person had just clicked - "Pane in
+            // msedgewebview2" where the test app's field should have been. A point means nothing once something else
+            // covers it.
             var point = await Task.Run(() => ClickPicker.WaitForClick(TimeSpan.FromSeconds(60)));
-            WindowState = was == FormWindowState.Minimized ? FormWindowState.Normal : was;
             PickNote = point is null ? "no click was seen in 60 s" : $"the click was at {point.Value.X},{point.Value.Y}";
 
             if (point is null)
@@ -1653,8 +1656,12 @@ public sealed class MainForm : Form
         }
         catch (Exception ex)
         {
-            try { WindowState = FormWindowState.Normal; } catch { }
             Post(new { type = "picked", id, index, found = false, said = ex.Message });
+        }
+        finally
+        {
+            // Back in every case, including the ones that gave up early: a window left minimized is a person with no app.
+            try { WindowState = was == FormWindowState.Minimized ? FormWindowState.Normal : was; } catch { }
         }
     }
 
@@ -2428,6 +2435,39 @@ public sealed class MainForm : Form
                         }
 
                         report["pickNoteAfterMs"] = noted;
+
+                        // The proposal a pick makes: it names the control the read found, and pressing it is what a person
+                        // does to accept the change. A pick that reads a control and offers nothing is a pick a person
+                        // cannot finish, so this is the fact that matters, not that the flow started.
+                        var proposalMs = -1;
+                        var proposalWaited = 0;
+                        while (proposalWaited < 20_000)
+                        {
+                            var have = await _web.CoreWebView2.ExecuteScriptAsync(
+                                "String(document.querySelectorAll('#pickedUse').length)");
+                            if (have.Trim('"') != "0")
+                            {
+                                proposalMs = proposalWaited;
+                                break;
+                            }
+
+                            await Task.Delay(250);
+                            proposalWaited += 250;
+                        }
+
+                        report["pickProposalAfterMs"] = proposalMs;
+                        report["pickProposal"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                            "(() => { const p = document.querySelector('#panelBody .picked'); return p ? p.innerText : 'no proposal'; })()"), 200);
+                        if (proposalMs >= 0)
+                        {
+                            await _web.CoreWebView2.ExecuteScriptAsync(
+                                "(() => { const b = document.getElementById('pickedUse'); if (b) b.click(); })()");
+                            report["pickUsedByClick"] = true;
+                        }
+                        else
+                        {
+                            report["pickUsedByClick"] = false;
+                        }
                     }
                 }
             }
@@ -2456,10 +2496,15 @@ public sealed class MainForm : Form
             report["repairPickByClick"] = PickStarted
                 ? "the flow started; " + Trim(PickNote, 200)
                 : "not exercised";
-            var chosen = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
-            await _web.CoreWebView2.ExecuteScriptAsync(
-                "window.chrome.webview.postMessage({type:'retarget', id:'repair-probe', index:'0', target:" +
-                JsonSerializer.Serialize(JsonSerializer.Serialize(chosen)) + "})");
+            // When the pick made a proposal, pressing Use it above is what rewrote the step, and that is the whole path a
+            // person takes. Only when it did not is the rewrite proved the old way, and the report says which path did it.
+            if (report["pickUsedByClick"] is not true)
+            {
+                var chosen = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'retarget', id:'repair-probe', index:'0', target:" +
+                    JsonSerializer.Serialize(JsonSerializer.Serialize(chosen)) + "})");
+            }
             report["repairPickedAfterMs"] = await WaitForPage(
                 "(document.getElementById('lastResult')||{}).innerText || ''",
                 v => v.Contains("Changed") || v.Contains("now uses") || v.Contains("غُيّر"), 15_000);

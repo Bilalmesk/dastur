@@ -738,6 +738,20 @@ jobs:
             $bgSaid = Get-Content "$bg.json" -Raw
             Say "background check said: $bgSaid"
             $bgJson = $bgSaid | ConvertFrom-Json
+
+            # Pointing at a control by hand, end to end: the check presses the button on the panel, the window gets out of
+            # the way, it clicks the field in the test app, and the app offers the control it read - which the check then
+            # presses to rewrite the step. Until this run, the read never came back at all.
+            if ([int]$bgJson.pickProposalAfterMs -lt 0) {
+              throw "a pick that read a control offered nothing to use, so a person cannot finish a pick by clicking: '$($bgJson.repairPickByClick)'"
+            }
+            if ($bgJson.pickProposal -notmatch "TestTarget") {
+              throw "the pick offered something other than the control that was clicked: '$($bgJson.pickProposal)'"
+            }
+            if ($bgJson.pickUsedByClick -ne "true") {
+              throw "pressing the pick's own Use it did not rewrite the step: '$($bgJson.repairPickedSaid)'"
+            }
+            Say "pointing at a control by hand worked end to end: the flow started in $($bgJson.pickStartedAfterMs) ms, the read came back, and the offer was there after $($bgJson.pickProposalAfterMs) ms saying '$($bgJson.pickProposal)'"
             # The window the repair check pointed at is not needed now, and leaving it open would put a stray window in
             # every picture taken after this point.
             if (-not $repairTarget.HasExited) { $repairTarget.Kill() }
