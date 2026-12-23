@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One obvious .exe.
+
+  The package beside this (installer/wix/Dastur.wxs) is the thing that actually installs Dastur; this is the file a person
+  downloads and double-clicks. It carries the package inside it, so there is one file to fetch, one thing to run, and the
+  app's own mark on it rather than a Windows Installer dialog with a progress bar and no name on it.
+
+  The wizard the person answers is the package's own - cream, the green spine, the mark - because this bootstrapper is
+  deliberately quiet: it draws a small progress window with the logo, runs the package's interface, and gets out of the
+  way. Two wizards in a row is how an installer feels like two programs.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+
+  <Bundle Name="Dastur"
+          Version="0.1.0"
+          Manufacturer="Bilal Meskine"
+          UpgradeCode="6E1B6C3A-9F41-4E2C-9B4D-2C7E5B1A0D41"
+          IconSourceFile="..\..\src\Dastur.App\dastur.ico"
+          AboutUrl="https://github.com/Bilalmesk/dastur">
+
+    <BootstrapperApplicationRef Id="WixStandardBootstrapperApplication.HyperlinkLicense">
+      <bal:WixStandardBootstrapperApplication LogoFile="..\wix\logo.bmp"
+                                              SuppressOptionsUI="yes"
+                                              LicenseUrl="https://github.com/Bilalmesk/dastur" />
+    </BootstrapperApplicationRef>
+
+    <Chain>
+      <!-- The package's own interface is what the person answers: the bootstrapper's window is only there while it is
+           unpacking and starting it. -->
+      <MsiPackage Id="DasturPackage"
+                  SourceFile="$(var.MsiPath)"
+                  Compressed="yes"
+                  Vital="yes"
+                  DisplayInternalUI="yes" />
+    </Chain>
+  </Bundle>
+</Wix>

@@ -1849,3 +1849,12 @@ skill and left nothing behind - and the Windows Installer package built, install
 
 The watch card in Arabic and the shelf with the Monday/Thursday card are photographed by the checks that made them, and
 the pictures are on the evidence branches.
+
+## One obvious .exe
+
+`installer/bundle/Bundle.wxs` wraps the package in a Burn bundle: one file to download, one thing to double-click, the
+app's own mark on the small window that is on screen while it unpacks, and the package's own themed wizard behind it
+rather than two wizards in a row.
+
+Proved or not: nothing yet. It is built and installed and removed on the runner in the same job as the package, and this
+file will say what that run said. The package underneath it is already proved on `7a84ad8`.

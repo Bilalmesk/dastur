@@ -1108,6 +1108,21 @@ jobs:
               Tee-Object -FilePath $log -Append
           }
           finally { Pop-Location }
+
+          # And the single .exe a person downloads: the package carried inside it, with the app's own mark on the window
+          # that is on screen while it unpacks.
+          $bal = wix extension add -g WixToolset.Bal.wixext/5.0.2 *>&1 | Out-String
+          Write-Host $bal
+          Push-Location installer\bundle
+          try {
+            wix build Bundle.wxs -ext WixToolset.Bal.wixext -culture en-US -d MsiPath="$dist\Dastur-0.1.0.msi" `
+              -o "$dist\Dastur-Setup-0.1.0.exe" *>&1 | Tee-Object -FilePath $log -Append
+          }
+          finally { Pop-Location }
+          if ($LASTEXITCODE -ne 0) {
+            $said = ((Get-Content $log -Raw) -replace "`r`n", " | ")
+            throw "the single .exe did not build (exit $LASTEXITCODE): $said"
+          }
           $code = $LASTEXITCODE
           if ($code -ne 0) {
             $said = ((Get-Content $log -Raw) -replace "`r`n", " | ")
@@ -1195,6 +1210,43 @@ jobs:
           if (Test-Path $startMenu) { throw "removing Dastur left its Start Menu entry behind" }
           if (Test-Path $desktop) { throw "removing Dastur left its desktop icon behind" }
           Write-Host "removed: no folder, no Start Menu entry, no desktop icon"
+
+      - name: The single .exe, installed and removed the way a person does it
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = Join-Path $PWD "dist\Dastur-Setup-0.1.0.exe"
+          if (-not (Test-Path $setup)) { throw "no single .exe was built: $setup" }
+          $target = Join-Path $env:LOCALAPPDATA "Programs\Dastur"
+          Remove-Item $target -Recurse -Force -ErrorAction SilentlyContinue
+
+          $install = Start-Process -FilePath $setup -ArgumentList "/quiet", "/norestart" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "the single .exe did not install: exit $($install.ExitCode)" }
+          Write-Host "installed from the single .exe: $target"
+          foreach ($needed in @("Dastur.exe", "ui\index.html", "cli\dastur.exe")) {
+            $path = Join-Path $target $needed
+            Write-Host "  $needed present: $(Test-Path $path)"
+            if (-not (Test-Path $path)) { throw "the single .exe did not put $needed where it belongs" }
+          }
+
+          $app = Start-Process -FilePath (Join-Path $target "Dastur.exe") -PassThru
+          $shown = $false
+          $deadline = (Get-Date).AddSeconds(45)
+          while ((Get-Date) -lt $deadline -and -not $shown) {
+            Start-Sleep -Milliseconds 500
+            $app.Refresh()
+            if ($app.HasExited) { throw "the installed app exited with $($app.ExitCode) before showing a window" }
+            if ($app.MainWindowHandle -ne 0) { $shown = $true; Write-Host "the app from the single .exe drew: '$($app.MainWindowTitle)'" }
+          }
+          if (-not $shown) { throw "the app installed from the single .exe never showed a window" }
+          $app.Kill()
+          Start-Sleep -Seconds 3
+
+          $remove = Start-Process -FilePath $setup -ArgumentList "/uninstall", "/quiet", "/norestart" -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw "the single .exe did not uninstall: exit $($remove.ExitCode)" }
+          if (Test-Path $target) { throw "removing Dastur from the single .exe left $target behind" }
+          Write-Host "removed from the single .exe: no folder left"
 
       - name: Keep the wizard picture
         if: always()
