@@ -1853,6 +1853,13 @@ commit, and prints what the root says the newest run ended as. A publisher that 
 the same outcome - a green run whose numbers do not exist - and it is caught the same way. Tried against both answers:
 it passes for a published commit and fails, with the reason, for `1d29186`, whose evidence the race did lose.
 
+The front door is checked the same way. Every stranger's first action is clicking the download link in the README, and
+that link can break in ways nothing else notices: the artifact renamed, the branch moved, the file left over from a run
+that produced nothing. `scripts/check-download.sh` follows the link, requires `200`, and compares the bytes with the
+installer this run published. Followed by hand tonight: the link answers `200` with 71,779,231 bytes and sha256
+`86a53ee1...`, the same hash as the file on the evidence branch. The script was tried on both answers - it passes on that
+file and fails, saying which hash it got, when handed something that is not the installer.
+
 ## The probe was never chosen
 
 The repair check writes a probe skill that looks for a control that is not there, runs it, and expects the panel to

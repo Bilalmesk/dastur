@@ -1756,3 +1756,9 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash "$GITHUB_WORKSPACE/scripts/check-published.sh" ci-installer-evidence
+
+      # And the front door. Every stranger's first action is clicking the download link on the front page, and it can
+      # break in ways nothing else notices: the artifact renamed, the branch moved, the file replaced by a run that
+      # produced nothing. The link is followed and the bytes are compared with the installer this run built.
+      - name: The link on the front page hands over this run's installer
+        run: bash scripts/check-download.sh "$(ls out/*Dastur-Setup-*.exe 2>/dev/null | head -1 || true)"
