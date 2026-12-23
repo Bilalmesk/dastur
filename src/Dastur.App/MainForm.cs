@@ -3062,7 +3062,9 @@ public sealed class MainForm : Form
                 var shot = new Dastur.Windows.ScreenCapture().Capture();
                 if (shot is not null)
                 {
-                    var shotPath = Path.ChangeExtension(path, null) + "-ask.png";
+                    // Not "selftest-ask.png": that name is the Ask view's own picture, taken earlier by --view ask. This
+                    // one is the Ask view after an answer, and it had never been published at all under its old name.
+                    var shotPath = Path.ChangeExtension(path, null) + "-answered.png";
                     File.WriteAllBytes(shotPath, shot);
                     report["picture"] = Path.GetFileName(shotPath);
                 }
@@ -3228,7 +3230,10 @@ public sealed class MainForm : Form
                 var shot = new Dastur.Windows.ScreenCapture().Capture();
                 if (shot is not null)
                 {
-                    var shotPath = Path.ChangeExtension(path, null) + "-update.png";
+                    // The name the workflow publishes. The first version wrote "selftest-update-update.png" beside
+                    // it, so the picture the check says it took was never uploaded: a step whose evidence is a file has
+                    // to write the file something publishes.
+                    var shotPath = Path.ChangeExtension(path, ".png");
                     File.WriteAllBytes(shotPath, shot);
                     report["picture"] = Path.GetFileName(shotPath);
                 }

@@ -2058,5 +2058,18 @@ because the two silences must be the window answering, not a page that stopped d
 there because a line of text under the title bar is a thing on a screen, and its size, its ink and its place are not
 visible in the report's JSON.
 
-Its first run is in flight. Until it comes back with numbers, this paragraph is the claim the check is held to, not a
-measured fact.
+The run for a2d6c93 came back **green** with all four answers, on the installed build: the window said it was running
+**0.1.0** and the page agreed with the build; a release file naming **0.2.0** put the line on screen in **2 ms**, reading
+"A newer Dastur is out: 0.2.0"; pressing the button handed the app exactly
+`https://example.invalid/dastur-0.2.0-setup.exe`, the address in that file; the same file rewritten to **0.1.0** took the
+line away in **112 ms**; a file that is not JSON left it away; and **9.9.9** brought it back, naming the version.
+
+That run kept no picture, and the reason is worth writing down. The check photographed the line and called the file
+`selftest-update-update.png`; the publishing step uploads `selftest-update.png`, and a missing file in an upload list is
+not an error, so the picture the report claimed was never published. The Ask check has had the same fault since it was
+written: it wrote `selftest-ask-ask.png` and nothing published that either - the `selftest-ask.png` in older evidence is
+the Ask view's own picture from `--view ask`, not the view after an answer. Both are named for what publishes them now,
+and the Ask one is added to the upload list.
+
+The layout of the line, in both directions, was looked at before the next run: rendered from the page in a browser, not
+from the installed app, English and Arabic, with the button at the far end of the sentence in each.

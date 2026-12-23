@@ -976,6 +976,10 @@ function renderShelf() {
 // Only used when this page is opened outside the app, which is how the design is previewed in a browser.
 const demo = {
   library: String.raw`C:\Users\you\skills`,
+  version: "0.1.0",
+  // The line a person sees the day there is something newer. It is in the preview so the preview shows it; the real
+  // window draws it only from what the app heard.
+  update: { version: "0.2.0", download: "https://github.com/Bilalmesk/dastur/releases", running: "0.1.0" },
   skills: [
     { id: "save-a-note", name: "Save a note", steps: 4, assertions: 2, hotkey: "Ctrl Alt 1", status: "verified",
       statusText: "Verified", lastRunAt: new Date(Date.now() - 4 * 60000).toISOString(), ms: 438,

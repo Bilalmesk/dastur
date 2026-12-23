@@ -1183,6 +1183,7 @@ jobs:
             ${{ runner.temp }}/selftest-live.png.json
             ${{ runner.temp }}/selftest-edit.json
             ${{ runner.temp }}/selftest-ask.json
+            ${{ runner.temp }}/selftest-ask-answered.png
             ${{ runner.temp }}/selftest-update.json
             ${{ runner.temp }}/selftest-update.png
             ${{ runner.temp }}/selftest-teach.json
