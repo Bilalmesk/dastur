@@ -183,15 +183,23 @@ jobs:
               if ($next) {
                 $next.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
               } else {
+                # Enter on the default button is what a person presses - but only if the wizard has the keyboard, and
+                # the console does. The window is given the focus through the accessibility tree first.
                 Say "no button named Next, so Enter on the default button is what presses it"
                 Add-Type -AssemblyName System.Windows.Forms
+                $win.SetFocus()
+                Start-Sleep -Milliseconds 500
                 [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
               }
               # Waited for, not slept on: the page has changed when the line the installer adds is on it.
               $reached = Wait-Until { @($win.FindAll([System.Windows.Automation.TreeScope]::Descendants,
                   [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }) -contains "أنشئ اختصاراً على سطح المكتب" } "the task page" 15000 500
               if (-not $reached) {
-                throw "pressing Next did not reach a page with the Arabic for a desktop shortcut on it. The buttons were: $($buttonNames -join ' | ')"
+                # What the page says, so the red names the fault rather than the symptom: English here would mean the
+                # installer's own words never made it into the wizard, and nothing at all would mean the page never moved.
+                $after = @($win.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+                  [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ })
+                throw "pressing Next did not reach a page with the Arabic for a desktop shortcut on it. The page says: $($after -join ' | ')"
               }
               $tb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
               $tbm = New-Object System.Drawing.Bitmap $tb.Width, $tb.Height
