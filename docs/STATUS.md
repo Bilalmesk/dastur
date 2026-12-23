@@ -1912,6 +1912,19 @@ checkbox) are in Arabic as well as English. Inno's own Arabic covers the wizard'
 adds, so those five were English inside an Arabic wizard until now. The Arabic is mine and it is in the review table in
 DESIGN.md with the rest.
 
+### The icon was not the app's
+
+Bilal looked at the wizard picture for a second and asked why the installer's icon was not Dastur's. It was not: the
+`.ico` beside the program was a stock dark square with three bars on it, so the window, the taskbar, the tray, the Start
+Menu shortcut, the desktop shortcut, the installer's title bar and the entry in Apps and Features all showed a picture
+of some other program - while the app's own screenshots showed the green mark with the Arabic dal.
+
+`scripts/make-icon.py` draws the icon now from the same numbers the page draws the mark from - the accent `#0E6A5B`, a
+7-in-22 corner, the dal - at every size Windows asks for, with a larger letter at 16 and 24 pixels where a faithful
+scale is a smudge. The same script draws the installer's own panel and corner image from that mark, so the wizard and
+the icon cannot disagree. Everything that reads `dastur.ico` follows it: the program's own icon, the tray, both
+shortcuts, the setup .exe's title bar and the MSI's Apps and Features entry.
+
 ### The Burn bundle that was built and then removed
 
 A Burn bundle (`installer/bundle/`) was built around the MSI and got as far as a **53 239 378 byte** single .exe that
