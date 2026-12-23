@@ -748,6 +748,9 @@ jobs:
             if ($bgJson.pickProposal -notmatch "TestTarget") {
               throw "the pick offered something other than the control that was clicked: '$($bgJson.pickProposal)'"
             }
+            if ($bgJson.pickPageErrors -ne "none") {
+              throw "the page threw while a pick was being offered, so the offer cannot be trusted: $($bgJson.pickPageErrors)"
+            }
             if ($bgJson.pickUsedByClick -ne "true") {
               throw "pressing the pick's own Use it did not rewrite the step: '$($bgJson.repairPickedSaid)'"
             }

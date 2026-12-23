@@ -1842,6 +1842,13 @@ field in the test app, and requires the app to offer the control it read and the
 offer's own button. The report carries `pickStartedAfterMs`, `pickProposalAfterMs`, the sentence of the offer and
 whether pressing it did the rewrite.
 
+The offer itself was broken, and the read being fixed is what showed it: the block that offers the picked control had
+been written into the shelf's render, where `skill` is not in scope, so every draw that had an offer to show threw
+`ReferenceError: skill is not defined` and drew nothing. It never mattered while the read never came back, because there
+was never an offer to draw. The block lives in the panel now, where the panel's body and the skill are both in scope -
+the same place, and for the same reason, as the pick button itself. The check also fails the run if the page threw at
+all while the offer was being made, so a page that throws cannot pass as a page that simply had nothing to say.
+
 Next attempt at it should start from the read: `UiaObserver.ElementAt` at a point, on a runner, with a bound, and a
 sentence when it does not come back.
 

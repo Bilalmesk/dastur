@@ -517,6 +517,30 @@ function panel(skill) {
       <div class="t">${esc(t().historyTitle)}</div>
       <ul>${history || `<li>${esc(t().notRun)}</li>`}</ul>
     </div>`;
+  // What they pointed at, offered as a change to that one step. It lives here for the same reason the pick button does:
+  // the panel's body and the skill are both in scope here. In the shelf's render it was neither - "skill is not defined"
+  // on every draw that had an offer to show, which is why a pick that read the right control offered nothing at all.
+  // The step is rewritten, not annotated: a skill that collects "use this instead" overrides stops being readable, and
+  // what it used before is in that run's history.
+  if (pickedFor && pickedFor.id === skill.id && !pickedFor.picking) {
+    const block = document.createElement("div");
+    block.className = "picked";
+    block.innerHTML = `<span>${esc(pickedFor.found ? t().pickedWhat(pickedFor.said) : pickedFor.said)}</span>` +
+      (pickedFor.found ? `<button class="btn primary" id="pickedUse">${esc(t().pickedUse)}</button>` : "") +
+      `<button class="btn quiet" id="pickedLeave">${esc(t().pickedLeave)}</button>`;
+    body.prepend(block);
+    const use = document.getElementById("pickedUse");
+    if (use) use.addEventListener("click", () => {
+      const change = pickedFor;
+      pickedFor = null;
+      if (window.chrome?.webview) {
+        window.chrome.webview.postMessage({ type: "retarget", id: change.id, index: String(change.index), target: change.target });
+      }
+    });
+    document.getElementById("pickedLeave").addEventListener("click", () => { pickedFor = null; render(); });
+  }
+
+
   // The button on a step that stopped the run: pressing it starts pointing at the control this step should use. It
   // lives here, where the panel's body and the skill are both in scope - in the shelf's render it was neither, and the
   // page threw on every draw, which left the whole panel blank and the shelf looking fine.
@@ -915,26 +939,6 @@ function renderShelf() {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); }
     });
   });
-  // What they pointed at, offered as a change to that one step. The step is rewritten, not annotated: a skill that
-  // collects "use this instead" overrides stops being readable, and what it used before is in that run's history.
-  if (pickedFor && pickedFor.id === skill.id && !pickedFor.picking) {
-    const block = document.createElement("div");
-    block.className = "picked";
-    block.innerHTML = `<span>${esc(pickedFor.found ? t().pickedWhat(pickedFor.said) : pickedFor.said)}</span>` +
-      (pickedFor.found ? `<button class="btn primary" id="pickedUse">${esc(t().pickedUse)}</button>` : "") +
-      `<button class="btn quiet" id="pickedLeave">${esc(t().pickedLeave)}</button>`;
-    body.prepend(block);
-    const use = document.getElementById("pickedUse");
-    if (use) use.addEventListener("click", () => {
-      const change = pickedFor;
-      pickedFor = null;
-      if (window.chrome?.webview) {
-        window.chrome.webview.postMessage({ type: "retarget", id: change.id, index: String(change.index), target: change.target });
-      }
-    });
-    document.getElementById("pickedLeave").addEventListener("click", () => { pickedFor = null; render(); });
-  }
-
   // The invitation is a button, so the keyboard reaches it the same way it reaches a card.
   const add = document.getElementById("addSkill");
   if (add) add.addEventListener("click", () => {
