@@ -2288,5 +2288,6 @@ nothing, because a comparison of nothing with nothing proves nothing. The run fo
 **9** file(s) under C:\Users\runneradmin\AppData\Local\Dastur\skills are still there". And then it installs the thing again, over the work that was left behind, and requires the shelf to show a card and the
 person's skill file to be **byte for byte** what it was - a reinstall that quietly rewrote the skill, or a first launch
 that decided the shelf was empty and wrote a new sample over it, would pass the file comparison above and still lose what
-they had. That run is in flight; until it comes back, this is the claim it is held to.
+they had. The run for **303f108** reported it: "after a reinstall the shelf showed **1** card(s) and the person's skill file is
+byte for byte what it was".
 
