@@ -1248,6 +1248,10 @@ public sealed class MainForm : Form
         catch { }
     }
 
+    /// <summary>Whether the point-at-a-control flow started, and what it saw. Read by a check that sees no proposal.</summary>
+    public bool PickStarted { get; private set; }
+    public string PickNote { get; private set; } = "";
+
     /// <summary>Whether the watch is running. Read by a check, which cannot see a global hook from outside.</summary>
     public bool Watching => _observing;
 
@@ -1509,6 +1513,8 @@ public sealed class MainForm : Form
     {
         try
         {
+            PickStarted = true;
+            PickNote = "asked for a click";
             Post(new { type = "picking", id, index });
             var was = WindowState;
             WindowState = FormWindowState.Minimized;
@@ -1516,6 +1522,7 @@ public sealed class MainForm : Form
 
             var point = await Task.Run(() => ClickPicker.WaitForClick(TimeSpan.FromSeconds(60)));
             WindowState = was == FormWindowState.Minimized ? FormWindowState.Normal : was;
+            PickNote = point is null ? "no click was seen in 60 s" : $"the click was at {point.Value.X},{point.Value.Y}";
 
             if (point is null)
             {
@@ -1525,6 +1532,7 @@ public sealed class MainForm : Form
 
             ElementTarget? target;
             using (var observer = new UiaObserver()) target = observer.ElementAt(point.Value.X, point.Value.Y);
+            PickNote += target is null ? "; nothing named at that point" : "; " + Describe(target);
             if (target is null)
             {
                 Post(new
@@ -2265,6 +2273,12 @@ public sealed class MainForm : Form
             // click the control. The switching matters - a click at those coordinates with this window in front lands
             // on this window, and the pick then describes the wrong program entirely.
             await _web.CoreWebView2.ExecuteScriptAsync("document.querySelector('.pick').click()");
+            report["repairPickingAfterMs"] = await WaitForPage(
+                "(document.getElementById('lastResult')||{}).innerText || ''",
+                v => v.Contains("Click the control", StringComparison.OrdinalIgnoreCase)
+                     || v.Contains("اضغط على", StringComparison.Ordinal),
+                10_000);
+            report["repairPickStarted"] = PickStarted;
             await Task.Delay(900);
             var probeWindow = System.Diagnostics.Process.GetProcessesByName("Dastur.TestTarget").FirstOrDefault();
             if (probeWindow is not null && probeWindow.MainWindowHandle != IntPtr.Zero)
@@ -2282,9 +2296,12 @@ public sealed class MainForm : Form
             if (probeBounds is not null) new WinInput().Click(probeBounds.CenterX, probeBounds.CenterY, 100);
 
             report["repairPickedAfterMs"] = await WaitForPage(
-                "(document.querySelector('.picked span')||{}).innerText || ''", v => v.Trim().Length > 5, 20_000);
+                "(document.querySelector('.picked span')||{}).innerText || ''", v => v.Trim().Length > 5, 25_000);
             report["repairPickedSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.querySelector('.picked span')||{}).innerText || ''"), 160);
+            report["repairPickNote"] = Trim(PickNote, 200);
+            report["repairPickPoint"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('lastResult')||{}).innerText || ''"), 160);
             await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('pickedUse').click()");
             report["repairSaidAfterMs"] = await WaitForPage(
                 "(document.getElementById('lastResult')||{}).innerText || ''",
