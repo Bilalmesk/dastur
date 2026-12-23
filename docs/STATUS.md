@@ -1930,10 +1930,20 @@ checkbox) are in Arabic as well as English. Inno's own Arabic covers the wizard'
 adds, so those five were English inside an Arabic wizard until now. The Arabic is mine and it is in the review table in
 DESIGN.md with the rest.
 
-The check does not take that on trust: it presses Next once to reach the page that shows the task lines, photographs it,
-and reads the page through the accessibility tree - the run fails unless the Arabic for the desktop shortcut and for
-start-with-Windows are both on it, and the page's whole text is written into the proof so a red says what was there
-instead.
+**That claim is not proved from the runner, and four attempts are why.** The check photographs the wizard's first page,
+which is the destination page; the task lines are on the page after it, and getting there unattended did not work:
+
+1. the wizard's window is not the process that was started - Inno unpacks itself and runs `Setup.tmp` as a child;
+2. found by its title instead, the Next button carries no automation id - Inno draws its own wizard rather than a dialog
+   template;
+3. looked up by its words instead, the wizard exposes **no controls to the accessibility tree at all**, so there is no
+   button to press and Enter goes to the console rather than to the wizard;
+4. given the focus through the accessibility tree, the window answers "Target element cannot receive focus".
+
+So what is proved is the wizard's chrome in Arabic and its photograph; what is written but unphotographed is the five
+strings this installer adds. They are in the review table, and the person who settles it is Bilal: he installs the thing,
+looks at that page once, and says whether the Arabic is right. A fifth attempt at driving that wizard from a script is
+worth less than that one look.
 
 ### The icon was not the app's
 
