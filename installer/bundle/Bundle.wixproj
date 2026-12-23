@@ -1,0 +1,27 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <!--
+    The single .exe, built as a project rather than from the command line.
+
+    A bundle needs the Bal extension, and the command line could not be made to find it: `wix extension add` reported
+    success and the compiler still said the extension was not there, globally it found the UI extension but not Bal, and
+    per-user it found neither and called Bal "damaged". A project file takes the command line out of the question - the
+    extension is a NuGet package here, so restore puts it where the compiler is told to look.
+
+    Built by .github/workflows/installer.yml after the package: the package's path is handed in as MsiPath, because the
+    bundle carries the package that was just built rather than one it knows the name of.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Bundle</OutputType>
+    <OutputName>Dastur-Setup-0.1.0</OutputName>
+    <!-- The package this bundle carries. Given by the build; empty here so a build without it fails saying which
+         variable is missing rather than producing a bundle with nothing in it. -->
+    <DefineConstants>MsiPath=$(MsiPath)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Bal.wixext" Version="5.0.2" />
+  </ItemGroup>
+
+</Project>

@@ -1188,6 +1188,31 @@ jobs:
           }
           Get-ChildItem dist | Select-Object Name, Length | Out-String | Write-Host
 
+      - name: Build the single .exe
+        shell: pwsh
+        run: |
+          # The bundle is built from a project file, not from the command line, because the command line could not find
+          # the Bal extension: `wix extension add` reported success and the compiler still said the extension was not
+          # there; globally it found the UI extension but not Bal; per-user it found neither and called Bal "damaged". In
+          # a project the extension is a NuGet package, so restore puts it where the compiler is told to look - and the
+          # build log shows the compiler being handed its path.
+          $log = Join-Path $env:RUNNER_TEMP "wix-build.txt"
+          $msi = (Resolve-Path (Get-ChildItem dist\*.msi | Select-Object -First 1).FullName).Path
+          Write-Host "carrying the package at $msi"
+          $said = dotnet build installer\bundle\Bundle.wixproj -c Release -p:MsiPath="$msi" *>&1 | Out-String
+          $code = $LASTEXITCODE
+          $said | Out-File -FilePath $log -Append -Encoding utf8
+          Write-Host $said
+          if ($code -ne 0) { throw "the single .exe did not build (exit $code): $(($said -replace "`r`n", " | "))" }
+          $built = Get-ChildItem installer\bundle\bin\Release\*.exe | Select-Object -First 1
+          if (-not $built) { throw "the build said it worked and left no .exe behind" }
+          Copy-Item $built.FullName (Join-Path $PWD "dist\Dastur-Setup-0.1.0.exe") -Force
+          # A bootstrapper with a package inside it is megabytes. A file of a few kilobytes that says it built is not a
+          # program anybody can install from.
+          $bytes = (Get-Item "dist\Dastur-Setup-0.1.0.exe").Length
+          if ($bytes -lt 1000000) { throw "the single .exe is only $bytes bytes, which is not a program with a package inside it" }
+          Write-Host "the single .exe is $bytes bytes: $built"
+
       - name: Install it, look at what it put there, run it, and remove it
         shell: pwsh
         timeout-minutes: 15
@@ -1270,8 +1295,9 @@ jobs:
           Write-Host "removed: no folder, no Start Menu entry, no desktop icon"
 
       - name: The single .exe, installed and removed the way a person does it
-        # Not built yet: the bundle needs its extension resolved through a project file rather than the command line,
-        # and until that exists this step has nothing to install. It is written and ready for the day it does.
+        # Switched on only once the bundle builds: an install step that runs and fails is worse than one that is off.
+        # The step above builds the single .exe; the next commit turns this one on to install from it and photograph what
+        # a person sees, rather than photographing the build tree.
         if: false
         shell: pwsh
         timeout-minutes: 15

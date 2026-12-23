@@ -1901,17 +1901,24 @@ rather than two wizards in a row.
 Proved or not: nothing yet. It is built and installed and removed on the runner in the same job as the package, and this
 file will say what that run said. The package underneath it is already proved on `7a84ad8`.
 
-## The single .exe is written and not yet built
+## The single .exe is written, and its toolset problem is solved
 
 `installer/bundle/Bundle.wxs` is a Burn bundle around the package: one file, the app's mark on the small window while it
-unpacks, and the package's own themed wizard behind it. It does not build on the runner yet, and the reason is the
-toolset rather than the bundle: `wix extension add` reports success and then the compiler cannot find the extension it
+unpacks, and the package's own themed wizard behind it. It did not build on the runner, and the reason was the toolset
+rather than the bundle: `wix extension add` reported success and then the compiler could not find the extension it had
 just installed. Global install found the UI extension and not the bundle one; per-user install found neither and called
 the bundle one "damaged". Both paths are in the published log.
 
-The answer is a project file rather than the command line - a `.wixproj` with the extension as a `PackageReference`, so
-NuGet resolves it and the CLI's search path stops mattering. That is the next attempt at it. The step that would install
-the single .exe is written and switched off until there is one to install, so nothing claims it works.
+The answer was a project file rather than the command line: `installer/bundle/Bundle.wixproj` names
+`WixToolset.Bal.wixext` as a `PackageReference`, so NuGet resolves it and the CLI's search path stops mattering. That is
+not a guess about how the SDK behaves - the build log shows the compiler being handed the extension by its own path
+(`-ext .../wixtoolset.bal.wixext/5.0.2/wixext5/WixToolset.BootstrapperApplications.wixext.dll`), which is the one thing
+the command line would not do.
+
+Whether the bundle itself builds is **not yet proved**: the job builds it after the package and fails the run if it does
+not, and it checks that what came out is a program with a package inside it rather than a few kilobytes that say they
+built. The step that installs from the single .exe is still switched off, deliberately, until a run shows the bundle
+building - an install step that runs and fails is worse than one that is off.
 
 ## A picture of every step
 
