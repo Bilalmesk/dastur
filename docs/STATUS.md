@@ -2100,9 +2100,13 @@ from the installed app, English and Arabic, with the button at the far end of th
 
 The run for 371e15f then kept the picture the report had been claiming, at `selftest-update.png` in the evidence: the
 installed window with its title bar in frame and, under it, "A newer Dastur is out: 0.2.0" with the Download button at
-the far end of the line. The same run also published `selftest-ask-answered.png`, which had never existed before. The
-Arabic version of that line is still only a picture of the page in a browser: the update check runs on the English leg of
-the installer job, and an Arabic window with an update waiting has not been photographed.
+the far end of the line. The same run also published `selftest-ask-answered.png`, which had never existed before. The Arabic version of that line used to be only a picture of the page in a browser, because the update check ran on
+the English leg of the installer job. It now runs a second time with `--lang ar` on the installed app, and requires four
+things of it: the line names 0.2.0, it has a button, the sentence has no Latin letters in it (a sentence with Latin
+letters is the English one, whatever language the window was asked for), and the line still comes and goes with the
+release file - the same-version and broken-file silences, and the newer-again line, all in Arabic. The picture it takes
+is published as `selftest-update-ar.png`, and a picture under 5000 bytes fails as "not a window". Its first run is in
+flight.
 
 ## The panel in the window's own language
 
