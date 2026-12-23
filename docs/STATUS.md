@@ -1836,3 +1836,16 @@ complete the pick by clicking.
 
 Next attempt at it should start from the read: `UiaObserver.ElementAt` at a point, on a runner, with a bound, and a
 sentence when it does not come back.
+
+## The first fully green installer run
+
+`7a84ad8` is the first run in a long chain where the whole installer job passed: the app built, installed in Arabic,
+drew its shelf, taught a skill from a hand (2 steps, replayed verified), kept a hotkey working with the window closed,
+ran a skill from the command line and showed that run on the shelf without being touched, refused a second run of the
+same skill, said plainly that a missing program is missing, ended a run at its ceiling and recorded it, delivered a
+failure from a schedule once, showed what each step found and what it used, rewrote a failed step to the control that
+was picked, set a daily schedule and then a set of days (Windows' own task says MON, THU), ran that task, deleted the
+skill and left nothing behind - and the Windows Installer package built, installed, launched and removed itself.
+
+The watch card in Arabic and the shelf with the Monday/Thursday card are photographed by the checks that made them, and
+the pictures are on the evidence branches.

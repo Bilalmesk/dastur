@@ -1050,7 +1050,7 @@ jobs:
             ${{ runner.temp }}/selftest-edit.json
             ${{ runner.temp }}/selftest-ask.json
             ${{ runner.temp }}/selftest-teach.json
-            ${{ runner.temp }}/selftest-edit.png
+            ${{ runner.temp }}/selftest-background.png
             ${{ runner.temp }}/selftest-background-repair.png
             ${{ runner.temp }}/selftest-background.json
             ${{ runner.temp }}/selftest-background-activity.png
