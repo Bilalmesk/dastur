@@ -3691,10 +3691,13 @@ public sealed class MainForm : Form
                 "(() => { const b = document.getElementById('teaching'); return b && !b.hidden ? 'on' : 'off'; })()"), 10);
             const string task = "put the words hello into the note and save it";
             report["askTaskGoal"] = task;
+            // Typed and then pressed, the way the question above was: setting the value fires no key, and this check's
+            // first version stopped there and waited for a recording nothing had asked for.
             await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const box = document.getElementById('askGoal');" +
                 " box.value = '" + task + "';" +
-                " box.dispatchEvent(new Event('input', { bubbles: true })); })()");
+                " box.dispatchEvent(new Event('input', { bubbles: true }));" +
+                " box.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true})); })()");
             // Drawn, not merely not hidden: the bar lives on the shelf, and the Ask view hides the shelf, so a bar that
             // was "on" inside a hidden page would be a person recording with nothing on screen to say so.
             const string teachDrawn = "(() => { const b = document.getElementById('teaching');" +
