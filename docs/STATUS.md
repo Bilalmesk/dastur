@@ -1185,6 +1185,13 @@ from the scheduler's own object model, which hands back dates as dates rather th
 two facts that are easy to get wrong: a task that runs a COM handler has no command, and the `Enabled` that matters is
 the one under `Settings` rather than the one inside the trigger.
 
+Both halves come through that one object model, so there is one mechanism and not two: the definition is the task's own
+`XmlText`, which is the same document the scheduler exports, and the state is the two date properties beside it. The
+version before this read the definition by asking `schtasks` to dump it to a temporary file, and when that failed it
+reported "there is no timetable for this skill" - which is the same fault one layer up, a fact it could not read wearing
+the face of a fact that is not there. The report now carries the reason (`taskFactsProblem`) and the installed check fails
+on it before it judges anything else.
+
 Two facts are kept apart on purpose. A task Windows has never run and a last-run time the object model refused are not
 the same fact, and only the first is a reason to tell somebody their run did not happen; the second is reported as
 unreadable (`missedUnreadable`) rather than counted as silence. The program's own tests and the installed check both hold

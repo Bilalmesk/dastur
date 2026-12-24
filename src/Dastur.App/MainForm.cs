@@ -3909,6 +3909,7 @@ public sealed class MainForm : Form
                 report["weeklyTaskDays"] = Dastur.Core.Schedules.TaskFacts.DaysLine(taskFacts.Days);
                 report["weeklyTaskEnabled"] = taskFacts.Enabled;
                 report["weeklyTaskStart"] = taskFacts.StartBoundary?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "";
+                report["taskFactsProblem"] = taskFacts.Problem ?? "";
 
                 var scheduled = _library.ReadIndex().Schedules.TryGetValue(id, out var when) ? when : "";
                 var nextRun = taskFacts.NextRunKnown && taskFacts.NextRun is { } nextWhen

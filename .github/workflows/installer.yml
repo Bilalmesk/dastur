@@ -773,6 +773,11 @@ jobs:
             if ($editJson.weeklySave1 -ne "saved" -and $editJson.weeklySave2 -ne "saved") {
               throw "the window's schedule form would not save a set of days: '$($editJson.weeklySave1)' then '$($editJson.weeklySave2)'"
             }
+            # Everything about the timetable below comes out of the scheduler's own object model, so a fact it could not
+            # read is named here rather than turning into "there is no timetable", which is what a missing one looks like.
+            if ($editJson.taskFactsProblem) {
+              throw "the window could not read the task from the scheduler: $($editJson.taskFactsProblem)"
+            }
             foreach ($field in @("renamedOnDisk", "hotkeyFromWindow", "scheduleFromWindow", "taskCreated", "taskRunsTheCommandLine", "scheduledRunRecorded", "fileGone", "hotkeyGone", "scheduleGone", "taskGone")) {
               if (-not $editJson.$field) { throw "the window's $field came back false: $editSaid" }
             }

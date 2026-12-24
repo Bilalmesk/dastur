@@ -128,94 +128,84 @@ public sealed class WindowsScheduler
     }
 
     /// <summary>
-    /// Everything this program needs to know about one timetable, read from Windows rather than from anything Windows
-    /// prints: the definition out of the task's own XML, the state out of the scheduler's object model.
+    /// Everything this program needs to know about one timetable, read from the scheduler's own object model rather than
+    /// from anything Windows prints.
     ///
-    /// Both halves are locale-independent on purpose. <c>schtasks</c> translates its field names, so a program that
-    /// matches "Last Run Time" is a program that stops working on a machine that says it in another language - and
-    /// stops silently, because a fact it could not read looks exactly like a task that never ran. XML element names are
-    /// fixed, and the object model returns dates as dates.
+    /// <c>schtasks</c> translates its field names, so a program that matches "Last Run Time" is a program that stops
+    /// working on a machine that says it in another language - and stops silently, because a fact it could not read
+    /// looks exactly like a task that never ran. Here the definition comes from the task's own XML (element names are
+    /// fixed) and the state from properties that hand back dates as dates. One mechanism, so there is no second route
+    /// for the next person to wonder about.
+    ///
+    /// A task that is not there and a task that could not be read are kept apart: the first is <see
+    /// cref="TaskFacts.Missing"/>, the second carries a <see cref="TaskFacts.Problem"/> in the program's own words.
     /// </summary>
     public TaskFacts Facts(string skillId)
     {
-        TaskFacts definition;
-        var path = Path.Combine(Path.GetTempPath(), "dastur-task-" + Guid.NewGuid().ToString("N") + ".xml");
-        try
-        {
-            var (ok, _) = Run(new List<string> { "/Query", "/TN", TaskName(skillId), "/XML", path });
-            if (!ok || !File.Exists(path)) return TaskFacts.Missing;
-            definition = TaskFacts.FromDefinition(File.ReadAllText(path));
-        }
-        catch (Exception ex)
-        {
-            return TaskFacts.Missing with { Problem = "the task's definition could not be read: " + ex.Message };
-        }
-        finally
-        {
-            try { if (File.Exists(path)) File.Delete(path); } catch { }
-        }
-
-        var (lastKnown, last, nextKnown, next, problem) = ReadState(skillId);
-        return definition with
-        {
-            LastRunKnown = lastKnown,
-            LastRun = last,
-            NextRunKnown = nextKnown,
-            NextRun = next,
-            Problem = problem,
-        };
-    }
-
-    /// <summary>
-    /// The state half: the scheduler's own object model, called late-bound so the program needs no interop assembly.
-    /// Each of the two dates is read on its own, because a task Windows has never run and a date the object model
-    /// refuses are different facts and must not be reported as one.
-    /// </summary>
-    private static (bool LastKnown, DateTime? Last, bool NextKnown, DateTime? Next, string? Problem) ReadState(string skillId)
-    {
-        object? service = null;
-        var problems = new List<string>();
         try
         {
             var type = Type.GetTypeFromProgID("Schedule.Service");
-            if (type is null) return (false, null, false, null, "this Windows has no task scheduler object to ask");
-            service = Activator.CreateInstance(type);
-            if (service is null) return (false, null, false, null, "the task scheduler object could not be made");
+            if (type is null) return TaskFacts.Missing with { Problem = "this Windows has no task scheduler object to ask" };
+            dynamic? service = Activator.CreateInstance(type);
+            if (service is null) return TaskFacts.Missing with { Problem = "the task scheduler object could not be made" };
 
-            Call(service, "Connect", Type.Missing, Type.Missing, Type.Missing, Type.Missing);
-            var folder = Call(service, "GetFolder", "\\" + Folder);
-            if (folder is null) return (false, null, false, null, "the scheduler has no folder named " + Folder);
-            var task = Call(folder, "GetTask", skillId);
-            if (task is null) return (false, null, false, null, "the scheduler has no task named " + skillId);
+            try
+            {
+                service!.Connect();
+                dynamic folder = service.GetFolder("\\" + Folder);
+                dynamic task;
+                try { task = folder.GetTask(skillId); }
+                catch (Exception ex) when (IsNotFound(ex)) { return TaskFacts.Missing; }
 
-            var lastKnown = false;
-            var nextKnown = false;
-            DateTime? last = null, next = null;
-            try { last = TaskFacts.RanAt(Get(task, "LastRunTime") as DateTime?); lastKnown = true; }
-            catch (Exception ex) { problems.Add("last run: " + ex.GetBaseException().Message); }
-            try { next = TaskFacts.RanAt(Get(task, "NextRunTime") as DateTime?); nextKnown = true; }
-            catch (Exception ex) { problems.Add("next run: " + ex.GetBaseException().Message); }
+                var problems = new List<string>();
 
-            return (lastKnown, last, nextKnown, next, problems.Count == 0 ? null : string.Join("; ", problems));
+                // The definition: the task's own XML, with fixed element names whatever the machine says.
+                var facts = TaskFacts.Missing;
+                try
+                {
+                    string xml = task.Definition.XmlText;
+                    if (!string.IsNullOrWhiteSpace(xml)) facts = TaskFacts.FromDefinition(xml);
+                    else problems.Add("the task has no definition to read");
+                }
+                catch (Exception ex) { problems.Add("definition: " + ex.GetBaseException().Message); }
+
+                // The state: dates, not sentences. Each on its own, because a task Windows has never run and a date the
+                // object model refuses are different facts and only one of them is a reason to tell the person something.
+                var lastKnown = false;
+                var nextKnown = false;
+                DateTime? last = null, next = null;
+                try { last = TaskFacts.RanAt(task.LastRunTime as DateTime?); lastKnown = true; }
+                catch (Exception ex) { problems.Add("last run: " + ex.GetBaseException().Message); }
+                try { next = TaskFacts.RanAt(task.NextRunTime as DateTime?); nextKnown = true; }
+                catch (Exception ex) { problems.Add("next run: " + ex.GetBaseException().Message); }
+
+                return facts with
+                {
+                    Found = true,
+                    LastRunKnown = lastKnown,
+                    LastRun = last,
+                    NextRunKnown = nextKnown,
+                    NextRun = next,
+                    Problem = problems.Count == 0 ? facts.Problem : string.Join("; ", problems),
+                };
+            }
+            finally
+            {
+                try { if (service is not null && Marshal.IsComObject(service)) Marshal.ReleaseComObject(service); } catch { }
+            }
         }
         catch (Exception ex)
         {
-            return (false, null, false, null, ex.GetBaseException().Message);
-        }
-        finally
-        {
-            if (service is not null)
-            {
-                try { if (Marshal.IsComObject(service)) Marshal.ReleaseComObject(service); } catch { }
-            }
+            return TaskFacts.Missing with { Problem = ex.GetBaseException().Message };
         }
     }
 
-    private static object? Call(object target, string name, params object?[] arguments) =>
-        target.GetType().InvokeMember(name, BindingFlags.InvokeMethod, null, target, arguments);
-
-    private static object? Get(object target, string name) =>
-        target.GetType().InvokeMember(name, BindingFlags.GetProperty, null, target, null);
+    /// <summary>The scheduler's own answer for "there is no such task", which is not a fault to report.</summary>
+    private static bool IsNotFound(Exception ex)
+    {
+        var hresult = (uint)ex.GetBaseException().HResult;
+        return hresult is 0x80070002 or 0x8004130F or 0x80070003;
+    }
 
     public bool Delete(string skillId, out string detail)
     {
