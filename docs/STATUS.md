@@ -2131,6 +2131,8 @@ what the check said. The installer job runs on those branches for exactly this r
 | the missed-run rule counts a run Windows did as a run that did not happen (`checks/missed-run`) | `a timetable Windows ran at 12/24/2026 7:16:02 PM was reported as a run that did not happen: 'missed-probe at 2026-12-24T17:00'` |
 | the person's answer about starting with Windows ignored (`checks/startup`) | `a repair put the shortcut back after the person said no and the launch did not take it away: it did 'leave'` |
 | the Ask leg types into the box and never presses it (`checks/ask`) | `the window said nothing after Do it` |
+| the sentence about the last library taken away after it was set, before the page is told (`checks/note`) | `a library with no settings of its own said nothing about the one opened before it` - and the line above it, `note '' hidden=true`, shows the sentence was set and then lost |
+| a judged due time never recorded, so the warning repeats (`checks/once`) | `the same missed run was said again on the next look: 'missed-probe did not run at 17:00 today...'` |
 | nothing (main) | green: `the Arabic window found 1 missed run(s), held 1 for review, said 0` and `the same timetable after Windows ran it: judged 1, found 0, said 0` |
 
 The second pass of two of them is the part worth keeping. The first Ask mutation was red but on the wrong assertion: with
@@ -2141,12 +2143,13 @@ missed-run mutation was also red on the wrong assertion, because the run it was 
 check; the legs were reordered and the mutation re-run fails on the sentence it names. Both of those were found by
 breaking the program, not by reading the check.
 
-Three checks were not broken this way, and are named rather than left out. The installer's own startup shortcut stays
-unbroken deliberately: breaking it means editing the MSI, and a mutation that edits the MSI cannot be told apart from a
-broken build - the thing being mutated is the thing being tested. The two-library note and the once-only rule for a missed
-run are breakable and are being broken next, with the symptom made to appear *after* something else has already said
-something, because that is the shape that fooled two checks tonight: a check that reads the last thing on screen reads its
-neighbour's line.
+The last two were broken with the symptom made to appear *after* something else had already said something, because that
+is the shape that fooled two checks: a check that reads the last thing on screen reads its neighbour's line. Both caught
+it - the note check on the sentence that was set and then lost, the once check on the second look speaking again.
+
+One check is not broken this way and is named rather than left out: the installer's own startup shortcut. Breaking it
+means editing the MSI, and a mutation that edits the MSI cannot be told apart from a broken build - the thing being
+mutated is the thing being tested.
 
 ## Waiting for a decision
 
