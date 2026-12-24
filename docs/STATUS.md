@@ -987,6 +987,12 @@ leaves the screen (`IsWindowVisible` on the handle it had), `window.json` beside
 size in it, and the program is still running - then the check ends it, because the uninstaller cannot take a running
 `.exe` away, and the evidence says that is what happened.
 
+Where the window was is a promise with two halves, and the second one had never been checked: the window opens where
+it was last time, or in the middle of the screen if that place is gone. The check now puts the window somewhere no
+screen-centred default would land (12,14 at the screen's size less 40, kept above the floor the app enforces), closes
+it, and requires `window.json` to carry exactly that place. After the uninstall and the reinstall it opens the app
+again and reads the window from outside with `GetWindowRect`: it has to come back to those same four numbers.
+
 `import --list` is held to the same rule on the installed app: with the skill's timetable deleted from Windows'
 scheduler, the preview has to name it (`notepad note: dastur schedule notepad-note "weekly mon,thu 09:00"`) and still
 write nothing - the skill file's hash is compared on both sides of the look.

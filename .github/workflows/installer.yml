@@ -1498,29 +1498,60 @@ jobs:
             Say "closing the window, to see what closing it does"
             $placement = Join-Path $env:LOCALAPPDATA "Dastur\window.json"
             Remove-Item $placement -ErrorAction SilentlyContinue
-            if (-not $proc.HasExited) {
-              $window = $proc.MainWindowHandle
-              if ($window -eq 0) { throw "the installed app has no window on screen, so closing it would prove nothing" }
-              if (-not ('DasturProbe.DasturWindowProbe' -as [type])) {
-                Add-Type -Namespace DasturProbe -Name DasturWindowProbe -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);'
-              }
-              $proc.CloseMainWindow() | Out-Null
-              if (-not (Wait-Until { -not [DasturProbe.DasturWindowProbe]::IsWindowVisible($window) } "the window to leave the screen when it is closed" -TimeoutMs 10000 -PollMs 250)) {
-                throw "closing the window left it on the screen"
-              }
-              if ($proc.HasExited) {
-                throw "closing the window ended the program, so the keys a person set would end with it"
-              }
-              if (-not (Wait-Until { Test-Path $placement } "the window to write down where it was" -TimeoutMs 10000 -PollMs 250)) {
-                throw "closing the window did not write down where it was, so it would open somewhere else next time"
-              }
-              $placed = Get-Content $placement -Raw | ConvertFrom-Json
-              if (-not ($placed.width -gt 0 -and $placed.height -gt 0)) { throw "the place the window wrote down has no size in it: $placement" }
-              Say "closing the window took it off the screen, kept its place ($($placed.width)x$($placed.height)), and left the program running - which is what the tray is for"
-              $proc.Kill()
-              if (-not (Wait-Until { $proc.HasExited } "the program to end so the uninstaller can take its .exe" -TimeoutMs 10000 -PollMs 250)) {
-                throw "the program would not end, so the uninstaller cannot take its .exe away"
-              }
+            # Reading and moving a window from outside: the same calls a person's drag ends in, so the numbers here are
+            # the ones the window is really at rather than the ones it believes it is at.
+            if (-not ('DasturProbe.DasturWindowProbe' -as [type])) {
+              Add-Type -Namespace DasturProbe -Name DasturWindowProbe -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags); public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }'
+            }
+            function Get-WindowPlace($h) {
+              $r = [DasturProbe.DasturWindowProbe+RECT]::new()
+              [void][DasturProbe.DasturWindowProbe]::GetWindowRect($h, [ref]$r)
+              [pscustomobject]@{ X = $r.Left; Y = $r.Top; Width = $r.Right - $r.Left; Height = $r.Bottom - $r.Top }
+            }
+            if ($proc.HasExited) { throw "the installed app had stopped before its window could be closed, so nothing about closing it was checked" }
+            $window = $proc.MainWindowHandle
+            if ($window -eq 0) { throw "the installed app has no window on screen, so closing it would prove nothing" }
+            # Where a person puts the window is what it has to come back to, so it is put somewhere no screen-centred
+            # default lands: a corner and a size the app would never pick by itself. The floor the app enforces is kept,
+            # because a size below it is clamped and the numbers here would be the clamp rather than the move.
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+            $floorWidth = [Math]::Min(1040, [Math]::Max(640, $screen.Width - 60))
+            $floorHeight = [Math]::Min(680, [Math]::Max(480, $screen.Height - 60))
+            $wantX = 12; $wantY = 14
+            $wantWidth = [Math]::Max($floorWidth, [Math]::Min($screen.Width - 40, 1400))
+            $wantHeight = [Math]::Max($floorHeight, [Math]::Min($screen.Height - 40, 860))
+            [void][DasturProbe.DasturWindowProbe]::SetWindowPos($window, [IntPtr]::Zero, $wantX, $wantY, $wantWidth, $wantHeight, 0x0014)
+            if (-not (Wait-Until { $p = Get-WindowPlace $window; [Math]::Abs($p.X - $wantX) -le 2 -and [Math]::Abs($p.Y - $wantY) -le 2 -and [Math]::Abs($p.Width - $wantWidth) -le 2 -and [Math]::Abs($p.Height - $wantHeight) -le 2 } "the window to be where it was put" -TimeoutMs 10000 -PollMs 250)) {
+              throw "the window would not go to $wantX,$wantY at $wantWidth x $wantHeight, so where it comes back to cannot be checked"
+            }
+            $wherePersonPutIt = Get-WindowPlace $window
+            Say "put the window at $($wherePersonPutIt.X),$($wherePersonPutIt.Y) at $($wherePersonPutIt.Width)x$($wherePersonPutIt.Height), the way a person drags it"
+
+            $proc.CloseMainWindow() | Out-Null
+            if (-not (Wait-Until { -not [DasturProbe.DasturWindowProbe]::IsWindowVisible($window) } "the window to leave the screen when it is closed" -TimeoutMs 10000 -PollMs 250)) {
+              throw "closing the window left it on the screen"
+            }
+            if ($proc.HasExited) {
+              throw "closing the window ended the program, so the keys a person set would end with it"
+            }
+            if (-not (Wait-Until { Test-Path $placement } "the window to write down where it was" -TimeoutMs 10000 -PollMs 250)) {
+              throw "closing the window did not write down where it was, so it would open somewhere else next time"
+            }
+            $placed = Get-Content $placement -Raw | ConvertFrom-Json
+            if (-not ($placed.width -gt 0 -and $placed.height -gt 0)) { throw "the place the window wrote down has no size in it: $placement" }
+            $wrong = @()
+            if ([Math]::Abs([int]$placed.x - $wherePersonPutIt.X) -gt 2) { $wrong += "x $($placed.x) instead of $($wherePersonPutIt.X)" }
+            if ([Math]::Abs([int]$placed.y - $wherePersonPutIt.Y) -gt 2) { $wrong += "y $($placed.y) instead of $($wherePersonPutIt.Y)" }
+            if ([Math]::Abs([int]$placed.width - $wherePersonPutIt.Width) -gt 2) { $wrong += "width $($placed.width) instead of $($wherePersonPutIt.Width)" }
+            if ([Math]::Abs([int]$placed.height - $wherePersonPutIt.Height) -gt 2) { $wrong += "height $($placed.height) instead of $($wherePersonPutIt.Height)" }
+            if ($wrong.Count -gt 0) {
+              throw "the window wrote down a place it was not in: $($wrong -join ', ')"
+            }
+            Say "closing the window took it off the screen, wrote down exactly where it was ($($placed.x),$($placed.y) at $($placed.width)x$($placed.height)), and left the program running - which is what the tray is for"
+            $proc.Kill()
+            if (-not (Wait-Until { $proc.HasExited } "the program to end so the uninstaller can take its .exe" -TimeoutMs 10000 -PollMs 250)) {
+              throw "the program would not end, so the uninstaller cannot take its .exe away"
             }
 
             $uninstaller = Join-Path $target "unins000.exe"
@@ -1561,6 +1592,36 @@ jobs:
             Say "installing it again over the work that was left behind"
             Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LANG=arabic" -Wait
             if (-not (Test-Path $exe)) { throw "the second install finished but $exe is not there" }
+            # And it opens where the person left it. The place was written down before the program was taken away, and
+            # the uninstaller leaves that file alone; this is the moment the promise can be kept or broken, so it is
+            # measured here rather than assumed. The window is read from outside, and the file is read first: a window
+            # that reported its own size would be reporting what it intended, not what it did.
+            $savedPlace = Get-Content $placement -Raw | ConvertFrom-Json
+            $back = Join-Path $env:RUNNER_TEMP "selftest-placement"
+            Remove-Item "$back.json" -ErrorAction SilentlyContinue
+            $backProc = Start-Process -FilePath $exe -ArgumentList "--shown", $back -PassThru
+            if (-not (Wait-Until { Test-Path "$back.json" } "the window to draw after the reinstall" -TimeoutMs 120000 -PollMs 500)) {
+              throw "the reinstalled app never drew a window, so where it comes back to could not be read"
+            }
+            $backSaid = Get-Content "$back.json" -Raw | ConvertFrom-Json
+            if (-not $backSaid.shown) { throw "the reinstalled app said it had not drawn its page: $($backSaid.error)" }
+            $backWindow = $backProc.MainWindowHandle
+            if ($backWindow -eq 0) { throw "the reinstalled app has no window on the screen, so where it came back to could not be read" }
+            $cameBack = Get-WindowPlace $backWindow
+            $offFromSaved = @()
+            if ([Math]::Abs($cameBack.X - [int]$savedPlace.x) -gt 2) { $offFromSaved += "x $($cameBack.X) instead of $($savedPlace.x)" }
+            if ([Math]::Abs($cameBack.Y - [int]$savedPlace.y) -gt 2) { $offFromSaved += "y $($cameBack.Y) instead of $($savedPlace.y)" }
+            if ([Math]::Abs($cameBack.Width - [int]$savedPlace.width) -gt 2) { $offFromSaved += "width $($cameBack.Width) instead of $($savedPlace.width)" }
+            if ([Math]::Abs($cameBack.Height - [int]$savedPlace.height) -gt 2) { $offFromSaved += "height $($cameBack.Height) instead of $($savedPlace.height)" }
+            if ($offFromSaved.Count -gt 0) {
+              throw "after an uninstall and a reinstall the window came back somewhere else: $($offFromSaved -join ', ')"
+            }
+            Say "after an uninstall and a reinstall the window came back where the person left it: $($cameBack.X),$($cameBack.Y) at $($cameBack.Width)x$($cameBack.Height)"
+            $backProc.Kill()
+            if (-not (Wait-Until { $backProc.HasExited } "the window opened for the check to end" -TimeoutMs 10000 -PollMs 250)) {
+              throw "the window the check opened would not end, so the rest of the job cannot run"
+            }
+
             $againProof = Join-Path $env:RUNNER_TEMP "selftest-reinstall.png"
             Remove-Item "$againProof.json" -ErrorAction SilentlyContinue
             Start-Process -FilePath $exe -ArgumentList "--selftest", $againProof | Out-Null
