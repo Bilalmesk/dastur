@@ -136,6 +136,12 @@ const strings = {
     // that way in the log and the command line; a card a person reads is not a log.
     it: "it",
     inProgram: (p) => ` in ${p}`,
+    // The found line's numbers, with the words between them: the literals stay left-to-right, the sentence does not.
+    foundAt: (at, size) => `<span class="ltr num">${esc(at)} ${esc(size)}</span>`,
+    // A step that looked for its control and found nothing. It replaces the found line rather than following it.
+    noControlMatched: "no control matched",
+    // The five rule names in the decision line under a run. The ids are the engine's, and they are the same words.
+    ruleName: (id) => ({ geometry: "geometry", description: "description", window: "window", shape: "shape", model: "model" })[id] || id,
     stepOpen: (p) => `open ${p}`,
     stepPress: (c, w) => `press ${c}${w}`,
     stepFocus: (c, w) => `put the cursor in ${c}${w}`,
@@ -291,6 +297,9 @@ const strings = {
     updateGet: "تنزيل",
     it: "العنصر",
     inProgram: (p) => ` في ${p}`,
+    foundAt: (at, size) => `عند <span class="ltr num">${esc(at)}</span> بحجم <span class="ltr num">${esc(size)}</span>`,
+    noControlMatched: "لم يجد عنصرًا مطابقًا",
+    ruleName: (id) => ({ geometry: "الموضع", description: "الوصف", window: "النافذة", shape: "الشكل", model: "النموذج" })[id] || id,
     stepOpen: (p) => `افتح ${p}`,
     stepPress: (c, w) => `اضغط ${c}${w}`,
     stepFocus: (c, w) => `ضع المؤشر في ${c}${w}`,
@@ -471,7 +480,21 @@ function panelEnglishToken() {
   const bad = lines
     .map((el) => (el.textContent || "").replace(/\s+/g, " ").trim())
     .filter((text) => text.length > 0 && PANEL_GLUE.test(text));
-  return bad.length ? `bad:${bad.length}:${bad[0]}` : `ok:${lines.length}`;
+  // The decision line under a run says which rule chose the control, and those five names are the window's words now.
+  // A Latin word there is the same leak as one in the found line, so it is read the same way - and the line is read
+  // whether or not a step found anything, because a run that found nothing still has a decision line.
+  // By its own title, like the assertions: the learned entries carry a model's English prose, which is a literal and
+  // not a leak, and they sit in a block of their own.
+  const wantDecisions = (strings[lang] || {}).whyTitle || "Why it went there";
+  const decisionBlock = [...document.querySelectorAll(".panel .assert")]
+    .find((d) => ((d.querySelector(".t") || {}).textContent || "").trim() === wantDecisions);
+  const decided = decisionBlock
+    ? [...decisionBlock.querySelectorAll(".says")]
+        .map((el) => (el.textContent || "").replace(/\s+/g, " ").trim())
+        .filter((text) => /[A-Za-z]{3,}/.test(text))
+    : [];
+  const wrong = [...bad, ...decided];
+  return wrong.length ? `bad:${wrong.length}:${wrong[0]}` : `ok:${lines.length}+${decided.length}`;
 }
 
 // Whether the panel's own lines are in the window's language, as one token the app can read: "ok:<steps>+<asserts>",
@@ -504,14 +527,13 @@ function stepSentencesToken() {
 function foundSaid(f) {
   if (!f) return "";
   const L = t();
-  // A step that looked and found nothing. There is no Arabic for this sentence yet - it is on the review list - so it
-  // is shown as a literal rather than invented here.
-  if (f.missing) return `<span class="ltr">no control matched</span>`;
+  // A step that looked and found nothing, in the window's own words.
+  if (f.missing) return esc(L.noControlMatched);
   const bits = [];
   if (f.name) bits.push(q(lit(f.name)));
   if (f.type) bits.push(lit(f.type));
   if (f.program) bits.push(L.inProgram(lit(f.program)));
-  if (f.at) bits.push(`<span class="ltr num">${esc(f.at)}</span>`);
+  if (f.at) bits.push(L.foundAt(f.at, f.size || ""));
   return bits.join(" ");
 }
 
@@ -656,7 +678,7 @@ function panel(skill) {
   const decisions = (skill.decisions || []).map((d) => `<li class="decision">
       <span class="tick">•</span>
       <div class="d">
-        <span class="says"><span class="num ltr">${d.step}</span> · ${esc(d.rule)} · <span class="num ltr">${Math.round(d.confidence * 100)}%</span>${d.learned ? " · " + esc(t().learnedTitle.toLowerCase()) : ""}</span>
+        <span class="says"><span class="num ltr">${d.step}</span> · ${esc(t().ruleName(d.rule))} · <span class="num ltr">${Math.round(d.confidence * 100)}%</span>${d.learned ? " · " + esc(t().learnedTitle.toLowerCase()) : ""}</span>
         <small>${whySaid(d)}</small>
       </div></li>`).join("");
 

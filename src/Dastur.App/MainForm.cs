@@ -1973,16 +1973,13 @@ public sealed class MainForm : Form
             try { store.Record(skill.Id, when); } catch { }
             _missedFound.Add($"{skill.Id} at {when.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)}");
 
-            if (_lang == "ar")
-            {
-                _missedHeldForReview++;
-                continue;
-            }
-
-            var sentence = MissedRun.Sentence(skill.Name, when, now);
+            // Bilal approved the Arabic on 24 December, so the window that speaks Arabic tells its own people now
+            // instead of holding the sentence back.
+            var arabic = _lang == "ar";
+            var sentence = MissedRun.Sentence(skill.Name, when, now, arabic);
             _missedSaid.Add(sentence);
             _notifiedSkillId = skill.Id;
-            try { _tray.ShowBalloonTip(8000, "A skill did not run", sentence, ToolTipIcon.Warning); }
+            try { _tray.ShowBalloonTip(8000, arabic ? "لم تُشغَّل مهارة" : "A skill did not run", sentence, ToolTipIcon.Warning); }
             catch { }
         }
 

@@ -2151,22 +2151,25 @@ One check is not broken this way and is named rather than left out: the installe
 means editing the MSI, and a mutation that edits the MSI cannot be told apart from a broken build - the thing being
 mutated is the thing being tested.
 
-## Waiting for a decision
+## The Arabic he approved
 
-Seven things, all Arabic wording, all waiting for Bilal in one pass. Nothing here is written into the window before he
-answers, and the drafts went to him with the two pictures:
+Bilal read the eight strings and said "all good" on 24 December. They are the app's words now, and nothing changes them
+except him saying so later:
 
-1. The **five rule names** in the decision line (`3 · description · 95%`): geometry, description, window, shape, model.
-   This is his own open question from the first review.
-2. The **position and size** in the found line, which is numbers in an LTR span today: `112,155 752x437`. The words
-   around it would make it a sentence.
-3. **"no control matched"** - a step that looked and found nothing says it in English, because there is no Arabic for it
-   yet.
-4. **The missed-run warning**: the sentence `did not run at 09:00 today: Windows never started it...` and the title it
-   arrives under. It is written, it is proved on Windows, and it is held out of the Arabic window until he has read it -
-   which is why an Arabic window is told nothing about a missed run today.
+- the **five rule names** in the decision line (`3 · الموضع · 95%`): `الموضع`, `الوصف`, `النافذة`, `الشكل`, `النموذج`;
+- the **position and size** in the found line, which were bare numbers and are now a sentence: `عند 164,207 بحجم 752×437`,
+  with the numbers still left-to-right;
+- **`لم يجد عنصرًا مطابقًا`** for a step that looked for its control and found nothing;
+- the **missed-run warning**, title and sentence: `لم تُشغَّل مهارة` and `لم تُشغَّل «notepad note» في 09:00 اليوم: لم
+  يبدأها ويندوز. يحدث ذلك حين يكون الجهاز مغلقاً أو نائماً، أو حين لا يكون أحدٌ مسجّلاً للدخول.` اليوم and أمس name the two
+  days it can name; a weekly timetable judged on an older day gets the date, because nobody has approved the Arabic for
+  the other weekday names and a date is digits in both languages.
 
-Everything else in that panel is the table's now: the step headings, the assertions, the note under a step, and the
+The Arabic window stops falling back to English on all of it, and the check reads the rendered panel rather than the
+table: the decision line is now one of the lines that has to be in the window's language, so a rule name that slipped
+back to English would fail the run.
+
+Everything else in that panel was already the table's: the step headings, the assertions, the note under a step, and the
 words around the literals in the found line.
 
 ## Known limits of week one

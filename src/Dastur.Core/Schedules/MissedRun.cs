@@ -78,9 +78,26 @@ public static class MissedRun
         return when;
     }
 
-    /// <summary>What a person is told, in one sentence: which skill, which time, and the only thing it can be.</summary>
-    public static string Sentence(string skillName, DateTime due, DateTime now)
+    /// <summary>
+    /// What a person is told, in one sentence: which skill, which time, and the only thing it can be. The Arabic is
+    /// Bilal's own wording, approved on 24 December: اليوم and أمس for the two days it can name, and the date for
+    /// anything older - a weekly timetable can be judged on a day whose name in Arabic nobody has approved yet, and a
+    /// date is digits in both languages rather than a word invented here.
+    /// </summary>
+    public static string Sentence(string skillName, DateTime due, DateTime now, bool arabic = false)
     {
+        if (arabic)
+        {
+            var whenWords = due.Date == now.Date
+                ? "اليوم"
+                : due.Date == now.Date.AddDays(-1)
+                    ? "أمس"
+                    : "(" + due.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + ")";
+            var who = string.IsNullOrWhiteSpace(skillName) ? "مهارة" : skillName.Trim();
+            return $"لم تُشغَّل «{who}» في {due.ToString("HH:mm", CultureInfo.InvariantCulture)} {whenWords}: لم يبدأها ويندوز. "
+                 + "يحدث ذلك حين يكون الجهاز مغلقاً أو نائماً، أو حين لا يكون أحدٌ مسجّلاً للدخول.";
+        }
+
         var day = due.Date == now.Date
             ? "today"
             : due.Date == now.Date.AddDays(-1)

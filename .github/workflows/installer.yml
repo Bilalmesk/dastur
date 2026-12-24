@@ -1929,13 +1929,21 @@ jobs:
             $missedArSaid = Get-Content "$missedArLook.json" -Raw | ConvertFrom-Json
             $missedArFoundList = @($missedArSaid.missedFound)
             $missedArSaidList = @($missedArSaid.missedSaid)
-            Say "the Arabic window found $($missedArFoundList.Count) missed run(s), held $($missedArSaid.missedHeldForReview) for review, said $($missedArSaidList.Count)"
+            Say "the Arabic window found $($missedArFoundList.Count) missed run(s), held $($missedArSaid.missedHeldForReview), said $($missedArSaidList.Count): '$($missedArSaidList -join ' | ')'"
             if ($missedArFoundList.Count -lt 1) { throw "the Arabic window did not find the missed run, so it proves nothing about what it says" }
-            if ($missedArSaidList.Count -ne 0) {
-              throw "the Arabic window said an English sentence about a missed run: '$($missedArSaidList -join ' | ')'"
+            # Bilal approved the sentence on 24 December, so the Arabic window tells its own people now. What it says has
+            # to be the approved words, not the English held behind a gate that no longer exists.
+            if ($missedArSaidList.Count -ne 1) {
+              throw "the Arabic window said $($missedArSaidList.Count) thing(s) about a missed run rather than one: '$($missedArSaidList -join ' | ')'"
             }
-            if ($missedArSaid.missedHeldForReview -ne 1) {
-              throw "the Arabic window found the missed run and did not record that it held the sentence: held $($missedArSaid.missedHeldForReview)"
+            if ($missedArSaidList[0] -notmatch "لم تُشغَّل") {
+              throw "the Arabic window's sentence about a missed run is not the approved Arabic: '$($missedArSaidList[0])'"
+            }
+            if ($missedArSaidList[0] -notmatch "ويندوز") {
+              throw "the Arabic sentence does not say Windows never started it: '$($missedArSaidList[0])'"
+            }
+            if ($missedArSaid.missedHeldForReview -ne 0) {
+              throw "the Arabic window still held a sentence back after the words were approved: held $($missedArSaid.missedHeldForReview)"
             }
             if (-not $missedArProc.HasExited) { $missedArProc.Kill() }
             [void](Wait-Until { $missedArProc.HasExited } "the Arabic window on the missed run to end" -TimeoutMs 10000 -PollMs 250)

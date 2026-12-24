@@ -107,6 +107,28 @@ public class MissedRunTests
     }
 
     [Fact]
+    public void The_arabic_sentence_is_the_approved_wording_and_names_the_day()
+    {
+        // Bilal approved this sentence on 24 December. اليوم and أمس for the two days it can name; anything older is a
+        // date, because a weekly timetable can be judged on a day whose Arabic name nobody has approved.
+        var today = MissedRun.Sentence("notepad note", Now.Date.AddHours(9), Now, arabic: true);
+        Assert.Contains("لم تُشغَّل", today);
+        Assert.Contains("notepad note", today);
+        Assert.Contains("09:00 اليوم", today);
+        Assert.Contains("ويندوز", today);
+
+        var yesterday = MissedRun.Sentence("notepad note", Now.Date.AddDays(-1).AddHours(9), Now, arabic: true);
+        Assert.Contains("09:00 أمس", yesterday);
+
+        var older = MissedRun.Sentence("notepad note", Now.Date.AddDays(-3).AddHours(9), Now, arabic: true);
+        Assert.Contains("21/12/2026", older);
+        Assert.DoesNotContain("أمس", older);
+
+        // The English is unchanged by any of it.
+        Assert.Contains("did not run at 09:00 today", MissedRun.Sentence("notepad note", Now.Date.AddHours(9), Now));
+    }
+
+    [Fact]
     public void A_due_time_already_judged_is_not_recorded_twice()
     {
         var path = Path.Combine(Path.GetTempPath(), "dastur-missed-" + Guid.NewGuid().ToString("N") + ".json");

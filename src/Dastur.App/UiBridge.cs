@@ -318,7 +318,10 @@ public sealed class UiBridge
             name = target.Name ?? "",
             type = target.ControlType ?? "",
             program = target.Process ?? "",
-            at = target.LastBounds is { } b ? $"{b.X},{b.Y} {b.Width}x{b.Height}" : "",
+            // The position and the size are two facts, because the words between them belong to the window's language:
+            // Arabic says "at 164,207, size 752x437" and English says "164,207 752x437". They used to arrive glued.
+            at = target.LastBounds is { } place ? $"{place.X},{place.Y}" : "",
+            size = target.LastBounds is { } area ? $"{area.Width}\u00D7{area.Height}" : "",
         };
     }
 
