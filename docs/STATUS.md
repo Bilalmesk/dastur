@@ -1023,10 +1023,11 @@ element is hidden; the second names the first folder, and the check reads that f
 the app handed over.
 
 A second red on the way to this one: the page that answers a missing folder drew nothing of the sentence, and the report
-said `libraryMissing=True` with an empty page - so the app handed over the fact and the page did not act on it. Two
-candidates and no way to tell them apart from outside, so the report now carries both: what the app's own state says
-(`stateSaysLibraryMissing`), whether the page hid the shelf (`appHidden`), and any fault the page's script threw
-(`pageErrors`). And a fault found on the way: the page's files were served from the WebView's own cache. A local page served from a
+said `libraryMissing=True` with an empty page - so the app handed over the fact and the page did not act on it. The
+report now carries what tells the two candidates apart: the app's own flag (`bridgeFlag`), the first characters of the
+state it hands over (`stateHead`), whether the page hid the shelf (`appHidden`), and any fault the page's script threw
+(`pageErrors`). And the view is asked for directly as well as carried in the state - a view that depends on one message
+arriving is a view that can be empty while the app is sure it said something, which is what the first version did. And a fault found on the way: the page's files were served from the WebView's own cache. A local page served from a
 cache after an update is the old window running new code paths - the feature is there, the person sees the old thing, and
 there is no error anywhere to explain it, which would have made every future "that fix did nothing" report impossible to
 argue with. The cache is cleared before the page is fetched, on every launch and not only after an update, because the

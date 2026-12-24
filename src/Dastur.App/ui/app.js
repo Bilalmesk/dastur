@@ -1010,23 +1010,32 @@ function renderRuns() {
 
 // The page says when it has drawn, so the app's "the page has drawn" report is the page's own answer instead of a
 // guess made the moment the data was handed over. Set on every render, after the shelf is actually in the document.
+// The folder a person named is not there. The app calls this as well as sending it in the state, because a view that
+// depends on one message arriving is a view that can be empty while the app is sure it said something - which is exactly
+// what the first version did on the installed build.
+window.dasturMissingLibrary = function (path) {
+  const app = document.querySelector(".app");
+  if (app) app.hidden = true;
+  const gone = document.getElementById("goneview");
+  if (!gone) return false;
+  gone.hidden = false;
+  const line = document.getElementById("goneLine");
+  const where = document.getElementById("gonePath");
+  const sub = document.getElementById("goneSub");
+  if (line) line.textContent = "There is no folder at this address, so Dastur did not open a library.";
+  if (where) where.textContent = path || "";
+  if (sub) sub.textContent =
+    "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur " +
+    "without one to use the library in your own profile, or start it with the folder your skills are in.";
+  document.body.dataset.drawn = "0";
+  return true;
+};
+
 function render() {
   // The folder a person named is not there. The page says so in its own face and nothing else on it is drawn: there is
   // no shelf to draw, because there is no library.
   if (state.libraryMissing) {
-    const app = document.querySelector(".app");
-    if (app) app.hidden = true;
-    const gone = document.getElementById("goneview");
-    if (gone) {
-      gone.hidden = false;
-      document.getElementById("goneLine").textContent =
-        "There is no folder at this address, so Dastur did not open a library.";
-      document.getElementById("gonePath").textContent = state.libraryMissingPath || "";
-      document.getElementById("goneSub").textContent =
-        "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur " +
-        "without one to use the library in your own profile, or start it with the folder your skills are in.";
-    }
-    document.body.dataset.drawn = "0";
+    window.dasturMissingLibrary(state.libraryMissingPath);
     return;
   }
   renderUpdate();

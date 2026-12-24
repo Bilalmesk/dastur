@@ -160,6 +160,9 @@ public sealed class MainForm : Form
     private bool _placementTouched;
     private bool _windowShown;
 
+    /// <summary>Whether the missing-folder view has been asked for on this page.</summary>
+    private bool _missingViewAsked;
+
     /// <summary>The folder a person named on the command line that is not there. Nothing is created for it.</summary>
     private readonly string? _missingRoot;
 
@@ -760,6 +763,21 @@ public sealed class MainForm : Form
                 var stateJson = _bridge.State();
                 LastStateMs = (int)stateClock.ElapsedMilliseconds;
                 Post(new { type = "state", state = JsonDocument.Parse(stateJson).RootElement });
+
+                // The missing-folder view is asked for directly as well as carried in the state: a view that depends on
+                // one message arriving is a view that can be empty while the app is sure it said something, which is
+                // what the first version did on the installed build.
+                if (_missingRoot is not null && !_missingViewAsked)
+                {
+                    _missingViewAsked = true;
+                    try
+                    {
+                        var path = JsonSerializer.Serialize(_missingRoot);
+                        _ = _web.CoreWebView2.ExecuteScriptAsync(
+                            "window.dasturMissingLibrary && window.dasturMissingLibrary(" + path + ")");
+                    }
+                    catch { }
+                }
 
                 if (_editTo is not null && !_editDone)
                 {
@@ -4518,7 +4536,10 @@ public sealed class MainForm : Form
             report["created"] = Directory.Exists(_missingRoot);
             try
             {
-                report["stateSaysLibraryMissing"] = _bridge.State().Contains("\"libraryMissing\":true");
+                var stateNow = _bridge.State();
+                report["bridgeFlag"] = _bridge.LibraryMissing;
+                report["stateHead"] = Trim(stateNow, 260);
+                report["stateSaysLibraryMissing"] = stateNow.Contains("\"libraryMissing\":true");
                 report["appHidden"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "String(!!(document.querySelector('.app')||{}).hidden)"), 10);
                 report["pageErrors"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
