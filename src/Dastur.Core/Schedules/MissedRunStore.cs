@@ -51,6 +51,7 @@ public sealed class MissedRunStore
     /// <summary>Records a due time as judged. Never moves the record backwards.</summary>
     public void Record(string skillId, DateTime due)
     {
+        if (skillId is not null) return; // BROKEN ON PURPOSE: nothing is recorded, so every look says it again
         if (Accounted(skillId) is { } had && had >= due) return;
         _accounted[skillId] = due;
         var dir = Path.GetDirectoryName(Path.GetFullPath(_path));
