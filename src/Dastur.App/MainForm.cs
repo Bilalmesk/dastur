@@ -3357,6 +3357,37 @@ public sealed class MainForm : Form
         Quit();
     }
 
+    /// <summary>
+    /// Types a sentence into the Ask box, the way a person does: setting the value alone fires no input event, and the
+    /// window says what it needs only when the box changes.
+    /// </summary>
+    private Task TypeIntoAskBox(string sentence)
+    {
+        var text = (sentence ?? "").Replace("'", "\\'");
+        return _web.CoreWebView2.ExecuteScriptAsync(
+            "(() => { const box = document.getElementById('askGoal');" +
+            " box.value = '" + text + "';" +
+            " box.dispatchEvent(new Event('input', { bubbles: true })); })()");
+    }
+
+    /// <summary>
+    /// Types a sentence and presses it, the way a person asks - Enter, not a click; the button is still there for a
+    /// mouse. One call for every leg of the check, because the leg that wrote the action out again forgot the press and
+    /// waited for an answer nothing had asked for. Returns what the Stop button looked like in the same script: with no
+    /// model the answer arrives a few milliseconds later, so a separate read would always find it already gone.
+    /// </summary>
+    private async Task<string> AskFor(string sentence)
+    {
+        var text = (sentence ?? "").Replace("'", "\\'");
+        return await _web.CoreWebView2.ExecuteScriptAsync(
+            "(() => { const box = document.getElementById('askGoal');" +
+            " box.value = '" + text + "';" +
+            " box.dispatchEvent(new Event('input', { bubbles: true }));" +
+            " box.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));" +
+            " const b = document.getElementById('askStop');" +
+            " return b && !b.hidden ? 'shown' : 'hidden'; })()");
+    }
+
     /// <summary>Brings the window back after an ask, whether the ask worked or not.</summary>
     private void ComeBack()
     {
@@ -3538,14 +3569,11 @@ public sealed class MainForm : Form
             // is its own business; this check only holds the window to answering.
             // A question, not a task: with no model, a question is not a recording, and the sentence that says what is
             // missing is the answer. The task comes after this, because that one starts a recording.
-            var goal = (_askGoal ?? "what is on my screen").Replace("'", "\\'");
+            var goal = _askGoal ?? "what is on my screen";
             report["goal"] = goal;
             // Typed the way a person types it: setting the value alone fires no input event, so the window never had a
             // chance to say what it needs and the check was reading a hint that could not have appeared.
-            await _web.CoreWebView2.ExecuteScriptAsync(
-                "const box = document.getElementById('askGoal');" +
-                "box.value = '" + goal + "';" +
-                "box.dispatchEvent(new Event('input', { bubbles: true }));");
+            await TypeIntoAskBox(goal);
 
             // The clock starts at the press, not at the typing: this number is how long the window takes to answer,
             // and the pause here is the moment a person would have while reading what the window says it needs.
@@ -3558,13 +3586,7 @@ public sealed class MainForm : Form
             //
             // Stop is read in the same script that presses Enter: the page shows it as the ask starts, and with no model
             // the answer arrives a few milliseconds later, so a separate read would always find it already gone.
-            var stopShown = await _web.CoreWebView2.ExecuteScriptAsync(
-                "(() => {" +
-                "document.getElementById('askGoal').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));" +
-                "const b = document.getElementById('askStop');" +
-                "return b && !b.hidden ? 'shown' : 'hidden';" +
-                "})()");
-            report["stopButtonWhileAsking"] = Trim(stopShown, 20);
+            report["stopButtonWhileAsking"] = Trim(await AskFor(goal), 20);
 
             // A model working out a screen takes tens of seconds; the no-model answer is immediate.
             // With a model, the window says "working it out" at once and the answer comes much later. The check waits
@@ -3691,13 +3713,9 @@ public sealed class MainForm : Form
                 "(() => { const b = document.getElementById('teaching'); return b && !b.hidden ? 'on' : 'off'; })()"), 10);
             const string task = "put the words hello into the note and save it";
             report["askTaskGoal"] = task;
-            // Typed and then pressed, the way the question above was: setting the value fires no key, and this check's
-            // first version stopped there and waited for a recording nothing had asked for.
-            await _web.CoreWebView2.ExecuteScriptAsync(
-                "(() => { const box = document.getElementById('askGoal');" +
-                " box.value = '" + task + "';" +
-                " box.dispatchEvent(new Event('input', { bubbles: true }));" +
-                " box.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true})); })()");
+            // The same action as the question above, through the same call: the version of this that wrote it out again
+            // lost the press, and a check that cannot forget a step is worth more than one written carefully.
+            await AskFor(task);
             // Drawn, not merely not hidden: the bar lives on the shelf, and the Ask view hides the shelf, so a bar that
             // was "on" inside a hidden page would be a person recording with nothing on screen to say so.
             const string teachDrawn = "(() => { const b = document.getElementById('teaching');" +
