@@ -34,12 +34,32 @@ public static class AtomicFile
             WriteHolding(full, contents);
     }
 
+    /// <summary>
+    /// The name the temporary file had until this was fixed: one per path, shared by every writer of that path. Only the
+    /// checks set it, to see the fault the unique name prevents.
+    /// </summary>
+    private static bool SharedTempForTheCheck =>
+        string.Equals(Environment.GetEnvironmentVariable("DASTUR_ATOMIC_TEMP"), "fixed", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>How long to wait between writing the temporary file and renaming it, for the check. Zero everywhere else.</summary>
+    private static int HoldMilliseconds =>
+        int.TryParse(Environment.GetEnvironmentVariable("DASTUR_ATOMIC_HOLD_MS"), out var ms) && ms > 0
+            ? Math.Min(ms, 10_000)
+            : 0;
+
     private static void WriteHolding(string full, string contents)
     {
         var dir = Path.GetDirectoryName(full);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
-        var temp = full + Suffix;
+        // One temporary file per write. It was one per path, shared by every writer of that path, so two programs saving
+        // the same skill at the same instant did not merely race for the last rename: the second one's bytes went into
+        // the first one's temporary file, the first renamed it into place - writing the second program's content - and
+        // the second's rename then found nothing and threw. One save silently became the other's work, and the program
+        // that lost it got an exception on top.
+        var temp = SharedTempForTheCheck
+            ? full + Suffix
+            : full + "." + Environment.ProcessId + "-" + Guid.NewGuid().ToString("n")[..8] + Suffix;
         try
         {
             File.WriteAllText(temp, contents);
@@ -47,6 +67,8 @@ public static class AtomicFile
             // system's cache is a file that exists and is empty after a power cut, which is the fault this is for.
             using (var stream = new FileStream(temp, FileMode.Append, FileAccess.Write, FileShare.None))
                 stream.Flush(flushToDisk: true);
+            var hold = HoldMilliseconds;
+            if (hold > 0) Thread.Sleep(hold);
             File.Move(temp, full, overwrite: true);
         }
         catch

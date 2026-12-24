@@ -1051,9 +1051,20 @@ with the lock off the two writers leave one key, with it on both keep their own 
 printed `with the lock off, two writers at once left 1 of 2 hotkeys in the index: ctrl+alt+f2` and `with the lock on, the
 same two writers left 2 of 2 hotkeys in the index: ctrl+alt+f1, ctrl+alt+f2`. The check fails if the fault cannot be reproduced, so it cannot pass by being blind.
 
-Still open, and written down rather than pretended: two programs writing *one skill file* at the same instant are not
-covered by the library's lock - the gate in `AtomicFile` covers threads in one program, and the run lease covers two
-runs of one skill, but not the window saving a step while an import writes that same skill's file.
+Two programs saving *one skill file* at the same instant were the last of this family. Every save goes through a
+temporary file and a rename, and that temporary file was one per path, shared by every writer of it: the second
+writer's bytes went into the first one's temporary file, the first renamed it into place - writing the second writer's
+content - and the second's rename found nothing and threw. One save silently became the other's work, and the program
+that lost it got an exception on top. Each write has its own temporary file now, so a save can only be replaced by
+another whole save and never raises.
+
+What that does not fix, said plainly rather than hidden behind a lock: two programs *changing* one skill at the same
+moment is last-write-wins. A lock would serialise them and change nothing about the outcome - the second writer's whole
+skill is written over the first's - so the honest answer is the one a person already understands: the last save wins.
+What is proved is that neither is told it failed and the file is always one whole skill. The installed check shows both
+halves: with the shared temporary name the two savers exit `0/1` (one of them throwing on a temporary file that is
+already gone), and with a temporary file each they exit `0/0` and the file is one whole skill named for whichever saved
+last.
 
 `import --list` is held to the same rule on the installed app: with the skill's timetable deleted from Windows'
 scheduler, the preview has to name it (`notepad note: dastur schedule notepad-note "weekly mon,thu 09:00"`) and still

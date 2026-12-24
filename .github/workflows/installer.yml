@@ -1564,6 +1564,56 @@ jobs:
             }
             Say "both writers kept their own hotkey: ctrl+alt+f1 on race-one and ctrl+alt+f2 on race-two"
 
+            # Two Dasturs saving one skill file at once. Every save goes through a temporary file and a rename, and that
+            # temporary file used to be one per path, shared by every writer of it: the second writer's bytes went into
+            # the first one's temporary file, the first renamed it into place - writing the second writer's content - and
+            # the second's rename found nothing and threw. One save silently became the other's work and the program
+            # that lost it got an exception on top. The fault is shown first, on the shared name, then the fix.
+            Say "two Dasturs saving one skill file at once"
+            function Start-Renamer([string]$name, [bool]$sharedTemp) {
+              $env:DASTUR_ATOMIC_HOLD_MS = "1200"
+              if ($sharedTemp) { $env:DASTUR_ATOMIC_TEMP = "fixed" }
+              else { Remove-Item Env:\DASTUR_ATOMIC_TEMP -ErrorAction SilentlyContinue }
+              $out = Join-Path $env:RUNNER_TEMP "rename-$name.txt"
+              Start-Process -FilePath $cli -ArgumentList @("rename", "race-one", $name, "--library", $raceRoot) -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+            }
+            function Read-RaceSkillName {
+              $file = Join-Path $raceRoot "race-one.json"
+              if (-not (Test-Path $file)) { return "<no file>" }
+              try { return (Get-Content $file -Raw | ConvertFrom-Json).name } catch { return "<unreadable>" }
+            }
+
+            $e = Start-Renamer "alpha" $true
+            Start-Sleep -Milliseconds 300
+            $f = Start-Renamer "beta" $true
+            [void]$e.WaitForExit(60000)
+            [void]$f.WaitForExit(60000)
+            $sharedToldOne = "$($e.ExitCode)/$($f.ExitCode)"
+            Say "with one shared temporary file, the two savers exited $sharedToldOne and the skill is named '$(Read-RaceSkillName)'"
+            if ($e.ExitCode -eq 0 -and $f.ExitCode -eq 0) {
+              throw "two savers on one shared temporary file both reported success, so this check cannot catch the fault it exists for"
+            }
+            $whyShared = ((Get-Content (Join-Path $env:RUNNER_TEMP "rename-alpha.txt.err"), (Join-Path $env:RUNNER_TEMP "rename-beta.txt.err") -ErrorAction SilentlyContinue) -join " ").Trim()
+            Say "the saver that lost said: $whyShared"
+
+            $g = Start-Renamer "gamma" $false
+            Start-Sleep -Milliseconds 300
+            $h = Start-Renamer "delta" $false
+            [void]$g.WaitForExit(60000)
+            [void]$h.WaitForExit(60000)
+            Remove-Item Env:\DASTUR_ATOMIC_HOLD_MS -ErrorAction SilentlyContinue
+            $fixedToldOne = "$($g.ExitCode)/$($h.ExitCode)"
+            $keptName = Read-RaceSkillName
+            Say "with a temporary file each, the same two savers exited $fixedToldOne and the skill is named '$keptName'"
+            if ($g.ExitCode -ne 0 -or $h.ExitCode -ne 0) {
+              $whyFixed = ((Get-Content (Join-Path $env:RUNNER_TEMP "rename-gamma.txt.err"), (Join-Path $env:RUNNER_TEMP "rename-delta.txt.err") -ErrorAction SilentlyContinue) -join " ").Trim()
+              throw "two savers of one skill file were told they failed even with a temporary file each: $whyFixed"
+            }
+            if ($keptName -ne "gamma" -and $keptName -ne "delta") {
+              throw "after two savers of one skill file the skill is named '$keptName', which is neither of the two names they set"
+            }
+            Say "both savers were told they succeeded and the file is one whole skill, named '$keptName' - the last one to land, which is what two people changing one file means"
+
             # Reading and moving a window from outside: the same calls a person's drag ends in, so the numbers here are
             # the ones the window is really at rather than the ones it believes it is at.
             if (-not ('DasturProbe.DasturWindowProbe' -as [type])) {

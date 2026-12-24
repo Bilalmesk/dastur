@@ -175,6 +175,41 @@ public class StoreTests
         }
     }
 
+    /// <summary>
+    /// Two writers of one file at the same instant: the file has to be one of the two whole, and neither writer may be
+    /// told it failed. It used to be neither - one content was renamed into place under the other's name and the other
+    /// threw on a temporary file that was already gone.
+    /// </summary>
+    [Fact]
+    public void Two_writers_of_one_file_at_once_leave_one_of_them_whole_and_raise_nothing()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "dastur-atomic-race-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var path = Path.Combine(dir, "skill.json");
+            AtomicFile.Write(path, "before");
+
+            var faults = new List<Exception>();
+            var threads = new[] { "first writer's skill", "second writer's skill" }.Select(what => new Thread(() =>
+            {
+                try { AtomicFile.Write(path, what); }
+                catch (Exception ex) { lock (faults) faults.Add(ex); }
+            })).ToList();
+            foreach (var thread in threads) thread.Start();
+            foreach (var thread in threads) Assert.True(thread.Join(TimeSpan.FromSeconds(30)), "a writer never finished");
+
+            Assert.True(faults.Count == 0, $"{faults.Count} of 2 writers of one file were told they failed: {faults.FirstOrDefault()?.Message}");
+            var written = File.ReadAllText(path);
+            Assert.True(written is "first writer's skill" or "second writer's skill",
+                $"the file holds something neither writer wrote: '{written}'");
+            Assert.Empty(Directory.GetFiles(dir, "*" + AtomicFile.Suffix));
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
     [Fact]
     public void A_write_that_cannot_finish_leaves_the_old_file_exactly_as_it_was()
     {
@@ -184,10 +219,19 @@ public class StoreTests
             var path = Path.Combine(dir, "skill.json");
             AtomicFile.Write(path, "the version that works");
 
-            // Something in the way of the write, which is what a full disk or a locked folder looks like from here.
+            // Something in the way of the write, which is what a full disk or a locked folder looks like from here. It
+            // has to be in the way of the name this write uses, so the write is put back on the shared temporary name
+            // the checks use for exactly this - a unique one cannot be blocked in advance by anybody, which is the point.
             Directory.CreateDirectory(path + AtomicFile.Suffix);
-
-            Assert.ThrowsAny<Exception>(() => AtomicFile.Write(path, "the version that does not"));
+            Environment.SetEnvironmentVariable("DASTUR_ATOMIC_TEMP", "fixed");
+            try
+            {
+                Assert.ThrowsAny<Exception>(() => AtomicFile.Write(path, "the version that does not"));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("DASTUR_ATOMIC_TEMP", null);
+            }
 
             // The file a person's skill is in is the one that was there before: a failed save is not a lost skill.
             Assert.Equal("the version that works", File.ReadAllText(path));
