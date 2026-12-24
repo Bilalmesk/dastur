@@ -4500,6 +4500,10 @@ public sealed class MainForm : Form
         // A window that is a message is sized to the message, and that is a number a check can hold.
         report["windowWidth"] = Width;
         report["windowHeight"] = Height;
+        // The two facts the sentence about a moved library rests on, so a check that sees no sentence can say which of
+        // them was not true rather than only that the sentence was missing.
+        report["settingsFileExists"] = File.Exists(Dastur.Core.Store.ModelSettings.PathFor(_library.Root));
+        report["lastLibrary"] = Dastur.Core.Store.LastLibrary.Read() ?? "";
 
         // A folder that is not there: the same report shape the check reads, plus what the page itself says.
         if (_missingRoot is not null)

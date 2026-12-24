@@ -1022,6 +1022,13 @@ Proved on the installed app by opening two libraries in turn: the first with not
 element is hidden; the second names the first folder, and the check reads that from the page rather than from the state
 the app handed over.
 
+A red, and it was the check's fault rather than the program's: the first version of that proof put both libraries in the
+same folder, and the settings file lives *beside* a library, in its parent - so two libraries in one parent share one
+settings file, which is the design and which meant the second library had settings of its own and the sentence was
+correctly withheld. The check now gives each library its own folder, and it reads the two facts the sentence rests on
+(`settingsFileExists`, `lastLibrary`) from the report, so a failure says which of them was not true instead of only that
+the sentence was missing.
+
 ## A library folder that is not where it was
 
 Everything that names a library names it by path: the window's first argument, `--library` on every command, the window's

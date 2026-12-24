@@ -1639,9 +1639,12 @@ jobs:
             # the folder it opened last time, in its own folder in the profile, and says it in one line. A genuine first
             # run still says nothing.
             Say "a library with no settings of its own, after another one was opened"
-            $noteOne = Join-Path $env:RUNNER_TEMP "note-library-one"
-            $noteTwo = Join-Path $env:RUNNER_TEMP "note-library-two"
-            Remove-Item $noteOne, $noteTwo -Recurse -Force -ErrorAction SilentlyContinue
+            # Each library in its own folder: the settings file lives beside a library, in its parent, so two libraries
+            # in one parent share one settings file - which is the design, and which made the first version of this
+            # check prove nothing at all.
+            $noteOne = Join-Path (Join-Path $env:RUNNER_TEMP "note-a") "skills"
+            $noteTwo = Join-Path (Join-Path $env:RUNNER_TEMP "note-b") "skills"
+            Remove-Item $noteOne, $noteTwo, (Join-Path $env:RUNNER_TEMP "note-a"), (Join-Path $env:RUNNER_TEMP "note-b") -Recurse -Force -ErrorAction SilentlyContinue
             foreach ($one in @($noteOne, $noteTwo)) {
               New-Item -ItemType Directory -Path $one | Out-Null
               $copy = Get-Content (Join-Path $defaultSkills "notepad-note.json") -Raw | ConvertFrom-Json
@@ -1658,7 +1661,7 @@ jobs:
               throw "the first library never drew, so the sentence about a moved one could not be told apart from a first run"
             }
             $firstSaid = Get-Content "$firstLook.json" -Raw | ConvertFrom-Json
-            Say "opened the first library with nothing remembered: note '$($firstSaid.libraryNoteShown)' hidden=$($firstSaid.libraryNoteHidden)"
+            Say "opened the first library with nothing remembered: note '$($firstSaid.libraryNoteShown)' hidden=$($firstSaid.libraryNoteHidden) settings=$($firstSaid.settingsFileExists) last='$($firstSaid.lastLibrary)'"
             if ($firstSaid.libraryNoteShown) { throw "a first run showed a sentence about another library: $($firstSaid.libraryNoteShown)" }
             if ($firstSaid.libraryNoteHidden -ne "true") { throw "the sentence about another library is on screen in a first run" }
             if (-not $firstProc.HasExited) { $firstProc.Kill() }
@@ -1672,7 +1675,13 @@ jobs:
               throw "the second library never drew, so whether it says where the last one was could not be read"
             }
             $secondSaid = Get-Content "$secondLook.json" -Raw | ConvertFrom-Json
-            Say "opened the second library: note '$($secondSaid.libraryNoteShown)' hidden=$($secondSaid.libraryNoteHidden)"
+            Say "opened the second library: note '$($secondSaid.libraryNoteShown)' hidden=$($secondSaid.libraryNoteHidden) settings=$($secondSaid.settingsFileExists) last='$($secondSaid.lastLibrary)'"
+            if ($secondSaid.settingsFileExists) {
+              throw "the second library had a settings file of its own, so a sentence about the last one would not be shown to anybody: this check's setup, not the program"
+            }
+            if ($secondSaid.lastLibrary -notmatch [regex]::Escape($noteOne)) {
+              throw "the program did not remember the library it opened first: it remembered '$($secondSaid.lastLibrary)'"
+            }
             if (-not $secondSaid.libraryNoteShown) { throw "a library with no settings of its own said nothing about the one opened before it" }
             if ($secondSaid.libraryNoteShown -notmatch [regex]::Escape($noteOne)) {
               throw "the sentence about the last library does not name the folder it was: $($secondSaid.libraryNoteShown)"
@@ -1681,7 +1690,7 @@ jobs:
             if (-not ($secondSaid.libraryNoteShown -match "settings of its own")) { throw "the sentence does not say what is missing: $($secondSaid.libraryNoteShown)" }
             if (-not $secondProc.HasExited) { $secondProc.Kill() }
             [void](Wait-Until { $secondProc.HasExited } "the second library's window to end" -TimeoutMs 10000 -PollMs 250)
-            Remove-Item $noteOne, $noteTwo -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item $noteOne, $noteTwo, (Join-Path $env:RUNNER_TEMP "note-a"), (Join-Path $env:RUNNER_TEMP "note-b") -Recurse -Force -ErrorAction SilentlyContinue
 
             # And the other shape of the same thing: a library folder that moves. Every timetable it created names the
             # folder it was made in, so moving the folder leaves Windows firing tasks at a path with nothing in it. The
