@@ -1022,6 +1022,14 @@ Proved on the installed app by opening two libraries in turn: the first with not
 element is hidden; the second names the first folder, and the check reads that from the page rather than from the state
 the app handed over.
 
+A second red on the way to this one: the page that answers a missing folder drew nothing of the sentence, and the report
+said `libraryMissing=True` with an empty page - so the app handed over the fact and the page did not act on it. Two
+candidates and no way to tell them apart from outside, so the report now carries both: what the app's own state says
+(`stateSaysLibraryMissing`), whether the page hid the shelf (`appHidden`), and any fault the page's script threw
+(`pageErrors`). And the page's files are never served from the WebView's cache any more - the cache is cleared before the
+page is fetched, because a local page served from a cache after an update is the old window running new code paths, and
+it looks exactly like a feature that does not work.
+
 A red, and it was the check's fault rather than the program's: the first version of that proof put both libraries in the
 same folder, and the settings file lives *beside* a library, in its parent - so two libraries in one parent share one
 settings file, which is the design and which meant the second library had settings of its own and the sentence was

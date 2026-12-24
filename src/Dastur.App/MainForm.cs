@@ -702,6 +702,11 @@ public sealed class MainForm : Form
         _web.CoreWebView2.WebMessageReceived += OnMessage;
         // The language is the page's own: it already reads ?lang= from the address, which is how the Arabic layout is
         // previewed in a browser. A photograph of the Arabic window is worth more than a claim that it is bilingual.
+        // Before the page is fetched: a local page served from the cache after an update is the old window running new
+        // code paths, and it looks exactly like a feature that does not work. Nothing else uses this profile's cache.
+        try { await _web.CoreWebView2.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache); }
+        catch { }
+
         _web.CoreWebView2.Navigate("https://dastur.local/index.html" + (_lang == "ar" ? "?lang=ar" : ""));
     }
 
@@ -4513,6 +4518,11 @@ public sealed class MainForm : Form
             report["created"] = Directory.Exists(_missingRoot);
             try
             {
+                report["stateSaysLibraryMissing"] = _bridge.State().Contains("\"libraryMissing\":true");
+                report["appHidden"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "String(!!(document.querySelector('.app')||{}).hidden)"), 10);
+                report["pageErrors"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "((window.__pageErrors||[]).join(' | '))"), 400);
                 report["libraryMissingShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "(document.getElementById('goneLine')||{}).textContent||''"), 200);
                 report["libraryMissingPathShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
