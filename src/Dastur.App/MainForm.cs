@@ -154,6 +154,9 @@ public sealed class MainForm : Form
     private string? _notifiedSkillId;
     private bool _editDone;
 
+    /// <summary>The folder a person named on the command line that is not there. Nothing is created for it.</summary>
+    private readonly string? _missingRoot;
+
     /// <summary>Only for the check: throw on the window's thread on purpose, once the page is up.</summary>
     private readonly bool _crashOnPurpose;
 
@@ -166,8 +169,9 @@ public sealed class MainForm : Form
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
-        bool ignoreMinimum = false)
+        bool ignoreMinimum = false, string? missingRoot = null)
     {
+        _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
         _updateUrl = string.IsNullOrWhiteSpace(updateUrl) ? Dastur.Core.Updates.UpdateCheck.DefaultUrl : updateUrl;
         _updateTo = updateTo;
@@ -325,6 +329,14 @@ public sealed class MainForm : Form
             if (WebViewMissing())
             {
                 ShowWebViewMissing("this machine has no WebView2 runtime");
+                return;
+            }
+
+            // Before anything is written: a folder that was named and is not there gets a sentence, not a new library
+            // with a sample skill in it.
+            if (_missingRoot is not null)
+            {
+                ShowMissingLibrary(_missingRoot);
                 return;
             }
 
@@ -510,6 +522,68 @@ public sealed class MainForm : Form
         {
             if (path is null) continue;
             try { File.WriteAllText(path + ".json", JsonSerializer.Serialize(report)); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// What a person sees when the folder they named is not there. It does not make one: a new empty library beside a
+    /// moved one is worse than a sentence, because it looks like their skills were lost rather than like the folder was
+    /// not found. The usual library is one sentence away, and the address of the one they named is in the text.
+    /// </summary>
+    private void ShowMissingLibrary(string path)
+    {
+        Controls.Clear();
+        var panel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 5,
+            Padding = new Padding(32, 28, 32, 24),
+            BackColor = Color.FromArgb(0xF5, 0xF2, 0xEC),
+        };
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        for (var i = 0; i < 5; i++) panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        Label Line(string text, float size, bool bold, Color ink)
+        {
+            var label = new Label
+            {
+                Text = text,
+                AutoSize = true,
+                MaximumSize = new Size(Math.Max(320, ClientSize.Width - 80), 0),
+                Font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular),
+                ForeColor = ink,
+                Margin = new Padding(0, 0, 0, 10),
+            };
+            return label;
+        }
+
+        panel.Controls.Add(Line(Brand.Name(_lang == "ar"), 16f, true, Color.FromArgb(0x2B, 0x2B, 0x2B)), 0, 0);
+        panel.Controls.Add(Line("There is no folder at this address, so Dastur did not open a library.", 11f, false,
+            Color.FromArgb(0x2B, 0x2B, 0x2B)), 0, 1);
+        panel.Controls.Add(Line(path, 10f, false, Color.FromArgb(0x1F, 0x5F, 0xA8)), 0, 2);
+        panel.Controls.Add(Line("Nothing was created there and nothing was taken away. If your skills are in another " +
+                                "folder, open Dastur without one to use the library in your own profile, or start it " +
+                                "with the folder your skills are in.", 9.5f, false, Color.FromArgb(0x55, 0x55, 0x55)), 0, 3);
+
+        var close = new Button { Text = "Close", AutoSize = true, Margin = new Padding(0, 12, 0, 0) };
+        close.Click += (_, _) => Quit();
+        panel.Controls.Add(close, 0, 4);
+
+        Controls.Add(panel);
+
+        var report = new Dictionary<string, object?>
+        {
+            ["shown"] = false,
+            ["libraryMissing"] = true,
+            ["path"] = path,
+            ["created"] = Directory.Exists(path),
+        };
+        foreach (var target in new[] { _shownTo, _captureTo })
+        {
+            if (target is null) continue;
+            try { File.WriteAllText(target + ".json", JsonSerializer.Serialize(report)); } catch { }
         }
     }
 

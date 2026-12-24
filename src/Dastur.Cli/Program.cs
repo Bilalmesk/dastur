@@ -439,11 +439,14 @@ public static partial class Program
         var all = scheduler.TaskIds();
         var doomed = everything ? all.ToList() : orphans;
         Console.WriteLine($"{all.Count} task(s) under Dastur's own folder, {orphans.Count} of them for a skill this library does not have");
+        var libraries = scheduler.TaskLibraries().ToDictionary(t => t.SkillId, t => (t.Library, t.Exists));
         foreach (var id in all)
         {
             var next = scheduler.QueryVerbose(id) ?? "";
             var when = next.Split('\n').FirstOrDefault(l => l.Contains("Next Run Time", StringComparison.OrdinalIgnoreCase))?.Trim() ?? "";
-            Console.WriteLine($"  {id}{(orphans.Contains(id) ? "   (the skill is gone)" : "")}{(when.Length > 0 ? "   " + when : "")}");
+            var (libraryPath, exists) = libraries.TryGetValue(id, out var known) ? known : (null, true);
+            var where = libraryPath is null ? "" : $"   in {libraryPath}{(exists ? "" : "   (that folder is not there)")}";
+            Console.WriteLine($"  {id}{(orphans.Contains(id) ? "   (the skill is gone)" : "")}{(when.Length > 0 ? "   " + when : "")}{where}");
         }
         if (!prune) return 0;
 

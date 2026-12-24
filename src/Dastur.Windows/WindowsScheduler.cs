@@ -87,6 +87,55 @@ public sealed class WindowsScheduler
         return ids;
     }
 
+    /// <summary>
+    /// The library a task runs against, out of the command line schtasks keeps for it. A timetable is created with
+    /// <c>--library "&lt;dir&gt;"</c>, so the folder is in the task and nowhere else - move the folder and the task goes on
+    /// naming the old one, which is the quiet breakage this reads for.
+    /// </summary>
+    public static string? LibraryIn(string? commandLine)
+    {
+        if (string.IsNullOrWhiteSpace(commandLine)) return null;
+        var at = commandLine.IndexOf("--library", StringComparison.OrdinalIgnoreCase);
+        if (at < 0) return null;
+        var rest = commandLine[(at + "--library".Length)..].TrimStart();
+        if (rest.Length == 0) return null;
+        if (rest[0] == '"')
+        {
+            var end = rest.IndexOf('"', 1);
+            return end > 1 ? rest[1..end] : null;
+        }
+        var space = rest.IndexOf(' ');
+        return space < 0 ? rest : rest[..space];
+    }
+
+    /// <summary>The command a task runs, from the verbose listing schtasks prints. Null when there is none.</summary>
+    public static string? CommandIn(string? verbose)
+    {
+        if (string.IsNullOrWhiteSpace(verbose)) return null;
+        foreach (var line in verbose.Split('\n'))
+        {
+            var text = line.Trim();
+            if (!text.StartsWith("Task To Run:", StringComparison.OrdinalIgnoreCase)) continue;
+            return text["Task To Run:".Length..].Trim();
+        }
+        return null;
+    }
+
+    /// <summary>The library each of this program's tasks runs against, and whether that folder is still there.</summary>
+    public IReadOnlyList<(string SkillId, string? Library, bool Exists)> TaskLibraries()
+    {
+        var found = new List<(string, string?, bool)>();
+        foreach (var id in TaskIds())
+        {
+            string? library;
+            try { library = LibraryIn(CommandIn(QueryVerbose(id))); }
+            catch { library = null; }
+            var exists = library is not null && Directory.Exists(library);
+            found.Add((id, library, exists));
+        }
+        return found;
+    }
+
     public bool Delete(string skillId, out string detail)
     {
         var (ok, output) = Run(new List<string> { "/Delete", "/F", "/TN", TaskName(skillId) });

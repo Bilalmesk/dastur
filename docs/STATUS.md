@@ -996,6 +996,30 @@ On `d6b7dc1` the window went where it was put in 19 ms (`put the window at 12,14
 `12,14 at 984x680`, and after the uninstall and the reinstall the window came back at `12,14 at 984x680` - 4058 ms from
 launch to a drawn page.
 
+## A library folder that is not where it was
+
+Everything that names a library names it by path: the window's first argument, `--library` on every command, the window's
+own place file beside the folder, and the command line of every timetable (`dastur run <id> --library <dir>`).
+
+What it did, before this: a path a person named and that was not there was treated as a first run. The window wrote a
+sample skill into it and carried on, so a person whose library had moved got an empty shelf with one sample on it, and
+nothing anywhere said their own work was in another folder. And every timetable kept its old path, so Windows went on
+firing tasks at a folder with nothing in it - the quiet breakage, because the failure happens at 06:45 with nobody
+looking.
+
+Now: a named folder that is not there gets a sentence and nothing is created - the address it looked for, that nothing
+was made and nothing taken away, and that opening Dastur without a folder uses the library in their own profile. And a
+timetable that names a folder which is gone is repointed at the library the window was opened on, when that library has
+the skill and names the same timetable - the library is a library wherever it is, and there is nothing to ask. When it
+does not, the timetable is reported rather than touched, because guessing which library a stray task belongs to is how a
+person's timetable ends up running the wrong skill. `dastur tasks` prints the folder each timetable runs against and says
+when it is not there.
+
+Both are proved on the installed app: a named folder that is not there produces the sentence, `created=false` in the
+report, and no folder on disk, with the window photographed; and a library folder with a timetable in it is moved, the
+task is shown still naming the old path, and after the window opens on the new one the task's own command names the new
+path and not the old.
+
 ## A timetable outlives the skill it runs
 
 A timetable is a task in Windows' own scheduler, named `Dastur\<skill id>`, running `dastur run <id> --library <dir>`.

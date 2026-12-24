@@ -10,7 +10,13 @@ internal static class Program
         ApplicationConfiguration.Initialize();
 
         // The library is wherever the command line puts it, so the window and the CLI always show the same skills.
-        var root = args.Length > 0 && !args[0].StartsWith("--") ? args[0] : SkillLibrary.DefaultRoot();
+        var asked = args.Length > 0 && !args[0].StartsWith("--") ? args[0] : null;
+        var root = asked ?? SkillLibrary.DefaultRoot();
+        // A folder somebody named and that is not there is not the same thing as the usual folder on a first run. The
+        // window used to treat both the same way: it wrote a sample skill into the path and carried on, so a person who
+        // moved their library, or whose folder was on a drive that is not plugged in, got an empty shelf with one sample
+        // on it and nothing anywhere saying their own work was somewhere else.
+        var missingRoot = asked is not null && !Directory.Exists(asked) ? asked : null;
 
         // Nothing that goes wrong in this program is allowed to happen silently. A fault on the window's thread is
         // written down and the window keeps going; a fault on a thread of its own is written down before the process
@@ -65,7 +71,9 @@ internal static class Program
             Arg(args, "--size") is { } sizeText ? SizeOf(sizeText) : null,
             // Only for the measurement of a size below the floor the window is allowed to be. A smaller window a person
             // could end up with is what the minimum exists to prevent, so it takes a second flag to ask for one.
-            args.Contains("--ignore-minimum"));
+            args.Contains("--ignore-minimum"),
+            // The folder a person named that is not there, if there was one.
+            missingRoot);
 
         if (editTo is not null)
         {

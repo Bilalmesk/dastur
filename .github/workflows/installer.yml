@@ -1577,6 +1577,103 @@ jobs:
             if ($null -ne $indexAfterDelete.hotkeys.'ctrl+alt+f7') { throw "the deleted skill's hotkey is still in the index" }
             Say "the skill went off the shelf, off the keys and off Windows' scheduler, and all three agree"
 
+            # A folder a person names that is not there. It used to be treated as a first run: the window wrote a sample
+            # skill into the path and carried on, so a person whose library had moved got an empty shelf with one sample
+            # on it, and nothing anywhere said their own work was somewhere else.
+            Say "a library folder that is not there"
+            $bogusLibrary = Join-Path $env:RUNNER_TEMP "no-library-here"
+            Remove-Item $bogusLibrary -Recurse -Force -ErrorAction SilentlyContinue
+            $noLib = Join-Path $env:RUNNER_TEMP "selftest-no-library"
+            Remove-Item "$noLib.json" -ErrorAction SilentlyContinue
+            $noLibProc = Start-Process -FilePath $exe -ArgumentList $bogusLibrary, "--shown", $noLib -PassThru
+            if (-not (Wait-Until { Test-Path "$noLib.json" } "the window to say the folder is not there" -TimeoutMs 60000 -PollMs 500)) {
+              if (-not $noLibProc.HasExited) { $noLibProc.Kill() }
+              throw "with a library folder that does not exist the window said nothing"
+            }
+            $noLibSaid = Get-Content "$noLib.json" -Raw | ConvertFrom-Json
+            Say "with no library at that address the window said libraryMissing=$($noLibSaid.libraryMissing), created=$($noLibSaid.created), path=$($noLibSaid.path)"
+            if (-not $noLibSaid.libraryMissing) { throw "the window did not call a missing library a missing library" }
+            if ($noLibSaid.created) { throw "the window said the folder it did not have was there" }
+            if (Test-Path $bogusLibrary) {
+              if (-not $noLibProc.HasExited) { $noLibProc.Kill() }
+              throw "the window made a library folder at a path it was told to open and that was not there, so a person who moved theirs gets an empty shelf instead of a sentence"
+            }
+            $noLibStill = 0
+            $noLibClock = [System.Diagnostics.Stopwatch]::StartNew()
+            while ($noLibClock.ElapsedMilliseconds -lt 15000) {
+              $noLibHash = Get-ScreenHash
+              if ($noLibHash -eq $noLibPrevious) { $noLibStill = $noLibClock.ElapsedMilliseconds; break }
+              $noLibPrevious = $noLibHash
+              Start-Sleep -Milliseconds 400
+            }
+            if ($noLibStill -le 0) { throw "the window about a missing library never stopped changing, so its picture would be of a moment" }
+            $noLibBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $noLibBmp = New-Object System.Drawing.Bitmap $noLibBounds.Width, $noLibBounds.Height
+            $noLibG = [System.Drawing.Graphics]::FromImage($noLibBmp)
+            $noLibG.CopyFromScreen($noLibBounds.Location, [System.Drawing.Point]::Empty, $noLibBounds.Size)
+            $noLibShot = Join-Path $env:RUNNER_TEMP "dastur-no-library.png"
+            $noLibBmp.Save($noLibShot, [System.Drawing.Imaging.ImageFormat]::Png)
+            $noLibG.Dispose(); $noLibBmp.Dispose()
+            Say "the window about a missing library, photographed after $noLibStill ms of stillness: $noLibShot ($((Get-Item $noLibShot).Length) bytes)"
+            if (-not $noLibProc.HasExited) { $noLibProc.Kill() }
+            if (-not (Wait-Until { $noLibProc.HasExited } "the window about a missing library to end" -TimeoutMs 10000 -PollMs 250)) {
+              throw "the window about a missing library would not end"
+            }
+
+            # And the other shape of the same thing: a library folder that moves. Every timetable it created names the
+            # folder it was made in, so moving the folder leaves Windows firing tasks at a path with nothing in it. The
+            # library is still a library wherever it is, so the window repoints them - and says it did.
+            Say "a library folder that moved"
+            $movedFrom = Join-Path $env:RUNNER_TEMP "library-here"
+            $movedTo = Join-Path $env:RUNNER_TEMP "library-moved-here"
+            Remove-Item $movedFrom, $movedTo -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Path $movedFrom | Out-Null
+            $moveCopy = Get-Content (Join-Path $defaultSkills "notepad-note.json") -Raw | ConvertFrom-Json
+            $moveCopy.id = "move-probe"
+            $moveCopy.name = "move-probe"
+            $moveCopy | ConvertTo-Json -Depth 40 | Set-Content -Path (Join-Path $movedFrom "move-probe.json") -Encoding utf8
+            $moveScheduled = (& $cli schedule move-probe "daily 06:45" --library $movedFrom 2>&1 | Out-String).Trim()
+            Say "scheduled in the folder that is about to move: $moveScheduled"
+            if (-not (Test-DasturTask "move-probe")) { throw "the probe was not put on a timetable, so moving its library would prove nothing" }
+            $moveCommandBefore = & schtasks /Query /TN "Dastur\move-probe" /FO LIST /V | Out-String
+            if ($moveCommandBefore -notmatch [regex]::Escape($movedFrom)) {
+              throw "the timetable does not name the folder it was made in, so moving that folder would break nothing and this check would prove nothing"
+            }
+            Move-Item -Path $movedFrom -Destination $movedTo
+            if (Test-Path $movedFrom) { throw "the library folder did not move, so the fault this checks for was not made" }
+            Say "the library moved, and the timetable still names the folder it was made in - which is the fault"
+
+            $movedReport = Join-Path $env:RUNNER_TEMP "selftest-moved"
+            Remove-Item "$movedReport.json" -ErrorAction SilentlyContinue
+            $movedProc = Start-Process -FilePath $exe -ArgumentList $movedTo, "--shown", $movedReport -PassThru
+            if (-not (Wait-Until { Test-Path "$movedReport.json" } "the window to open the library where it is now" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $movedProc.HasExited) { $movedProc.Kill() }
+              throw "the window did not open the library in its new folder"
+            }
+            $movedSaid = Get-Content "$movedReport.json" -Raw | ConvertFrom-Json
+            if (-not $movedSaid.shown) {
+              if (-not $movedProc.HasExited) { $movedProc.Kill() }
+              throw "the window did not draw the library it was pointed at in its new folder: $($movedSaid.error)"
+            }
+            Say "the window opened the moved library and said: $($movedSaid.timetablesPutBack -join '; ') $($movedSaid.timetableProblems -join '; ')"
+            if (-not (($movedSaid.timetablesPutBack -join ' ') -match "moved from")) {
+              throw "the window did not say it had repointed the timetable at the library's new folder: $($movedSaid.timetablesPutBack -join '; ')"
+            }
+            $moveCommandAfter = & schtasks /Query /TN "Dastur\move-probe" /FO LIST /V | Out-String
+            if ($moveCommandAfter -notmatch [regex]::Escape($movedTo)) {
+              throw "the timetable still does not run against the library in its new folder"
+            }
+            if ($moveCommandAfter -match [regex]::Escape($movedFrom)) {
+              throw "the timetable still names the folder the library was moved out of"
+            }
+            Say "the timetable now runs against the library where it is, and Windows agrees: $((($moveCommandAfter -split "`n") | Where-Object { $_ -match "Task To Run" }) -join ' ')"
+            if (-not $movedProc.HasExited) { $movedProc.Kill() }
+            if (-not (Wait-Until { $movedProc.HasExited } "the window opened on the moved library to end" -TimeoutMs 10000 -PollMs 250)) {
+              throw "the window opened on the moved library would not end"
+            }
+            & schtasks /Delete /TN "Dastur\move-probe" /F 2>&1 | Out-Null
+            Remove-Item $movedTo -Recurse -Force -ErrorAction SilentlyContinue
+
             # Two Dasturs writing the library at once. The index is one file holding every hotkey and every timetable a
             # person has set, and a change to it is read-change-write: two programs doing that at the same moment each
             # wrote back a snapshot taken before the other's change, and the loser's change was gone with nothing said.

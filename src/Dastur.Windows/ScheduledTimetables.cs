@@ -55,6 +55,36 @@ public static class ScheduledTimetables
             }
         }
 
+        // And the other direction: a task naming a folder that is no longer there. Moving a library leaves every task
+        // it created pointing at the old path, and Windows goes on firing them at a folder that has nothing in it. When
+        // this library names the same timetable and has the skill, the task is repointed here - the library is a library
+        // wherever it is, and there is nothing to ask. When it does not, the task is reported rather than touched:
+        // guessing which library a stray task belongs to is how a person's timetable ends up running the wrong skill.
+        foreach (var (id, libraryPath, exists) in scheduler.TaskLibraries())
+        {
+            if (exists || libraryPath is null) continue;
+            if (string.Equals(Path.GetFullPath(libraryPath), root, StringComparison.OrdinalIgnoreCase)) continue;
+            var here = false;
+            try { library.Load(id); here = true; } catch { here = false; }
+            if (!here || !library.ReadIndex().Schedules.TryGetValue(id, out var when))
+            {
+                problems.Add($"{id}: its timetable points at {libraryPath}, which is not there");
+                continue;
+            }
+            try
+            {
+                var spec = ScheduleSpec.FromProse(when);
+                if (scheduler.Create(id, spec, executable, root, out var detail))
+                    putBack.Add($"{id}: moved from {libraryPath} to {root}");
+                else
+                    problems.Add($"{id}: its timetable points at {libraryPath}, which is not there, and it could not be repointed: {detail}");
+            }
+            catch (Exception ex)
+            {
+                problems.Add($"{id}: its timetable points at {libraryPath}, which is not there: {ex.Message}");
+            }
+        }
+
         return new TimetableCheck { Examined = examined, PutBack = putBack, Problems = problems };
     }
 }
