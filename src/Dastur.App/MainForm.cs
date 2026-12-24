@@ -160,9 +160,6 @@ public sealed class MainForm : Form
     private bool _placementTouched;
     private bool _windowShown;
 
-    /// <summary>Whether the missing-folder view has been asked for on this page.</summary>
-    private bool _missingViewAsked;
-
     /// <summary>The folder a person named on the command line that is not there. Nothing is created for it.</summary>
     private readonly string? _missingRoot;
 
@@ -764,20 +761,7 @@ public sealed class MainForm : Form
                 LastStateMs = (int)stateClock.ElapsedMilliseconds;
                 Post(new { type = "state", state = JsonDocument.Parse(stateJson).RootElement });
 
-                // The missing-folder view is asked for directly as well as carried in the state: a view that depends on
-                // one message arriving is a view that can be empty while the app is sure it said something, which is
-                // what the first version did on the installed build.
-                if (_missingRoot is not null && !_missingViewAsked)
-                {
-                    _missingViewAsked = true;
-                    try
-                    {
-                        var path = JsonSerializer.Serialize(_missingRoot);
-                        _ = _web.CoreWebView2.ExecuteScriptAsync(
-                            "window.dasturMissingLibrary && window.dasturMissingLibrary(" + path + ")");
-                    }
-                    catch { }
-                }
+
 
                 if (_editTo is not null && !_editDone)
                 {
@@ -1823,11 +1807,11 @@ public sealed class MainForm : Form
     private void RegisterHotkeys()
     {
         _hotkeyProblems.Clear();
-        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext)
-        {
-            Observing = _observing,
-            LatestRelease = () => _release,
-        };
+        // The same bridge, given the new answers: a new one would have none of what the window already told it.
+        _bridge.HotkeyProblems = _hotkeyProblems;
+        _bridge.ScheduleNext = _scheduleNext;
+        _bridge.Observing = _observing;
+        _bridge.LatestRelease = () => _release;
         if (_proposals is not null) _bridge.PendingProposals = () => _proposals.Pending();
 
         // The listener holds a named semaphore that says "this process owns the hotkeys", and a second listener in the
@@ -1869,7 +1853,8 @@ public sealed class MainForm : Form
 
         // The page reads the state again, so a combination that is already taken is visible on the skill's row rather
         // than being pressed into silence.
-        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext) { LatestRelease = () => _release };
+        _bridge.HotkeyProblems = _hotkeyProblems;
+        _bridge.ScheduleNext = _scheduleNext;
         _hotkeysSeen = HotkeyMap();
     }
 
@@ -1885,7 +1870,8 @@ public sealed class MainForm : Form
             var next = NextRunIn(text);
             if (!string.IsNullOrWhiteSpace(next)) _scheduleNext[skill.Id] = next!;
         }
-        _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext) { LatestRelease = () => _release };
+        _bridge.HotkeyProblems = _hotkeyProblems;
+        _bridge.ScheduleNext = _scheduleNext;
     }
 
     /// <summary>The "Next Run Time:" line of a scheduled task, in the few words a card can show.</summary>

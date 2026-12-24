@@ -28,11 +28,18 @@ public sealed class UiBridge
     private static readonly System.Text.Json.JsonSerializerOptions CamelCase =
         new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
 
-    /// <summary>Why a skill's hotkey could not be registered, if it could not. Keyed by skill id.</summary>
-    private readonly IReadOnlyDictionary<string, string> _hotkeyProblems;
+    /// <summary>
+    /// Why a skill's hotkey could not be registered, if it could not. Keyed by skill id.
+    ///
+    /// Settable, and the bridge is never rebuilt to change it: a new bridge is a bridge with nothing of the old one on
+    /// it, and everything the window had already told it - the sentence about a moved library, the fact that the folder a
+    /// person named is not there - was thrown away the first time the hotkeys were registered. Two features were dead
+    /// for exactly that reason and both looked like a page that ignored its state.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> HotkeyProblems { get; set; } = new Dictionary<string, string>();
 
     /// <summary>When a scheduled skill next runs, as the system scheduler reports it. Keyed by skill id.</summary>
-    private readonly IReadOnlyDictionary<string, string> _scheduleNext;
+    public IReadOnlyDictionary<string, string> ScheduleNext { get; set; } = new Dictionary<string, string>();
 
     /// <summary>Whether the app is watching for a task worth suggesting. Off unless the person turned it on.</summary>
     public bool Observing { get; set; }
@@ -67,8 +74,8 @@ public sealed class UiBridge
     {
         _library = library;
         _history = new SkillHistory(Path.Combine(library.Root, "history"));
-        _hotkeyProblems = hotkeyProblems ?? new Dictionary<string, string>();
-        _scheduleNext = scheduleNext ?? new Dictionary<string, string>();
+        HotkeyProblems = hotkeyProblems ?? new Dictionary<string, string>();
+        ScheduleNext = scheduleNext ?? new Dictionary<string, string>();
     }
 
     public string State()
@@ -94,9 +101,9 @@ public sealed class UiBridge
                 steps = skill.Steps.Count,
                 assertions = skill.Assertions.Count,
                 hotkey,
-                hotkeyProblem = _hotkeyProblems.TryGetValue(skill.Id, out var problem) ? problem : "",
+                hotkeyProblem = HotkeyProblems.TryGetValue(skill.Id, out var problem) ? problem : "",
                 schedule,
-                scheduleNext = _scheduleNext.TryGetValue(skill.Id, out var next) ? next : "",
+                scheduleNext = ScheduleNext.TryGetValue(skill.Id, out var next) ? next : "",
                 // Whether this skill has ever run, so the panel can tell "nothing decided yet" from "nothing needed
                 // deciding": a skill that has run with no decisions is a skill whose steps all did what they say.
                 hasRun = last is not null,

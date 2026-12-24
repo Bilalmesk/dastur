@@ -1679,8 +1679,11 @@ jobs:
             if ($secondSaid.settingsFileExists) {
               throw "the second library had a settings file of its own, so a sentence about the last one would not be shown to anybody: this check's setup, not the program"
             }
-            if ($secondSaid.lastLibrary -notmatch [regex]::Escape($noteOne)) {
-              throw "the program did not remember the library it opened first: it remembered '$($secondSaid.lastLibrary)'"
+            # What the program remembered is the folder it opened last, and this launch has already written itself down by
+            # the time the report is made - so the remembered path in the report names this library, not the first one.
+            # The sentence is the evidence, and it has to name the first folder.
+            if ($secondSaid.lastLibrary -notmatch [regex]::Escape($noteTwo)) {
+              throw "the program did not write down the library it opened: it remembered '$($secondSaid.lastLibrary)'"
             }
             if (-not $secondSaid.libraryNoteShown) { throw "a library with no settings of its own said nothing about the one opened before it" }
             if ($secondSaid.libraryNoteShown -notmatch [regex]::Escape($noteOne)) {
