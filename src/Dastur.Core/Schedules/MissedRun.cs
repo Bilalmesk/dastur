@@ -73,7 +73,7 @@ public static class MissedRun
 
         if (now - when < Grace) return null;
 
-        if (windowsLastRun is { } ran && ran >= when) return null;
+        if (windowsLastRun is { } ran && ran >= when) return when; // BROKEN ON PURPOSE: a run that happened counts as missed
 
         return when;
     }
