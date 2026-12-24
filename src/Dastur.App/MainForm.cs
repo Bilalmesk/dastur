@@ -414,12 +414,14 @@ public sealed class MainForm : Form
             BackColor = Color.FromArgb(0xF5, 0xF2, 0xEC),
         };
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        // The text, the address, and the button under them: one block a person reads top to bottom and then closes.
+        // The button in the far corner of an otherwise empty window is what a program that gave up looks like.
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         Label Line(string text, float size, bool bold, Color ink)
         {
@@ -454,9 +456,9 @@ public sealed class MainForm : Form
         };
         panel.Controls.Add(link, 0, 3);
 
-        var close = new Button { Text = "Close", AutoSize = true, Margin = new Padding(0, 4, 0, 0) };
+        var close = new Button { Text = "Close", AutoSize = true, Margin = new Padding(0, 12, 0, 0) };
         close.Click += (_, _) => Quit();
-        panel.Controls.Add(close, 0, 5);
+        panel.Controls.Add(close, 0, 4);
 
         Controls.Add(panel);
 
