@@ -210,6 +210,38 @@ public class StoreTests
         }
     }
 
+    /// <summary>
+    /// A window that was never moved and has no place file beside its library has nothing of the person's to remember.
+    /// Writing the default size out anyway is how a default ends up beside a library that has just moved, where the
+    /// person's own file used to be - and the old file stays where it was, so the next launch opens at the default and
+    /// the one after that remembers the default as if they had chosen it.
+    /// </summary>
+    [Fact]
+    public void A_window_nobody_moved_writes_no_place_file()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dastur-place-" + Guid.NewGuid().ToString("n")[..8]);
+        try
+        {
+            var library = Path.Combine(root, "skills");
+            var placement = WindowPlacement.ForScreen(0, 0, 1024, 720);
+            var file = WindowPlacement.PathFor(library);
+
+            Assert.False(placement.Remember(library, loaded: false, touched: false));
+            Assert.False(File.Exists(file));
+
+            // Once they move it - or once a place was read from this library - it is theirs to keep.
+            Assert.True(placement.Remember(library, loaded: false, touched: true));
+            Assert.True(File.Exists(file));
+            var back = WindowPlacement.Load(library);
+            Assert.Equal(placement.Width, back.Width);
+            Assert.Equal(placement.Height, back.Height);
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
+
     [Fact]
     public void A_write_that_cannot_finish_leaves_the_old_file_exactly_as_it_was()
     {

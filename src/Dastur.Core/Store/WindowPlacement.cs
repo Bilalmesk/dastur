@@ -57,6 +57,19 @@ public sealed class WindowPlacement
         }
     }
 
+    /// <summary>
+    /// Remembers the window's place - but only when there is something of the person's to remember. A place that was
+    /// never read from this library and never changed by them is the size the window opened at, which is worked out from
+    /// the screen every time; writing it beside a library that has just moved puts a default where their own settings
+    /// used to be, and the old file stays where it was. Returns whether anything was written.
+    /// </summary>
+    public bool Remember(string? libraryRoot, bool loaded, bool touched)
+    {
+        if (!loaded && !touched) return false;
+        Save(libraryRoot);
+        return true;
+    }
+
     public void Save(string? libraryRoot)
     {
         if (string.IsNullOrWhiteSpace(libraryRoot)) return;

@@ -154,6 +154,12 @@ public sealed class MainForm : Form
     private string? _notifiedSkillId;
     private bool _editDone;
 
+    /// <summary>Whether a place was read from this library when the window opened, and whether the person has moved or
+    /// resized it since. Both false means there is nothing of theirs to write down.</summary>
+    private readonly bool _placementLoaded;
+    private bool _placementTouched;
+    private bool _windowShown;
+
     /// <summary>The folder a person named on the command line that is not there. Nothing is created for it.</summary>
     private readonly string? _missingRoot;
 
@@ -205,6 +211,7 @@ public sealed class MainForm : Form
         var screen = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1280, 800);
         var screens = Screen.AllScreens.Select(s => (s.WorkingArea.X, s.WorkingArea.Y, s.WorkingArea.Width, s.WorkingArea.Height));
         var saved = Dastur.Core.Store.WindowPlacement.Load(_library.Root);
+        _placementLoaded = Dastur.Core.Store.WindowPlacement.IsReachable(saved, screens);
         var placement = Dastur.Core.Store.WindowPlacement.IsReachable(saved, screens)
             ? saved
             : Dastur.Core.Store.WindowPlacement.ForScreen(screen.X, screen.Y, screen.Width, screen.Height);
@@ -298,6 +305,12 @@ public sealed class MainForm : Form
                     "Your keys still work. Right-click this icon to open Dastur again or to quit.", ToolTipIcon.Info);
             }
         };
+
+        // The window is moved and resized by the person, not by the constructor: the first Bounds are set before it is
+        // ever on screen, and counting those as theirs would make every launch write a place file.
+        Shown += (_, _) => _windowShown = true;
+        Resize += (_, _) => { if (_windowShown) _placementTouched = true; };
+        Move += (_, _) => { if (_windowShown) _placementTouched = true; };
 
         Load += async (_, _) => await StartAsync();
     }
@@ -4273,10 +4286,13 @@ public sealed class MainForm : Form
             var maximized = WindowState == FormWindowState.Maximized;
             var bounds = maximized ? RestoreBounds : Bounds;
             if (bounds.Width <= 0 || bounds.Height <= 0) return;
+            // Nothing of the person's to keep: no place was read from this library and they never moved the window, so
+            // this is the default size worked out from the screen. Writing it beside a library that has just moved puts
+            // a default where their own file used to be.
             new Dastur.Core.Store.WindowPlacement
             {
                 X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height, Maximized = maximized,
-            }.Save(_library.Root);
+            }.Remember(_library.Root, _placementLoaded, _placementTouched);
         }
         catch
         {

@@ -996,6 +996,23 @@ On `d6b7dc1` the window went where it was put in 19 ms (`put the window at 12,14
 `12,14 at 984x680`, and after the uninstall and the reinstall the window came back at `12,14 at 984x680` - 4058 ms from
 launch to a drawn page.
 
+## What a moved library takes with it, and what it leaves behind
+
+The test was whether a move carries a file or strands it. Answer, from the code: `crash.log` lives inside the library
+folder and travels with it; `settings.json` (the model's address, its name, the language, the watch switch) and
+`window.json` live *beside* it, in the folder's parent, so a move strands both.
+
+Nothing is copied forward, and nothing is looked for across the disk: that is the guessing this file already refuses for
+timetables, and a window size does not earn the exception. What is done is the smaller thing - a window that was never
+moved and has no place file beside its library writes none, so a move cannot end with a default size sitting where the
+person's own file used to be. If they resize it, that is theirs and it is written. A test holds it:
+`A_window_nobody_moved_writes_no_place_file`.
+
+What is left as it is, and said here rather than discovered later: a moved library's settings file is stranded, so the
+window opens with the model unset and Ask stops working until the person enters the address again. It cannot be told
+apart from a first run, where no settings file is normal, so there is no sentence that would not also be shown to
+everybody who has never set a model up.
+
 ## A library folder that is not where it was
 
 Everything that names a library names it by path: the window's first argument, `--library` on every command, the window's
