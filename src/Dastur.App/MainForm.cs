@@ -3383,7 +3383,6 @@ public sealed class MainForm : Form
             "(() => { const box = document.getElementById('askGoal');" +
             " box.value = '" + text + "';" +
             " box.dispatchEvent(new Event('input', { bubbles: true }));" +
-            " box.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));" +
             " const b = document.getElementById('askStop');" +
             " return b && !b.hidden ? 'shown' : 'hidden'; })()");
     }
