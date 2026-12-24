@@ -974,10 +974,17 @@ the first state message - threw and the window never drew at all. The flag lives
 the state says otherwise, which is also the truth for the guidance. A whole page stopped by one name in the wrong scope,
 and the startup check was the thing that caught it because it is the first check that opens the window.
 
-Proved on the installed app: with no model, the guidance on screen before anything is typed says the app will ask for the
-task once; a question typed into the box leaves the recording bar off and gets the sentence about the missing model; and
-a task typed into the box starts a recording whose bar is drawn on the shelf, named with the sentence, in a field a
-person can edit.
+Proved on the installed app (`6f85549`), with no model set up:
+
+- the guidance before anything is typed: *Show me a task once and it becomes a skill you can run, hotkey or schedule.*
+- a question - `what is on my screen` - answered in **509 ms** with the sentence it always got, and the recording bar
+  **off** (`teachBarAfterQuestion: "off"`);
+- a task - `put the words hello into the note and save it` - starting a recording whose bar is **drawn** on the shelf
+  (`teachBarFromAsk: "on"`, `viewAfterTeaching: "shelf-shown,ask-hidden"`), carrying that sentence as its name
+  (`teachNameFromAsk`) in a field a person can edit (`INPUT`).
+
+Two reds on the way, both in this check and both the same shape: a leg that wrote out "type the sentence and press it"
+again and lost half of it. The action lives in one call now, used by every leg.
 
 ## The Ask view says what it needs before anything is typed
 
