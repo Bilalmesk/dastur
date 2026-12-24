@@ -1915,9 +1915,35 @@ jobs:
             if (-not $againProc.HasExited) { $againProc.Kill() }
             [void](Wait-Until { $againProc.HasExited } "the second window on the missed run to end" -TimeoutMs 10000 -PollMs 250)
 
+            # And the Arabic window, which is told nothing rather than told in English: the sentence has no Arabic until
+            # it is reviewed, and a half-translated warning is worse than the silence. The report counts what was held, so
+            # this is a decision the evidence shows rather than a gap it hides.
+            Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\missed-runs.json") -Force -ErrorAction SilentlyContinue
+            $missedArLook = Join-Path $env:RUNNER_TEMP "selftest-missed-ar"
+            Remove-Item "$missedArLook.json" -ErrorAction SilentlyContinue
+            $missedArProc = Start-Process -FilePath $exe -ArgumentList $missedLib, "--shown", $missedArLook, "--lang", "ar" -PassThru
+            if (-not (Wait-Until { Test-Path "$missedArLook.json" } "the Arabic window on the missed run to draw" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $missedArProc.HasExited) { $missedArProc.Kill() }
+              throw "the Arabic window never drew, so what it says about a missed run could not be read"
+            }
+            $missedArSaid = Get-Content "$missedArLook.json" -Raw | ConvertFrom-Json
+            $missedArFoundList = @($missedArSaid.missedFound)
+            $missedArSaidList = @($missedArSaid.missedSaid)
+            Say "the Arabic window found $($missedArFoundList.Count) missed run(s), held $($missedArSaid.missedHeldForReview) for review, said $($missedArSaidList.Count)"
+            if ($missedArFoundList.Count -lt 1) { throw "the Arabic window did not find the missed run, so it proves nothing about what it says" }
+            if ($missedArSaidList.Count -ne 0) {
+              throw "the Arabic window said an English sentence about a missed run: '$($missedArSaidList -join ' | ')'"
+            }
+            if ($missedArSaid.missedHeldForReview -ne 1) {
+              throw "the Arabic window found the missed run and did not record that it held the sentence: held $($missedArSaid.missedHeldForReview)"
+            }
+            if (-not $missedArProc.HasExited) { $missedArProc.Kill() }
+            [void](Wait-Until { $missedArProc.HasExited } "the Arabic window on the missed run to end" -TimeoutMs 10000 -PollMs 250)
             # The other side of the same rule, without which a rule that reports everything would pass: a timetable
-            # Windows really did run is not a run that did not happen. The task is started by Windows itself, the run it
-            # makes is waited for in Windows' own record, and the same timetable is then judged from a clean slate.
+            # Windows really did run is not a run that did not happen. It comes last, after the Arabic leg, because
+            # running the timetable for real leaves Windows' record saying it ran - and the Arabic leg is about a run
+            # that did not. The task is started by Windows itself, the run it makes is waited for in Windows' own
+            # record, and the same timetable is then judged from a clean slate.
             Say "a scheduled run Windows did run"
             & schtasks.exe /Run /TN "Dastur\missed-probe" | Out-Null
             $missedRanAt = ""
@@ -1963,30 +1989,6 @@ jobs:
             if (-not $missedRanProc.HasExited) { $missedRanProc.Kill() }
             [void](Wait-Until { $missedRanProc.HasExited } "the window on the run that happened to end" -TimeoutMs 10000 -PollMs 250)
 
-            # And the Arabic window, which is told nothing rather than told in English: the sentence has no Arabic until
-            # it is reviewed, and a half-translated warning is worse than the silence. The report counts what was held, so
-            # this is a decision the evidence shows rather than a gap it hides.
-            Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\missed-runs.json") -Force -ErrorAction SilentlyContinue
-            $missedArLook = Join-Path $env:RUNNER_TEMP "selftest-missed-ar"
-            Remove-Item "$missedArLook.json" -ErrorAction SilentlyContinue
-            $missedArProc = Start-Process -FilePath $exe -ArgumentList $missedLib, "--shown", $missedArLook, "--lang", "ar" -PassThru
-            if (-not (Wait-Until { Test-Path "$missedArLook.json" } "the Arabic window on the missed run to draw" -TimeoutMs 90000 -PollMs 500)) {
-              if (-not $missedArProc.HasExited) { $missedArProc.Kill() }
-              throw "the Arabic window never drew, so what it says about a missed run could not be read"
-            }
-            $missedArSaid = Get-Content "$missedArLook.json" -Raw | ConvertFrom-Json
-            $missedArFoundList = @($missedArSaid.missedFound)
-            $missedArSaidList = @($missedArSaid.missedSaid)
-            Say "the Arabic window found $($missedArFoundList.Count) missed run(s), held $($missedArSaid.missedHeldForReview) for review, said $($missedArSaidList.Count)"
-            if ($missedArFoundList.Count -lt 1) { throw "the Arabic window did not find the missed run, so it proves nothing about what it says" }
-            if ($missedArSaidList.Count -ne 0) {
-              throw "the Arabic window said an English sentence about a missed run: '$($missedArSaidList -join ' | ')'"
-            }
-            if ($missedArSaid.missedHeldForReview -ne 1) {
-              throw "the Arabic window found the missed run and did not record that it held the sentence: held $($missedArSaid.missedHeldForReview)"
-            }
-            if (-not $missedArProc.HasExited) { $missedArProc.Kill() }
-            [void](Wait-Until { $missedArProc.HasExited } "the Arabic window on the missed run to end" -TimeoutMs 10000 -PollMs 250)
             Remove-Item $missedLib -Recurse -Force -ErrorAction SilentlyContinue
             & schtasks.exe /Delete /F /TN "Dastur\missed-probe" | Out-Null
             Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\missed-runs.json") -Force -ErrorAction SilentlyContinue
