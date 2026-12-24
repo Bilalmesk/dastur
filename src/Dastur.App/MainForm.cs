@@ -586,7 +586,9 @@ public sealed class MainForm : Form
         panel.Controls.Add(Line(Brand.Name(_lang == "ar"), 16f, true, Color.FromArgb(0x2B, 0x2B, 0x2B)), 0, 0);
         panel.Controls.Add(Line("There is no folder at this address, so Dastur did not open a library.", 11f, false,
             Color.FromArgb(0x2B, 0x2B, 0x2B)), 0, 1);
-        panel.Controls.Add(Line(path, 10f, false, Color.FromArgb(0x1F, 0x5F, 0xA8)), 0, 2);
+        // The address in the same ink as the rest of the sentence: there is nothing at it to open, and a folder shown
+        // in a link's blue is a control a person clicks and gets nothing from.
+        panel.Controls.Add(Line(path, 10f, false, Color.FromArgb(0x2B, 0x2B, 0x2B)), 0, 2);
         panel.Controls.Add(Line("Nothing was created there and nothing was taken away. If your skills are in another " +
                                 "folder, open Dastur without one to use the library in your own profile, or start it " +
                                 "with the folder your skills are in.", 9.5f, false, Color.FromArgb(0x55, 0x55, 0x55)), 0, 3);
