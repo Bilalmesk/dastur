@@ -105,14 +105,27 @@ public class HotkeyOnDiskTests
     private static int WaitForPage(MainForm form, string js, Func<string, bool> done, int timeoutMs, string failure)
     {
         var watch = Stopwatch.StartNew();
+        var said = "";
         while (watch.ElapsedMilliseconds < timeoutMs)
         {
-            var said = form.ScriptAsync(js).GetAwaiter().GetResult().Trim();
-            if (said.Length >= 2 && said[0] == '"') said = System.Text.Json.JsonSerializer.Deserialize<string>(said) ?? "";
+            try
+            {
+                said = form.ScriptAsync(js).GetAwaiter().GetResult().Trim();
+                if (said.Length >= 2 && said[0] == '"') said = System.Text.Json.JsonSerializer.Deserialize<string>(said) ?? "";
+            }
+            catch (Exception ex)
+            {
+                // The page is not there yet: that is a wait, not a failure, and the sentence below is the one that has to
+                // explain what never happened. The first version of this test did not catch it and failed in the first
+                // second with "the page is not there yet", which is the window still opening.
+                said = "(" + ex.GetType().Name + ": " + ex.Message + ")";
+            }
+
             if (done(said)) return (int)watch.ElapsedMilliseconds;
-            Thread.Sleep(100);
+            Thread.Sleep(150);
         }
-        Assert.Fail($"{failure} (waited {watch.ElapsedMilliseconds} ms)");
+
+        Assert.Fail($"{failure} (waited {watch.ElapsedMilliseconds} ms; the page last said: {said})");
         return -1;
     }
 }
