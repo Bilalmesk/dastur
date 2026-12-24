@@ -12,7 +12,7 @@
 set -euo pipefail
 
 expected="${1:-}"
-attempts="${2:-10}"
+attempts="${2:-20}"
 
 # Whether this run is a release decides what "no installer" means. A pull request or an ordinary push that failed to
 # build one is a red of its own, and this check has nothing to add; a tag or a release that published no installer is

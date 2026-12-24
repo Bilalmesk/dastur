@@ -1872,8 +1872,10 @@ this check has nothing to add, so it says so and passes. A **tag or release** ru
 precise failure it exists to catch - the page would hand a person whatever was there before - so it fails, naming that.
 The script reads `GITHUB_REF` and `GITHUB_EVENT_NAME` for it, with `RELEASE=0|1` to override, and all four answers were
 tried before it landed: ordinary push with nothing passes, tag with nothing fails, release event with nothing fails, tag
-with the installer passes. This workflow does not run on tags yet; the rule is what a release trigger gets the day one is
-added.
+with the installer passes. The installer workflow runs on a **tag** now (`v*`): a tag on a repository whose front page offers a download should
+build the thing the front page offers, and without it a tag builds nothing, the previous installer stays at the root, and
+the link quietly hands a person last night's build under the new tag's name. Path filters do not apply to tag pushes, so a
+tag always runs the whole job. That is what puts the release rule above on a path something actually takes.
 
 ## The probe was never chosen
 

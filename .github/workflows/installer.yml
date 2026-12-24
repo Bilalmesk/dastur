@@ -11,6 +11,11 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    # A tag on a repository whose front page offers a download should build the thing the front page offers. Without
+    # this, a tag builds nothing, the previous installer stays at the root, and the front page's link quietly hands a
+    # person last night's build under the new tag's name - which is exactly the failure the front-door check exists for.
+    # Path filters do not apply to tag pushes, so a tag always runs the whole job.
+    tags: [ 'v*' ]
     paths:
       - 'installer/**'
       - 'src/Dastur.App/**'
