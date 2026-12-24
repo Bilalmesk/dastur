@@ -82,6 +82,14 @@ Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: startupico
 ; line still has "dastur sample" for anyone who wants it.
 Filename: "{app}\{#AppExe}"; Description: "{cm:launch}"; Flags: nowait postinstall skipifsilent
 
+[UninstallRun]
+; A timetable is a task in Windows' own scheduler, and it points at this program. Removing the program without removing
+; its tasks leaves Windows firing them at an .exe that is not there, every day, for ever - and by the time one of those
+; failures is noticed nobody connects it to the program that was uninstalled months ago. The program takes its own tasks
+; away, before its files go: the command line is installed beside it, and if it is not there the entry is skipped rather
+; than showing a person an error they cannot do anything about.
+Filename: "{app}\cli\dastur.exe"; Parameters: "tasks --prune"; Flags: runhidden skipifdoesntexist; StatusMsg: "Taking Dastur's timetables off Windows' scheduler..."
+
 [UninstallDelete]
 ; The library and the history are the person's own work, so they are left alone unless they are inside {app}.
 Type: filesandordirs; Name: "{app}"

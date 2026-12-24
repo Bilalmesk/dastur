@@ -45,6 +45,31 @@ public sealed class WindowsScheduler
         return ok;
     }
 
+    /// <summary>
+    /// The skills this program has a task for, read from Windows rather than from the library. A task outlives the
+    /// skill it runs - deleted by hand, in a library that has moved, or left behind by an uninstall - and Windows goes on
+    /// firing it at a program or a skill that is not there. Nothing on the machine connects that failure to the thing
+    /// that caused it, so the list has to come from the scheduler.
+    /// </summary>
+    public IReadOnlyList<string> TaskIds()
+    {
+        var ids = new List<string>();
+        var (ok, output) = Run(new List<string> { "/Query", "/FO", "CSV", "/NH", "/V" });
+        if (!ok) return ids;
+        foreach (var line in output.Split('\n'))
+        {
+            // schtasks writes the name as "\Dastur\the-skill","next run",... - the folder's own backslash first.
+            var text = line.Trim().Trim('"').TrimStart('\\');
+            if (!text.StartsWith(Folder + "\\", StringComparison.OrdinalIgnoreCase)) continue;
+            var name = text[(Folder.Length + 1)..];
+            var end = name.IndexOf('"');
+            if (end >= 0) name = name[..end];
+            name = name.Trim();
+            if (name.Length > 0 && !ids.Contains(name)) ids.Add(name);
+        }
+        return ids;
+    }
+
     public bool Delete(string skillId, out string detail)
     {
         var (ok, output) = Run(new List<string> { "/Delete", "/F", "/TN", TaskName(skillId) });

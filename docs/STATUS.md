@@ -996,6 +996,31 @@ On `d6b7dc1` the window went where it was put in 19 ms (`put the window at 12,14
 `12,14 at 984x680`, and after the uninstall and the reinstall the window came back at `12,14 at 984x680` - 4058 ms from
 launch to a drawn page.
 
+## A timetable outlives the skill it runs
+
+A timetable is a task in Windows' own scheduler, named `Dastur\<skill id>`, running `dastur run <id> --library <dir>`.
+Nothing on the machine connects a task's daily failure to the skill that caused it, and by the time one is noticed the
+person has forgotten the skill existed.
+
+What the code did: the window's delete removed the file, the hotkey and the timetable, and then asked Windows to remove
+the task in a `try` whose answer nobody read - so a task that would not go was reported to the person as "deleted". The
+command line had no delete at all, so the only way to remove a skill from it was to delete the file by hand, which left
+the hotkey in the index and the task in Windows.
+
+What it does now: one rule, `SkillRemoval.Delete`, used by both, which removes the file, the index entries and the task
+and reports each separately. `dastur delete <id>` exists. And because the task outlives the skill in other ways too - a
+file deleted by hand, a library that has moved, an uninstall - `dastur tasks` lists what Windows is still set to run,
+including timetables whose skill is gone, and `--prune` takes those away.
+
+The scheduler is the judge, not the index. On the installed app the check makes the orphan the way a person makes it -
+schedule a probe skill, delete its file by hand, `schtasks /Query` still finds the task - then requires `--prune` to name
+it and Windows to agree it is gone. Then it deletes a second probe with `dastur delete` and requires the file, the
+hotkey, the shelf and the scheduler to agree all at once.
+
+Not done yet, and known: the uninstaller still leaves tasks behind, because deleting them there would make the index
+claim timetables that no longer exist on a reinstall - the two changes have to land together, and the second one is a
+window that puts back a timetable the index names and Windows has lost. That pairing is the next piece.
+
 ## A machine without the WebView2 runtime
 
 The window is a WebView2, and that runtime is the one thing Dastur needs that Windows may not have. Without it the

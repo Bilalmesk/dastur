@@ -24,6 +24,7 @@ public static partial class Program
         ("rename", Rename), ("hotkey", Hotkey), ("history", History), ("revert", Revert), ("listen", Listen),
         ("schedule", Schedule), ("schedules", Schedules), ("ask", Ask), ("suggestions", Suggestions),
         ("observe", Observe), ("tree", Tree), ("sample", Sample), ("export", Export), ("import", Import),
+        ("delete", Delete), ("tasks", Tasks),
     };
 
     /// <summary>The command names, for the test that holds the help and this table to each other.</summary>
@@ -43,7 +44,7 @@ public static partial class Program
     private static readonly HashSet<string> SwitchFlags = new()
     {
         "--remember", "--heal", "--json", "--evidence", "--write-heal", "--overwrite", "--save", "--no-save",
-        "--on", "--list", "--allow-coordinates", "--help", "-h",
+        "--on", "--list", "--allow-coordinates", "--prune", "--help", "-h",
     };
 
     /// <summary>
@@ -154,6 +155,10 @@ public static partial class Program
                   Have Windows run a skill on a timetable, whether or not Dastur is open.
               dastur schedules
                   What is on a timetable.
+              dastur delete <id>
+                  Take the skill off the machine: its file, its hotkey, its timetable and its task in Windows.
+              dastur tasks [--prune]
+                  What Windows is still set to run, including timetables whose skill is gone. --prune removes those.
 
             HEALING
               --heal needs an endpoint and a key, and a model named either way:
@@ -391,6 +396,53 @@ public static partial class Program
         var skill = Library(args).Rename(id, newName);
         Console.WriteLine($"{skill.Id} is now \"{skill.Name}\"");
         return 0;
+    }
+
+    /// <summary>
+    /// Off the machine, not just off the shelf: the file, the hotkey, the timetable, and the task in Windows. The
+    /// command line could not do this at all, so the only way to remove a skill from it was to delete the file by hand -
+    /// which left the hotkey in the index and the task firing in Windows, at a skill that was not there.
+    /// </summary>
+    private static int Delete(string[] args)
+    {
+        var id = Positional(args) ?? throw new ArgumentException("give the skill id");
+        var library = Library(args);
+        var (removed, task, detail) = SkillRemoval.Delete(library, id);
+        if (!removed)
+        {
+            Console.Error.WriteLine($"dastur: there is no skill \"{id}\" in {library.Root}");
+            return 1;
+        }
+        Console.WriteLine($"{id}: removed from the library");
+        Console.WriteLine($"{id}: {(task ? "its timetable is off Windows' scheduler" : "its timetable is still there: " + detail)}");
+        if (!task) return 1;
+        return 0;
+    }
+
+    /// <summary>
+    /// What Windows is still set to run. A task outlives the skill it runs - deleted by hand, in a library that has
+    /// moved, or left behind by an uninstall - and the failure it makes every day is connected to nothing a person can
+    /// see. --prune takes those away and says which.
+    /// </summary>
+    private static int Tasks(string[] args)
+    {
+        var library = Library(args);
+        var prune = args.Contains("--prune");
+        var orphans = SkillRemoval.Orphans(library);
+        var all = new Dastur.Windows.WindowsScheduler().TaskIds();
+        Console.WriteLine($"{all.Count} task(s) under Dastur's own folder, {orphans.Count} of them for a skill this library does not have");
+        foreach (var id in all)
+            Console.WriteLine($"  {id}{(orphans.Contains(id) ? "   (the skill is gone)" : "")}");
+        if (!prune) return 0;
+
+        var removed = 0;
+        foreach (var id in orphans)
+        {
+            if (new Dastur.Windows.WindowsScheduler().Delete(id, out var detail)) removed++;
+            else Console.Error.WriteLine($"  {id}: could not be removed: {detail}");
+        }
+        Console.WriteLine($"{removed} of {orphans.Count} orphaned timetable(s) taken off Windows' scheduler");
+        return removed == orphans.Count ? 0 : 1;
     }
 
     private static int Hotkey(string[] args)

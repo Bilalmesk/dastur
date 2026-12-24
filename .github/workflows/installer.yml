@@ -1498,6 +1498,61 @@ jobs:
             Say "closing the window, to see what closing it does"
             $placement = Join-Path $env:LOCALAPPDATA "Dastur\window.json"
             Remove-Item $placement -ErrorAction SilentlyContinue
+            # A timetable is a task in Windows' own scheduler, not a line in the index, and it outlives the skill it
+            # runs: deleted by hand, in a library that has moved, or left behind by an uninstall. Windows then fires it
+            # at a skill that is not there, and nothing connects that failure to the thing that caused it. The judge
+            # here is schtasks, not our index - the index saying a task is gone is not Windows agreeing.
+            function Test-DasturTask([string]$id) {
+              & schtasks /Query /TN "Dastur\$id" *> $null
+              return ($LASTEXITCODE -eq 0)
+            }
+            function New-ProbeSkill([string]$id) {
+              $copy = Get-Content (Join-Path $defaultSkills "notepad-note.json") -Raw | ConvertFrom-Json
+              $copy.id = $id
+              $copy.name = $id
+              $copy | ConvertTo-Json -Depth 40 | Set-Content -Path (Join-Path $defaultSkills "$id.json") -Encoding utf8
+            }
+
+            Say "what Windows is still set to run"
+            $orphanId = "orphan-probe"
+            New-ProbeSkill $orphanId
+            $scheduledProbe = (& $cli schedule $orphanId "daily 07:30" --library $defaultSkills 2>&1 | Out-String).Trim()
+            Say "scheduled the probe: $scheduledProbe"
+            if (-not (Test-DasturTask $orphanId)) {
+              throw "the probe skill was not put on a timetable, so the orphan this looks for could not be made: $scheduledProbe"
+            }
+            # The fault, made the way a person makes it: the skill goes, by hand, and the timetable stays behind.
+            Remove-Item (Join-Path $defaultSkills "$orphanId.json") -Force
+            if (-not (Test-DasturTask $orphanId)) {
+              throw "deleting the skill file also took its timetable away, so there is no orphan to find and this check would prove nothing"
+            }
+            Say "with the skill file deleted by hand, Windows still has the task for $orphanId"
+
+            $sweepSaid = (& $cli tasks --prune --library $defaultSkills 2>&1 | Out-String).Trim()
+            Say "the sweep said: $sweepSaid"
+            if ($sweepSaid -notmatch $orphanId) { throw "the sweep did not name the orphaned timetable: $sweepSaid" }
+            if (Test-DasturTask $orphanId) {
+              throw "the orphaned timetable is still in Windows' scheduler after the sweep, so the sweep only said it had gone"
+            }
+            Say "the sweep took the orphan off Windows' scheduler, and Windows agrees it is gone"
+
+            Say "deleting a skill takes its file, its hotkey and its timetable"
+            $deleteId = "delete-probe"
+            New-ProbeSkill $deleteId
+            & $cli hotkey $deleteId "ctrl+alt+f7" --library $defaultSkills 2>&1 | Out-Null
+            & $cli schedule $deleteId "daily 07:45" --library $defaultSkills 2>&1 | Out-Null
+            if (-not (Test-DasturTask $deleteId)) { throw "the probe to be deleted was not on a timetable, so its deletion would prove less than it claims" }
+            $deleteSaid = (& $cli delete $deleteId --library $defaultSkills 2>&1 | Out-String).Trim()
+            $deleteCode = $LASTEXITCODE
+            Say "delete said ($deleteCode): $deleteSaid"
+            if ($deleteCode -ne 0) { throw "deleting a skill failed: $deleteSaid" }
+            if (Test-Path (Join-Path $defaultSkills "$deleteId.json")) { throw "the deleted skill's file is still in the library" }
+            if (Test-DasturTask $deleteId) { throw "the skill was deleted and its timetable is still in Windows' scheduler" }
+            if ((& $cli list --library $defaultSkills 2>&1 | Out-String) -match $deleteId) { throw "the deleted skill is still on the shelf" }
+            $indexAfterDelete = Get-Content (Join-Path $defaultSkills "library.json") -Raw | ConvertFrom-Json
+            if ($null -ne $indexAfterDelete.hotkeys.'ctrl+alt+f7') { throw "the deleted skill's hotkey is still in the index" }
+            Say "the skill went off the shelf, off the keys and off Windows' scheduler, and all three agree"
+
             # Two Dasturs writing the library at once. The index is one file holding every hotkey and every timetable a
             # person has set, and a change to it is read-change-write: two programs doing that at the same moment each
             # wrote back a snapshot taken before the other's change, and the loser's change was gone with nothing said.

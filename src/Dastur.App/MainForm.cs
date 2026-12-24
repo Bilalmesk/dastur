@@ -1063,14 +1063,16 @@ public sealed class MainForm : Form
                 if (string.IsNullOrWhiteSpace(id)) break;
                 try
                 {
-                    var deleted = _library.Delete(id);
-                    if (deleted)
+                    // One rule for what removing a skill means, shared with the command line, and the task's answer is
+                    // read: a skill whose file went and whose timetable stayed is a half-removed skill, and saying
+                    // "deleted" over that is how it stays half-removed.
+                    var removal = Dastur.Windows.SkillRemoval.Delete(_library, id);
+                    if (removal.Skill)
                     {
-                        try { new WindowsScheduler().Delete(id, out _); } catch { }
                         RegisterHotkeys();
                         ReadScheduleTimes();
                     }
-                    Post(new { type = "deleted", id, ok = deleted });
+                    Post(new { type = "deleted", id, ok = removal.Skill, timetable = removal.Task, reason = removal.Skill ? null : removal.Detail });
                     Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
                 }
                 catch (Exception ex)
