@@ -992,6 +992,9 @@ it was last time, or in the middle of the screen if that place is gone. The chec
 screen-centred default would land (12,14 at the screen's size less 40, kept above the floor the app enforces), closes
 it, and requires `window.json` to carry exactly that place. After the uninstall and the reinstall it opens the app
 again and reads the window from outside with `GetWindowRect`: it has to come back to those same four numbers.
+On `d6b7dc1` the window went where it was put in 19 ms (`put the window at 12,14 at 984x680`), the file carried exactly
+`12,14 at 984x680`, and after the uninstall and the reinstall the window came back at `12,14 at 984x680` - 4058 ms from
+launch to a drawn page.
 
 `import --list` is held to the same rule on the installed app: with the skill's timetable deleted from Windows'
 scheduler, the preview has to name it (`notepad note: dastur schedule notepad-note "weekly mon,thu 09:00"`) and still
