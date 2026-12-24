@@ -1784,41 +1784,14 @@ jobs:
           name: installer-evidence
           path: |
             dist/*.exe
-            ${{ runner.temp }}/installer-publish.txt
-            ${{ runner.temp }}/installer-build.txt
-            ${{ runner.temp }}/installer-proof.txt
-            ${{ runner.temp }}/setup.log
-            ${{ runner.temp }}/dastur-installed.png
-            ${{ runner.temp }}/selftest-activity.png
-            ${{ runner.temp }}/selftest-ask.png
-            ${{ runner.temp }}/selftest-arabic.png
-            ${{ runner.temp }}/selftest-fresh-arabic.png
-            ${{ runner.temp }}/selftest-arabic-first.png
-            ${{ runner.temp }}/selftest-arabic-first.png.json
-            ${{ runner.temp }}/selftest-tray.png
-            ${{ runner.temp }}/setup-wizard.png
-            ${{ runner.temp }}/selftest.png
-            ${{ runner.temp }}/selftest.png.json
-            ${{ runner.temp }}/selftest.png.error.txt
-            ${{ runner.temp }}/selftest-live.png
-            ${{ runner.temp }}/selftest-live.png.json
-            ${{ runner.temp }}/selftest-edit.json
-            ${{ runner.temp }}/selftest-ask.json
-            ${{ runner.temp }}/selftest-ask-answered.png
-            ${{ runner.temp }}/dastur-crash.log
-            ${{ runner.temp }}/selftest-update.json
-            ${{ runner.temp }}/selftest-update.png
-            ${{ runner.temp }}/selftest-update-ar.json
-            ${{ runner.temp }}/selftest-update-ar.png
-            ${{ runner.temp }}/selftest-floor.json
-            ${{ runner.temp }}/selftest-floor.png
-            ${{ runner.temp }}/selftest-live-ar.json
-            ${{ runner.temp }}/selftest-live-ar.png
-            ${{ runner.temp }}/selftest-teach.json
-            ${{ runner.temp }}/selftest-background.png
-            ${{ runner.temp }}/selftest-background-repair.png
-            ${{ runner.temp }}/selftest-background.json
-            ${{ runner.temp }}/selftest-background-activity.png
+            # Everything the job wrote into its temporary folder, by kind rather than by name. It was a list of names
+            # until a picture of the window without a WebView2 runtime was taken, printed its size in the evidence, and
+            # was never uploaded - so the run said it had photographed something and the branch held no photograph. A
+            # list of names is a second place to remember, and the remembering is the part that fails.
+            ${{ runner.temp }}/*.txt
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/*.json
+            ${{ runner.temp }}/*.png
           if-no-files-found: warn
 
   wix:

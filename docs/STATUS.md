@@ -1005,6 +1005,11 @@ runtime is free and made by Microsoft and comes with Windows 11 and with Windows
 it - the address is a link a person can click and text they can read out if they would rather type it. Two different
 faults get two different answers: a missing runtime is a download, anything else is a fault worth reporting.
 
+The first run of that proof found a second fault, in the check itself: the window was photographed, the evidence printed
+`photographed after 516 ms of stillness: ... (114260 bytes)`, and the picture never reached the branch, because the
+artifact upload listed its files by name and the new name was not on the list. The upload takes everything the job wrote
+into its temporary folder now, by kind. A check that proves something to nobody is the same as no check.
+
 It is proved by taking the runtime away: the check points WebView2 at an empty browser folder, which is the same failure
 a machine without the runtime has, then holds the window's report to the words (the sentence, `free`, `Microsoft`, a
 `go.microsoft.com` address) and photographs the window after the screen stops changing. If this runner's WebView2
