@@ -1478,6 +1478,17 @@ public sealed class MainForm : Form
     /// system or another app already owns never fires, and saying nothing about it would leave a person pressing a key
     /// that does nothing. Runs on the UI thread, which is the thread that owns the window the keys are registered to.
     /// </summary>
+    /// <summary>The keys that were registered last, so a change made outside the window can be noticed.</summary>
+    private string _hotkeysSeen = "";
+
+    /// <summary>Every key and the skill it runs, as one string that changes when any of them does.</summary>
+    private string HotkeyMap()
+    {
+        var index = _library.ReadIndex();
+        return string.Join(";", index.Hotkeys.OrderBy(kv => kv.Key, StringComparer.Ordinal)
+            .Select(kv => kv.Key + "=" + kv.Value));
+    }
+
     private void RegisterHotkeys()
     {
         _hotkeyProblems.Clear();
@@ -1528,6 +1539,7 @@ public sealed class MainForm : Form
         // The page reads the state again, so a combination that is already taken is visible on the skill's row rather
         // than being pressed into silence.
         _bridge = new UiBridge(_library, _hotkeyProblems, _scheduleNext) { LatestRelease = () => _release };
+        _hotkeysSeen = HotkeyMap();
     }
 
     /// <summary>When each scheduled skill next runs, as Windows reports it, so a person can see it coming.</summary>
@@ -4713,6 +4725,16 @@ public sealed class MainForm : Form
             // The tray lists the skills, so it follows the shelf the same way the window does: a skill taught or kept
             // while the window is closed has to be in the menu without restarting the program.
             RefreshTray();
+
+            // And the keys follow the disk too. A skill that arrives from outside the window - an import from an archive,
+            // `dastur hotkey` in a terminal, a skill copied into the folder - showed its key on the card while nothing was
+            // listening for it, so pressing it did nothing until the program was restarted. The shelf followed the disk
+            // and the keys did not.
+            if (HotkeyMap() != _hotkeysSeen)
+            {
+                RegisterHotkeys();
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            }
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
         }
         catch

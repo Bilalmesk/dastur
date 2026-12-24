@@ -2235,6 +2235,14 @@ its key is a skill a person sets up again by hand. The import merges the index n
 uses stays where it is, and everything else comes back with the skill. Two engine tests hold it, one of them the case
 where this machine has already given that chord to a different skill.
 
+The keys follow the disk now too. The window has always followed its folder: a skill imported from an archive, or given a
+key by `dastur hotkey` in a terminal, appears on the shelf while the program is running. The keys did not follow it - the
+card showed **Ctrl Alt 6** and nothing was listening for it, so pressing it did nothing until the program was closed and
+opened again. A key a person can see and cannot press is worse than no key at all. The refresh that already runs every
+thirty seconds and on every change now compares the keys it registered with the keys on disk and re-registers when they
+differ, so the listener follows the same folder the shelf does. `HotkeyOnDiskTests` writes a skill and a key into the
+library while the window is open, waits for the card to show the key, presses it, and requires a run in the history.
+
 A timetable is a task in Windows, not a line in the index. A library that came back out of an archive on a machine that
 has never had it says **every day at 09:00** on the card while nothing there will ever run it, and that is the one thing a
 person carrying their work cannot check for themselves. `dastur import` now looks: every skill with a timetable whose
