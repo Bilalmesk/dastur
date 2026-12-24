@@ -219,6 +219,78 @@ jobs:
             Say "startup shortcut points at: $startupTarget"
             if ($startupTarget -ne $exe) { throw "the startup shortcut points at '$startupTarget' instead of '$exe'" }
 
+            # The Startup folder belongs to the person after the install. A repair or an upgrade reinstalls the
+            # installer's component and puts the shortcut back, so a person who turned it off in the tray would find
+            # Dastur opening itself again after the next update - the program doing something they had said no to,
+            # quietly, months later. The choice is written down and every launch puts the folder back in line with it.
+            # A choice never made is written down as the installer left it, never invented.
+            Say "what the person chose about starting with Windows"
+            $choiceFile = Join-Path $env:LOCALAPPDATA "Dastur\startup.txt"
+            $startupShell = New-Object -ComObject WScript.Shell
+            $makeStartup = {
+              param($target)
+              $link = $startupShell.CreateShortcut($startup)
+              $link.TargetPath = $target
+              $link.WorkingDirectory = (Split-Path $target)
+              $link.Save()
+            }
+            # As the installer leaves it: the shortcut there, and nothing chosen yet.
+            Remove-Item $choiceFile -Force -ErrorAction SilentlyContinue
+            & $makeStartup $exe
+
+            $choiceOne = Join-Path $env:RUNNER_TEMP "selftest-startup-one"
+            Remove-Item "$choiceOne.json" -ErrorAction SilentlyContinue
+            $choiceProc = Start-Process -FilePath $exe -ArgumentList "--shown", $choiceOne -PassThru
+            if (-not (Wait-Until { Test-Path "$choiceOne.json" } "the first window after the install to draw" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $choiceProc.HasExited) { $choiceProc.Kill() }
+              throw "the window never drew, so what the install left in the Startup folder could not be read"
+            }
+            $choiceSaid = Get-Content "$choiceOne.json" -Raw | ConvertFrom-Json
+            Say "first launch after the install: the Startup shortcut is $(if ($choiceSaid.startupLinkOn) { 'there' } else { 'gone' }), the choice written down is '$($choiceSaid.startupChosen)', and this launch did '$($choiceSaid.startupAction)'"
+            if (-not $choiceSaid.startupLinkOn) { throw "a fresh install does not start with Windows, which is the one default that makes a hotkey worth having" }
+            if ($choiceSaid.startupChosen -ne "on") { throw "the first launch did not write down the installer's answer as the person's choice: '$($choiceSaid.startupChosen)'" }
+            if ($choiceSaid.startupAction -ne "recorded") { throw "the first launch acted on a choice nobody had made: it did '$($choiceSaid.startupAction)'" }
+            if (-not $choiceProc.HasExited) { $choiceProc.Kill() }
+            [void](Wait-Until { $choiceProc.HasExited } "the first window after the install to end" -TimeoutMs 10000 -PollMs 250)
+
+            # The person says no in the tray, and then a repair puts the installer's component back. The next launch has
+            # to take it away again: their answer outlives the installer's.
+            Set-Content -Path $choiceFile -Value "off" -Encoding ascii
+            & $makeStartup $exe
+            if (-not (Test-Path $startup)) { throw "this check's own setup failed: it could not put the shortcut back, so there is nothing to undo" }
+            $choiceTwo = Join-Path $env:RUNNER_TEMP "selftest-startup-two"
+            Remove-Item "$choiceTwo.json" -ErrorAction SilentlyContinue
+            $offProc = Start-Process -FilePath $exe -ArgumentList "--shown", $choiceTwo -PassThru
+            if (-not (Wait-Until { Test-Path "$choiceTwo.json" } "the window after the repair to draw" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $offProc.HasExited) { $offProc.Kill() }
+              throw "the window never drew, so whether a repair can undo a person's no could not be read"
+            }
+            $offSaid = Get-Content "$choiceTwo.json" -Raw | ConvertFrom-Json
+            Say "after a repair put the shortcut back with the choice written as 'off': this launch did '$($offSaid.startupAction)', the shortcut is $(if ($offSaid.startupLinkOn) { 'still there' } else { 'gone' })"
+            if ($offSaid.startupAction -ne "turn-off") { throw "a repair put the shortcut back after the person said no and the launch did not take it away: it did '$($offSaid.startupAction)'" }
+            if (Test-Path $startup) { throw "the launch said it turned the Startup shortcut off and the file is still there" }
+            if (-not $offProc.HasExited) { $offProc.Kill() }
+            [void](Wait-Until { $offProc.HasExited } "the window after the repair to end" -TimeoutMs 10000 -PollMs 250)
+
+            # And the other direction: they said yes, an upgrade lost the shortcut, and the next launch puts it back.
+            Set-Content -Path $choiceFile -Value "on" -Encoding ascii
+            Remove-Item $startup -Force -ErrorAction SilentlyContinue
+            $choiceThree = Join-Path $env:RUNNER_TEMP "selftest-startup-three"
+            Remove-Item "$choiceThree.json" -ErrorAction SilentlyContinue
+            $onProc = Start-Process -FilePath $exe -ArgumentList "--shown", $choiceThree -PassThru
+            if (-not (Wait-Until { Test-Path "$choiceThree.json" } "the window after the upgrade to draw" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $onProc.HasExited) { $onProc.Kill() }
+              throw "the window never drew, so whether an upgrade can lose a person's yes could not be read"
+            }
+            $onSaid = Get-Content "$choiceThree.json" -Raw | ConvertFrom-Json
+            Say "after an upgrade lost the shortcut with the choice written as 'on': this launch did '$($onSaid.startupAction)', the shortcut is $(if ($onSaid.startupLinkOn) { 'back' } else { 'still gone' })"
+            if ($onSaid.startupAction -ne "turn-on") { throw "the shortcut was gone and the person had chosen it on, and the launch did not put it back: it did '$($onSaid.startupAction)'" }
+            if (-not (Test-Path $startup)) { throw "the launch said it turned the Startup shortcut on and the file is not there" }
+            $restored = $startupShell.CreateShortcut($startup).TargetPath
+            if ($restored -ne $exe) { throw "the shortcut it put back points at '$restored' instead of '$exe'" }
+            if (-not $onProc.HasExited) { $onProc.Kill() }
+            [void](Wait-Until { $onProc.HasExited } "the window after the upgrade to end" -TimeoutMs 10000 -PollMs 250)
+
             # The app is asked to prove it drew: it captures its own page and writes one line about itself, or says
             # why it could not start. This is the difference between "a window appeared" and "it works".
             # The sizes below the floor are not driven by this job, and that is a decision with a number behind it. On

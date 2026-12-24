@@ -1215,6 +1215,31 @@ the path, and prove on the runner that the values arrive from the XML and from t
 the card, the start boundary the missed-run rule uses, and the command line the reconciliation reads. A language can
 change a word; it cannot change an element name or a date value.
 
+## A key that stops working after an update
+
+A hotkey lives in the running program, so it works only while Dastur is running. The installer therefore puts a shortcut
+in the person's Startup folder, ticked by default, which is the right default for a program whose whole point is a key
+that always works. But the installer and the tray do not know about each other: a repair or an upgrade reinstalls that
+component and puts the shortcut back, so a person who turned it off in the tray finds Dastur opening itself again after
+the next update. The program doing something they had said no to, months later, is worse than the key not working.
+
+The choice is now written down in the program's own folder (`%LOCALAPPDATA%\Dastur\startup.txt`) whenever the tray
+toggle is used, and every launch puts the Startup folder back in line with it: a repair that put the shortcut back after
+a "no" is undone, an upgrade that lost it after a "yes" is fixed. A choice that was never made is not invented - the
+installer's answer is written down as the person's answer and nothing is touched, which is what keeps an install that
+has it off from being flipped on by an update. `StartupChoice.Decide` is the whole rule and every combination of it has
+a test, because the case that must never happen is this program deciding something for somebody.
+
+Proved on the installed app: the first launch after the install reports the shortcut there, the choice written down as
+`on`, and the launch doing nothing (`recorded`); a shortcut put back by hand after the choice was written as `off` is
+taken away by the next launch (`turn-off`, and the file is gone); and a shortcut lost after the choice was written as
+`on` is put back by the next launch (`turn-on`, and it points at the installed program).
+
+What is not here yet: when a person turns it off in the tray, the moment they are choosing it is the tray, and the
+sentence that says what the consequence is - their keys stop working when Dastur is not running - has no Arabic until
+Bilal has read it. It is in the review list with the others. The behaviour does not wait on it: the default, the choice
+and the repair are all proved without a word.
+
 ## A machine without the WebView2 runtime
 
 The window is a WebView2, and that runtime is the one thing Dastur needs that Windows may not have. Without it the

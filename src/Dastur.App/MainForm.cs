@@ -154,6 +154,9 @@ public sealed class MainForm : Form
 
     private string? _notifiedSkillId;
 
+    /// <summary>What this launch did about the Startup folder, and what it was told to go on.</summary>
+    private string _startupAction = "none";
+
     /// <summary>What the last look at the timetables found, for the report: how many were judged, and what came of it.</summary>
     private int _missedExamined;
     private readonly List<string> _missedFound = new();
@@ -280,6 +283,8 @@ public sealed class MainForm : Form
         // program is quit.
         // Dastur's own icon, not the generic Windows application one: the tray is how a person finds the program when
         // the window is closed, and a row of generic icons is a row nobody can pick out.
+        // Before the tray is built, so the menu's own line is the truth from its first draw.
+        KeepStartupAsChosen();
         var (trayIcon, iconSource) = AppIcon();
         _tray.Icon = trayIcon;
         TrayIconSource = iconSource;
@@ -4588,6 +4593,9 @@ public sealed class MainForm : Form
         {
             report["libraryNoteShown"] = "unreadable: " + ex.Message;
         }
+        report["startupAction"] = _startupAction;
+        report["startupLinkOn"] = StartupLink.IsOn();
+        report["startupChosen"] = Dastur.Core.Store.StartupChoice.Read() is { } on ? (on ? "on" : "off") : "none";
         report["scheduleNext"] = _scheduleNext.ToDictionary(kv => kv.Key, kv => kv.Value);
         report["missedExamined"] = _missedExamined;
         report["missedFound"] = _missedFound.ToArray();
@@ -5099,7 +5107,47 @@ public sealed class MainForm : Form
     {
         var wanted = !StartupLink.IsOn();
         StartupLink.Set(wanted);
+        // Written down, so a repair or an upgrade cannot put back what the person just turned off.
+        try { Dastur.Core.Store.StartupChoice.Write(wanted); } catch { }
         RefreshTray();
+    }
+
+    /// <summary>
+    /// Puts the Startup folder back in line with what the person chose. A choice never made is not invented: the
+    /// installer's answer is written down as theirs and nothing is touched, which is what keeps an install that has it
+    /// off from being flipped on by an update.
+    /// </summary>
+    private void KeepStartupAsChosen()
+    {
+        try
+        {
+            var chosen = Dastur.Core.Store.StartupChoice.Read();
+            if (chosen is null)
+            {
+                Dastur.Core.Store.StartupChoice.Write(StartupLink.IsOn());
+                _startupAction = "recorded";
+                return;
+            }
+
+            switch (Dastur.Core.Store.StartupChoice.Decide(chosen, StartupLink.IsOn()))
+            {
+                case Dastur.Core.Store.StartupAction.TurnOn:
+                    StartupLink.Set(true);
+                    _startupAction = "turn-on";
+                    break;
+                case Dastur.Core.Store.StartupAction.TurnOff:
+                    StartupLink.Set(false);
+                    _startupAction = "turn-off";
+                    break;
+                default:
+                    _startupAction = "leave";
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            _startupAction = "could not: " + ex.Message;
+        }
     }
 
     /// <summary>Rebuilds the tray menu from the shelf. Cheap, and called whenever the shelf changes.</summary>
