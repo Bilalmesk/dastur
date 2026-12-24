@@ -312,6 +312,15 @@ public sealed class MainForm : Form
             var seedBeforePage = _captureTo is not null;
             if (!checking && seedBeforePage) await SeedIfEmptyAsync();
 
+            // The one thing Dastur needs that Windows may not have. It is free, it is Microsoft's, and a person can put
+            // it right in a minute - so the window says so in a sentence of its own instead of showing the words the
+            // runtime library uses, which is what it did before this.
+            if (WebViewMissing())
+            {
+                ShowWebViewMissing("this machine has no WebView2 runtime");
+                return;
+            }
+
             await StartPageAsync();
 
             if (!checking && !seedBeforePage) await SeedIfEmptyAsync();
@@ -329,6 +338,14 @@ public sealed class MainForm : Form
                 try { File.WriteAllText(_captureTo + ".error.txt", ex.ToString()); } catch { }
             }
 
+            // A runtime that is not there and a page that will not draw are two different things to a person: one is a
+            // free download, the other is a fault worth reporting. They get different words.
+            if (LooksLikeMissingRuntime(ex))
+            {
+                ShowWebViewMissing(ex.Message);
+                return;
+            }
+
             Controls.Clear();
             Controls.Add(new Label
             {
@@ -340,6 +357,123 @@ public sealed class MainForm : Form
             });
 
             if (_captureTo is not null) Captured?.Invoke(_captureTo + ".error.txt");
+        }
+    }
+
+    /// <summary>Where Microsoft gives out the runtime a Windows machine may not have.</summary>
+    public const string WebViewAddress = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
+
+    /// <summary>
+    /// Whether this machine can draw a WebView2 at all. Asked of the runtime library rather than guessed from a folder:
+    /// the runtime can be installed for one person or for the machine, and the library is the only thing that knows
+    /// which of those happened.
+    /// </summary>
+    private static bool WebViewMissing()
+    {
+        try { return string.IsNullOrWhiteSpace(CoreWebView2Environment.GetAvailableBrowserVersionString()); }
+        catch { return true; }
+    }
+
+    /// <summary>
+    /// Whether a failure is the runtime not being there, rather than the page being broken. A machine without it throws
+    /// from the first call that needs it, and the sentence inside that exception is written for somebody reading a log.
+    /// </summary>
+    private static bool LooksLikeMissingRuntime(Exception? ex)
+    {
+        for (var e = ex; e is not null; e = e.InnerException)
+        {
+            if (e is WebView2RuntimeNotFoundException) return true;
+            var said = e.Message ?? "";
+            if (said.Contains("webview2 runtime", StringComparison.OrdinalIgnoreCase)) return true;
+            if (said.Contains("compatible webview2", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// What a person sees instead of a blank window. It says what is missing, that it is free and made by Microsoft,
+    /// and where to get it - with the address as something they can click, and as something they can read out if they
+    /// would rather type it. The check reads the report and photographs the window: the words have to be these words,
+    /// and the picture is what a person would actually see.
+    /// </summary>
+    private void ShowWebViewMissing(string why)
+    {
+        const string sentence =
+            "Dastur needs Microsoft's WebView2 runtime to draw its window, and this machine does not have it.";
+        const string detail =
+            "It is free, it is made by Microsoft, and it comes with Windows 11 and with Windows 10 that has been kept up " +
+            "to date. Install it once, then open Dastur again.";
+
+        Controls.Clear();
+        var panel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 6,
+            Padding = new Padding(32, 28, 32, 24),
+            BackColor = Color.FromArgb(0xF5, 0xF2, 0xEC),
+        };
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        Label Line(string text, float size, bool bold, Color ink)
+        {
+            var label = new Label
+            {
+                Text = text,
+                AutoSize = true,
+                MaximumSize = new Size(Math.Max(320, ClientSize.Width - 80), 0),
+                Font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular),
+                ForeColor = ink,
+                Margin = new Padding(0, 0, 0, 10),
+            };
+            return label;
+        }
+
+        panel.Controls.Add(Line(Brand.Name(_lang == "ar"), 16f, true, Color.FromArgb(0x2B, 0x2B, 0x2B)), 0, 0);
+        panel.Controls.Add(Line(sentence, 11f, false, Color.FromArgb(0x2B, 0x2B, 0x2B)), 0, 1);
+        panel.Controls.Add(Line(detail, 9.5f, false, Color.FromArgb(0x55, 0x55, 0x55)), 0, 2);
+
+        var link = new LinkLabel
+        {
+            Text = WebViewAddress,
+            AutoSize = true,
+            Font = new Font("Segoe UI", 10f),
+            LinkColor = Color.FromArgb(0x1F, 0x5F, 0xA8),
+            Margin = new Padding(0, 0, 0, 10),
+        };
+        link.LinkClicked += (_, _) =>
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(WebViewAddress) { UseShellExecute = true }); }
+            catch { }
+        };
+        panel.Controls.Add(link, 0, 3);
+
+        var close = new Button { Text = "Close", AutoSize = true, Margin = new Padding(0, 4, 0, 0) };
+        close.Click += (_, _) => Quit();
+        panel.Controls.Add(close, 0, 5);
+
+        Controls.Add(panel);
+
+        // The words have to be the words: a picture of a panel proves it was drawn, not what it said.
+        var report = new Dictionary<string, object?>
+        {
+            ["shown"] = false,
+            ["runtimeMissing"] = true,
+            ["message"] = sentence,
+            ["detail"] = detail,
+            ["address"] = WebViewAddress,
+            ["why"] = why,
+        };
+        foreach (var path in new[] { _shownTo, _captureTo })
+        {
+            if (path is null) continue;
+            try { File.WriteAllText(path + ".json", JsonSerializer.Serialize(report)); } catch { }
         }
     }
 

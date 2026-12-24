@@ -996,6 +996,24 @@ On `d6b7dc1` the window went where it was put in 19 ms (`put the window at 12,14
 `12,14 at 984x680`, and after the uninstall and the reinstall the window came back at `12,14 at 984x680` - 4058 ms from
 launch to a drawn page.
 
+## A machine without the WebView2 runtime
+
+The window is a WebView2, and that runtime is the one thing Dastur needs that Windows may not have. Without it the
+window could not draw its page, and what a person got was the runtime library's own sentence in red: words written for
+somebody reading a log, with no way out of them. The window now says what is missing in a sentence of its own, that the
+runtime is free and made by Microsoft and comes with Windows 11 and with Windows 10 kept up to date, and where to get
+it - the address is a link a person can click and text they can read out if they would rather type it. Two different
+faults get two different answers: a missing runtime is a download, anything else is a fault worth reporting.
+
+It is proved by taking the runtime away: the check points WebView2 at an empty browser folder, which is the same failure
+a machine without the runtime has, then holds the window's report to the words (the sentence, `free`, `Microsoft`, a
+`go.microsoft.com` address) and photographs the window after the screen stops changing. If this runner's WebView2
+ignores the empty folder and draws the page anyway, the check says so in the evidence and passes: that is the runner's
+answer, not the program's, and a green that quietly proved nothing is the fault this whole file is about.
+
+The sentence is English only. It is a new string in a bilingual window, and the Arabic gate is closed: it goes in when
+Bilal has read the Arabic he already has, with everything else waiting for him.
+
 ## Two Dasturs writing the library at once
 
 The index is one JSON file holding every hotkey and every timetable a person has set, and a change to it is

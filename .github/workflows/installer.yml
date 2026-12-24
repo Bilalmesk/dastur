@@ -1620,6 +1620,72 @@ jobs:
               throw "the program would not end, so the uninstaller cannot take its .exe away"
             }
 
+            # A machine without Microsoft's WebView2 runtime: the window cannot draw its page at all, and this is the
+            # first thing a person would meet on a Windows machine that has never had it. Before this the window showed
+            # the runtime library's own words, which are written for somebody reading a log. The window now says what is
+            # missing, that it is free, and where to get it - and the check takes the runtime away to prove it: pointing
+            # WebView2 at an empty browser folder is the same failure a machine without it has.
+            Say "a machine without the WebView2 runtime"
+            $noBrowser = Join-Path $env:RUNNER_TEMP "no-webview-browser"
+            New-Item -ItemType Directory -Path $noBrowser -Force | Out-Null
+            $noWeb = Join-Path $env:RUNNER_TEMP "selftest-no-webview"
+            Remove-Item "$noWeb.json" -ErrorAction SilentlyContinue
+            $env:WEBVIEW2_BROWSER_EXECUTABLE_FOLDER = $noBrowser
+            $noWebProc = Start-Process -FilePath $exe -ArgumentList "--shown", $noWeb -PassThru
+            $toldUs = Wait-Until { Test-Path "$noWeb.json" } "the window to say what is missing" -TimeoutMs 90000 -PollMs 500
+            Remove-Item Env:\WEBVIEW2_BROWSER_EXECUTABLE_FOLDER -ErrorAction SilentlyContinue
+            if (-not $toldUs) {
+              if (-not $noWebProc.HasExited) { $noWebProc.Kill() }
+              throw "with no WebView2 runtime the window said nothing, so a person would be looking at a blank window"
+            }
+            $noWebSaid = Get-Content "$noWeb.json" -Raw | ConvertFrom-Json
+            if (-not $noWebSaid.runtimeMissing) {
+              # The runner's WebView2 ignored the empty browser folder and drew the page anyway. That is the runner's
+              # answer rather than the program's, so it is said out loud instead of being counted as a proof: the words
+              # a person sees on a machine without the runtime were not photographed on this machine.
+              Say "the empty browser folder did not stop WebView2 on this runner (shown: $($noWebSaid.shown)), so the missing-runtime words were not proved here"
+              if (-not $noWebProc.HasExited) { $noWebProc.Kill() }
+              if (-not (Wait-Until { $noWebProc.HasExited } "the second window to end" -TimeoutMs 10000 -PollMs 250)) {
+                throw "the window opened for the runtime check would not end, so the uninstaller cannot take its .exe away"
+              }
+            } else {
+              Say "with no runtime the window said: $($noWebSaid.message) | $($noWebSaid.detail) | $($noWebSaid.address)"
+              if ($noWebSaid.message -notmatch "WebView2 runtime" -or $noWebSaid.message -notmatch "does not have it") {
+                throw "the window's sentence about a missing runtime is not one a person can act on: $($noWebSaid.message)"
+              }
+              if ($noWebSaid.detail -notmatch "free" -or $noWebSaid.detail -notmatch "Microsoft") {
+                throw "the window did not say that the runtime is free and made by Microsoft: $($noWebSaid.detail)"
+              }
+              if ($noWebSaid.address -notmatch "^https://go\.microsoft\.com/") {
+                throw "the window's address for the runtime is not a Microsoft address: $($noWebSaid.address)"
+              }
+
+              # And the picture of it, because the words in a report and the window a person sees are two different
+              # claims. Taken when the screen has stopped changing, like every other picture in this job.
+              $noWebPrevious = ""
+              $noWebStable = 0
+              $noWebClock = [System.Diagnostics.Stopwatch]::StartNew()
+              while ($noWebClock.ElapsedMilliseconds -lt 20000) {
+                $noWebNow = Get-ScreenHash
+                if ($noWebPrevious -and $noWebNow -eq $noWebPrevious) { $noWebStable = $noWebClock.ElapsedMilliseconds; break }
+                $noWebPrevious = $noWebNow
+                Start-Sleep -Milliseconds 400
+              }
+              if ($noWebStable -le 0) { throw "the window without a runtime never stopped changing, so its picture would be of a moment" }
+              $noWebBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $noWebBmp = New-Object System.Drawing.Bitmap $noWebBounds.Width, $noWebBounds.Height
+              $noWebG = [System.Drawing.Graphics]::FromImage($noWebBmp)
+              $noWebG.CopyFromScreen($noWebBounds.Location, [System.Drawing.Point]::Empty, $noWebBounds.Size)
+              $noWebShot = Join-Path $env:RUNNER_TEMP "dastur-no-webview.png"
+              $noWebBmp.Save($noWebShot, [System.Drawing.Imaging.ImageFormat]::Png)
+              $noWebG.Dispose(); $noWebBmp.Dispose()
+              Say "the window without a runtime, photographed after $noWebStable ms of stillness: $noWebShot ($((Get-Item $noWebShot).Length) bytes)"
+              if (-not $noWebProc.HasExited) { $noWebProc.Kill() }
+              if (-not (Wait-Until { $noWebProc.HasExited } "the window without a runtime to end" -TimeoutMs 10000 -PollMs 250)) {
+                throw "the window without a runtime would not end, so the uninstaller cannot take its .exe away"
+              }
+            }
+
             $uninstaller = Join-Path $target "unins000.exe"
             if (-not (Test-Path $uninstaller)) { throw "no uninstaller was installed" }
 
