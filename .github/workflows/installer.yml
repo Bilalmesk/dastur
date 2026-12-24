@@ -1439,6 +1439,23 @@ jobs:
             # has to work: the task is put back with it, so the rest of this check sees the machine as it was.
             Say "taking the timetable off this machine, to see whether the import notices"
             & schtasks /Delete /TN "Dastur\notepad-note" /F 2>&1 | Out-Null
+            # A person deciding whether to import looks before writing, and the look has to tell them what will not come
+            # with the archive: a timetable lives in Windows' scheduler, not in the file, so a skill carried to another
+            # machine arrives without one. The engine test covers the index; this is the installed app saying it.
+            $blindLook = (& $cli import $archive --library $defaultSkills --list 2>&1 | Out-String).Trim()
+            Say "import --list with the timetable gone from this machine said: $blindLook"
+            if ($blindLook -notmatch "timetable this machine does not have") {
+              throw "import --list did not say that the archive's timetable is not on this machine: $blindLook"
+            }
+            if ($blindLook -notmatch "notepad note: ") {
+              throw "import --list did not name the skill whose timetable is missing: $blindLook"
+            }
+            if ($blindLook -notmatch "nothing was written") {
+              throw "import --list no longer says that it wrote nothing: $blindLook"
+            }
+            if ((Get-FileHash $roundTripSkill).Hash -ne $roundTripBefore) {
+              throw "looking inside the archive changed the skill file"
+            }
             $blindSaid = (& $cli import $archive --library $defaultSkills 2>&1 | Out-String).Trim()
             Say "importing with no timetable on this machine said: $blindSaid"
             if ($blindSaid -notmatch "timetable this machine does not have") {
@@ -1471,9 +1488,40 @@ jobs:
             }
             Say "the import named the timetable this machine was missing, and the line it printed put it back"
 
-            Say "closing it and uninstalling"
-            if (-not $proc.HasExited) { $proc.CloseMainWindow() | Out-Null; [void](Wait-Until { $proc.HasExited } "the window to close" -TimeoutMs 10000 -PollMs 250) }
-            if (-not $proc.HasExited) { $proc.Kill() }
+            # Closing the window is not quitting, and it never was: Dastur hides to the tray so the keys a person set
+            # keep working, which is the whole reason it has a tray. This step used to wait ten seconds for the process
+            # to end and then print "the window to close never happened" - a correct thing reported as broken, in every
+            # run, which is how a reader learns to skip the evidence. What a close promises is the window off the
+            # screen, the place it was kept for next time, and the program still there; that is what is measured now.
+            # The uninstaller cannot take a running .exe away, so the program is ended here afterwards - and the
+            # evidence says so instead of pretending a window closed.
+            Say "closing the window, to see what closing it does"
+            $placement = Join-Path $env:LOCALAPPDATA "Dastur\window.json"
+            Remove-Item $placement -ErrorAction SilentlyContinue
+            if (-not $proc.HasExited) {
+              $window = $proc.MainWindowHandle
+              if ($window -eq 0) { throw "the installed app has no window on screen, so closing it would prove nothing" }
+              if (-not ('DasturProbe.DasturWindowProbe' -as [type])) {
+                Add-Type -Namespace DasturProbe -Name DasturWindowProbe -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);'
+              }
+              $proc.CloseMainWindow() | Out-Null
+              if (-not (Wait-Until { -not [DasturProbe.DasturWindowProbe]::IsWindowVisible($window) } "the window to leave the screen when it is closed" -TimeoutMs 10000 -PollMs 250)) {
+                throw "closing the window left it on the screen"
+              }
+              if ($proc.HasExited) {
+                throw "closing the window ended the program, so the keys a person set would end with it"
+              }
+              if (-not (Wait-Until { Test-Path $placement } "the window to write down where it was" -TimeoutMs 10000 -PollMs 250)) {
+                throw "closing the window did not write down where it was, so it would open somewhere else next time"
+              }
+              $placed = Get-Content $placement -Raw | ConvertFrom-Json
+              if (-not ($placed.width -gt 0 -and $placed.height -gt 0)) { throw "the place the window wrote down has no size in it: $placement" }
+              Say "closing the window took it off the screen, kept its place ($($placed.width)x$($placed.height)), and left the program running - which is what the tray is for"
+              $proc.Kill()
+              if (-not (Wait-Until { $proc.HasExited } "the program to end so the uninstaller can take its .exe" -TimeoutMs 10000 -PollMs 250)) {
+                throw "the program would not end, so the uninstaller cannot take its .exe away"
+              }
+            }
 
             $uninstaller = Join-Path $target "unins000.exe"
             if (-not (Test-Path $uninstaller)) { throw "no uninstaller was installed" }

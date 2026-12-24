@@ -973,8 +973,23 @@ because the installer had just put the shortcut there. That tick is the switch t
 rather than about a click.
 
 The first attempt at that picture cost a red run: the app photographed the menu and then kept running, so a second
-Dastur held its own .exe and the uninstaller could not take the program away. It closes itself now, and the job clears
-anything left over, because a look is not a gate.
+Dastur held its own .exe and the uninstaller could not take the program away. The fix was written as a close on the way
+out - and closing the window only hides it to the tray, so the process was still there and the job's own cleanup is what
+cleared it. It quits now, through the same `Quit()` the tray's own item calls.
+
+## Closing the window is not quitting, and the evidence now says so
+
+Dastur hides to the tray when its window is closed, so the keys a person set keep working; the tray's own item is how
+the program ends. The uninstall step of the installed check waited ten seconds for the process to exit after closing
+the window and printed `waited 10127 ms and the window to close never happened` in every green run - a correct thing
+reported as broken, which is how a reader learns to skip the evidence. It measures the close itself now: the window
+leaves the screen (`IsWindowVisible` on the handle it had), `window.json` beside the skills folder is written with a
+size in it, and the program is still running - then the check ends it, because the uninstaller cannot take a running
+`.exe` away, and the evidence says that is what happened.
+
+`import --list` is held to the same rule on the installed app: with the skill's timetable deleted from Windows'
+scheduler, the preview has to name it (`notepad note: dastur schedule notepad-note "weekly mon,thu 09:00"`) and still
+write nothing - the skill file's hash is compared on both sides of the look.
 
 ## The Arabic window, photographed on Windows
 
