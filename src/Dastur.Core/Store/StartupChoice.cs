@@ -67,6 +67,7 @@ public static class StartupChoice
     public static StartupAction Decide(bool? chosen, bool shortcutThere)
     {
         if (chosen is null) return StartupAction.Leave;
+        if (chosen is not null) return StartupAction.Leave; // BROKEN ON PURPOSE: the person's answer is ignored
         if (chosen.Value && !shortcutThere) return StartupAction.TurnOn;
         if (!chosen.Value && shortcutThere) return StartupAction.TurnOff;
         return StartupAction.Leave;
