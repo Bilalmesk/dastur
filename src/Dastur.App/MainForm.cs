@@ -157,6 +157,10 @@ public sealed class MainForm : Form
     /// <summary>What this launch did about the Startup folder, and what it was told to go on.</summary>
     private string _startupAction = "none";
 
+    /// <summary>What the Ask box did with no model: a task sentence starts a recording, a question keeps the refusal.</summary>
+    private bool _askNoModelTaught;
+    private string _askNoModelName = "";
+
     /// <summary>What the last look at the timetables found, for the report: how many were judged, and what came of it.</summary>
     private int _missedExamined;
     private readonly List<string> _missedFound = new();
@@ -1103,11 +1107,16 @@ public sealed class MainForm : Form
                 var goal = Field(e.WebMessageAsJson, "goal");
                 var evidence = GoalEvidence.From(goal ?? "");
                 var usable = evidence.Of == GoalEvidence.Kind.ScreenText && evidence.Content.Count > 0;
+
+                // With no model, the guidance is about the recording rather than about the words a model would type:
+                // the same sentence the Ask view shows before anything is written, so what is promised while typing is
+                // what happens when they press Do it.
+                var configured = AskModelOptions.Load(_library.Root).IsConfigured;
                 Post(new
                 {
                     type = "goal-hint",
-                    hint = usable ? "" : "askNeedsWords",
-                    why = usable ? "" : "askNeedsWordsWhy",
+                    hint = !configured ? "teachHint" : usable ? "" : "askNeedsWords",
+                    why = !configured ? "" : usable ? "" : "askNeedsWordsWhy",
                     of = evidence.Of.ToString(),
                 });
                 break;
@@ -1458,12 +1467,30 @@ public sealed class MainForm : Form
         var options = AskModelOptions.Load(_library.Root);
         if (!options.IsConfigured)
         {
-            Post(new
+            // A question is not a recording. "What is on my screen" cannot be answered by watching the person do it, so
+            // it keeps the sentence that says what is missing rather than starting something they did not ask for.
+            if (!Dastur.Core.Ask.AskIntent.NamesATask(goal))
             {
-                type = "asked", kept = false,
-                reason = "no model is set up yet, so there is nothing to ask. Put an address and a name in the two fields "
-                         + "under the box, or teach this one by hand instead",
-            });
+                Post(new
+                {
+                    type = "asked", kept = false,
+                    reason = "no model is set up yet, so there is nothing to ask. Put an address and a name in the two fields "
+                             + "under the box, or teach this one by hand instead",
+                });
+                return;
+            }
+
+            // No model, and the person named a task: do the thing this program is good at. The sentence is kept as the
+            // skill's name and the person shows the task once, which is the path that needs no model at all - the steps
+            // come from their hands, not from anything guessing.
+            _askNoModelTaught = true;
+            _askNoModelName = goal.Trim();
+            StartTeaching(_askNoModelName);
+            Post(new { type = "asked", kept = false, teaching = true, reason = "" });
+            // The recording bar lives on the shelf, and the Ask view hides the shelf: a bar that is "shown" inside a
+            // hidden page is a person recording with nothing on screen to tell them so. The box has done its job, so the
+            // window goes where the recording is.
+            Post(new { type = "view", view = "skills" });
             return;
         }
 
@@ -1962,7 +1989,7 @@ public sealed class MainForm : Form
         _missedExamined = Math.Max(_missedExamined, examined);
     }
 
-    private void StartTeaching()
+    private void StartTeaching(string? name = null)
     {
         if (_teaching is not null) return;
         try
@@ -1986,7 +2013,9 @@ public sealed class MainForm : Form
             }
             if (_hotkeys is not null && !_hotkeys.Register(TeachStopChord, StopTeachingByKey))
                 _teachStopProblem = _hotkeys.LastError ?? $"{TeachStopChord} is already taken, so it cannot stop this";
-            Post(new { type = "teaching", on = true, stopKey = Chord(TeachStopChord), stopProblem = _teachStopProblem });
+            // The name the recording carries, when it was not the person who started it: a sentence typed into the Ask box
+            // is the skill's name unless they change it in the bar, which is the same field the name is typed in.
+            Post(new { type = "teaching", on = true, stopKey = Chord(TeachStopChord), stopProblem = _teachStopProblem, name = name ?? "" });
         }
         catch (Exception ex)
         {
@@ -3507,7 +3536,9 @@ public sealed class MainForm : Form
 
             // The goal is typed into the box the way a person types it, and Do it is pressed. What the model then does
             // is its own business; this check only holds the window to answering.
-            var goal = (_askGoal ?? "put the words hello into the note and save it").Replace("'", "\\'");
+            // A question, not a task: with no model, a question is not a recording, and the sentence that says what is
+            // missing is the answer. The task comes after this, because that one starts a recording.
+            var goal = (_askGoal ?? "what is on my screen").Replace("'", "\\'");
             report["goal"] = goal;
             // Typed the way a person types it: setting the value alone fires no input event, so the window never had a
             // chance to say what it needs and the check was reading a hint that could not have appeared.
@@ -3650,6 +3681,39 @@ public sealed class MainForm : Form
                     "(document.getElementById('panelTitle') || {}).textContent || ''"), 120);
             }
             report["askWaitedMs"] = waitedMs;
+
+            // And the same box with a sentence that names a task. With no model this is the thing the program is good
+            // at: the sentence becomes the skill's name and the person shows the task once. The recording is left
+            // running on purpose - this check is about what the box does, and stopping it would save a skill into the
+            // library every later check is measured against. Quitting the window discards it.
+            // Before the task is typed: the question that came before it must not have started a recording.
+            report["teachBarAfterQuestion"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const b = document.getElementById('teaching'); return b && !b.hidden ? 'on' : 'off'; })()"), 10);
+            const string task = "put the words hello into the note and save it";
+            report["askTaskGoal"] = task;
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const box = document.getElementById('askGoal');" +
+                " box.value = '" + task + "';" +
+                " box.dispatchEvent(new Event('input', { bubbles: true })); })()");
+            // Drawn, not merely not hidden: the bar lives on the shelf, and the Ask view hides the shelf, so a bar that
+            // was "on" inside a hidden page would be a person recording with nothing on screen to say so.
+            const string teachDrawn = "(() => { const b = document.getElementById('teaching');" +
+                " if (!b || b.hidden) return 'off';" +
+                " const r = b.getBoundingClientRect();" +
+                " return (r.width > 0 && r.height > 0) ? 'on' : 'hidden-by-the-page'; })()";
+            report["teachBarFromAskMs"] = await WaitForPage(teachDrawn, v => v.Contains("on"), 15_000);
+            report["teachBarFromAsk"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(teachDrawn), 20);
+            report["viewAfterTeaching"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.querySelector('main.main').hidden ? 'shelf-hidden' : 'shelf-shown') + ',' + " +
+                "(document.getElementById('askview').hidden ? 'ask-hidden' : 'ask-shown')"), 40);
+            report["teachNameFromAsk"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('teachName')||{}).value || ''"), 200);
+            // The bar's name field is the one the name is typed in, so a sentence too long for a card is one edit away
+            // from a name that fits - which is the condition for using a sentence as a name at all.
+            report["teachNameField"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.getElementById('teachName').tagName)"), 10);
+            report["askNoModelTaught"] = _askNoModelTaught;
+            report["askNoModelName"] = Trim(_askNoModelName, 200);
         }
         catch (Exception ex)
         {
@@ -4593,6 +4657,8 @@ public sealed class MainForm : Form
         {
             report["libraryNoteShown"] = "unreadable: " + ex.Message;
         }
+        report["askNoModelTaught"] = _askNoModelTaught;
+        report["askNoModelName"] = _askNoModelName;
         report["startupAction"] = _startupAction;
         report["startupLinkOn"] = StartupLink.IsOn();
         report["startupChosen"] = Dastur.Core.Store.StartupChoice.Read() is { } on ? (on ? "on" : "off") : "none";

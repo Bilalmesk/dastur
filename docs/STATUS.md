@@ -940,7 +940,38 @@ Pressing Do it with an empty box also printed the example back as though it were
 wrong" when there were no words. An empty box is answered about the empty box. The installed check presses it with
 nothing in it and fails if the answer is the example.
 
-Ask itself was not changed: it still needs a model, because making it work without one is a different product.
+Ask itself was not changed then, and the reasoning was that making it work without a model is a different product. Half
+of that turned out to be wrong, and the useful half is in "The box does what the program is good at" below.
+
+## The box does what the program is good at
+
+With no model set up, the Ask box invited a person to type what they wanted and then answered with a paragraph about
+endpoints and addresses. The capability was never missing - every skill in this program is a recording, and teaching by
+hand is the path that needs no model - but the invitation was, and the person had to work out for themselves that the
+thing they had just been asked to type was somewhere else.
+
+Now, with no model, a sentence that names a task starts a recording: the sentence becomes the skill's name, the person
+shows the task once, and what they did is kept. The name lands in the same field the name is always typed in, so a
+sentence too long for a card is one edit away from a name that fits. The window switches to the shelf, because that is
+where the recording bar lives - a bar "shown" inside a page the Ask view has hidden would be a person recording with
+nothing on screen to tell them so, which is the kind of green a check reading `hidden` would have given.
+
+A question keeps the sentence it always got. "What is on my screen" is not something a recording can answer, and
+starting one would be a worse answer than saying plainly that there is no model to ask. `AskIntent` reads the two apart
+from the words both languages start a question with, plus the question mark, and every case has a test - including that
+being wrong is cheap: a question read as a task starts a recording that can be stopped, and a task read as a question
+gets the sentence that was there before.
+
+The guidance says it before the person types, which is the whole risk in the change. With no model it is the program's
+own sentence - *Show me a task once and it becomes a skill you can run, hotkey or schedule* - which already exists in
+both languages, so nothing new is written for it and the Arabic window tells the same truth as the English one. The
+sentence that says what the app used to promise ("I will work it out on the screen once") is not shown when there is no
+model, because it is not true there.
+
+Proved on the installed app: with no model, the guidance on screen before anything is typed says the app will ask for the
+task once; a question typed into the box leaves the recording bar off and gets the sentence about the missing model; and
+a task typed into the box starts a recording whose bar is drawn on the shelf, named with the sentence, in a field a
+person can edit.
 
 ## The Ask view says what it needs before anything is typed
 

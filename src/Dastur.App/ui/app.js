@@ -397,6 +397,9 @@ function applyLanguage() {
     if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") return;
     const key = el.dataset.t;
     if (key === "teaching") { el.textContent = teachingText(); return; }
+    // With no model there is nothing to work out, so the sentence promising that would be a promise the app cannot
+    // keep. The one it shows instead is the program's own: show me a task once and it becomes a skill.
+    if (key === "askHint" && !model.configured) { el.textContent = t().teachHint; return; }
     el.textContent = t()[key] ?? key;
   });
   render();
@@ -945,6 +948,8 @@ function renderModel() {
   const model = state.model || { url: "", name: "", configured: false };
   if (document.activeElement !== url) url.value = model.url || "";
   if (document.activeElement !== name) name.value = model.name || "";
+  const askSub = document.querySelector('#askview .sub[data-t="askHint"]');
+  if (askSub) askSub.textContent = model.configured ? t().askHint : t().teachHint;
   const status = model.configured ? t().modelSet(model.name) : t().modelUnset;
   if (modelTestNote.text) {
     line.className = "mstate" + (modelTestNote.ok ? " ok" : " bad");
@@ -1316,6 +1321,9 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       line.className = "lastresult bad";
       line.textContent = message.stopProblem;
     }
+    // A recording started from the Ask box carries the sentence the person typed as the name it will be kept under.
+    // It is the same field the name is typed in, so shortening a long sentence is one click away.
+    if (message.on && message.name) document.getElementById("teachName").value = message.name;
     if (message.on) document.getElementById("teachName").focus();
   }
 
@@ -1469,6 +1477,14 @@ window.chrome?.webview?.addEventListener("message", (event) => {
 
   if (message?.type === "asked") {
     const state = document.getElementById("askState");
+    // With no model, a named task is not an answer: the recording bar is what the person gets, and a "not kept" line
+    // under an empty box would say the box failed when it did the only thing it could.
+    if (message.teaching) {
+      state.className = "askstate";
+      state.textContent = "";
+      document.getElementById("askGo").disabled = false;
+      return;
+    }
     // A skill that was just kept is the thing the person asked for: the next thing they want is to see it work, and
     // making them go to the shelf and find it is a step for no reason.
     const runIt = document.getElementById("askRun");

@@ -978,6 +978,34 @@ jobs:
             if ([string]::IsNullOrWhiteSpace($askJson.goalHintShown)) { throw "the window said nothing about what the ask needs: $askSaid" }
             Say "the window told the person what it needs: $($askJson.goalHintShown)"
             Say "the window answered in $($askJson.askMs) ms with: $($askJson.askSaid)"
+            # With no model, the guidance has to say what will happen before the person types: the sentence is kept and
+            # they are asked to show the task once, rather than being promised a model that is not there.
+            if ($askJson.goalHintSaid -notmatch "task once") {
+              throw "with no model, the guidance does not say the app will ask for the task once: '$($askJson.goalHintSaid)'"
+            }
+            Say "with no model the guidance says what will happen, before anything is typed: '$($askJson.goalHintSaid)'"
+            # A question is not a recording: the sentence that says there is no model is the answer to it.
+            if ($askJson.teachBarAfterQuestion -ne "off") {
+              throw "a question typed into the box started a recording, which is not an answer to a question: '$($askJson.teachBarAfterQuestion)'"
+            }
+            # A sentence that names a task is: the person shows it once and the sentence becomes the skill's name, in
+            # the same field the name is typed in, so a sentence too long for a card is one edit away from a name.
+            if (-not $askJson.askNoModelTaught) {
+              throw "a sentence that names a task did not start a recording with no model set up: $askSaid"
+            }
+            if ($askJson.teachBarFromAsk -ne "on") {
+              throw "the recording bar is not drawn on screen after a task was typed into the box: '$($askJson.teachBarFromAsk)'"
+            }
+            if ($askJson.viewAfterTeaching -ne "shelf-shown,ask-hidden") {
+              throw "the recording started and the window stayed on the Ask view, so the bar is inside a hidden page: '$($askJson.viewAfterTeaching)'"
+            }
+            if ($askJson.teachNameFromAsk -ne $askJson.askTaskGoal) {
+              throw "the recording does not carry the sentence as its name: it carries '$($askJson.teachNameFromAsk)' for a sentence of '$($askJson.askTaskGoal)'"
+            }
+            if ($askJson.teachNameField -ne "INPUT") {
+              throw "the name the sentence becomes is not in a field a person can edit: '$($askJson.teachNameField)'"
+            }
+            Say "with no model, a task typed into the box starts a recording named '$($askJson.teachNameFromAsk)' in an editable field"
 
             # Whether a newer Dastur exists, and whether the window says so. The release file is a plain JSON file the
             # app reads; here it is a file of this check's own, so the runner proves what the window does rather than
