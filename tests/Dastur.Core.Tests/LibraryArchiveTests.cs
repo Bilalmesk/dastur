@@ -195,6 +195,40 @@ public class LibraryArchiveTests
     }
 
     /// <summary>
+    /// Looking inside an archive has to bring back the hotkeys and the timetables too, because that is what a person
+    /// deciding whether to import needs to know: a skill with a key and a time is a different thing from a file.
+    /// </summary>
+    [Fact]
+    public void Looking_inside_an_archive_also_says_which_keys_and_times_it_carries()
+    {
+        var source = Dir("source");
+        try
+        {
+            var library = new SkillLibrary(source);
+            library.Save(ASkill());
+            var index = library.ReadIndex();
+            index.Hotkeys["ctrl+alt+2"] = "save-a-note";
+            index.Schedules["save-a-note"] = "every day at 07:45";
+            library.WriteIndex(index);
+
+            var archive = Path.Combine(Dir("file"), "skills.zip");
+            LibraryArchive.Write(library, archive);
+
+            var (_, skills, problems, theirs) = LibraryArchive.Inspect(archive);
+
+            Assert.Single(skills);
+            Assert.Empty(problems);
+            Assert.NotNull(theirs);
+            Assert.Equal("save-a-note", theirs!.Hotkeys["ctrl+alt+2"]);
+            Assert.Equal("every day at 07:45", theirs.Schedules["save-a-note"]);
+        }
+        finally
+        {
+            try { Directory.Delete(source, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>
     /// Looking inside an archive is reading, and only reading. A person about to put a file from somewhere else into
     /// their own library has to be able to see what is in it first, and the look must not be the thing that changes it.
     /// </summary>
@@ -216,7 +250,7 @@ public class LibraryArchiveTests
             var before = Directory.GetFiles(looker, "*", SearchOption.AllDirectories)
                 .ToDictionary(f => f, File.ReadAllText);
 
-            var (manifest, skills, problems) = LibraryArchive.Inspect(archive);
+            var (manifest, skills, problems, _) = LibraryArchive.Inspect(archive);
 
             Assert.NotNull(manifest);
             Assert.Single(skills);
@@ -244,7 +278,7 @@ public class LibraryArchiveTests
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             File.WriteAllText(file, "this is not a zip");
 
-            var (manifest, skills, problems) = LibraryArchive.Inspect(file);
+            var (manifest, skills, problems, _) = LibraryArchive.Inspect(file);
 
             Assert.Null(manifest);
             Assert.Empty(skills);

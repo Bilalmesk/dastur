@@ -2257,6 +2257,10 @@ import had advised `weekly mon,thu 09:00`, and the run passed while proving that
 It reads the advice out of the import's own output now, runs exactly that, and requires the library's timetable to be
 unchanged by running it - the third time tonight a check passed while proving something next to the thing it claimed.
 
+`--list` says what will not come with it: the archive's own index is read as well, so a skill whose timetable is in the
+file but has no task on this machine is named before anything is written, not after. The look is still only a look -
+seven engine tests cover the archive, one of them that the index it reports is the one the archive carries.
+
 A history record says where a step's picture was written, and that path is absolute. After a library comes back out of an
 archive - or after the runs folder is tidied - the record still names a picture that is gone, and the panel offered the
 button anyway because it asked whether the record had a path rather than whether the file was there. It asks the file

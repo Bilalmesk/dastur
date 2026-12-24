@@ -184,7 +184,7 @@ public static partial class Program
     /// </summary>
     private static int LookInside(string path, SkillLibrary library)
     {
-        var (manifest, skills, problems) = LibraryArchive.Inspect(path);
+        var (manifest, skills, problems, theirs) = LibraryArchive.Inspect(path);
         var here = library.List().Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
 
         if (manifest is not null)
@@ -196,6 +196,21 @@ public static partial class Program
         foreach (var skill in skills)
             Console.WriteLine($"  {skill.Name}{(here.Contains(skill.Id) ? "  (already on this machine)" : "")}");
         foreach (var problem in problems) Console.WriteLine($"  not read: {problem}");
+
+        // A timetable in an archive is a line in a file, not a task in Windows. Saying so before anything is written is
+        // the point of looking: a person deciding whether to import wants to know what this machine will not have.
+        // The timetable is the archive's, the task is this machine's: a person deciding whether to import wants to know
+        // what this machine will not have afterwards.
+        var scheduler = new WindowsScheduler();
+        var timetables = skills
+            .Where(s => theirs is not null && theirs.Schedules.ContainsKey(s.Id) && scheduler.Query(s.Id) is null)
+            .ToList();
+        if (timetables.Count > 0)
+        {
+            Console.WriteLine($"{timetables.Count} of them are on a timetable this machine does not have; the import says how to put each back:");
+            foreach (var skill in timetables)
+                Console.WriteLine($"  {skill.Name}: {theirs!.Schedules[skill.Id]}");
+        }
 
         Console.WriteLine("nothing was written. The same command without --list puts these in the library.");
         return skills.Count > 0 ? 0 : 1;

@@ -65,12 +65,13 @@ public static class LibraryArchive
         return new ArchiveManifest(skills.Count, runs, "Dastur", DateTimeOffset.UtcNow);
     }
 
-    /// <summary>What an archive holds, without writing anything.</summary>
-    public static (ArchiveManifest? Manifest, IReadOnlyList<Skill> Skills, IReadOnlyList<string> Problems) Inspect(string path)
+    /// <summary>What an archive holds, without writing anything - including the hotkeys and timetables it carries.</summary>
+    public static (ArchiveManifest? Manifest, IReadOnlyList<Skill> Skills, IReadOnlyList<string> Problems, LibraryIndex? Index) Inspect(string path)
     {
         var problems = new List<string>();
         var skills = new List<Skill>();
         ArchiveManifest? manifest = null;
+        LibraryIndex? index = null;
         try
         {
             using var zip = ZipFile.OpenRead(path);
@@ -79,6 +80,11 @@ public static class LibraryArchive
             {
                 using var stream = manifestEntry.Open();
                 manifest = JsonSerializer.Deserialize<ArchiveManifest>(stream);
+            }
+            if (zip.GetEntry("library.json") is { } indexEntry)
+            {
+                using var indexStream = indexEntry.Open();
+                index = JsonSerializer.Deserialize<LibraryIndex>(indexStream, SkillLibrary.Json);
             }
 
             foreach (var entry in zip.Entries.Where(e => e.FullName.StartsWith("skills/", StringComparison.Ordinal) &&
@@ -103,7 +109,7 @@ public static class LibraryArchive
         {
             problems.Add("the archive could not be opened: " + ex.Message);
         }
-        return (manifest, skills, problems);
+        return (manifest, skills, problems, index);
     }
 
     /// <summary>
@@ -113,7 +119,7 @@ public static class LibraryArchive
     public static (int Added, int Skipped, IReadOnlyList<string> Problems) Import(string path, SkillLibrary library,
         bool overwrite = false)
     {
-        var (_, skills, problems) = Inspect(path);
+        var (_, skills, problems, _) = Inspect(path);
         var added = 0;
         var skipped = 0;
         foreach (var skill in skills)
