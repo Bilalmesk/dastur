@@ -166,7 +166,7 @@ public static partial class Program
         var scheduler = new WindowsScheduler();
         var missing = library.List()
             .Where(s => index.Schedules.ContainsKey(s.Id))
-            .Where(s => scheduler.Query(s.Id) is null)
+            .Where(s => !scheduler.Facts(s.Id).Found)
             .ToList();
         if (missing.Count > 0)
         {
@@ -203,7 +203,7 @@ public static partial class Program
         // what this machine will not have afterwards.
         var scheduler = new WindowsScheduler();
         var timetables = skills
-            .Where(s => theirs is not null && theirs.Schedules.ContainsKey(s.Id) && scheduler.Query(s.Id) is null)
+            .Where(s => theirs is not null && theirs.Schedules.ContainsKey(s.Id) && !scheduler.Facts(s.Id).Found)
             .ToList();
         if (timetables.Count > 0)
         {

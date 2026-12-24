@@ -1749,6 +1749,19 @@ jobs:
             if ($missedFoundList.Count -lt 1) {
               throw "a timetable that Windows never ran at $missedAt, from $missedStart, was not noticed: found '$($missedFoundList -join ', ')'"
             }
+            # The facts came out of the scheduler's object model, not out of words it prints: an unreadable last-run time
+            # would have been counted here, and on a machine that says it in another language that is exactly what the old
+            # reading did - silently, because a fact it could not read looked like a task that never ran.
+            $missedUnreadableList = @($missedSaid.missedUnreadable)
+            if ($missedUnreadableList.Count -ne 0) {
+              throw "the program could not read when Windows last ran the task: '$($missedUnreadableList -join ' | ')'"
+            }
+            # And the next run on the card comes from the same object model, so it is there on any machine.
+            $missedNextRun = "$($missedSaid.scheduleNext.'missed-probe')"
+            Say "the card's next run for the probe, out of the scheduler's own dates: '$missedNextRun'"
+            if (-not $missedNextRun) {
+              throw "the window has no next run for a timetable Windows will run again, so the next-run line is not being read"
+            }
             if ($missedSaidList.Count -ne 1) {
               throw "the missed run was found and said $($missedSaidList.Count) time(s) rather than once: '$($missedSaidList -join ' | ')'"
             }

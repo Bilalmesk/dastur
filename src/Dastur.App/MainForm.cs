@@ -1882,9 +1882,9 @@ public sealed class MainForm : Form
         foreach (var skill in _library.List())
         {
             if (!_library.ReadIndex().Schedules.ContainsKey(skill.Id)) continue;
-            var text = scheduler.Query(skill.Id);
-            var next = NextRunIn(text);
-            if (!string.IsNullOrWhiteSpace(next)) _scheduleNext[skill.Id] = next!;
+            var facts = scheduler.Facts(skill.Id);
+            if (facts.NextRunKnown && facts.NextRun is { } next)
+                _scheduleNext[skill.Id] = "next " + next.ToString("G", System.Globalization.CultureInfo.CurrentCulture);
         }
         _bridge.HotkeyProblems = _hotkeyProblems;
         _bridge.ScheduleNext = _scheduleNext;
@@ -1923,17 +1923,17 @@ public sealed class MainForm : Form
             catch { continue; }
 
             examined++;
-            var verbose = scheduler.QueryVerbose(skill.Id);
-            if (!WindowsScheduler.LastRunIn(verbose, out var lastRun))
+            var facts = scheduler.Facts(skill.Id);
+            if (!facts.LastRunKnown)
             {
-                // Not the same fact as "it never ran": this machine's scheduler does not say it in words this program
-                // reads. Named in the report rather than counted as nothing to report.
-                _missedUnreadable.Add(skill.Id);
+                // Not the same fact as "it never ran": this program could not read when Windows last ran it, and
+                // calling that "never" would either invent a missed run or hide one. Named in the report.
+                _missedUnreadable.Add(skill.Id + (facts.Problem is { Length: > 0 } why ? ": " + why : ""));
                 continue;
             }
 
             var now = DateTime.Now;
-            var due = MissedRun.Missed(spec, lastRun, WindowsScheduler.StartDateIn(verbose), now);
+            var due = MissedRun.Missed(spec, facts.LastRun, facts.StartBoundary, now);
             if (due is not { } when) continue;
             if (store.Accounted(skill.Id) is { } accounted && accounted >= when) continue;
 
@@ -1955,20 +1955,6 @@ public sealed class MainForm : Form
         }
 
         _missedExamined = Math.Max(_missedExamined, examined);
-    }
-
-    /// <summary>The "Next Run Time:" line of a scheduled task, in the few words a card can show.</summary>
-    private static string? NextRunIn(string? query)
-    {
-        if (string.IsNullOrWhiteSpace(query)) return null;
-        foreach (var line in query!.Split('\n'))
-        {
-            var trimmed = line.Trim();
-            if (!trimmed.StartsWith("Next Run Time", StringComparison.OrdinalIgnoreCase)) continue;
-            var parts = trimmed.Split(':', 2);
-            return parts.Length == 2 ? "next " + parts[1].Trim() : null;
-        }
-        return null;
     }
 
     private void StartTeaching()
@@ -3918,16 +3904,20 @@ public sealed class MainForm : Form
                 report["weeklyStored"] = _library.ReadIndex().Schedules.TryGetValue(id, out var weekly) ? weekly : "";
                 report["weeklyOnCard"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "(() => { const c = document.querySelector('.card.sel .sched'); return c ? c.innerText : 'no schedule on the card'; })()"), 120);
-                var weeklyQuery = new WindowsScheduler().QueryVerbose(id) ?? "";
-                report["weeklyTaskDays"] = DaysLine(weeklyQuery);
-
                 var scheduler = new WindowsScheduler();
+                var taskFacts = scheduler.Facts(id);
+                report["weeklyTaskDays"] = Dastur.Core.Schedules.TaskFacts.DaysLine(taskFacts.Days);
+                report["weeklyTaskEnabled"] = taskFacts.Enabled;
+                report["weeklyTaskStart"] = taskFacts.StartBoundary?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "";
+
                 var scheduled = _library.ReadIndex().Schedules.TryGetValue(id, out var when) ? when : "";
-                var nextRun = scheduler.Query(id) ?? "";
+                var nextRun = taskFacts.NextRunKnown && taskFacts.NextRun is { } nextWhen
+                    ? nextWhen.ToString("G", System.Globalization.CultureInfo.CurrentCulture)
+                    : "";
 
                 // The task in full, before anything is deleted: what it would actually run, and what Windows says
                 // when asked to run it now. "Created" is not the same as "points at something that runs".
-                var (verboseOk, verboseText) = scheduler.QueryVerboseRaw(id);
+                var (verboseOk, verboseText) = (taskFacts.Found, taskFacts.CommandLine);
                 var (ranOk, ranSaid) = scheduler.RunNow(id);
                 if (!ranOk)
                 {
@@ -4228,13 +4218,12 @@ public sealed class MainForm : Form
                 // The last schedule the person set, which is the weekday set: the daily one was replaced above, so
                 // comparing against it here was a check that could not pass once the weekday form existed.
                 report["scheduleFromWindow"] = scheduled == "every Monday and Thursday at 09:15";
-                report["taskNextRun"] = NextRunLine(nextRun);
-                report["taskCreated"] = !string.IsNullOrWhiteSpace(NextRunLine(nextRun));
+                report["taskNextRun"] = nextRun;
+                report["taskCreated"] = nextRun.Length > 0;
                 report["taskQueryOk"] = verboseOk;
                 report["taskQuery"] = verboseText.Length > 700 ? verboseText[..700] : verboseText;
-                report["taskCommand"] = TaskToRun(verboseOk ? verboseText : "");
-                report["taskRunsTheCommandLine"] = TaskToRun(verboseOk ? verboseText : "")
-                    .Contains("cli\\dastur.exe", StringComparison.OrdinalIgnoreCase);
+                report["taskCommand"] = verboseText;
+                report["taskRunsTheCommandLine"] = verboseText.Contains("cli\\dastur.exe", StringComparison.OrdinalIgnoreCase);
                 report["taskRunExit"] = ranOk ? 0 : 1;
                 report["taskRunSaid"] = ranSaid.Length > 400 ? ranSaid[..400] : ranSaid;
                 report["scheduledRunRecorded"] = scheduledRuns.Count > 0;
@@ -4244,7 +4233,7 @@ public sealed class MainForm : Form
                 report["historyFile"] = history.FileFor(id);
                 report["historyRecords"] = all.Count;
                 report["historyTriggers"] = string.Join(",", all.Select(r => r.Trigger));
-                report["taskGone"] = scheduler.Query(id) is null;
+                report["taskGone"] = !scheduler.Facts(id).Found;
                 report["fileGone"] = !File.Exists(Path.Combine(_library.Root, safe + ".json"));
                 report["hotkeyGone"] = _library.HotkeyFor(id) is null;
                 report["scheduleGone"] = !_library.ReadIndex().Schedules.ContainsKey(id);
@@ -4482,48 +4471,6 @@ public sealed class MainForm : Form
         return text.Length > max ? text[..max] : text;
     }
 
-    /// <summary>The "Days:" line of a scheduled task, which is what says a weekly task runs on a set of days.</summary>
-    private static string DaysLine(string query)
-    {
-        foreach (var line in query.Split('\n'))
-        {
-            var trimmed = line.Trim();
-            if (trimmed.StartsWith("Days:", StringComparison.OrdinalIgnoreCase)) return trimmed;
-        }
-        return "";
-    }
-
-    private static string TaskToRun(string query)
-    {
-        foreach (var line in query.Split('\n'))
-        {
-            var trimmed = line.Trim();
-            if (trimmed.StartsWith("Task To Run", StringComparison.OrdinalIgnoreCase) ||
-                trimmed.StartsWith("Task To Run:", StringComparison.OrdinalIgnoreCase))
-            {
-                var colon = trimmed.IndexOf(':');
-                return colon >= 0 ? trimmed[(colon + 1)..].Trim() : trimmed;
-            }
-        }
-
-        return "";
-    }
-
-    private static string NextRunLine(string query)
-    {
-        foreach (var line in query.Split('\n'))
-        {
-            var trimmed = line.Trim();
-            if (trimmed.StartsWith("Next Run Time", StringComparison.OrdinalIgnoreCase))
-            {
-                var colon = trimmed.IndexOf(':');
-                return colon >= 0 ? trimmed[(colon + 1)..].Trim() : trimmed;
-            }
-        }
-
-        return "";
-    }
-
     /// <summary>
     /// Opens the tray menu and photographs it. A tray whose words are tested and whose look has never been seen is a
     /// tray that can be right in strings and wrong in layout; this is one attempt at looking, and if the menu will not
@@ -4640,6 +4587,7 @@ public sealed class MainForm : Form
         {
             report["libraryNoteShown"] = "unreadable: " + ex.Message;
         }
+        report["scheduleNext"] = _scheduleNext.ToDictionary(kv => kv.Key, kv => kv.Value);
         report["missedExamined"] = _missedExamined;
         report["missedFound"] = _missedFound.ToArray();
         report["missedSaid"] = _missedSaid.ToArray();

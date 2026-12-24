@@ -1168,11 +1168,33 @@ program has never judged it, which is the state of anyone who has just installed
 once, naming the time and the skill, and the second look at the same timetable says nothing. The Arabic window finds the
 same missed run and holds the sentence, and the report says so.
 
-A limit this check cannot reach: `schtasks` prints its field names in the machine's own language, and this reads
-`Last Run Time` and `Start Date` in English. On a Windows that says those words differently the program cannot tell a
-timetable it never ran from one it cannot read, so it reports the skill as unreadable (`missedUnreadable`) instead of
-claiming nothing was missed. The next-run line on the card has the same limit and has had it since it was written; the
-fix for both is the same and is not in this change.
+### Reading Windows instead of reading what Windows prints
+
+The first version of the missed-run reading, and the next-run line on every card before it, matched words out of
+`schtasks`: "Last Run Time", "Next Run Time", "Start Date", "Task To Run". Those are English words that Windows
+translates. On a machine that says them in French or Arabic the match finds nothing, and nothing is exactly what a
+timetable that never ran looks like - so the window would show no next run at all, and a missed run would stay quiet on
+precisely the machines this program was written for. It had never been noticed because the machine it is proved on
+speaks English.
+
+None of those facts is read out of a printed word any more. The definition - the start boundary, the command, the
+arguments, the days of a weekly trigger, whether the task is switched on - comes from the task's own XML, where element
+names are fixed whatever the machine's language. The state - when Windows last ran it, and when it will run next - comes
+from the scheduler's own object model, which hands back dates as dates rather than as a sentence in the local language.
+`TaskFacts.FromDefinition` is the whole of the first half and is held to a real definition in the tests, including the
+two facts that are easy to get wrong: a task that runs a COM handler has no command, and the `Enabled` that matters is
+the one under `Settings` rather than the one inside the trigger.
+
+Two facts are kept apart on purpose. A task Windows has never run and a last-run time the object model refused are not
+the same fact, and only the first is a reason to tell somebody their run did not happen; the second is reported as
+unreadable (`missedUnreadable`) rather than counted as silence. The program's own tests and the installed check both hold
+that line.
+
+What this does not do: it does not prove the French or Arabic machine, because the runner speaks English and `schtasks`
+takes its language from the operating system, not from a culture setting. What it does instead is remove the words from
+the path, and prove on the runner that the values arrive from the XML and from the object model - the next-run line on
+the card, the start boundary the missed-run rule uses, and the command line the reconciliation reads. A language can
+change a word; it cannot change an element name or a date value.
 
 ## A machine without the WebView2 runtime
 

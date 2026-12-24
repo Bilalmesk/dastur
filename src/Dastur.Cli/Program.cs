@@ -442,8 +442,10 @@ public static partial class Program
         var libraries = scheduler.TaskLibraries().ToDictionary(t => t.SkillId, t => (t.Library, t.Exists));
         foreach (var id in all)
         {
-            var next = scheduler.QueryVerbose(id) ?? "";
-            var when = next.Split('\n').FirstOrDefault(l => l.Contains("Next Run Time", StringComparison.OrdinalIgnoreCase))?.Trim() ?? "";
+            var facts = scheduler.Facts(id);
+            var when = facts.NextRunKnown && facts.NextRun is { } next
+                ? "Next Run Time: " + next.ToString("G", System.Globalization.CultureInfo.CurrentCulture)
+                : "";
             var (libraryPath, exists) = libraries.TryGetValue(id, out var known) ? known : (null, true);
             var where = libraryPath is null ? "" : $"   in {libraryPath}{(exists ? "" : "   (that folder is not there)")}";
             Console.WriteLine($"  {id}{(orphans.Contains(id) ? "   (the skill is gone)" : "")}{(when.Length > 0 ? "   " + when : "")}{where}");

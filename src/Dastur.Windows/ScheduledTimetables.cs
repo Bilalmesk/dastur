@@ -40,7 +40,7 @@ public static class ScheduledTimetables
         foreach (var (id, when) in library.ReadIndex().Schedules)
         {
             examined++;
-            if (scheduler.Query(id) is not null) continue;
+            if (scheduler.Facts(id).Found) continue;
             try
             {
                 var spec = ScheduleSpec.FromProse(when);
