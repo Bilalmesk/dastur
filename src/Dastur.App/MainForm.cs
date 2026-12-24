@@ -5,6 +5,7 @@ using Dastur.Core.Library;
 using Dastur.Core.Learning;
 using Dastur.Core.Store;
 using Dastur.Core.Input;
+using Dastur.Core.Schedules;
 using Dastur.Core.Model;
 using Dastur.Core.Replay;
 using Dastur.Core.Targeting;
@@ -152,6 +153,13 @@ public sealed class MainForm : Form
     private string _updateOpened = "";
 
     private string? _notifiedSkillId;
+
+    /// <summary>What the last look at the timetables found, for the report: how many were judged, and what came of it.</summary>
+    private int _missedExamined;
+    private readonly List<string> _missedFound = new();
+    private readonly List<string> _missedSaid = new();
+    private readonly List<string> _missedUnreadable = new();
+    private int _missedHeldForReview;
     private bool _editDone;
 
     /// <summary>Whether a place was read from this library when the window opened, and whether the person has moved or
@@ -1326,6 +1334,14 @@ public sealed class MainForm : Form
                         }
 
                         _library.UpdateIndex(index => index.Schedules[id] = spec.Describe());
+                        // Made a moment ago, so its most recent due time is the next occurrence rather than a run that
+                        // did not happen - recorded before anything looks at it.
+                        try
+                        {
+                            if (MissedRun.MostRecentDue(spec, DateTime.Now) is { } made)
+                                MissedRunStore.Load().Record(id, made);
+                        }
+                        catch { }
                         ReadScheduleTimes();
                         Post(new { type = "scheduled", id, ok = true, when = spec.Describe() });
                     }
@@ -1872,6 +1888,73 @@ public sealed class MainForm : Form
         }
         _bridge.HotkeyProblems = _hotkeyProblems;
         _bridge.ScheduleNext = _scheduleNext;
+        NoticeMissedRuns(scheduler);
+    }
+
+    /// <summary>
+    /// Tells the person, once, about a scheduled run that Windows never started - the machine was off or asleep at
+    /// the time, so no run existed to fail, no record was written, and nothing else in the program can know. Windows'
+    /// own record of the task is the only witness: when it last ran the task, against when the schedule was due.
+    ///
+    /// The sentence is English until its Arabic is reviewed, so an Arabic window is told nothing rather than told in
+    /// English: a half-translated sentence in the one place a person reads when something did not happen is worse than
+    /// the silence, which at least they can act on by opening the window on the skill. The count of what was held is in
+    /// the report, so this is a decision the evidence shows rather than a gap it hides.
+    /// </summary>
+    private void NoticeMissedRuns(WindowsScheduler scheduler)
+    {
+        // Not reset per look: the page asks for its state more than once, and a report that only remembers the last
+        // look would say the warning was never given because the second look had nothing new to say.
+        var examined = 0;
+
+        MissedRunStore store;
+        try { store = MissedRunStore.Load(); }
+        catch { return; }
+
+        IReadOnlyDictionary<string, string> schedules;
+        try { schedules = _library.ReadIndex().Schedules; }
+        catch { return; }
+
+        foreach (var skill in _library.List())
+        {
+            if (!schedules.TryGetValue(skill.Id, out var prose)) continue;
+            ScheduleSpec spec;
+            try { spec = ScheduleSpec.FromProse(prose); }
+            catch { continue; }
+
+            examined++;
+            var verbose = scheduler.QueryVerbose(skill.Id);
+            if (!WindowsScheduler.LastRunIn(verbose, out var lastRun))
+            {
+                // Not the same fact as "it never ran": this machine's scheduler does not say it in words this program
+                // reads. Named in the report rather than counted as nothing to report.
+                _missedUnreadable.Add(skill.Id);
+                continue;
+            }
+
+            var now = DateTime.Now;
+            var due = MissedRun.Missed(spec, lastRun, WindowsScheduler.StartDateIn(verbose), now);
+            if (due is not { } when) continue;
+            if (store.Accounted(skill.Id) is { } accounted && accounted >= when) continue;
+
+            // Judged either way: a due time is said once, and never looked at again.
+            try { store.Record(skill.Id, when); } catch { }
+            _missedFound.Add($"{skill.Id} at {when.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)}");
+
+            if (_lang == "ar")
+            {
+                _missedHeldForReview++;
+                continue;
+            }
+
+            var sentence = MissedRun.Sentence(skill.Name, when, now);
+            _missedSaid.Add(sentence);
+            _notifiedSkillId = skill.Id;
+            try { _tray.ShowBalloonTip(8000, "A skill did not run", sentence, ToolTipIcon.Warning); }
+            catch { }
+        }
+
+        _missedExamined = Math.Max(_missedExamined, examined);
     }
 
     /// <summary>The "Next Run Time:" line of a scheduled task, in the few words a card can show.</summary>
@@ -4557,6 +4640,11 @@ public sealed class MainForm : Form
         {
             report["libraryNoteShown"] = "unreadable: " + ex.Message;
         }
+        report["missedExamined"] = _missedExamined;
+        report["missedFound"] = _missedFound.ToArray();
+        report["missedSaid"] = _missedSaid.ToArray();
+        report["missedUnreadable"] = _missedUnreadable.ToArray();
+        report["missedHeldForReview"] = _missedHeldForReview;
         lock (_timetableNotes)
         {
             report["timetablesExamined"] = _timetableExamined;

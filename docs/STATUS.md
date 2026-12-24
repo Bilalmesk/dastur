@@ -1128,6 +1128,52 @@ the orphan off Windows' scheduler, and Windows agrees it is gone`; `delete said 
 library` and `delete-probe: its timetable is off Windows' scheduler`; `uninstalling took every one of Dastur's timetables
 off Windows' scheduler`; and `the reinstall put the library's timetable back: Windows has Dastur\notepad-note again`.
 
+## A run that never happened
+
+Every other failure leaves something behind. A run that failed wrote a record with a reason; a run that was refused wrote
+a line saying so; a run that was stopped recorded `paused`. A run Windows never started leaves nothing at all - the
+machine was off or asleep at 09:00, so no program ran, no file was written, and no part of Dastur's own bookkeeping can
+know. The shelf goes on showing yesterday's run and tomorrow's next, which is exactly what a shelf looks like when
+everything is fine. That is the worst shape a fault can have: the person's belief that their work is being done, and
+nothing anywhere to contradict it.
+
+The only witness is Windows' own record of the task. The window now reads two facts from it - the last time Windows ran
+the task, and the day the timetable itself began - and compares them with the schedule the library holds. When a due
+time has passed by more than ten minutes, the timetable began before that day, and Windows never ran it, the person is
+told once, in a sentence that names the skill, the time and the only thing it can be:
+
+> `notepad note did not run at 09:00 today: Windows never started it. That happens when the machine was off or asleep,
+> or when nobody was signed in.`
+
+Clicking the warning opens the window on the skill, where Run is the offer to do it now. It is said once because the due
+time is recorded as judged in the program's own folder (`%LOCALAPPDATA%\Dastur\missed-runs.json`), not in the person's
+library: a warning that returns every time the window opens is a warning people learn to close without reading, and a
+library that is copied to another machine should not carry this program's memory of what it has said.
+
+Three decisions are in the code rather than in a comment somewhere:
+
+- **An interval schedule is not judged.** A skill that runs every hour and was missed has another run within the hour, so
+  there is nothing the person would do differently. A daily or a weekly one is a whole day or week away, which is why
+  those two are the shapes worth a sentence.
+- **A timetable made today is not a run that did not happen.** A person who sets "every day at 09:00" at half past nine
+  would otherwise be told, seconds later, that the 09:00 run was missed - accusing the program of missing something they
+  had not asked for yet. Windows' own start date answers it, and the program also writes down the due time it just made.
+- **The Arabic window is told nothing, for now.** The sentence has no Arabic until it is reviewed, and a half-translated
+  warning in the one place a person looks when something did not happen is worse than the silence. The report counts what
+  was held (`missedHeldForReview`), so this is a decision the evidence shows rather than a gap it hides.
+
+Proved on the installed app: the check makes a timetable at a time of day at least two hours behind now with Windows' own
+start date three days back, so the run it is about has passed whenever the check runs; Windows has never run it; and the
+program has never judged it, which is the state of anyone who has just installed this version. The window then says it
+once, naming the time and the skill, and the second look at the same timetable says nothing. The Arabic window finds the
+same missed run and holds the sentence, and the report says so.
+
+A limit this check cannot reach: `schtasks` prints its field names in the machine's own language, and this reads
+`Last Run Time` and `Start Date` in English. On a Windows that says those words differently the program cannot tell a
+timetable it never ran from one it cannot read, so it reports the skill as unreadable (`missedUnreadable`) instead of
+claiming nothing was missed. The next-run line on the card has the same limit and has had it since it was written; the
+fix for both is the same and is not in this change.
+
 ## A machine without the WebView2 runtime
 
 The window is a WebView2, and that runtime is the one thing Dastur needs that Windows may not have. Without it the
@@ -1962,7 +2008,7 @@ sentences, and which brand the tray carries.
 
 ## Waiting for a decision
 
-Six things, all Arabic wording, all waiting for Bilal in one pass. Nothing here is written into the window before he
+Seven things, all Arabic wording, all waiting for Bilal in one pass. Nothing here is written into the window before he
 answers, and the drafts went to him with the two pictures:
 
 1. The **five rule names** in the decision line (`3 · description · 95%`): geometry, description, window, shape, model.
@@ -1971,6 +2017,9 @@ answers, and the drafts went to him with the two pictures:
    around it would make it a sentence.
 3. **"no control matched"** - a step that looked and found nothing says it in English, because there is no Arabic for it
    yet.
+4. **The missed-run warning**: the sentence `did not run at 09:00 today: Windows never started it...` and the title it
+   arrives under. It is written, it is proved on Windows, and it is held out of the Arabic window until he has read it -
+   which is why an Arabic window is told nothing about a missed run today.
 
 Everything else in that panel is the table's now: the step headings, the assertions, the note under a step, and the
 words around the literals in the found line.

@@ -1695,6 +1695,122 @@ jobs:
             [void](Wait-Until { $secondProc.HasExited } "the second library's window to end" -TimeoutMs 10000 -PollMs 250)
             Remove-Item $noteOne, $noteTwo, (Join-Path $env:RUNNER_TEMP "note-a"), (Join-Path $env:RUNNER_TEMP "note-b") -Recurse -Force -ErrorAction SilentlyContinue
 
+            # A scheduled run Windows never started. The machine was off or asleep at the time, so nothing ran, nothing
+            # failed and nothing wrote a record: no part of the program's own bookkeeping can know. The only witness is
+            # Windows' record of the task - when it last ran it against when the schedule was due - and the window has to
+            # read that and say it, once.
+            Say "a scheduled run Windows never started"
+            $missedLib = Join-Path $env:RUNNER_TEMP "missed-skills"
+            Remove-Item $missedLib -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Path $missedLib | Out-Null
+            $missedCopy = Get-Content (Join-Path $defaultSkills "notepad-note.json") -Raw | ConvertFrom-Json
+            $missedCopy.id = "missed-probe"
+            $missedCopy.name = "missed-probe"
+            $missedCopy | ConvertTo-Json -Depth 40 | Set-Content -Path (Join-Path $missedLib "missed-probe.json") -Encoding utf8
+
+            # A time of day at least two hours behind now, so the run it is about is a run that has passed whatever hour
+            # this check happens to run at - and far enough past to be judged rather than read as one in progress.
+            $missedAt = "21:00"
+            foreach ($hour in @(21, 17, 13, 9, 5, 1)) {
+              if ($hour -le ((Get-Date).Hour - 2)) { $missedAt = "{0:00}:00" -f $hour; break }
+            }
+            $missedStart = (Get-Date).AddDays(-3).ToString("MM/dd/yyyy")
+
+            # The timetable through the program's own command line, so its library index and the task agree; then the task
+            # is remade with Windows' own start date three days back, which is the fact that says "this timetable existed
+            # before the run it missed" rather than "somebody made it a minute ago".
+            & $cli schedule missed-probe "daily $missedAt" --library $missedLib | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "the check could not give a skill a timetable, so there is no missed run to find" }
+            & schtasks.exe /Create /F /TN "Dastur\missed-probe" /TR "`"$cli`" run `"missed-probe`" --library `"$missedLib`" --trigger schedule" /SC DAILY /ST $missedAt /SD $missedStart | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "the check could not remake the timetable with a start date in the past" }
+            $missedQuery = & schtasks.exe /Query /TN "Dastur\missed-probe" /FO LIST /V
+            $missedLastRun = (($missedQuery | Where-Object { $_ -match "^Last Run Time" }) -join "").Trim()
+            Say "a timetable at $missedAt from $missedStart, never run: Windows says '$missedLastRun'"
+
+            # The program has never judged this timetable, which is the state of anyone who has just installed this version.
+            Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\missed-runs.json") -Force -ErrorAction SilentlyContinue
+
+            $missedLook = Join-Path $env:RUNNER_TEMP "selftest-missed"
+            Remove-Item "$missedLook.json" -ErrorAction SilentlyContinue
+            $missedProc = Start-Process -FilePath $exe -ArgumentList $missedLib, "--shown", $missedLook -PassThru
+            if (-not (Wait-Until { Test-Path "$missedLook.json" } "the window on the library with the missed run to draw" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $missedProc.HasExited) { $missedProc.Kill() }
+              throw "the window never drew, so whether it noticed the missed run could not be read"
+            }
+            $missedSaid = Get-Content "$missedLook.json" -Raw | ConvertFrom-Json
+            # A list with one thing in it arrives as that thing, and an index into a string is a character: the lists are
+            # taken as lists before anything is read out of them.
+            $missedFoundList = @($missedSaid.missedFound)
+            $missedSaidList = @($missedSaid.missedSaid)
+            Say "the window looked at $($missedSaid.missedExamined) timetable(s), found $($missedFoundList.Count), said $($missedSaidList.Count): '$($missedSaidList -join ' | ')'"
+            if ($missedSaid.missedExamined -lt 1) {
+              throw "the window judged no timetable at all, so this check proved nothing: the library holds one scheduled skill"
+            }
+            if ($missedFoundList.Count -lt 1) {
+              throw "a timetable that Windows never ran at $missedAt, from $missedStart, was not noticed: found '$($missedFoundList -join ', ')'"
+            }
+            if ($missedSaidList.Count -ne 1) {
+              throw "the missed run was found and said $($missedSaidList.Count) time(s) rather than once: '$($missedSaidList -join ' | ')'"
+            }
+            if ($missedSaidList[0] -notmatch "did not run at $([regex]::Escape($missedAt))") {
+              throw "the sentence does not name the time the run was due: $($missedSaidList[0])"
+            }
+            if ($missedSaidList[0] -notmatch "missed-probe") {
+              throw "the sentence does not name the skill: $($missedSaidList[0])"
+            }
+            if ($missedSaidList[0] -notmatch "never started it") {
+              throw "the sentence does not say what happened: $($missedSaidList[0])"
+            }
+            if (-not $missedProc.HasExited) { $missedProc.Kill() }
+            [void](Wait-Until { $missedProc.HasExited } "the window on the missed run to end" -TimeoutMs 10000 -PollMs 250)
+
+            # Once. The second look at the same timetable is a look at something already judged, and a warning that comes
+            # back every time the window opens is a warning people learn to close without reading.
+            $missedAgain = Join-Path $env:RUNNER_TEMP "selftest-missed-again"
+            Remove-Item "$missedAgain.json" -ErrorAction SilentlyContinue
+            $againProc = Start-Process -FilePath $exe -ArgumentList $missedLib, "--shown", $missedAgain -PassThru
+            if (-not (Wait-Until { Test-Path "$missedAgain.json" } "the second window on the missed run to draw" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $againProc.HasExited) { $againProc.Kill() }
+              throw "the second window never drew, so whether the warning repeats could not be read"
+            }
+            $againSaid = Get-Content "$missedAgain.json" -Raw | ConvertFrom-Json
+            $againSaidList = @($againSaid.missedSaid)
+            Say "the second look at the same timetable said $($againSaidList.Count) thing(s) about $(@($againSaid.missedFound).Count) found"
+            if ($againSaid.missedExamined -lt 1) { throw "the second look judged no timetable, so it says nothing about whether the warning repeats" }
+            if ($againSaidList.Count -ne 0) {
+              throw "the same missed run was said again on the next look: '$($againSaidList -join ' | ')'"
+            }
+            if (-not $againProc.HasExited) { $againProc.Kill() }
+            [void](Wait-Until { $againProc.HasExited } "the second window on the missed run to end" -TimeoutMs 10000 -PollMs 250)
+
+            # And the Arabic window, which is told nothing rather than told in English: the sentence has no Arabic until
+            # it is reviewed, and a half-translated warning is worse than the silence. The report counts what was held, so
+            # this is a decision the evidence shows rather than a gap it hides.
+            Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\missed-runs.json") -Force -ErrorAction SilentlyContinue
+            $missedArLook = Join-Path $env:RUNNER_TEMP "selftest-missed-ar"
+            Remove-Item "$missedArLook.json" -ErrorAction SilentlyContinue
+            $missedArProc = Start-Process -FilePath $exe -ArgumentList $missedLib, "--shown", $missedArLook, "--lang", "ar" -PassThru
+            if (-not (Wait-Until { Test-Path "$missedArLook.json" } "the Arabic window on the missed run to draw" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $missedArProc.HasExited) { $missedArProc.Kill() }
+              throw "the Arabic window never drew, so what it says about a missed run could not be read"
+            }
+            $missedArSaid = Get-Content "$missedArLook.json" -Raw | ConvertFrom-Json
+            $missedArFoundList = @($missedArSaid.missedFound)
+            $missedArSaidList = @($missedArSaid.missedSaid)
+            Say "the Arabic window found $($missedArFoundList.Count) missed run(s), held $($missedArSaid.missedHeldForReview) for review, said $($missedArSaidList.Count)"
+            if ($missedArFoundList.Count -lt 1) { throw "the Arabic window did not find the missed run, so it proves nothing about what it says" }
+            if ($missedArSaidList.Count -ne 0) {
+              throw "the Arabic window said an English sentence about a missed run: '$($missedArSaidList -join ' | ')'"
+            }
+            if ($missedArSaid.missedHeldForReview -ne 1) {
+              throw "the Arabic window found the missed run and did not record that it held the sentence: held $($missedArSaid.missedHeldForReview)"
+            }
+            if (-not $missedArProc.HasExited) { $missedArProc.Kill() }
+            [void](Wait-Until { $missedArProc.HasExited } "the Arabic window on the missed run to end" -TimeoutMs 10000 -PollMs 250)
+            Remove-Item $missedLib -Recurse -Force -ErrorAction SilentlyContinue
+            & schtasks.exe /Delete /F /TN "Dastur\missed-probe" | Out-Null
+            Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\missed-runs.json") -Force -ErrorAction SilentlyContinue
+
             # And the other shape of the same thing: a library folder that moves. Every timetable it created names the
             # folder it was made in, so moving the folder leaves Windows firing tasks at a path with nothing in it. The
             # library is still a library wherever it is, so the window repoints them - and says it did.

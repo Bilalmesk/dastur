@@ -313,6 +313,12 @@ public static partial class Program
         }
 
         library.UpdateIndex(index => index.Schedules[id] = spec.Describe());
+        // Made a moment ago: its most recent due time is the next occurrence, not a run that did not happen, and the
+        // window must not tell the person about a run they scheduled a second ago.
+        if (Dastur.Core.Schedules.MissedRun.MostRecentDue(spec, DateTime.Now) is { } made)
+        {
+            try { Dastur.Core.Schedules.MissedRunStore.Load().Record(id, made); } catch { }
+        }
         Console.WriteLine($"{id}: {detail}");
         return 0;
     }

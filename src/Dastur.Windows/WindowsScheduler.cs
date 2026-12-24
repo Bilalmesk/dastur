@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Dastur.Core.Input;
 
 namespace Dastur.Windows;
@@ -157,6 +158,53 @@ public sealed class WindowsScheduler
     {
         var (ok, output) = Run(new List<string> { "/Query", "/TN", TaskName(skillId), "/FO", "LIST", "/V" });
         return ok ? output : null;
+    }
+
+    /// <summary>
+    /// When Windows last ran this skill's task, and whether it could be read at all.
+    ///
+    /// Windows writes the last run time into the verbose listing, and writes 11/30/1999 for a task it has never run -
+    /// a placeholder, not a date, so it is read as "never". The two answers are kept apart: a listing this program
+    /// cannot read (Windows' own words are translated on a non-English machine) is not the same fact as a task that
+    /// never ran, and calling one the other is how a missed run stays quiet on exactly the machines that need it.
+    /// </summary>
+    public static bool LastRunIn(string? verbose, out DateTime? when)
+    {
+        when = null;
+        if (string.IsNullOrWhiteSpace(verbose)) return false;
+        foreach (var line in verbose!.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (!trimmed.StartsWith("Last Run Time", StringComparison.OrdinalIgnoreCase)) continue;
+            var parts = trimmed.Split(':', 2);
+            if (parts.Length != 2) return false;
+            var text = parts[1].Trim();
+            if (!DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var parsed) &&
+                !DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed))
+                return false;
+            when = parsed.Year < 2000 ? null : parsed;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>The day the timetable itself began, from Windows' own "Start Date", or null when it is not there.</summary>
+    public static DateTime? StartDateIn(string? verbose)
+    {
+        if (string.IsNullOrWhiteSpace(verbose)) return null;
+        foreach (var line in verbose!.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (!trimmed.StartsWith("Start Date", StringComparison.OrdinalIgnoreCase)) continue;
+            var parts = trimmed.Split(':', 2);
+            if (parts.Length != 2) return null;
+            var text = parts[1].Trim();
+            if (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var parsed) ||
+                DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed))
+                return parsed;
+            return null;
+        }
+        return null;
     }
 
     /// <summary>The same query, with what schtasks said either way: a failed query is a fact worth reporting.</summary>
