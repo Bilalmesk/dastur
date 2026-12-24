@@ -136,6 +136,52 @@ public sealed class ScheduleSpec
         _ => $"every {EveryMinutes} minutes",
     };
 
+    /// <summary>
+    /// The same schedule in the words the command line reads back - "daily 09:00", "weekly mon,thu 09:00", "every 60" -
+    /// so a timetable can be put back by copying a line out of the program rather than remembering its shape. The index
+    /// keeps the prose a person reads; this is the form a person types.
+    /// </summary>
+    public string ToInput() => Kind switch
+    {
+        "daily" => $"daily {At}",
+        "weekly" => $"weekly {string.Join(",", Days)} {At}",
+        _ => $"every {EveryMinutes}",
+    };
+
+    /// <summary>
+    /// A schedule from either form: the short one the command line reads ("daily 09:00") or the sentence the index keeps
+    /// and a card shows ("every day at 09:00"). The index holds the sentence, so anything that wants to put a timetable
+    /// back - an import onto a machine that has never had it - has to read the sentence.
+    /// </summary>
+    public static ScheduleSpec FromProse(string text)
+    {
+        var t = (text ?? "").Trim();
+        if (t.Length == 0) throw new ArgumentException("there is no schedule to read");
+
+        // The short form first: it parses as itself.
+        try { return Parse(t); } catch (ArgumentException) { }
+
+        if (t.StartsWith("every day at ", StringComparison.OrdinalIgnoreCase)) return Parse("daily " + t["every day at ".Length..]);
+        if (t.StartsWith("every ", StringComparison.OrdinalIgnoreCase) && t.EndsWith(" minutes", StringComparison.OrdinalIgnoreCase))
+            return Parse("every " + t["every ".Length..^" minutes".Length]);
+
+        if (t.StartsWith("every ", StringComparison.OrdinalIgnoreCase))
+        {
+            var rest = t["every ".Length..];
+            var at = rest.LastIndexOf(" at ", StringComparison.OrdinalIgnoreCase);
+            if (at > 0)
+            {
+                var days = rest[..at]
+                    .Replace(" and ", ",", StringComparison.OrdinalIgnoreCase)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(DayName);
+                return Parse($"weekly {string.Join(",", days)} {rest[(at + " at ".Length)..]}");
+            }
+        }
+
+        throw new ArgumentException($"\"{text}\" is not a schedule this can read");
+    }
+
     /// <summary>"Monday", "Monday and Thursday", "Monday, Wednesday and Friday": how a person says a set of days.</summary>
     private string SayDays()
     {

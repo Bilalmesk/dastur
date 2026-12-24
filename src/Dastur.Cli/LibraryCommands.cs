@@ -158,6 +158,23 @@ public static partial class Program
         var (added, skipped, problems) = LibraryArchive.Import(path, library, overwrite);
         Console.WriteLine($"added {added} skill(s), left {skipped} that were already there");
         foreach (var problem in problems) Console.WriteLine($"  not read: {problem}");
+
+        // A timetable is a task in Windows, not a line in the index. A library that came from another machine says "every
+        // day at 09:00" on the card while nothing on this machine will ever run it, which is the one thing a person
+        // moving their work cannot check for themselves. Say which ones, with the line that puts each back.
+        var index = library.ReadIndex();
+        var scheduler = new WindowsScheduler();
+        var missing = library.List()
+            .Where(s => index.Schedules.ContainsKey(s.Id))
+            .Where(s => scheduler.Query(s.Id) is null)
+            .ToList();
+        if (missing.Count > 0)
+        {
+            Console.WriteLine($"{missing.Count} skill(s) are on a timetable this machine does not have yet:");
+            foreach (var skill in missing)
+                Console.WriteLine($"  {skill.Name}: dastur schedule {skill.Id} \"{ScheduleSpec.FromProse(index.Schedules[skill.Id]).ToInput()}\"");
+        }
+
         return added > 0 || skipped > 0 ? 0 : 1;
     }
 

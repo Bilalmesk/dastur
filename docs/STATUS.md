@@ -2228,6 +2228,15 @@ runs, when and by what), each skill in it, and whether that skill is already in 
 ask, so a person handed a file from somewhere else had to import it to find out what was in it. Its first run is in
 flight, and the check around it reads the skill file's hash and the shelf's count on both sides of the look.
 
+A timetable is a task in Windows, not a line in the index. A library that came back out of an archive on a machine that
+has never had it says **every day at 09:00** on the card while nothing there will ever run it, and that is the one thing a
+person carrying their work cannot check for themselves. `dastur import` now looks: every skill with a timetable whose
+task is not on this machine is named, with the line that puts it back -
+`dastur schedule notepad-note "daily 09:00"`. The line is built from the sentence the card shows, which is a different
+form from the one the command line reads, so `ScheduleSpec.FromProse` reads either and seven engine tests hold the round
+trip. The installed check takes the task off the machine, imports, requires the import to notice and to print the line,
+then runs that line and requires the task to be back.
+
 A history record says where a step's picture was written, and that path is absolute. After a library comes back out of an
 archive - or after the runs folder is tidied - the record still names a picture that is gone, and the panel offered the
 button anyway because it asked whether the record had a path rather than whether the file was there. It asks the file
