@@ -3586,6 +3586,12 @@ public sealed class MainForm : Form
             //
             // Stop is read in the same script that presses Enter: the page shows it as the ask starts, and with no model
             // the answer arrives a few milliseconds later, so a separate read would always find it already gone.
+            // What the answer line said before the press. A line left over from an earlier leg reads exactly like an
+            // answer, and the run on checks/ask proved it: with the press removed, this leg read the model leg's
+            // sentence, found the word "kept" in it, and failed on a different assertion than the one that was true.
+            report["askStateBefore"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('askState')||{}).innerText || ''"), 200);
+            var before = (string)report["askStateBefore"]!;
             report["stopButtonWhileAsking"] = Trim(await AskFor(goal), 20);
 
             // A model working out a screen takes tens of seconds; the no-model answer is immediate.
@@ -3610,7 +3616,8 @@ public sealed class MainForm : Form
                 if (string.IsNullOrWhiteSpace(line)) continue;
 
                 // "Kept as \"...\"" and "It was not kept: ..." are both answers; "Working it out on the screen" is not.
-                var finished = line.Contains("kept", StringComparison.OrdinalIgnoreCase);
+                // And an answer has to be new: a line that was already there before the press is the previous leg's.
+                var finished = line.Contains("kept", StringComparison.OrdinalIgnoreCase) && !line.Equals(before, StringComparison.Ordinal);
                 if (!finished)
                 {
                     progress = line;
