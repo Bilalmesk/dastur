@@ -773,6 +773,9 @@ public sealed class MainForm : Form
 
                 // How long the window's own data took to build. This is the number that used to grow with the history:
                 // the state read every run of every skill, twice, to show three of them and fifty of them.
+                // BROKEN ON PURPOSE: the sentence is set when the library opens and taken away again before the page is
+                // ever told, which is how this really broke once - a value on a bridge that something later replaced.
+                _bridge.LibraryNote = "";
                 var stateClock = System.Diagnostics.Stopwatch.StartNew();
                 var stateJson = _bridge.State();
                 LastStateMs = (int)stateClock.ElapsedMilliseconds;
