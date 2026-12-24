@@ -1020,7 +1020,10 @@ Nothing is copied forward and nothing is searched for: the folder named is the o
 
 Proved on the installed app by opening two libraries in turn: the first with nothing remembered shows no line and its
 element is hidden; the second names the first folder, and the check reads that from the page rather than from the state
-the app handed over.
+the app handed over. The run that proved it (`280b704`) printed the page's own line for the second library: `note 'This
+library has no settings of its own, and the last one Dastur opened was at D:\a\_temp\note-a\skills.' hidden=false`.
+Before this commit that line had never once appeared in a run - every earlier report read `note ''`, and the reason was
+the fault described below, not the check.
 
 Two reds on the way to this one, and the cause was neither the page nor the cache. The state the window hands over is
 built by `UiBridge`, and the window **replaced that bridge** whenever it registered the hotkeys or read the schedule
@@ -1067,8 +1070,9 @@ does not, the timetable is reported rather than touched, because guessing which 
 person's timetable ends up running the wrong skill. `dastur tasks` prints the folder each timetable runs against and says
 when it is not there.
 
-Both are proved on the installed app: a named folder that is not there produces the sentence, `created=false` in the
-report, and no folder on disk, with the window photographed; and a library folder with a timetable in it is moved, the
+Both are proved on the installed app: a named folder that is not there produces the sentence - `There is no folder at
+this address, so Dastur did not open a library.` over the address it looked for, with the Close button drawn by the page,
+in a 620 by 420 window - `created=false` in the report, and no folder on disk, with the window photographed; and a library folder with a timetable in it is moved, the
 task is shown still naming the old path, and after the window opens on the new one the task's own command names the new
 path and not the old.
 
