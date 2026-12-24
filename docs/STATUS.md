@@ -2120,6 +2120,32 @@ the shelf says: مهارة واحدة
 Two Arabic questions are still the owner's and are untouched until he answers: whether "Ask" stays Latin inside Arabic
 sentences, and which brand the tray carries.
 
+## How these checks were proved able to fail
+
+A check that passes is worth what it would say if the thing it examines were broken. Reading the check does not answer
+that, so each new one was proved by breaking the program on purpose on a `checks/**` branch - never on main - and reading
+what the check said. The installer job runs on those branches for exactly this reason.
+
+| broken on purpose | what the check said |
+| --- | --- |
+| the missed-run rule counts a run Windows did as a run that did not happen (`checks/missed-run`) | `a timetable Windows ran at 12/24/2026 7:16:02 PM was reported as a run that did not happen: 'missed-probe at 2026-12-24T17:00'` |
+| the person's answer about starting with Windows ignored (`checks/startup`) | `a repair put the shortcut back after the person said no and the launch did not take it away: it did 'leave'` |
+| the Ask leg types into the box and never presses it (`checks/ask`) | `the window said nothing after Do it` |
+| nothing (main) | green: `the Arabic window found 1 missed run(s), held 1 for review, said 0` and `the same timetable after Windows ran it: judged 1, found 0, said 0` |
+
+The second pass of two of them is the part worth keeping. The first Ask mutation was red but on the wrong assertion: with
+the press removed, the leg read the line the *previous* leg had left on screen, found the word "kept" in it, and took it
+as this leg's answer - so the check was right to fail and wrong about why. The check now reads the answer line before the
+press and requires the answer to differ from it, and the mutation re-run fails at the line that is true. The first
+missed-run mutation was also red on the wrong assertion, because the run it was about had already happened earlier in the
+check; the legs were reordered and the mutation re-run fails on the sentence it names. Both of those were found by
+breaking the program, not by reading the check.
+
+Three checks were not broken this way, and are named rather than left out: the installer's own startup shortcut (breaking
+it means editing the MSI, which is the thing under test), the two-library note (same shape as the ones above and simply
+not run tonight), and the once-only rule for a missed run (breaking it would make the second look speak again, which is
+the assertion that exists for it).
+
 ## Waiting for a decision
 
 Seven things, all Arabic wording, all waiting for Bilal in one pass. Nothing here is written into the window before he
