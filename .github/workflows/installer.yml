@@ -1447,10 +1447,26 @@ jobs:
             if ($blindSaid -notmatch "dastur schedule notepad-note") {
               throw "the import did not print the line that puts the timetable back: $blindSaid"
             }
-            $putBack = (& $cli schedule notepad-note "daily 09:00" --library $defaultSkills 2>&1 | Out-String).Trim()
-            Say "the line the import printed said: $putBack"
+            # The line the import printed is the line that gets run - not one written here. The first version of this
+            # check ran "daily 09:00" of its own while the import had advised "weekly mon,thu 09:00", and the run passed
+            # while proving that a line nobody was told to type works. A check about advice has to follow the advice.
+            $advice = ($blindSaid -split "`n" | Where-Object { $_ -match 'dastur schedule (\S+) "([^"]+)"' } | Select-Object -First 1)
+            if (-not $advice) { throw "the import did not print a line to put the timetable back: $blindSaid" }
+            if ($advice -notmatch 'dastur schedule (\S+) "([^"]+)"') { throw "the line the import printed is not one a person can type: $advice" }
+            $adviceId = $Matches[1]
+            $adviceSpec = $Matches[2]
+            Say "the import advised: dastur schedule $adviceId \"$adviceSpec\""
+            # What the library says its timetable is, before the advice is run. Running the line must put back exactly
+            # this and not something near it.
+            $timetableBefore = (& $cli schedules --library $defaultSkills 2>&1 | Out-String).Trim()
+            $putBack = (& $cli schedule $adviceId $adviceSpec --library $defaultSkills 2>&1 | Out-String).Trim()
+            Say "running that line said: $putBack"
             if ($LASTEXITCODE -ne 0) { throw "the line the import printed did not put the timetable back: $putBack" }
-            if (-not (& schtasks /Query /TN "Dastur\notepad-note" 2>&1 | Out-String).Trim()) {
+            $timetableAfter = (& $cli schedules --library $defaultSkills 2>&1 | Out-String).Trim()
+            if ($timetableAfter -ne $timetableBefore) {
+              throw "running the line the import printed changed the timetable: it was '$timetableBefore' and is now '$timetableAfter'"
+            }
+            if (-not (& schtasks /Query /TN "Dastur\$adviceId" 2>&1 | Out-String).Trim()) {
               throw "the timetable was not back on this machine after the line the import printed"
             }
             Say "the import named the timetable this machine was missing, and the line it printed put it back"

@@ -2242,7 +2242,12 @@ task is not on this machine is named, with the line that puts it back -
 `dastur schedule notepad-note "daily 09:00"`. The line is built from the sentence the card shows, which is a different
 form from the one the command line reads, so `ScheduleSpec.FromProse` reads either and seven engine tests hold the round
 trip. The installed check takes the task off the machine, imports, requires the import to notice and to print the line,
-then runs that line and requires the task to be back.
+then runs **the line it printed** and requires the timetable the library had to be back and the task with it.
+
+That last sentence was not true of the first version of the check: it ran a line of its own (`daily 09:00`) while the
+import had advised `weekly mon,thu 09:00`, and the run passed while proving that a line nobody was told to type works.
+It reads the advice out of the import's own output now, runs exactly that, and requires the library's timetable to be
+unchanged by running it - the third time tonight a check passed while proving something next to the thing it claimed.
 
 A history record says where a step's picture was written, and that path is absolute. After a library comes back out of an
 archive - or after the runs folder is tidied - the record still names a picture that is gone, and the panel offered the
