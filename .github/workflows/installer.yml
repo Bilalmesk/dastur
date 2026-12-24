@@ -756,6 +756,48 @@ jobs:
             }
             Say "the running window is nothing wider than the view, and that measurement caught a 2000px element put in it on purpose"
 
+            # The decision line, on an Arabic screen whose run has finished, and read before the live window below
+            # because it is the stronger read. The five rule names in that line are the window's words now, and a rule
+            # name that slipped back to English has to fail here, naming the line. The card this runs has never run: the
+            # panel keeps the decisions of the last run, and running a skill that has already run found a decision line
+            # already on the screen - the first version of this check passed in 2 ms that way, a count of one that was
+            # already one. So the card is a copy under an id of its own, the panel is read before the run (it has to be
+            # zero) and after it (it has to be at least one), and a zero fails rather than passing on a match that never
+            # happened.
+            Say "running the shelf's skill to the end in the Arabic window, and reading the panel after it"
+            $panelAr = Join-Path $env:RUNNER_TEMP "selftest-panel-ar.png"
+            $panelArReport = "$panelAr.json"
+            Remove-Item $panelArReport -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $panelAr, "--panel-after-run", "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path $panelArReport)) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path $panelArReport)) { throw "the app never wrote the report for the finished run in the Arabic window" }
+            $panelArSaid = Get-Content $panelArReport -Raw
+            Say "the Arabic window after a finished run said: $panelArSaid"
+            $panelArJson = $panelArSaid | ConvertFrom-Json
+            $decidedLines = [int]$panelArJson.decisionLines
+            # The check's own setup, before its answer: the card it ran had never run, so its panel had no decision line
+            # to find. If it had one, the count after the run is a line left over from something else and proves nothing.
+            if ($panelArJson.panelLinesBeforeRun -ne "0") {
+              throw "the card this check ran showed $($panelArJson.panelLinesBeforeRun) decision line(s) before the run, so the count after it would not be this run's"
+            }
+            if ($panelArJson.panelChosen -eq "nothing chosen" -or [string]::IsNullOrWhiteSpace($panelArJson.panelChosen)) {
+              throw "no card was chosen in the Arabic window, so the panel read was not of the skill this check ran: '$($panelArJson.panelChosen)'"
+            }
+            if ($decidedLines -lt 1) {
+              throw "the panel under the finished run in the Arabic window was read for $decidedLines decision line(s), so nothing there says the five rule names are in Arabic: '$($panelArJson.panelEnglish)' - what the run left was '$($panelArJson.panelRunSaid)'"
+            }
+            if ($panelArJson.panelEnglish -notmatch "^ok:[1-9][0-9]*\+[1-9][0-9]*$") {
+              throw "the panel under the finished run in the Arabic window is not in Arabic, or was not measured: $($panelArJson.panelEnglish)"
+            }
+            if ($panelArJson.decisionLineSays -notmatch "[\u0600-\u06FF]") {
+              throw "the decision line under the finished run has no Arabic letter in it: '$($panelArJson.decisionLineSays)'"
+            }
+            if ($panelArJson.decisionLineSays -match "[A-Za-z]{3,}") {
+              throw "the decision line under the finished run still carries an English word: '$($panelArJson.decisionLineSays)'"
+            }
+            Say "the decision line under a finished run in the Arabic window reads '$($panelArJson.decisionLineSays)', and the panel token is $($panelArJson.panelEnglish) - $decidedLines decision line(s) read"
+
             # The same window in Arabic, with a run in it: the two lines under each step - the note and the line saying
             # what the step found - used to be sentences the engine built in English ("... in notepad at 112,155
             # 752x437", "repaired by the healer"), printed inside an Arabic panel whose Arabic was already in the table
@@ -801,46 +843,6 @@ jobs:
             }
             Say "the Arabic running window is nothing wider than the view, and that measurement caught a 2000px element in it on purpose"
 
-            # The decision line, on an Arabic screen whose run has finished. The live window above has a run still going,
-            # and a run still going has no decision line under it: the token there counts the found lines and answers
-            # "ok:2+0" about the decisions, which is a count of zero and therefore a read of nothing. The five rule names
-            # in that line are the window's words now, and the only screen that can show them is one whose run ended.
-            # So the run a person starts from the card is started here, the panel is read only after it has finished, and
-            # the count of decision lines read has to be at least one - a zero fails the run rather than passing on a
-            # match that never happened.
-            Say "running the shelf's skill to the end in the Arabic window, and reading the panel after it"
-            $panelAr = Join-Path $env:RUNNER_TEMP "selftest-panel-ar.png"
-            $panelArReport = "$panelAr.json"
-            Remove-Item $panelArReport -ErrorAction SilentlyContinue
-            Start-Process -FilePath $exe -ArgumentList "--selftest", $panelAr, "--panel-after-run", "--lang", "ar" | Out-Null
-            $deadline = (Get-Date).AddSeconds(240)
-            while ((Get-Date) -lt $deadline -and -not (Test-Path $panelArReport)) { Start-Sleep -Seconds 2 }
-            if (-not (Test-Path $panelArReport)) { throw "the app never wrote the report for the finished run in the Arabic window" }
-            $panelArSaid = Get-Content $panelArReport -Raw
-            Say "the Arabic window after a finished run said: $panelArSaid"
-            $panelArJson = $panelArSaid | ConvertFrom-Json
-            $decidedLines = [int]$panelArJson.decisionLines
-            # The check's own setup, before its answer: the card it ran had never run, so its panel had no decision line
-            # to find. If it had one, the count after the run is a line left over from something else and proves nothing.
-            if ($panelArJson.panelLinesBeforeRun -ne "0") {
-              throw "the card this check ran showed $($panelArJson.panelLinesBeforeRun) decision line(s) before the run, so the count after it would not be this run's"
-            }
-            if ($panelArJson.panelChosen -eq "nothing chosen" -or [string]::IsNullOrWhiteSpace($panelArJson.panelChosen)) {
-              throw "no card was chosen in the Arabic window, so the panel read was not of the skill this check ran: '$($panelArJson.panelChosen)'"
-            }
-            if ($decidedLines -lt 1) {
-              throw "the panel under the finished run in the Arabic window was read for $decidedLines decision line(s), so nothing there says the five rule names are in Arabic: '$($panelArJson.panelEnglish)' - what the run left was '$($panelArJson.panelRunSaid)'"
-            }
-            if ($panelArJson.panelEnglish -notmatch "^ok:[1-9][0-9]*\+[1-9][0-9]*$") {
-              throw "the panel under the finished run in the Arabic window is not in Arabic, or was not measured: $($panelArJson.panelEnglish)"
-            }
-            if ($panelArJson.decisionLineSays -notmatch "[\u0600-\u06FF]") {
-              throw "the decision line under the finished run has no Arabic letter in it: '$($panelArJson.decisionLineSays)'"
-            }
-            if ($panelArJson.decisionLineSays -match "[A-Za-z]{3,}") {
-              throw "the decision line under the finished run still carries an English word: '$($panelArJson.decisionLineSays)'"
-            }
-            Say "the decision line under a finished run in the Arabic window reads '$($panelArJson.decisionLineSays)', and the panel token is $($panelArJson.panelEnglish) - $decidedLines decision line(s) read"
             # And the header's buttons, in a mirrored row: the end of the row is the left one here, so a measurement that
             # assumed the right edge would read the wrong side and call it clean.
             if ([Math]::Abs([int]$liveArJson.headerActionsEnd) -gt 2) {
@@ -2630,9 +2632,10 @@ jobs:
     name: publish what the installer did into the repo
     # Two runs that finish close together publish at the same moment, and the loser's push is refused - which is how a
     # run whose checks all passed showed up red, and how its numbers were lost. One publisher per branch at a time.
-    concurrency:
-      group: publish-ci-installer-evidence
-      cancel-in-progress: false
+    # No concurrency group. It was there to stop two publishers losing a race, and it did that - but GitHub cancels the
+    # *previously pending* job in a group when a newer one queues, so the middle run of three lost its evidence entirely
+    # (the run for 429d710 published nothing at all). The publisher retries its push on top of whatever the branch holds
+    # instead, which loses nothing and needs no queue.
     runs-on: ubuntu-latest
     needs: [ installer, wix ]
     if: always()

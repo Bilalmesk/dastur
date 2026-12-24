@@ -989,10 +989,14 @@ public sealed class MainForm : Form
                             else
                             {
                                 var freshId = "panel-check";
+                                // A name of its own, because the card is chosen the way a person chooses it: a press on
+                                // the card with that name. Two cards with one name cannot be told apart by a press, and the
+                                // first version of this pressed the card that had already run.
+                                var freshName = source.Name + " (panel check)";
                                 _library.Save(new Skill
                                 {
                                     Id = freshId,
-                                    Name = source.Name,
+                                    Name = freshName,
                                     RecordedAt = DateTimeOffset.Now,
                                     RecordedOn = source.RecordedOn,
                                     Steps = source.Steps,
@@ -1000,7 +1004,7 @@ public sealed class MainForm : Form
                                     Origin = source.Origin,
                                 });
                                 Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
-                                var freshNameJson = JsonSerializer.Serialize(source.Name);
+                                var freshNameJson = JsonSerializer.Serialize(freshName);
                                 await WaitForPage("String(document.querySelectorAll('.card').length)",
                                     v => v.Trim('"') is not ("1" or "0" or "-1"), 10_000);
                                 // Chosen the way a person chooses it: a press on the card.

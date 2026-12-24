@@ -7,12 +7,20 @@
 # each green run destroys the evidence for the one before it and the only record of a proof is someone's memory.
 #
 # KEEP_ROOT=1 publishes the run under its commit but leaves the root alone. That is for a run that produced nothing
-# worth downloading: a failed build must not replace the last installer a person can actually install with nothing.
+# worth downloading (a failed build must not replace the last installer a person can actually install with nothing) and
+# for a run on a checks/** branch, whose build is the program deliberately broken.
 #
 # CONCLUSION says how the run ended: "passed" or "failed", or anything else when the workflow does not know. It is
 # written into the branch three ways - run.json, a conclusion.txt at the root, and the commit message - because a branch
 # that only moves on success makes "no change" mean two different things, and the reader then has to guess which. A run
 # that finished always moves the branch and always says how it ended.
+#
+# Two runs can publish at the same moment - a push to main and a checks/** branch land together, and the workflow has no
+# way to know. The branch is one ref, so the second push used to be refused and that run's evidence was lost. It is not
+# serialised by a concurrency group either: GitHub cancels the *previously pending* job in a group when a newer one
+# queues, which loses exactly the middle run of three. So the push is retried here instead, each attempt starting again
+# from whatever is on the branch now, and the caller's directory is never written to: this script used to do its work in
+# the directory it was handed, which deleted the installer out from under the step that read it back afterwards.
 #
 # Usage, from the directory holding the files to publish:
 #   TOKEN=... GITHUB_REPOSITORY=owner/name GITHUB_SHA=<sha> CONCLUSION=passed|failed \
@@ -39,8 +47,9 @@ if [ "$others" -eq 0 ]; then
   exit 1
 fi
 
-# What this run produced, held aside before the previous branch is brought back over the top of it.
+# What this run produced, held aside before anything else touches the directory.
 stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
 for entry in *; do
   case "$entry" in
     runs|.git|README.md) continue ;;
@@ -48,38 +57,44 @@ for entry in *; do
   cp -a "$entry" "$stage/"
 done
 
-git init -q -b "$branch"
-git config user.name "Bilal Meskine"
-git config user.email "Bilalmesk@users.noreply.github.com"
-
-# Whatever the previous run left, so the last few runs survive this one.
-git fetch -q --depth=1 "$url" "$branch" || true
-git checkout -q FETCH_HEAD -- . 2>/dev/null || true
-
-mkdir -p "runs/$sha"
-cp -a "$stage/." "runs/$sha/"
 stamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 conclusion="${CONCLUSION:-unknown}"
-printf '{"sha":"%s","at":"%s","branch":"%s","conclusion":"%s"}\n' "$sha" "$stamp" "$branch" "$conclusion" > "runs/$sha/run.json"
 
-if [ "${KEEP_ROOT:-0}" != "1" ]; then
-  find . -maxdepth 1 -mindepth 1 ! -name runs ! -name .git ! -name README.md -exec rm -rf {} +
-  cp -a "$stage/." .
-else
-  # The root keeps the last run that had something to download, so this run's own files come back out of it. They are
-  # still under runs/<commit>/ where a reader can find them.
-  for entry in "$stage"/*; do
-    [ -e "$entry" ] || continue
-    rm -rf "./$(basename "$entry")"
-  done
-  # A file this run produced can share its name with the previous run's: put the previous one back rather than
-  # leaving a hole where the last good summary or log used to be.
-  git checkout -q FETCH_HEAD -- . 2>/dev/null || true
-  echo "publish-evidence: leaving the root alone; this run had nothing to put there" >&2
-fi
-rm -rf "$stage"
+# One attempt: start from what is on the branch now, put this run's files on it, commit, push. Everything happens in a
+# directory of its own, so the files the run produced are still where the run left them when this returns.
+attempt_publish() {
+  local work="$1"
+  (
+    set -e
+    cd "$work"
+    git init -q -b "$branch"
+    git config user.name "Bilal Meskine"
+    git config user.email "Bilalmesk@users.noreply.github.com"
 
-cat > README.md <<'DOC'
+    # Whatever the previous run left, so the last few runs survive this one.
+    git fetch -q --depth=1 "$url" "$branch" || true
+    git checkout -q FETCH_HEAD -- . 2>/dev/null || true
+
+    mkdir -p "runs/$sha"
+    cp -a "$stage/." "runs/$sha/"
+    printf '{"sha":"%s","at":"%s","branch":"%s","conclusion":"%s"}\n' "$sha" "$stamp" "$branch" "$conclusion" > "runs/$sha/run.json"
+
+    if [ "${KEEP_ROOT:-0}" != "1" ]; then
+      find . -maxdepth 1 -mindepth 1 ! -name runs ! -name .git ! -name README.md -exec rm -rf {} +
+      cp -a "$stage/." .
+    else
+      # The root keeps the last run that had something to download, so this run's own files come back out of it. They are
+      # still under runs/<commit>/ where a reader can find them.
+      for entry in "$stage"/*; do
+        [ -e "$entry" ] || continue
+        rm -rf "./$(basename "$entry")"
+      done
+      # A file this run produced can share its name with the previous run's: put the previous one back rather than
+      # leaving a hole where the last good summary or log used to be.
+      git checkout -q FETCH_HEAD -- . 2>/dev/null || true
+    fi
+
+    cat > README.md <<'DOC'
 # What the runner saw
 
 The files at the root of this branch are the **newest run**. Links that point at a file here (the installer, for
@@ -98,7 +113,7 @@ finished always moves this branch, and `conclusion.txt` at the root says how it 
 `unknown` when the workflow could not tell. Absence of a change therefore means one thing only: the run is still going.
 DOC
 
-python3 - "$keep" <<'PY'
+    python3 - "$keep" <<'PY'
 import glob, json, os, shutil, sys
 
 keep = int(sys.argv[1])
@@ -119,15 +134,35 @@ for _, directory in runs[keep:]:
 print("kept runs:", [d for _, d in runs[:keep]])
 PY
 
-# The root says how the newest run ended, in one word, before anything else in it: a reader who opens the branch has the
-# answer without parsing a log. It is written last, after a kept root has been put back, so it is always this run's.
-printf '%s\n' "$conclusion" > conclusion.txt
+    # The root says how the newest run ended, in one word, before anything else in it: a reader who opens the branch has
+    # the answer without parsing a log. It is written last, after a kept root has been put back, so it is always this
+    # run's.
+    printf '%s\n' "$conclusion" > conclusion.txt
 
-git add -A
-case "$conclusion" in
-  passed) git commit -qm "evidence for ${sha}: the run PASSED; the newest run at the root, kept under runs/${sha}/" ;;
-  failed) git commit -qm "evidence for ${sha}: the run FAILED; the newest run at the root, kept under runs/${sha}/" ;;
-  *)      git commit -qm "evidence for ${sha}: the run ended as '${conclusion}'; kept under runs/${sha}/" ;;
-esac
-git push -q "$url" "$branch:$branch" --force
-echo "published ${branch} for ${sha}"
+    git add -A
+    case "$conclusion" in
+      passed) git commit -qm "evidence for ${sha}: the run PASSED; the newest run at the root, kept under runs/${sha}/" ;;
+      failed) git commit -qm "evidence for ${sha}: the run FAILED; the newest run at the root, kept under runs/${sha}/" ;;
+      *)      git commit -qm "evidence for ${sha}: the run ended as '${conclusion}'; kept under runs/${sha}/" ;;
+    esac
+    git push -q "$url" "$branch:$branch" --force
+  )
+}
+
+attempt=1
+while :; do
+  work="$(mktemp -d)"
+  if attempt_publish "$work"; then
+    rm -rf "$work"
+    echo "published ${branch} for ${sha} on attempt ${attempt}"
+    exit 0
+  fi
+  rm -rf "$work"
+  if [ "$attempt" -ge 5 ]; then
+    echo "publish-evidence: ${branch} was refused ${attempt} times, so this run's evidence is not on it" >&2
+    exit 1
+  fi
+  echo "publish-evidence: attempt ${attempt} did not land; the branch moved, so this run's files go on top of it again" >&2
+  attempt=$((attempt + 1))
+  sleep 3
+done

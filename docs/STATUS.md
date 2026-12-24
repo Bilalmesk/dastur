@@ -2281,8 +2281,22 @@ One more way that signal lied, found tonight: two runs that finish close togethe
 loser's `git push --force` is refused. The run then shows **red** although every check in it passed, and its numbers are
 never published - which is exactly what happened to `1d29186` (the header measured against the end of its row) and to
 `9546cca` (a docs-only commit): both runs' jobs succeeded, both publish steps failed, and both sets of evidence were
-lost. The publishing job now has a `concurrency` group per evidence branch, so one publisher per branch runs at a time
-and the other waits instead of losing. A red should mean a check failed, never that two green runs collided.
+lost. The publishing job was given a `concurrency` group per evidence branch so one publisher per branch runs at a time
+and the other waits instead of losing, and that was wrong in a way worth recording: GitHub cancels the **previously
+pending** job in a concurrency group when a newer one queues, so the middle run of three lost its evidence entirely - the
+run for `429d710` has no `runs/429d710/` on the branch at all, and its publish job says `cancelled`, not `failed`. The
+group is gone. The publisher retries its push instead: each attempt starts again from whatever the branch holds now, puts
+this run's files on top of it, and pushes. A red should mean a check failed, never that two green runs collided, and never
+that a run was quietly dropped for being third in a queue.
+
+The publisher also did its git work in the directory it was handed, and with `KEEP_ROOT=1` - which is every `checks/**`
+run - the last thing it does is put the previous root back. So after a checks run published, that directory no longer held
+the installer the run had built: it held the last main one. The read-back then hashed the wrong file and went red with
+`the hash file says 38efa4429ff9fd077e0f0363994592f5af3c1068f938a22033e9e0df59b0dc5d but the installer this run built is
+752377c274b030449bd95a262a1eb83bdcacb343e5d452a1330506b8a2122f85`, which is a true sentence about the wrong pair of
+files. Two reds on `checks/**` runs and none on main is what pointed at it. The publisher now works in a temporary
+directory of its own and never writes to the caller's: three publishes against a scratch repository, two of them at the
+same moment, left all three runs on the branch and every installer still where the run left it.
 
 The race was only one way to lose evidence, so the publishing job now reads its own work back:
 `scripts/check-published.sh` fetches the branch again and requires `runs/<commit>/run.json` to be on it and to name this
