@@ -1026,9 +1026,11 @@ A second red on the way to this one: the page that answers a missing folder drew
 said `libraryMissing=True` with an empty page - so the app handed over the fact and the page did not act on it. Two
 candidates and no way to tell them apart from outside, so the report now carries both: what the app's own state says
 (`stateSaysLibraryMissing`), whether the page hid the shelf (`appHidden`), and any fault the page's script threw
-(`pageErrors`). And the page's files are never served from the WebView's cache any more - the cache is cleared before the
-page is fetched, because a local page served from a cache after an update is the old window running new code paths, and
-it looks exactly like a feature that does not work.
+(`pageErrors`). And a fault found on the way: the page's files were served from the WebView's own cache. A local page served from a
+cache after an update is the old window running new code paths - the feature is there, the person sees the old thing, and
+there is no error anywhere to explain it, which would have made every future "that fix did nothing" report impossible to
+argue with. The cache is cleared before the page is fetched, on every launch and not only after an update, because the
+program cannot tell a cached page from a current one.
 
 A red, and it was the check's fault rather than the program's: the first version of that proof put both libraries in the
 same folder, and the settings file lives *beside* a library, in its parent - so two libraries in one parent share one
