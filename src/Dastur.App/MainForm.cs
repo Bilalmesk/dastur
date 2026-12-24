@@ -23,6 +23,13 @@ public sealed class MainForm : Form
     private readonly WebView2 _web = new();
     private UiBridge _bridge;
     private readonly SkillLibrary _library;
+    /// <summary>The background pass over the library's timetables, so a report can wait for it rather than guess.</summary>
+    private Task? _timetableWork;
+    private readonly object _timetableNotes = new();
+    private int _timetableExamined;
+    private List<string> _timetablePutBack = new();
+    private List<string> _timetableProblems = new();
+
     private readonly string? _captureTo;
     private readonly string? _watchTestTo;
     private bool _watchTestDone;
@@ -328,6 +335,33 @@ public sealed class MainForm : Form
             // The watch was left on the last time the window was open, so it starts again without anyone pressing
             // anything. It is off for everyone who never turned it on.
             if (Dastur.Core.Store.ModelSettings.Load(_library.Root).Observe) StartWatching();
+
+            // A card that says "every day at 09:00" is a promise, and the promise is kept by a task in Windows. A task
+            // that went away - an uninstall sweep, a person tidying up in Task Scheduler, a library that moved - leaves
+            // the card lying. In the background, so the window is not waiting on schtasks to open.
+            _timetableWork = Task.Run(() =>
+            {
+                try
+                {
+                    var check = Dastur.Windows.ScheduledTimetables.Reconcile(_library, ScheduledExecutable());
+                    lock (_timetableNotes)
+                    {
+                        _timetableExamined = check.Examined;
+                        _timetablePutBack = check.PutBack.ToList();
+                        _timetableProblems = check.Problems.ToList();
+                    }
+                    if (check.Problems.Count > 0)
+                    {
+                        try
+                        {
+                            _tray.ShowBalloonTip(8000, "A timetable could not be put back",
+                                string.Join("; ", check.Problems.Take(3)), ToolTipIcon.Warning);
+                        }
+                        catch { }
+                    }
+                }
+                catch { }
+            });
         }
         catch (Exception ex)
         {
@@ -4318,6 +4352,15 @@ public sealed class MainForm : Form
     private async Task ProveShownAsync(string path)
     {
         var report = new Dictionary<string, object?>();
+        // The timetable pass runs beside the window opening; a report written before it finishes would say nothing about
+        // it and a check would read that as nothing having happened.
+        if (_timetableWork is not null) await Task.WhenAny(_timetableWork, Task.Delay(20_000));
+        lock (_timetableNotes)
+        {
+            report["timetablesExamined"] = _timetableExamined;
+            report["timetablesPutBack"] = _timetablePutBack.ToArray();
+            report["timetableProblems"] = _timetableProblems.ToArray();
+        }
         try
         {
             var drawn = await WaitForPage("document.body.dataset.drawn",

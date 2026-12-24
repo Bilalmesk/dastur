@@ -44,7 +44,7 @@ public static partial class Program
     private static readonly HashSet<string> SwitchFlags = new()
     {
         "--remember", "--heal", "--json", "--evidence", "--write-heal", "--overwrite", "--save", "--no-save",
-        "--on", "--list", "--allow-coordinates", "--prune", "--help", "-h",
+        "--on", "--list", "--allow-coordinates", "--prune", "--all", "--help", "-h",
     };
 
     /// <summary>
@@ -157,8 +157,9 @@ public static partial class Program
                   What is on a timetable.
               dastur delete <id>
                   Take the skill off the machine: its file, its hotkey, its timetable and its task in Windows.
-              dastur tasks [--prune]
-                  What Windows is still set to run, including timetables whose skill is gone. --prune removes those.
+              dastur tasks [--prune] [--all]
+                  What Windows is still set to run, including timetables whose skill is gone. --prune removes those;
+                  --all removes every task in Dastur's own folder, which is what the uninstaller asks for.
 
             HEALING
               --heal needs an endpoint and a key, and a model named either way:
@@ -427,22 +428,33 @@ public static partial class Program
     private static int Tasks(string[] args)
     {
         var library = Library(args);
+        var scheduler = new Dastur.Windows.WindowsScheduler();
         var prune = args.Contains("--prune");
+        // --all is for the uninstaller: the program is going away, so every task in its own namespace goes with it,
+        // including the ones whose skill was deleted by hand and which therefore have no index entry to be matched
+        // against. That orphan is the one a sweep driven by the index would leave behind in the one place a person is
+        // most entitled to expect none.
+        var everything = args.Contains("--all");
         var orphans = SkillRemoval.Orphans(library);
-        var all = new Dastur.Windows.WindowsScheduler().TaskIds();
+        var all = scheduler.TaskIds();
+        var doomed = everything ? all.ToList() : orphans;
         Console.WriteLine($"{all.Count} task(s) under Dastur's own folder, {orphans.Count} of them for a skill this library does not have");
         foreach (var id in all)
-            Console.WriteLine($"  {id}{(orphans.Contains(id) ? "   (the skill is gone)" : "")}");
+        {
+            var next = scheduler.QueryVerbose(id) ?? "";
+            var when = next.Split('\n').FirstOrDefault(l => l.Contains("Next Run Time", StringComparison.OrdinalIgnoreCase))?.Trim() ?? "";
+            Console.WriteLine($"  {id}{(orphans.Contains(id) ? "   (the skill is gone)" : "")}{(when.Length > 0 ? "   " + when : "")}");
+        }
         if (!prune) return 0;
 
         var removed = 0;
-        foreach (var id in orphans)
+        foreach (var id in doomed)
         {
-            if (new Dastur.Windows.WindowsScheduler().Delete(id, out var detail)) removed++;
+            if (scheduler.Delete(id, out var detail)) removed++;
             else Console.Error.WriteLine($"  {id}: could not be removed: {detail}");
         }
-        Console.WriteLine($"{removed} of {orphans.Count} orphaned timetable(s) taken off Windows' scheduler");
-        return removed == orphans.Count ? 0 : 1;
+        Console.WriteLine($"{removed} of {doomed.Count} timetable(s) taken off Windows' scheduler");
+        return removed == doomed.Count ? 0 : 1;
     }
 
     private static int Hotkey(string[] args)

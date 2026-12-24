@@ -1017,9 +1017,22 @@ schedule a probe skill, delete its file by hand, `schtasks /Query` still finds t
 it and Windows to agree it is gone. Then it deletes a second probe with `dastur delete` and requires the file, the
 hotkey, the shelf and the scheduler to agree all at once.
 
-Not done yet, and known: the uninstaller still leaves tasks behind, because deleting them there would make the index
-claim timetables that no longer exist on a reinstall - the two changes have to land together, and the second one is a
-window that puts back a timetable the index names and Windows has lost. That pairing is the next piece.
+The uninstaller took its tasks away with it in the same change, and the reason they had to land together is the rule
+that now holds the two records to each other: **the index decides which timetables exist; Windows decides when one runs,
+once it is there.** A timetable the index names and Windows has lost is put back when the window opens, because the card
+promises it. A timetable Windows already has is left exactly as it is, because a person who changed its time in Windows'
+own task editor should not find it changed back the next time Dastur opens - and the window and `dastur schedule` both
+write the time when they are told to, which is where a change is meant to come from. `dastur tasks` prints the next run
+time Windows reports beside each task, so the two can be compared by eye without either being taken over.
+
+The uninstaller asks for `tasks --prune --all`: every task in Dastur's own folder, not only the ones the index names.
+The case that catches is a skill deleted by hand, whose task survived because the delete path never ran - it has no index
+entry to be matched against, so a sweep driven by the index would leave it behind in the one place a person is most
+entitled to expect none.
+
+The proof is the pairing, in order, all judged by schtasks: the task is taken away before the window opens and the window
+has to put it back and say it did (`timetablesExamined`, `timetablesPutBack`); the uninstall has to leave no task under
+`Dastur\` at all; and the reinstall has to bring the library's timetable back without the person doing anything.
 
 ## A machine without the WebView2 runtime
 

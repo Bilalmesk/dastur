@@ -88,6 +88,16 @@ jobs:
           # A fixed wait measures the machine, not the program. A check that sleeps and then looks passes on the machine
           # it was written on and reports a defect on a faster or slower one. Wait for the thing itself, with a bound,
           # and say how long it took - the same rule the recorder follows when it clicks.
+          # Is this skill on a timetable, according to Windows rather than according to us? schtasks' exit code is the
+          # answer: 0 means the task is there, anything else means it is not.
+          function Test-DasturTask([string]$id) {
+            & schtasks /Query /TN "Dastur\$id" *> $null
+            return ($LASTEXITCODE -eq 0)
+          }
+          function Get-DasturTasks {
+            $listed = & schtasks /Query /FO CSV /NH 2>$null | Out-String
+            return @(($listed -split "`n") | Where-Object { $_ -match '^"?\\?Dastur\\' } | ForEach-Object { ($_ -split '","')[0].Trim('"').TrimStart('\\') })
+          }
           function Wait-Until([scriptblock]$Condition, [string]$What, [int]$TimeoutMs = 15000, [int]$PollMs = 100) {
             $clock = [System.Diagnostics.Stopwatch]::StartNew()
             while ($clock.ElapsedMilliseconds -lt $TimeoutMs) {
@@ -1333,6 +1343,12 @@ jobs:
             Say "launching it the way a person would"
             # Launched with --shown so the picture is taken after the page has drawn. The screen going still is not the
             # same thing: a window that has not painted yet is perfectly still, and the picture was of a blank window.
+            # A card that says "every day at 09:00" is a promise, and a task in Windows keeps it. Take the task away the
+            # way an uninstall sweep or a tidy-up in Task Scheduler does, and the window has to put it back - the index
+            # decides which timetables exist, Windows decides when one runs once it is there.
+            Say "taking the timetable away, to see whether the window puts it back"
+            & schtasks /Delete /TN "Dastur\notepad-note" /F 2>&1 | Out-Null
+            if (Test-DasturTask "notepad-note") { throw "the timetable was not taken away, so putting it back would prove nothing" }
             $shown = Join-Path $env:RUNNER_TEMP "selftest-shown"
             Remove-Item "$shown.json" -ErrorAction SilentlyContinue
             $proc = Start-Process -FilePath $exe -ArgumentList "--shown", $shown -PassThru
@@ -1358,6 +1374,18 @@ jobs:
               throw "the page said it had drawn with '$($shownJson.cards)' cards on the shelf: $shownSaid"
             }
             Say "the page drew its shelf with $($shownJson.cards) card(s) in $($shownJson.drawnMs) ms, by its own account"
+
+            # The window had to notice the timetable it names was not on this machine, and put it back.
+            if ([int]$shownJson.timetablesExamined -lt 1) {
+              throw "the window looked at $($shownJson.timetablesExamined) timetable(s), so the one it has was not among them"
+            }
+            if (-not ($shownJson.timetablesPutBack -join ' ').Contains("notepad-note")) {
+              throw "the window did not say it put the timetable back: $($shownJson.timetablesPutBack -join '; ')"
+            }
+            if (-not (Test-DasturTask "notepad-note")) {
+              throw "the window said it put the timetable back and Windows does not have it"
+            }
+            Say "the window looked at $($shownJson.timetablesExamined) timetable(s), put back '$($shownJson.timetablesPutBack -join '; ')', and Windows agrees it is there"
 
             # The picture is taken when the screen has stopped changing, not after a fixed five seconds: what the check
             # needs is a drawn page, and how long a page takes to draw is the machine's business.
@@ -1502,10 +1530,6 @@ jobs:
             # runs: deleted by hand, in a library that has moved, or left behind by an uninstall. Windows then fires it
             # at a skill that is not there, and nothing connects that failure to the thing that caused it. The judge
             # here is schtasks, not our index - the index saying a task is gone is not Windows agreeing.
-            function Test-DasturTask([string]$id) {
-              & schtasks /Query /TN "Dastur\$id" *> $null
-              return ($LASTEXITCODE -eq 0)
-            }
             function New-ProbeSkill([string]$id) {
               $copy = Get-Content (Join-Path $defaultSkills "notepad-note.json") -Raw | ConvertFrom-Json
               $copy.id = $id
@@ -1810,6 +1834,13 @@ jobs:
             }
             if (Test-Path $startup) { throw "the uninstaller left Dastur in the Startup folder, so Windows would try to start a program that is gone" }
             Say "uninstalled cleanly, and nothing of it starts with Windows any more"
+            # And nothing of it is left on the scheduler. A task pointed at an .exe that is gone fires every day for
+            # ever, and by the time a failure is noticed nobody connects it to the program that was uninstalled.
+            $leftBehind = Get-DasturTasks
+            if ($leftBehind.Count -gt 0) {
+              throw "uninstalling left $($leftBehind.Count) timetable(s) on Windows' scheduler: $($leftBehind -join ', ')"
+            }
+            Say "uninstalling took every one of Dastur's timetables off Windows' scheduler"
 
             # The one thing an uninstall must never take is the person's work. Their skills and their history live in
             # their own folder, outside the program's, and the uninstaller is supposed to leave them there - which was
@@ -1854,6 +1885,13 @@ jobs:
               throw "after an uninstall and a reinstall the window came back somewhere else: $($offFromSaved -join ', ')"
             }
             Say "after an uninstall and a reinstall the window came back where the person left it: $($cameBack.X),$($cameBack.Y) at $($cameBack.Width)x$($cameBack.Height)"
+            # The uninstall took the timetable off the scheduler; the library kept it, so installing again has to bring
+            # it back without the person doing anything. This is the other half of why removing tasks at uninstall is
+            # safe at all.
+            if (-not (Test-DasturTask "notepad-note")) {
+              throw "the reinstall did not put the library's timetable back on Windows' scheduler, so the card would promise a run nothing makes"
+            }
+            Say "the reinstall put the library's timetable back: Windows has Dastur\notepad-note again"
             $backProc.Kill()
             if (-not (Wait-Until { $backProc.HasExited } "the window opened for the check to end" -TimeoutMs 10000 -PollMs 250)) {
               throw "the window the check opened would not end, so the rest of the job cannot run"
