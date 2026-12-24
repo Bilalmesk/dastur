@@ -23,22 +23,59 @@ dir="$(mktemp -d)"
 trap 'rm -rf "$dir"' EXIT
 git -C "$dir" init -q -b "$branch"
 
-if ! git -C "$dir" fetch -q --depth=1 "$url" "$branch"; then
-  echo "check-published: $branch could not be fetched back, so nothing was published" >&2
+# What this check found, said on the branch rather than only in a log. A red here means the evidence of a green run is
+# missing, and the reason has to be readable by whoever comes next - the job log needs admin rights on the repository, so
+# a sentence that lives only there is a sentence nobody can read. It is written as a commit on top of what was published,
+# with git's plumbing, so no 70 MB installer is checked out to add one line.
+verdict=""
+record() {
+  verdict="$1"
+  local idx blob tree parent commit attempt
+  for attempt in 1 2 3; do
+    if ! git -C "$dir" fetch -q --depth=1 "$url" "$branch" 2>/dev/null; then
+      echo "check-published: could not fetch $branch to record what was found" >&2
+      return 1
+    fi
+    idx="$(mktemp)"
+    if ! GIT_INDEX_FILE="$idx" git -C "$dir" read-tree FETCH_HEAD 2>/dev/null; then rm -f "$idx"; return 1; fi
+    blob="$(printf '%s\n' "$verdict" | git -C "$dir" hash-object -w --stdin)" || { rm -f "$idx"; return 1; }
+    if ! GIT_INDEX_FILE="$idx" git -C "$dir" update-index --add \
+        --cacheinfo "100644,$blob,runs/${sha}/read-back.txt" 2>/dev/null; then
+      rm -f "$idx"; return 1
+    fi
+    tree="$(GIT_INDEX_FILE="$idx" git -C "$dir" write-tree)" || { rm -f "$idx"; return 1; }
+    rm -f "$idx"
+    parent="$(git -C "$dir" rev-parse FETCH_HEAD)" || return 1
+    commit="$(git -C "$dir" -c user.name="Bilal Meskine" -c user.email="Bilalmesk@users.noreply.github.com" \
+      commit-tree "$tree" -p "$parent" -m "read-back for ${sha}: ${verdict}")" || return 1
+    if git -C "$dir" push -q "$url" "$commit:$branch" 2>/dev/null; then
+      return 0
+    fi
+    sleep 2
+  done
+  echo "check-published: could not record what was found on $branch" >&2
+  return 1
+}
+
+fail() {
+  echo "check-published: $1" >&2
+  record "failed: $1" || true
   exit 1
+}
+
+if ! git -C "$dir" fetch -q --depth=1 "$url" "$branch"; then
+  fail "$branch could not be fetched back, so nothing was published"
 fi
 
 if ! git -C "$dir" cat-file -e "FETCH_HEAD:runs/${sha}/run.json" 2>/dev/null; then
-  echo "check-published: $branch has no runs/${sha}/run.json, so this run's evidence is not on it" >&2
-  exit 1
+  fail "$branch has no runs/${sha}/run.json, so this run's evidence is not on it"
 fi
 
 # The record has to be this run's, not a file that happens to sit at that path: the commit it names is the one that
 # published it.
 said="$(git -C "$dir" show "FETCH_HEAD:runs/${sha}/run.json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha",""))')"
 if [ "$said" != "$sha" ]; then
-  echo "check-published: runs/${sha}/run.json says it is '$said'" >&2
-  exit 1
+  fail "runs/${sha}/run.json says it is '$said'"
 fi
 
 # The hash file beside the installer, and the file it names. Three facts, each able to fail on its own: the hash file is
@@ -46,36 +83,30 @@ fi
 if [ -n "$built" ]; then
   name="$(basename "$built")"
   if ! git -C "$dir" cat-file -e "FETCH_HEAD:runs/${sha}/${name}.sha256" 2>/dev/null; then
-    echo "check-published: $branch has no runs/${sha}/${name}.sha256, so the installer there has no hash to check" >&2
-    exit 1
+    fail "$branch has no runs/${sha}/${name}.sha256, so the installer there has no hash to check"
   fi
   if ! git -C "$dir" cat-file -e "FETCH_HEAD:runs/${sha}/INSTALLER.txt" 2>/dev/null; then
-    echo "check-published: $branch has no runs/${sha}/INSTALLER.txt, so nothing there says what the installer is" >&2
-    exit 1
+    fail "$branch has no runs/${sha}/INSTALLER.txt, so nothing there says what the installer is"
   fi
   said="$(git -C "$dir" show "FETCH_HEAD:runs/${sha}/${name}.sha256" | awk '{print $1}')"
   named="$(git -C "$dir" show "FETCH_HEAD:runs/${sha}/${name}.sha256" | awk '{print $2}' | sed 's/^\*//')"
   real="$(sha256sum "$built" | awk '{print $1}')"
   if [ "$said" != "$real" ]; then
-    echo "check-published: the hash file says $said but the installer this run built is $real" >&2
-    exit 1
+    fail "the hash file says $said but the installer this run built is $real"
   fi
   if [ "$named" != "$name" ]; then
-    echo "check-published: the hash file names '$named' but the installer is '$name'" >&2
-    exit 1
+    fail "the hash file names '$named' but the installer is '$name'"
   fi
   served="$(git -C "$dir" cat-file blob "FETCH_HEAD:runs/${sha}/${name}" | sha256sum | awk '{print $1}')"
   if [ "$served" != "$real" ]; then
-    echo "check-published: the installer under runs/${sha}/ is $served, not the $real this run built" >&2
-    exit 1
+    fail "the installer under runs/${sha}/ is $served, not the $real this run built"
   fi
   # The prose is read too, because a hash file with the right number and the wrong commit is worse than neither: it is a
   # claim about where the file came from that nobody can check.
   in_text="$(git -C "$dir" show "FETCH_HEAD:runs/${sha}/INSTALLER.txt")"
   for want in "$real" "${sha}" "$name"; do
     if ! printf '%s' "$in_text" | grep -qF "$want"; then
-      echo "check-published: INSTALLER.txt does not mention '$want'" >&2
-      exit 1
+      fail "INSTALLER.txt does not mention '$want'"
     fi
   done
   echo "check-published: the hash beside the installer is $real, the file under runs/${sha}/ hashes to it, and INSTALLER.txt names this run and this installer"
@@ -85,4 +116,6 @@ fi
 
 # The root is the newest run, so it is only read, not required to be this one: another run may have published since.
 root="$(git -C "$dir" show FETCH_HEAD:conclusion.txt 2>/dev/null | tr -d '[:space:]' || true)"
-echo "check-published: $branch holds runs/${sha}/run.json for ${sha}; the root says the newest run ended as '${root:-nothing}'"
+said="check-published: $branch holds runs/${sha}/run.json for ${sha}; the root says the newest run ended as '${root:-nothing}'"
+echo "$said"
+record "passed: $said" || echo "check-published: what this check found could not be recorded on $branch" >&2

@@ -820,6 +820,14 @@ jobs:
             Say "the Arabic window after a finished run said: $panelArSaid"
             $panelArJson = $panelArSaid | ConvertFrom-Json
             $decidedLines = [int]$panelArJson.decisionLines
+            # The check's own setup, before its answer: the card it ran had never run, so its panel had no decision line
+            # to find. If it had one, the count after the run is a line left over from something else and proves nothing.
+            if ($panelArJson.panelLinesBeforeRun -ne "0") {
+              throw "the card this check ran showed $($panelArJson.panelLinesBeforeRun) decision line(s) before the run, so the count after it would not be this run's"
+            }
+            if ($panelArJson.panelChosen -eq "nothing chosen" -or [string]::IsNullOrWhiteSpace($panelArJson.panelChosen)) {
+              throw "no card was chosen in the Arabic window, so the panel read was not of the skill this check ran: '$($panelArJson.panelChosen)'"
+            }
             if ($decidedLines -lt 1) {
               throw "the panel under the finished run in the Arabic window was read for $decidedLines decision line(s), so nothing there says the five rule names are in Arabic: '$($panelArJson.panelEnglish)' - what the run left was '$($panelArJson.panelRunSaid)'"
             }

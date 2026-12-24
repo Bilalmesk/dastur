@@ -976,21 +976,53 @@ public sealed class MainForm : Form
                         // the run finishing, not a particular step succeeding.
                         if (_panelAfterRun)
                         {
-                            var panelRunId = _library.List().FirstOrDefault()?.Id ?? "";
-                            if (panelRunId.Length == 0)
+                            // A skill that has never run. The panel keeps the decisions of the last run, so running the
+                            // shelf's own skill would find a decision line already on the screen from an earlier run and
+                            // the wait below would return at once: the count would be one before this run had finished,
+                            // which is the fault this check exists for. On a card that has never run there is nothing to
+                            // find until this run puts it there, and that is what makes the count mean something.
+                            var source = _library.List().FirstOrDefault();
+                            if (source is null)
                             {
                                 PanelRunSaid = "there was no skill on the shelf to run";
                             }
                             else
                             {
-                                var panelRunIdJson = JsonSerializer.Serialize(panelRunId);
+                                var freshId = "panel-check";
+                                _library.Save(new Skill
+                                {
+                                    Id = freshId,
+                                    Name = source.Name,
+                                    RecordedAt = DateTimeOffset.Now,
+                                    RecordedOn = source.RecordedOn,
+                                    Steps = source.Steps,
+                                    Assertions = source.Assertions,
+                                    Origin = source.Origin,
+                                });
+                                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                                var freshNameJson = JsonSerializer.Serialize(source.Name);
+                                await WaitForPage("String(document.querySelectorAll('.card').length)",
+                                    v => v.Trim('"') is not ("1" or "0" or "-1"), 10_000);
+                                // Chosen the way a person chooses it: a press on the card.
+                                await _web.CoreWebView2.ExecuteScriptAsync(
+                                    "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                                    " const c = cards.find((x) => (x.innerText || '').includes(" + freshNameJson + "));" +
+                                    " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+                                PanelChosen = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                                    "(() => { const c = document.querySelector('.card.sel');" +
+                                    " return c ? (c.innerText || '').split('\\n')[0] : 'nothing chosen'; })()"), 60);
+                                // The panel of a skill that has never run: this has to be zero before the run, or the
+                                // count after it is reading a line left over from something else.
+                                PanelLinesBeforeRun = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                                    "String(document.querySelectorAll('.panel .decision .says').length)"), 10);
+                                var panelRunIdJson = JsonSerializer.Serialize(freshId);
                                 await _web.CoreWebView2.ExecuteScriptAsync(
                                     "window.chrome.webview.postMessage({type:'run',id:" + panelRunIdJson + "})");
                                 PanelRunWaitMs = await WaitForPage(
                                     "String(document.querySelectorAll('.panel .decision .says').length)",
                                     v => v.Trim('"') != "0", 90_000);
                                 PanelRunSaid = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
-                                    "(() => { const b = document.querySelector('.card .pill');" +
+                                    "(() => { const b = document.querySelector('.card.sel .pill');" +
                                     " const l = document.querySelector('.panel .decision .says');" +
                                     " return (b ? b.innerText.trim() : 'no card badge') + ' | ' +" +
                                     " (l ? l.innerText.replace(/\\s+/g,' ').trim() : 'no decision line'); })()"), 200);
@@ -998,6 +1030,9 @@ public sealed class MainForm : Form
                         }
 
                         await CaptureAsync(_captureTo);
+                        // The skill this check added is taken off the shelf again: the library is the workflow's, and a
+                        // card left in it would change every count the steps after this one make.
+                        if (_panelAfterRun) _library.Delete("panel-check");
                     };
                     timer.Start();
                 }
@@ -5114,6 +5149,8 @@ public sealed class MainForm : Form
     /// <summary>What the finished run left on the shelf and in the panel, when the picture is taken after a run.</summary>
     public string PanelRunSaid { get; private set; } = "";
     public int PanelRunWaitMs { get; private set; } = -1;
+    public string PanelChosen { get; private set; } = "";
+    public string PanelLinesBeforeRun { get; private set; } = "";
 
     /// <summary>How long the window's data took to build the last time the page asked for it, in milliseconds.</summary>
     public int LastStateMs { get; private set; }
