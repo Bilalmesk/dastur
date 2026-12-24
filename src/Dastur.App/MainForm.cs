@@ -319,6 +319,17 @@ public sealed class MainForm : Form
     {
         try
         {
+            // One sentence, worked out before the page asks for anything: a library with no settings file of its own
+            // looks exactly like a first run, and a person who moved their library has a model set up that the window
+            // is about to say is not there. What is named is the folder this program opened last time - written down by
+            // the program itself, never searched for. It has to be here, before the page is drawn: the page reads the
+            // state once at the start, and a sentence set afterwards would sit in the app and never reach the screen.
+            var previousLibrary = Dastur.Core.Store.LastLibrary.Read();
+            var hasSettings = File.Exists(Dastur.Core.Store.ModelSettings.PathFor(_library.Root));
+            if (!hasSettings && previousLibrary is not null && !Dastur.Core.Store.LastLibrary.Same(previousLibrary, _library.Root))
+                _bridge.LibraryNote = $"This library has no settings of its own, and the last one Dastur opened was at {previousLibrary}.";
+            Dastur.Core.Store.LastLibrary.Write(_library.Root);
+
             // The first skill a person sees is written here, before the page is drawn, so the shelf they open has a
             // card on it rather than an empty state. It is written for the Notepad on this machine, which is the part
             // a shipped sample cannot know. The installer used to do this, but an elevated setup with a hidden window
@@ -4445,6 +4456,20 @@ public sealed class MainForm : Form
         // The timetable pass runs beside the window opening; a report written before it finishes would say nothing about
         // it and a check would read that as nothing having happened.
         if (_timetableWork is not null) await Task.WhenAny(_timetableWork, Task.Delay(20_000));
+        // What the page says about this library, read from the page: the sentence has to be on screen, not only in the
+        // state the app handed over.
+        report["libraryNote"] = _bridge.LibraryNote;
+        try
+        {
+            report["libraryNoteShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('libraryNote')||{}).textContent||''"), 400);
+            report["libraryNoteHidden"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String((document.getElementById('libraryNote')||{}).hidden)"), 10);
+        }
+        catch (Exception ex)
+        {
+            report["libraryNoteShown"] = "unreadable: " + ex.Message;
+        }
         lock (_timetableNotes)
         {
             report["timetablesExamined"] = _timetableExamined;

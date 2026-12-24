@@ -37,6 +37,9 @@ public sealed class UiBridge
     /// <summary>Whether the app is watching for a task worth suggesting. Off unless the person turned it on.</summary>
     public bool Observing { get; set; }
 
+    /// <summary>One sentence about this library, or empty. Set when the window opens, before the page asks for state.</summary>
+    public string LibraryNote { get; set; } = "";
+
     /// <summary>
     /// The newest release the app has heard about, or nothing. A function, because the answer arrives after the window
     /// is open and the bridge is rebuilt whenever the hotkeys or the schedule change.
@@ -218,6 +221,10 @@ public sealed class UiBridge
         return System.Text.Json.JsonSerializer.Serialize(new
         {
             library = Path.GetFullPath(_library.Root),
+            // One line about this library, when there is something a person would otherwise have to guess: it has no
+            // settings of its own and the last library opened was somewhere else. Empty the rest of the time, so a
+            // first run reads as a first run.
+            libraryNote = LibraryNote,
             model = new { url = model.Endpoint, name = model.Model, configured = model.IsConfigured },
             // Watching is a choice a person makes and can see the state of: a switch that says "on" while nothing is
             // listening is worse than no switch.

@@ -1620,6 +1620,55 @@ jobs:
               throw "the window about a missing library would not end"
             }
 
+            # A moved library has no settings file of its own, which looks exactly like a first run - so the model field
+            # would say nothing while the person's model sits in a settings file at the old place. The program remembers
+            # the folder it opened last time, in its own folder in the profile, and says it in one line. A genuine first
+            # run still says nothing.
+            Say "a library with no settings of its own, after another one was opened"
+            $noteOne = Join-Path $env:RUNNER_TEMP "note-library-one"
+            $noteTwo = Join-Path $env:RUNNER_TEMP "note-library-two"
+            Remove-Item $noteOne, $noteTwo -Recurse -Force -ErrorAction SilentlyContinue
+            foreach ($one in @($noteOne, $noteTwo)) {
+              New-Item -ItemType Directory -Path $one | Out-Null
+              $copy = Get-Content (Join-Path $defaultSkills "notepad-note.json") -Raw | ConvertFrom-Json
+              $copy.id = "note-probe"
+              $copy.name = "note-probe"
+              $copy | ConvertTo-Json -Depth 40 | Set-Content -Path (Join-Path $one "note-probe.json") -Encoding utf8
+            }
+            Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\last-library.txt") -Force -ErrorAction SilentlyContinue
+            $firstLook = Join-Path $env:RUNNER_TEMP "selftest-note-one"
+            Remove-Item "$firstLook.json" -ErrorAction SilentlyContinue
+            $firstProc = Start-Process -FilePath $exe -ArgumentList $noteOne, "--shown", $firstLook -PassThru
+            if (-not (Wait-Until { Test-Path "$firstLook.json" } "the first library to draw" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $firstProc.HasExited) { $firstProc.Kill() }
+              throw "the first library never drew, so the sentence about a moved one could not be told apart from a first run"
+            }
+            $firstSaid = Get-Content "$firstLook.json" -Raw | ConvertFrom-Json
+            Say "opened the first library with nothing remembered: note '$($firstSaid.libraryNoteShown)' hidden=$($firstSaid.libraryNoteHidden)"
+            if ($firstSaid.libraryNoteShown) { throw "a first run showed a sentence about another library: $($firstSaid.libraryNoteShown)" }
+            if ($firstSaid.libraryNoteHidden -ne "true") { throw "the sentence about another library is on screen in a first run" }
+            if (-not $firstProc.HasExited) { $firstProc.Kill() }
+            [void](Wait-Until { $firstProc.HasExited } "the first library's window to end" -TimeoutMs 10000 -PollMs 250)
+
+            $secondLook = Join-Path $env:RUNNER_TEMP "selftest-note-two"
+            Remove-Item "$secondLook.json" -ErrorAction SilentlyContinue
+            $secondProc = Start-Process -FilePath $exe -ArgumentList $noteTwo, "--shown", $secondLook -PassThru
+            if (-not (Wait-Until { Test-Path "$secondLook.json" } "the second library to draw" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $secondProc.HasExited) { $secondProc.Kill() }
+              throw "the second library never drew, so whether it says where the last one was could not be read"
+            }
+            $secondSaid = Get-Content "$secondLook.json" -Raw | ConvertFrom-Json
+            Say "opened the second library: note '$($secondSaid.libraryNoteShown)' hidden=$($secondSaid.libraryNoteHidden)"
+            if (-not $secondSaid.libraryNoteShown) { throw "a library with no settings of its own said nothing about the one opened before it" }
+            if ($secondSaid.libraryNoteShown -notmatch [regex]::Escape($noteOne)) {
+              throw "the sentence about the last library does not name the folder it was: $($secondSaid.libraryNoteShown)"
+            }
+            if ($secondSaid.libraryNoteHidden -ne "false") { throw "the sentence was handed to the page and not shown" }
+            if (-not ($secondSaid.libraryNoteShown -match "settings of its own")) { throw "the sentence does not say what is missing: $($secondSaid.libraryNoteShown)" }
+            if (-not $secondProc.HasExited) { $secondProc.Kill() }
+            [void](Wait-Until { $secondProc.HasExited } "the second library's window to end" -TimeoutMs 10000 -PollMs 250)
+            Remove-Item $noteOne, $noteTwo -Recurse -Force -ErrorAction SilentlyContinue
+
             # And the other shape of the same thing: a library folder that moves. Every timetable it created names the
             # folder it was made in, so moving the folder leaves Windows firing tasks at a path with nothing in it. The
             # library is still a library wherever it is, so the window repoints them - and says it did.

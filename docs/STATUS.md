@@ -1008,10 +1008,19 @@ moved and has no place file beside its library writes none, so a move cannot end
 person's own file used to be. If they resize it, that is theirs and it is written. A test holds it:
 `A_window_nobody_moved_writes_no_place_file`.
 
-What is left as it is, and said here rather than discovered later: a moved library's settings file is stranded, so the
-window opens with the model unset and Ask stops working until the person enters the address again. It cannot be told
-apart from a first run, where no settings file is normal, so there is no sentence that would not also be shown to
-everybody who has never set a model up.
+A moved library's settings file is stranded, so the window opens with the model unset and Ask stops working until the
+person enters the address again - a functional break, not a preference, and one nobody would think to look in STATUS for.
+
+The sentence for it names a fact rather than a guess. The program remembers the library folder it opened last, in its own
+folder in the user's profile (`%LOCALAPPDATA%\Dastur\last-library.txt`) - not inside the library and not beside it, so a
+move neither carries it nor strands it. When a library has no settings file of its own *and* the remembered folder is a
+different one, the model field carries one line: `This library has no settings of its own, and the last one Dastur opened
+was at <folder>.` A first run remembers nothing, so it says nothing; a library that has its own settings says nothing.
+Nothing is copied forward and nothing is searched for: the folder named is the one the program wrote down itself.
+
+Proved on the installed app by opening two libraries in turn: the first with nothing remembered shows no line and its
+element is hidden; the second names the first folder, and the check reads that from the page rather than from the state
+the app handed over.
 
 ## A library folder that is not where it was
 

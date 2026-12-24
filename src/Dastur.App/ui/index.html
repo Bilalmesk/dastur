@@ -139,6 +139,10 @@
         </div>
         <p class="msub" data-t="modelHint">Skills run without one. Ask needs a model that speaks the OpenAI chat shape, on this PC or one you point it at.</p>
         <p class="msub" data-t="modelWhere">Where one comes from: Ollama or LM Studio, on this PC. Start it, then copy the address and the model name it shows.</p>
+        <!-- One sentence when this library has no settings of its own and the last library opened was somewhere else:
+             a moved library otherwise looks exactly like a first run, and the model field is where the person would
+             notice. Empty the rest of the time, so a first run still reads as a first run. -->
+        <p class="msub ltr" id="libraryNote" hidden></p>
       </div>
     </section>
 

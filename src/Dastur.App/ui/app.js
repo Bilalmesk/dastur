@@ -953,6 +953,13 @@ function renderModel() {
   }
   line.className = "mstate" + (model.configured ? " ok" : "");
   line.textContent = modelNote ? `${modelNote} · ${status}` : status;
+
+  const about = document.getElementById("libraryNote");
+  if (about) {
+    const said = state.libraryNote || "";
+    if (about.textContent !== said) about.textContent = said;
+    about.hidden = !said;
+  }
 }
 
 function renderRuns() {
