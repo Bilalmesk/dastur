@@ -2228,6 +2228,13 @@ runs, when and by what), each skill in it, and whether that skill is already in 
 ask, so a person handed a file from somewhere else had to import it to find out what was in it. Its first run is in
 flight, and the check around it reads the skill file's hash and the shelf's count on both sides of the look.
 
+The check for that found something bigger first. The archive has always carried `library.json` - the hotkeys and the
+timetables - and the import **never read it**: skills arrived on the new machine with every card on the shelf and nothing
+to start it, no key and no time, and the file that had both was sitting inside the archive the whole way. A skill without
+its key is a skill a person sets up again by hand. The import merges the index now: a key or a time this library already
+uses stays where it is, and everything else comes back with the skill. Two engine tests hold it, one of them the case
+where this machine has already given that chord to a different skill.
+
 A timetable is a task in Windows, not a line in the index. A library that came back out of an archive on a machine that
 has never had it says **every day at 09:00** on the card while nothing there will ever run it, and that is the one thing a
 person carrying their work cannot check for themselves. `dastur import` now looks: every skill with a timetable whose

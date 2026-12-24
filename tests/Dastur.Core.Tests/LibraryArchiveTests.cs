@@ -120,6 +120,81 @@ public class LibraryArchiveTests
     }
 
     /// <summary>
+    /// A skill without its key and its time is a skill a person has to set up again. The archive carries the index - the
+    /// hotkeys and the timetables - and the import used to drop it, so a library that came back on another machine had
+    /// every skill on the shelf and nothing to start it.
+    /// </summary>
+    [Fact]
+    public void A_skill_comes_back_with_its_key_and_its_time()
+    {
+        var here = Dir("here");
+        var there = Dir("there");
+        try
+        {
+            var source = new SkillLibrary(here);
+            source.Save(ASkill());
+            var index = source.ReadIndex();
+            index.Hotkeys["ctrl+alt+1"] = "save-a-note";
+            index.Schedules["save-a-note"] = "every day at 09:00";
+            source.WriteIndex(index);
+
+            var archive = Path.Combine(Dir("file"), "skills.zip");
+            LibraryArchive.Write(source, archive);
+
+            var target = new SkillLibrary(there);
+            var (added, _, problems) = LibraryArchive.Import(archive, target);
+
+            Assert.Equal(1, added);
+            Assert.Empty(problems);
+            var back = target.ReadIndex();
+            Assert.Equal("save-a-note", back.Hotkeys["ctrl+alt+1"]);
+            Assert.Equal("every day at 09:00", back.Schedules["save-a-note"]);
+        }
+        finally
+        {
+            try { Directory.Delete(here, recursive: true); } catch { }
+            try { Directory.Delete(there, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>The key a library already gave to another skill stays with it: an import must not take it away.</summary>
+    [Fact]
+    public void An_import_does_not_take_a_key_this_library_already_gave_away()
+    {
+        var source = Dir("source");
+        var mine = Dir("mine");
+        try
+        {
+            var theirs = new SkillLibrary(source);
+            theirs.Save(ASkill("theirs", "theirs"));
+            var theirIndex = theirs.ReadIndex();
+            theirIndex.Hotkeys["ctrl+alt+1"] = "theirs";
+            theirIndex.Schedules["theirs"] = "every day at 09:00";
+            theirs.WriteIndex(theirIndex);
+            var archive = Path.Combine(Dir("file"), "skills.zip");
+            LibraryArchive.Write(theirs, archive);
+
+            var library = new SkillLibrary(mine);
+            library.Save(ASkill("mine", "mine"));
+            var myIndex = library.ReadIndex();
+            myIndex.Hotkeys["ctrl+alt+1"] = "mine";
+            library.WriteIndex(myIndex);
+
+            LibraryArchive.Import(archive, library);
+
+            var after = library.ReadIndex();
+            Assert.Equal("mine", after.Hotkeys["ctrl+alt+1"]);
+            // The timetable had no conflict, so it comes back.
+            Assert.Equal("every day at 09:00", after.Schedules["theirs"]);
+        }
+        finally
+        {
+            try { Directory.Delete(source, recursive: true); } catch { }
+            try { Directory.Delete(mine, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>
     /// Looking inside an archive is reading, and only reading. A person about to put a file from somewhere else into
     /// their own library has to be able to see what is in it first, and the look must not be the thing that changes it.
     /// </summary>

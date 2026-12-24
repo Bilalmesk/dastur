@@ -289,7 +289,9 @@ public sealed class SkillLibrary
         return string.Join("+", mods.Concat(keys));
     }
 
-    private static readonly JsonSerializerOptions Json = new()
+    /// <summary>The options every file in a library is written with. Internal so the archive reads an index the same way
+    /// the library wrote it: the default options match property names exactly and would read an empty index.</summary>
+    internal static readonly JsonSerializerOptions Json = new()
     {
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,

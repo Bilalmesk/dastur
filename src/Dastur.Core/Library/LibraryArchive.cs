@@ -124,6 +124,42 @@ public static class LibraryArchive
             added++;
         }
 
+        // The index comes back too: it is where every hotkey and every timetable lives, and without it a person's skills
+        // arrive with nothing to start them - the card loses the key and the time it ran on, and the archive carried both
+        // the whole way. Merged rather than replaced: a hotkey this library already gives to another skill stays with it,
+        // and a timetable already set here is not overwritten by the copy that came in the file.
+        try
+        {
+            using var zip = ZipFile.OpenRead(path);
+            if (zip.GetEntry("library.json") is { } indexEntry)
+            {
+                using var stream = indexEntry.Open();
+                // The index is written camelCase by the library, so it is read with the library's own options: the
+                // default ones match property names exactly and quietly read an empty index, which is what a merge
+                // that does nothing looks like.
+                var theirs = JsonSerializer.Deserialize<LibraryIndex>(stream, SkillLibrary.Json);
+                if (theirs is not null)
+                {
+                    var mine = library.ReadIndex();
+                    var known = library.List().Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+                    var chordsTaken = mine.Hotkeys.Keys.ToHashSet(StringComparer.Ordinal);
+                    var idsWithChords = mine.Hotkeys.Values.ToHashSet(StringComparer.Ordinal);
+                    foreach (var (chord, id) in theirs.Hotkeys)
+                    {
+                        if (!known.Contains(id) || chordsTaken.Contains(chord) || idsWithChords.Contains(id)) continue;
+                        mine.Hotkeys[chord] = id;
+                    }
+                    foreach (var (id, when) in theirs.Schedules)
+                        if (known.Contains(id) && !mine.Schedules.ContainsKey(id)) mine.Schedules[id] = when;
+                    library.WriteIndex(mine);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            problems = problems.Concat(new[] { "the hotkeys and timetables could not be read out of the archive: " + ex.Message }).ToList();
+        }
+
         // The history comes back too: it is the record of what the person's skills did, and an archive without it makes
         // a machine that has never run anything out of one that has.
         try
