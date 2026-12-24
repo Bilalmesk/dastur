@@ -2618,6 +2618,17 @@ jobs:
             echo "this run produced no installer; keeping the last one at the root"
             export KEEP_ROOT=1
           fi
+          # And only main or a tag may put a build at the front door. A run on a checks/** branch is the program
+          # deliberately broken to prove a check can fail - its build is a real installer of a broken program, and the
+          # download link on the front page points at this root. Those runs are published under their own commit, where
+          # the proof is read from, and the root keeps the build a person can install.
+          case "${{ github.ref }}" in
+            refs/heads/main|refs/tags/v*) ;;
+            *)
+              echo "this run is on ${{ github.ref }}, so the root keeps the build a person can download"
+              export KEEP_ROOT=1
+              ;;
+          esac
           bash "$GITHUB_WORKSPACE/scripts/publish-evidence.sh" ci-installer-evidence 5
 
       # And it is read back: a publisher that failed quietly leaves a green run whose numbers do not exist, which is the
@@ -2634,7 +2645,20 @@ jobs:
       # script reads the trigger to know which. This workflow does not run on tags yet, so the release rule is the rule
       # a tag or release trigger will get the day one is added, not dead code to be discovered then.
       - name: The link on the front page hands over this run's installer
-        run: bash scripts/check-download.sh "$(ls out/*Dastur-Setup-*.exe 2>/dev/null | head -1 || true)"
+        # Only main and a tag put a build at the front door, so only they can check it: a checks/** run is the program
+        # deliberately broken, and the root keeps the build a person can install. Saying that is not the same as
+        # skipping the check - the check runs on every run whose build is the one a stranger downloads.
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          case "$REF" in
+            refs/heads/main|refs/tags/v*)
+              bash scripts/check-download.sh "$(ls out/*Dastur-Setup-*.exe 2>/dev/null | head -1 || true)"
+              ;;
+            *)
+              echo "this run is on $REF, which does not put a build at the front door, so there is no link to check"
+              ;;
+          esac
 
   # The evidence job is the one part of a run whose failure costs the numbers and leaves nothing behind, and a job that
   # never ran at all looks exactly like a job that did: the run is green and the branch never moved. On 24 December the
