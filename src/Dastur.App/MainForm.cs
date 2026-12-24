@@ -4283,6 +4283,12 @@ public sealed class MainForm : Form
                     "(document.querySelector('.card .pill')||{}).innerText || ''");
                 report["panelAfterRun"] = Trim(why, 400);
                 report["cardBadgeAfterRun"] = Trim(badge, 60);
+                // The decision line under a completed run: which rule chose the control, in the window's words. Read
+                // here because this is the window in the suite that has a finished run with a decision on it - the
+                // Arabic window has not, and a token that counted zero lines would be a green that read nothing.
+                report["decisionLineSays"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const l = document.querySelector('.panel .decision .says');" +
+                    " return l ? l.innerText : 'no decision line'; })()"), 120);
 
                 // What each step was called with: the control it resolved and the value it used. Read from the panel a
                 // person reads, after a run that worked, so the recording is proved end to end - engine, history, state,

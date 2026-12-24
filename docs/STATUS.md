@@ -2169,6 +2169,14 @@ The Arabic window stops falling back to English on all of it, and the check read
 table: the decision line is now one of the lines that has to be in the window's language, so a rule name that slipped
 back to English would fail the run.
 
+One part of that is proved and one is named. The token that reads the decision line ran on the Arabic window and found
+**zero** decision lines there - that window has no finished run on it - so counting them proves nothing yet, and a green
+from a count of zero is the fault this file is about. What is proved instead is the line itself: the English window that
+does have a finished run reports its decision line as `3 · description · 95%`, which shows the selector finds it and the
+name comes from the table. The five Arabic names are held to the table walk (`latinInArabic`, which reads every Arabic
+string and fails on a Latin letter) but have not been read on an Arabic screen, and the next run that gives an Arabic
+window a finished run should read them there.
+
 Everything else in that panel was already the table's: the step headings, the assertions, the note under a step, and the
 words around the literals in the found line.
 

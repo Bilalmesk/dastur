@@ -841,6 +841,14 @@ jobs:
             $editJson = $editSaid | ConvertFrom-Json
             if (-not $editJson.ok) { throw "the edit check failed: $($editJson.error)" }
             if ($editJson.windowRunStatus -ne "verified") { throw "pressing Run in the window did not verify the skill: $editSaid" }
+            # The decision line under a completed run says which rule chose the control, and its names come from the
+            # table. Read here, in the one window in the suite with a finished run and a decision on it: the Arabic side
+            # of those five names is covered by the table walk (latinInArabic) but has not been read on an Arabic screen,
+            # which STATUS names rather than claims.
+            if ($editJson.decisionLineSays -notmatch "description") {
+              throw "the decision line under a completed run does not name the rule: '$($editJson.decisionLineSays)'"
+            }
+            Say "the decision line under a completed run says '$($editJson.decisionLineSays)'"
             if ($editJson.stopButtonWhileRunning -ne "shown") { throw "the Stop button did not appear while a run was going: $editSaid" }
             if ($editJson.stopStatus -ne "paused") { throw "pressing Stop did not pause the run: $editSaid" }
             Say "Stop appeared while the run was going, and pressing it paused the run: $($editJson.stopReason) (seen after $($editJson.stopWaitedMs) ms)"
