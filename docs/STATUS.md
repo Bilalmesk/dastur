@@ -983,6 +983,10 @@ Proved on the installed app (`6f85549`), with no model set up:
   (`teachBarFromAsk: "on"`, `viewAfterTeaching: "shelf-shown,ask-hidden"`), carrying that sentence as its name
   (`teachNameFromAsk`) in a field a person can edit (`INPUT`).
 
+The same rule is proved from the other side, because a rule that reports everything would pass the check above: the task
+is started by Windows itself, the run it makes is waited for in Windows' own record, and the same timetable is judged
+again from a clean slate - it must be found, said and told **zero** times.
+
 Two reds on the way, both in this check and both the same shape: a leg that wrote out "type the sentence and press it"
 again and lost half of it. The action lives in one call now, used by every leg.
 

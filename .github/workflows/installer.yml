@@ -10,7 +10,10 @@ name: installer
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    # checks/** is how a check is proved: the only way to know a check can fail for the reason it names is to break the
+    # program on purpose and watch it fail. That mutation can never be on main, so it goes on a branch and this job runs
+    # there. Nothing on a checks branch is ever merged.
+    branches: [ main, 'checks/**' ]
     # A tag on a repository whose front page offers a download should build the thing the front page offers. Without
     # this, a tag builds nothing, the previous installer stays at the root, and the front page's link quietly hands a
     # person last night's build under the new tag's name - which is exactly the failure the front-door check exists for.
@@ -246,7 +249,9 @@ jobs:
               throw "the window never drew, so what the install left in the Startup folder could not be read"
             }
             $choiceSaid = Get-Content "$choiceOne.json" -Raw | ConvertFrom-Json
-            Say "first launch after the install: the Startup shortcut is $(if ($choiceSaid.startupLinkOn) { 'there' } else { 'gone' }), the choice written down is '$($choiceSaid.startupChosen)', and this launch did '$($choiceSaid.startupAction)'"
+            # What the installer left is asserted above; this leg puts the shortcut back after clearing the choice, so it
+            # is proving the first-launch rule rather than the installer.
+            Say "with the shortcut as the installer leaves it and no choice written down: the shortcut is $(if ($choiceSaid.startupLinkOn) { 'there' } else { 'gone' }), the choice written down is '$($choiceSaid.startupChosen)', and this launch did '$($choiceSaid.startupAction)'"
             if (-not $choiceSaid.startupLinkOn) { throw "a fresh install does not start with Windows, which is the one default that makes a hotkey worth having" }
             if ($choiceSaid.startupChosen -ne "on") { throw "the first launch did not write down the installer's answer as the person's choice: '$($choiceSaid.startupChosen)'" }
             if ($choiceSaid.startupAction -ne "recorded") { throw "the first launch acted on a choice nobody had made: it did '$($choiceSaid.startupAction)'" }
@@ -1831,6 +1836,11 @@ jobs:
             $missedQuery = & schtasks.exe /Query /TN "Dastur\missed-probe" /FO LIST /V
             $missedLastRun = (($missedQuery | Where-Object { $_ -match "^Last Run Time" }) -join "").Trim()
             Say "a timetable at $missedAt from $missedStart, never run: Windows says '$missedLastRun'"
+            # The check's own setup, named before anything is judged: if Windows says this timetable has run, there is no
+            # missed run here and every assertion below would be about nothing.
+            if ($missedLastRun -notmatch "1999") {
+              throw "this check's own setup failed: Windows says the timetable last ran at '$missedLastRun', so there is no missed run to find"
+            }
 
             # The program has never judged this timetable, which is the state of anyone who has just installed this version.
             Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\missed-runs.json") -Force -ErrorAction SilentlyContinue
@@ -1895,11 +1905,63 @@ jobs:
             $againSaidList = @($againSaid.missedSaid)
             Say "the second look at the same timetable said $($againSaidList.Count) thing(s) about $(@($againSaid.missedFound).Count) found"
             if ($againSaid.missedExamined -lt 1) { throw "the second look judged no timetable, so it says nothing about whether the warning repeats" }
+            # Silent because it was already said, not because the facts could not be read: those are different silences.
+            if (@($againSaid.missedUnreadable).Count -ne 0) {
+              throw "the second look could not read the timetable, so its silence is not the once: '$(@($againSaid.missedUnreadable) -join ' | ')'"
+            }
             if ($againSaidList.Count -ne 0) {
               throw "the same missed run was said again on the next look: '$($againSaidList -join ' | ')'"
             }
             if (-not $againProc.HasExited) { $againProc.Kill() }
             [void](Wait-Until { $againProc.HasExited } "the second window on the missed run to end" -TimeoutMs 10000 -PollMs 250)
+
+            # The other side of the same rule, without which a rule that reports everything would pass: a timetable
+            # Windows really did run is not a run that did not happen. The task is started by Windows itself, the run it
+            # makes is waited for in Windows' own record, and the same timetable is then judged from a clean slate.
+            Say "a scheduled run Windows did run"
+            & schtasks.exe /Run /TN "Dastur\missed-probe" | Out-Null
+            $missedRanAt = ""
+            for ($attempt = 0; $attempt -lt 60; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              $asked = (& schtasks.exe /Query /TN "Dastur\missed-probe" /FO LIST /V) -join "`n"
+              if ($asked -match "Last Run Time:\s+(?<when>.+)") {
+                $candidate = $Matches['when'].Trim()
+                if ($candidate -notmatch "1999") { $missedRanAt = $candidate; break }
+              }
+            }
+            if (-not $missedRanAt) {
+              throw "this check's own setup failed: Windows never recorded a run of the timetable, so there is nothing for the rule to leave alone"
+            }
+            Stop-Process -Name notepad -ErrorAction SilentlyContinue
+            Say "Windows ran the timetable itself, and its own record says $missedRanAt"
+
+            # A clean slate for this timetable, so what comes back is about the rule and not about the look before it.
+            Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\missed-runs.json") -Force -ErrorAction SilentlyContinue
+            $missedRanLook = Join-Path $env:RUNNER_TEMP "selftest-missed-ran"
+            Remove-Item "$missedRanLook.json" -ErrorAction SilentlyContinue
+            $missedRanProc = Start-Process -FilePath $exe -ArgumentList $missedLib, "--shown", $missedRanLook -PassThru
+            if (-not (Wait-Until { Test-Path "$missedRanLook.json" } "the window on the timetable Windows ran to draw" -TimeoutMs 90000 -PollMs 500)) {
+              if (-not $missedRanProc.HasExited) { $missedRanProc.Kill() }
+              throw "the window never drew, so whether a run that happened is reported could not be read"
+            }
+            $missedRanSaid = Get-Content "$missedRanLook.json" -Raw | ConvertFrom-Json
+            $missedRanFound = @($missedRanSaid.missedFound)
+            $missedRanTold = @($missedRanSaid.missedSaid)
+            Say "the same timetable after Windows ran it: judged $($missedRanSaid.missedExamined), found $($missedRanFound.Count), said $($missedRanTold.Count)"
+            if ($missedRanSaid.missedExamined -lt 1) {
+              throw "the look after a real run judged no timetable, so it proves nothing about leaving a run alone"
+            }
+            if (@($missedRanSaid.missedUnreadable).Count -ne 0) {
+              throw "the look after a real run could not read the timetable: '$(@($missedRanSaid.missedUnreadable) -join ' | ')'"
+            }
+            if ($missedRanFound.Count -ne 0) {
+              throw "a timetable Windows ran at $missedRanAt was reported as a run that did not happen: '$($missedRanFound -join ', ')'"
+            }
+            if ($missedRanTold.Count -ne 0) {
+              throw "a timetable Windows ran at $missedRanAt was told to the person as a missed run: '$($missedRanTold -join ' | ')'"
+            }
+            if (-not $missedRanProc.HasExited) { $missedRanProc.Kill() }
+            [void](Wait-Until { $missedRanProc.HasExited } "the window on the run that happened to end" -TimeoutMs 10000 -PollMs 250)
 
             # And the Arabic window, which is told nothing rather than told in English: the sentence has no Arabic until
             # it is reviewed, and a half-translated warning is worse than the silence. The report counts what was held, so
