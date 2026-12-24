@@ -1498,6 +1498,72 @@ jobs:
             Say "closing the window, to see what closing it does"
             $placement = Join-Path $env:LOCALAPPDATA "Dastur\window.json"
             Remove-Item $placement -ErrorAction SilentlyContinue
+            # Two Dasturs writing the library at once. The index is one file holding every hotkey and every timetable a
+            # person has set, and a change to it is read-change-write: two programs doing that at the same moment each
+            # wrote back a snapshot taken before the other's change, and the loser's change was gone with nothing said.
+            # A person hits this with a schedule firing while the window is open, or an import while they set a key, so
+            # it is checked with two real processes and a count - and with the lock turned off first, because a check
+            # that has never seen the fault is a check nobody knows the shape of.
+            Say "two Dasturs writing the library at once"
+            $raceRoot = Join-Path $env:RUNNER_TEMP "race-library"
+            Remove-Item $raceRoot -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Path $raceRoot | Out-Null
+            foreach ($raceId in @("race-one", "race-two")) {
+              $copy = Get-Content (Join-Path $defaultSkills "notepad-note.json") -Raw | ConvertFrom-Json
+              $copy.id = $raceId
+              $copy.name = $raceId
+              $copy | ConvertTo-Json -Depth 40 | Set-Content -Path (Join-Path $raceRoot "$raceId.json") -Encoding utf8
+            }
+            $raceListed = (& $cli list --library $raceRoot 2>&1 | Out-String).Trim()
+            if ($raceListed -notmatch "race-one" -or $raceListed -notmatch "race-two") {
+              throw "the two skills the race needs were not in the library it was pointed at, so the race would prove nothing: $raceListed"
+            }
+            function Start-IndexWriter([string]$id, [string]$chord, [bool]$noLock) {
+              # The window the check needs. A race that has to be caught by luck passes on a quiet machine and misses
+              # the fault on a busy one, so the gap between reading the index and writing it back is widened on purpose.
+              $env:DASTUR_LIBRARY_HOLD_MS = "1500"
+              if ($noLock) { $env:DASTUR_LIBRARY_LOCK = "off" }
+              else { Remove-Item Env:\DASTUR_LIBRARY_LOCK -ErrorAction SilentlyContinue }
+              $out = Join-Path $env:RUNNER_TEMP "race-$id.txt"
+              Start-Process -FilePath $cli -ArgumentList @("hotkey", $id, $chord, "--library", $raceRoot) -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+            }
+            function Read-RaceKeys {
+              $file = Join-Path $raceRoot "library.json"
+              if (-not (Test-Path $file)) { return @() }
+              $index = Get-Content $file -Raw | ConvertFrom-Json
+              if ($null -eq $index.hotkeys) { return @() }
+              return @($index.hotkeys.PSObject.Properties.Name)
+            }
+
+            $a = Start-IndexWriter "race-one" "ctrl+alt+f1" $true
+            Start-Sleep -Milliseconds 400
+            $b = Start-IndexWriter "race-two" "ctrl+alt+f2" $true
+            [void]$a.WaitForExit(60000)
+            [void]$b.WaitForExit(60000)
+            $lostKeys = Read-RaceKeys
+            Say "with the lock off, two writers at once left $($lostKeys.Count) of 2 hotkeys in the index: $($lostKeys -join ', ')"
+            if ($lostKeys.Count -ge 2) {
+              throw "two writers at once lost nothing even with the library's lock turned off, so this check cannot catch the fault it exists for"
+            }
+
+            Remove-Item (Join-Path $raceRoot "library.json") -Force -ErrorAction SilentlyContinue
+            $c = Start-IndexWriter "race-one" "ctrl+alt+f1" $false
+            Start-Sleep -Milliseconds 400
+            $d = Start-IndexWriter "race-two" "ctrl+alt+f2" $false
+            [void]$c.WaitForExit(60000)
+            [void]$d.WaitForExit(60000)
+            Remove-Item Env:\DASTUR_LIBRARY_HOLD_MS -ErrorAction SilentlyContinue
+            $keptKeys = Read-RaceKeys
+            Say "with the lock on, the same two writers left $($keptKeys.Count) of 2 hotkeys in the index: $($keptKeys -join ', ')"
+            if ($keptKeys.Count -ne 2) {
+              throw "two writers at once lost a hotkey with the lock on: the index holds $($keptKeys -join ', ') instead of both"
+            }
+            $raceIndex = Get-Content (Join-Path $raceRoot "library.json") -Raw | ConvertFrom-Json
+            if ($raceIndex.hotkeys.'ctrl+alt+f1' -ne "race-one" -or $raceIndex.hotkeys.'ctrl+alt+f2' -ne "race-two") {
+              throw "the two writers kept two keys but not the ones they set: $($raceIndex.hotkeys | ConvertTo-Json -Compress)"
+            }
+            Say "both writers kept their own hotkey: ctrl+alt+f1 on race-one and ctrl+alt+f2 on race-two"
+
             # Reading and moving a window from outside: the same calls a person's drag ends in, so the numbers here are
             # the ones the window is really at rather than the ones it believes it is at.
             if (-not ('DasturProbe.DasturWindowProbe' -as [type])) {

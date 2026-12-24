@@ -996,6 +996,41 @@ On `d6b7dc1` the window went where it was put in 19 ms (`put the window at 12,14
 `12,14 at 984x680`, and after the uninstall and the reinstall the window came back at `12,14 at 984x680` - 4058 ms from
 launch to a drawn page.
 
+## Two Dasturs writing the library at once
+
+The index is one JSON file holding every hotkey and every timetable a person has set, and a change to it is
+read-change-write. Two programs doing that at the same moment - the window setting a key while a scheduled run, a
+command line or an import sets a time - each wrote back a snapshot taken before the other's change, and the loser's
+change was in neither file afterwards with nothing said. Nobody reports that; the key simply does not work the next
+morning. The history had the same shape in one place: it is appended to on every run and rewritten when it grows past
+the 500 it keeps, and a rewrite landing inside another process's read takes that run away.
+
+What is a lock and what is an append, and why: the index is a whole file, so a lock with the read and the write inside
+it is the only shape that can work - a retry after a lost race just makes the loser win later. The history is
+append-only JSONL, so appending stays; it takes the same lock because its one rewrite (the prune) is a whole-file write
+and an append landing inside it is lost.
+
+`LibraryLock` is a named system object per library, re-entrant on one thread, modelled on the run lease `SingleRun`
+already uses. Every change to a hotkey or a timetable now goes through `SkillLibrary.UpdateIndex`, which holds it:
+`SetHotkey`, `ClearHotkey`, removing a skill, the window's schedule switch, `dastur schedule` and the import's merge.
+`SkillHistory.Append` and its prune hold it too, on the library's name rather than the history folder's, so an import's
+write to the index and a run's append cannot overlap. A library that cannot get the lock is never a reason to refuse a
+person's change: after ten seconds it writes anyway, and that is written down here rather than left to be discovered.
+
+`AtomicFile` gained a per-path gate, found by the same test: every write of a path goes through one temporary file, so
+two of them at once did not merely race for the last rename - the loser's rename found a temporary file the winner had
+already moved and threw. That was a lost hotkey that was really an exception on a path with no test.
+
+The proof has two halves, and the first one is the fault. With `DASTUR_LIBRARY_LOCK=off` - the switch only the checks
+set - eight threads making 200 changes to one library lose **175 of the 200 hotkeys**; with the lock on they lose none,
+and the engine tests are 379 passing. On the installed app the same thing is done with two real processes and a count:
+with the lock off the two writers leave one key, with it on both keep their own (`ctrl+alt+f1` on `race-one` and
+`ctrl+alt+f2` on `race-two`). The check fails if the fault cannot be reproduced, so it cannot pass by being blind.
+
+Still open, and written down rather than pretended: two programs writing *one skill file* at the same instant are not
+covered by the library's lock - the gate in `AtomicFile` covers threads in one program, and the run lease covers two
+runs of one skill, but not the window saving a step while an import writes that same skill's file.
+
 `import --list` is held to the same rule on the installed app: with the skill's timetable deleted from Windows'
 scheduler, the preview has to name it (`notepad note: dastur schedule notepad-note "weekly mon,thu 09:00"`) and still
 write nothing - the skill file's hash is compared on both sides of the look.

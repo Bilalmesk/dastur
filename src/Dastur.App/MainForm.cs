@@ -990,12 +990,10 @@ public sealed class MainForm : Form
                 try
                 {
                     var scheduler = new WindowsScheduler();
-                    var index = _library.ReadIndex();
                     if (when.Equals("off", StringComparison.OrdinalIgnoreCase))
                     {
                         scheduler.Delete(id, out _);
-                        index.Schedules.Remove(id);
-                        _library.WriteIndex(index);
+                        _library.UpdateIndex(index => index.Schedules.Remove(id));
                         ReadScheduleTimes();
                         Post(new { type = "scheduled", id, ok = true, when = "" });
                     }
@@ -1009,8 +1007,7 @@ public sealed class MainForm : Form
                             break;
                         }
 
-                        index.Schedules[id] = spec.Describe();
-                        _library.WriteIndex(index);
+                        _library.UpdateIndex(index => index.Schedules[id] = spec.Describe());
                         ReadScheduleTimes();
                         Post(new { type = "scheduled", id, ok = true, when = spec.Describe() });
                     }

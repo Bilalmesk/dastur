@@ -14,9 +14,28 @@ public static class AtomicFile
     /// <summary>The temporary file a write goes through. Visible in a directory listing, so it says what it is.</summary>
     public const string Suffix = ".writing";
 
+    /// <summary>
+    /// One write at a time to one path in this process. Every write of a path goes through the same temporary file, so
+    /// two of them at once do not merely race for the last rename: the loser's rename finds a temporary file the winner
+    /// has already moved away, and throws. Found by eight threads changing one library at once - the fault looked like a
+    /// lost hotkey and was in fact an exception on a path nobody had written a test for.
+    ///
+    /// This covers threads in one program. Two programs writing the same path is covered where it matters by the
+    /// library's own lock; the narrow case of two programs writing one skill file at the same instant is still open and
+    /// is written down in STATUS rather than pretended away.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, object> Gates =
+        new(StringComparer.OrdinalIgnoreCase);
+
     public static void Write(string path, string contents)
     {
         var full = Path.GetFullPath(path);
+        lock (Gates.GetOrAdd(full, _ => new object()))
+            WriteHolding(full, contents);
+    }
+
+    private static void WriteHolding(string full, string contents)
+    {
         var dir = Path.GetDirectoryName(full);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 

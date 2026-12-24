@@ -154,15 +154,12 @@ public sealed class SkillLibrary
         if (files.Count == 0) return false;
         foreach (var file in files) File.Delete(file);
 
-        var index = ReadIndex();
-        var changed = false;
-        foreach (var chord in index.Hotkeys.Where(kv => kv.Value == id).Select(kv => kv.Key).ToList())
+        UpdateIndex(index =>
         {
-            index.Hotkeys.Remove(chord);
-            changed = true;
-        }
-        if (index.Schedules.Remove(id)) changed = true;
-        if (changed) WriteIndex(index);
+            foreach (var chord in index.Hotkeys.Where(kv => kv.Value == id).Select(kv => kv.Key).ToList())
+                index.Hotkeys.Remove(chord);
+            index.Schedules.Remove(id);
+        });
 
         return true;
     }
@@ -216,27 +213,45 @@ public sealed class SkillLibrary
 
     public void WriteIndex(LibraryIndex index)
     {
+        // The write is one of two halves of a change, so it holds the library: another program's read must not land
+        // between this one's read and this write, which is how a key or a time disappeared.
+        using var _ = LibraryLock.Enter(_root);
         Directory.CreateDirectory(_root);
         // Atomic, and the version it replaces kept: the index is every hotkey and every schedule in the library.
         AtomicFile.WriteKeepingBackup(IndexPath, JsonSerializer.Serialize(index, Json), BackupIndexPath);
     }
 
-    public void SetHotkey(string skillId, string chord)
+    /// <summary>
+    /// Changes the index with the library to itself: read, change, write, and no other program writing in between.
+    /// Every change to a hotkey or a timetable goes through here. Writing back a snapshot read earlier is the fault
+    /// this exists to prevent - the other program's change is in neither file afterwards and nothing is said.
+    /// </summary>
+    public void UpdateIndex(Action<LibraryIndex> change)
     {
+        using var _ = LibraryLock.Enter(_root);
         var index = ReadIndex();
-        foreach (var existing in index.Hotkeys.Where(kv => kv.Value == skillId).Select(kv => kv.Key).ToList())
-            index.Hotkeys.Remove(existing);
-        index.Hotkeys[Normalise(chord)] = skillId;
+        // Only the check sets this: a window wide enough for two programs to be inside it at once, so the check proves
+        // the lock rather than hoping for a collision.
+        var hold = LibraryLock.HoldMilliseconds;
+        if (hold > 0) Thread.Sleep(hold);
+        change(index);
         WriteIndex(index);
     }
 
-    public void ClearHotkey(string skillId)
-    {
-        var index = ReadIndex();
-        foreach (var existing in index.Hotkeys.Where(kv => kv.Value == skillId).Select(kv => kv.Key).ToList())
-            index.Hotkeys.Remove(existing);
-        WriteIndex(index);
-    }
+    public void SetHotkey(string skillId, string chord) =>
+        UpdateIndex(index =>
+        {
+            foreach (var existing in index.Hotkeys.Where(kv => kv.Value == skillId).Select(kv => kv.Key).ToList())
+                index.Hotkeys.Remove(existing);
+            index.Hotkeys[Normalise(chord)] = skillId;
+        });
+
+    public void ClearHotkey(string skillId) =>
+        UpdateIndex(index =>
+        {
+            foreach (var existing in index.Hotkeys.Where(kv => kv.Value == skillId).Select(kv => kv.Key).ToList())
+                index.Hotkeys.Remove(existing);
+        });
 
     public string? HotkeyFor(string skillId) =>
         ReadIndex().Hotkeys.FirstOrDefault(kv => kv.Value == skillId).Key;

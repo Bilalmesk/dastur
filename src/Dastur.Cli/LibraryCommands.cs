@@ -294,14 +294,12 @@ public static partial class Program
                    ?? throw new ArgumentException("give \"daily 09:00\", \"every 60\" or \"off\"");
 
         var library = Library(args);
-        var index = library.ReadIndex();
         var scheduler = new WindowsScheduler();
 
         if (when.Equals("off", StringComparison.OrdinalIgnoreCase))
         {
             scheduler.Delete(id, out var removed);
-            index.Schedules.Remove(id);
-            library.WriteIndex(index);
+            library.UpdateIndex(index => index.Schedules.Remove(id));
             Console.WriteLine($"{id}: {removed}");
             return 0;
         }
@@ -314,8 +312,7 @@ public static partial class Program
             return 1;
         }
 
-        index.Schedules[id] = spec.Describe();
-        library.WriteIndex(index);
+        library.UpdateIndex(index => index.Schedules[id] = spec.Describe());
         Console.WriteLine($"{id}: {detail}");
         return 0;
     }

@@ -146,18 +146,21 @@ public static class LibraryArchive
                 var theirs = JsonSerializer.Deserialize<LibraryIndex>(stream, SkillLibrary.Json);
                 if (theirs is not null)
                 {
-                    var mine = library.ReadIndex();
                     var known = library.List().Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
-                    var chordsTaken = mine.Hotkeys.Keys.ToHashSet(StringComparer.Ordinal);
-                    var idsWithChords = mine.Hotkeys.Values.ToHashSet(StringComparer.Ordinal);
-                    foreach (var (chord, id) in theirs.Hotkeys)
+                    // Inside the library's lock: an import while the window is open must not write back a snapshot
+                    // taken before the key the person just set, which would take their key away.
+                    library.UpdateIndex(mine =>
                     {
-                        if (!known.Contains(id) || chordsTaken.Contains(chord) || idsWithChords.Contains(id)) continue;
-                        mine.Hotkeys[chord] = id;
-                    }
-                    foreach (var (id, when) in theirs.Schedules)
-                        if (known.Contains(id) && !mine.Schedules.ContainsKey(id)) mine.Schedules[id] = when;
-                    library.WriteIndex(mine);
+                        var chordsTaken = mine.Hotkeys.Keys.ToHashSet(StringComparer.Ordinal);
+                        var idsWithChords = mine.Hotkeys.Values.ToHashSet(StringComparer.Ordinal);
+                        foreach (var (chord, id) in theirs.Hotkeys)
+                        {
+                            if (!known.Contains(id) || chordsTaken.Contains(chord) || idsWithChords.Contains(id)) continue;
+                            mine.Hotkeys[chord] = id;
+                        }
+                        foreach (var (id, when) in theirs.Schedules)
+                            if (known.Contains(id) && !mine.Schedules.ContainsKey(id)) mine.Schedules[id] = when;
+                    });
                 }
             }
         }

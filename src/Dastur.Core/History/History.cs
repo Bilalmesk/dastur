@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Dastur.Core.Healing;
+using Dastur.Core.Library;
 using Dastur.Core.Model;
 using Dastur.Core.Replay;
 
@@ -95,11 +96,22 @@ public sealed class SkillHistory
     /// something rather than being shown a short history that looks complete.</summary>
     public int Skipped { get; private set; }
 
+    /// <summary>
+    /// The library the history belongs to, which is the folder this one sits in. The history is appended to on every
+    /// run and rewritten when it grows past what it keeps, and both of those happen under that library's lock: an
+    /// append that lands between another process's read and its rewrite is a run that disappears from the record.
+    /// </summary>
+    private readonly string _lockRoot;
+
     public SkillHistory(string root, string? evidenceRoot = null)
     {
         _root = root;
         var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)));
         _evidenceRoot = evidenceRoot ?? (parent is null ? null : Path.Combine(parent, "runs"));
+        _lockRoot = string.Equals(Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(root))), "history",
+            StringComparison.OrdinalIgnoreCase) && parent is not null
+            ? parent
+            : root;
     }
 
     public string FileFor(string skillId) => Path.Combine(_root, Safe(skillId) + ".jsonl");
@@ -141,6 +153,10 @@ public sealed class SkillHistory
             SlotsFilled = result.SlotsFilled,
         };
 
+        // Append and prune under one hold of the library's lock: the prune rewrites the whole file, so an append from
+        // another process landing inside it is taken away by the rewrite, and a run that never happened is worse than
+        // a run recorded late.
+        using var _ = LibraryLock.Enter(_lockRoot);
         Directory.CreateDirectory(_root);
         File.AppendAllText(FileFor(skill.Id), JsonSerializer.Serialize(record, Options) + Environment.NewLine);
         Prune(skill.Id);
