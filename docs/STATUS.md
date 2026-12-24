@@ -1655,6 +1655,12 @@ The same measurement answered **bad:2** for the English window, where " in " and
 **not-arabic** there now instead of a failure nobody should act on. Both halves are cheap when a check is written and
 expensive afterwards.
 
+The third half, learned the hard way and three times in one afternoon: **the check is more likely to be wrong than the
+program.** A proof added since then asserts its own setup first and names which fact failed, not only that the thing it
+wanted was absent - the two-library proof refuses itself when the library it just opened has a settings file of its own,
+and names the remembered path when that is what went wrong. A check that can only say "the sentence was missing" sends
+whoever reads it to the wrong file.
+
 The corollary is about bars. A threshold is calibrated against a measured run and stated as a multiple of it - the
 replay bars are 1.5x 2365 ms total and 861 ms of work, the ask bar is 1.5x 507 ms - so a 50% regression fails. A round
 number picked to be safe only catches a catastrophe.
