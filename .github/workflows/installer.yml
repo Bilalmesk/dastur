@@ -2620,6 +2620,45 @@ jobs:
           find artifacts -type f 2>/dev/null | while read -r f; do cp "$f" "out/$(echo "$f" | tr '/' '_')"; done
           ls -la out
 
+      # A download address is only as good as the check a stranger can run on what came down it. The hash and the size go
+      # beside the installer in the form `sha256sum -c` reads, with the commit and the run that produced it and why this
+      # address can be trusted: a reader who finds this in a month needs the reason, not only the number.
+      - name: Put the installer's hash and size beside it
+        run: |
+          exe="$(find out -maxdepth 1 -name '*Dastur-Setup-*.exe' -print -quit)"
+          if [ -z "$exe" ]; then
+            echo "this run produced no installer, so there is no hash to put beside one"
+            exit 0
+          fi
+          name="$(basename "$exe")"
+          size="$(stat -c %s "$exe")"
+          hash="$(sha256sum "$exe" | cut -d' ' -f1)"
+          ( cd out && sha256sum "$name" > "$name.sha256" )
+          {
+            echo "Dastur installer"
+            echo
+            echo "file:    $name"
+            echo "size:    $size bytes"
+            echo "sha256:  $hash"
+            echo "commit:  ${GITHUB_SHA}"
+            echo "run:     ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "pinned:  runs/${GITHUB_SHA}/${name}"
+            echo
+            echo "To check the file you downloaded, in the folder holding it:"
+            echo "    sha256sum -c ${name}.sha256"
+            echo "or, on Windows PowerShell:"
+            echo "    (Get-FileHash ${name} -Algorithm SHA256).Hash"
+            echo
+            echo "Why this address can be trusted: this branch is written only by the installer workflow, and only a run"
+            echo "on main or a tag may put a build at the root. A run on a checks/** branch is the program deliberately"
+            echo "broken to prove that a check can fail; it publishes under its own commit and leaves the root alone. So"
+            echo "the root always holds a build of main. The copy under runs/<commit>/ is written once and never changes,"
+            echo "which is why a link handed to someone points there: the root moves with every run."
+            echo
+            echo "This file is written by the workflow, never by hand."
+          } > out/INSTALLER.txt
+          cat out/INSTALLER.txt
+
       - name: Push it to the ci-installer-evidence branch
         env:
           # How the run ended, carried onto the branch so a finished run always says so: a branch that
@@ -2652,7 +2691,7 @@ jobs:
       - name: Read back what was published
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash "$GITHUB_WORKSPACE/scripts/check-published.sh" ci-installer-evidence
+        run: bash "$GITHUB_WORKSPACE/scripts/check-published.sh" ci-installer-evidence "$(ls out/*Dastur-Setup-*.exe 2>/dev/null | head -1 || true)"
 
       # And the front door. Every stranger's first action is clicking the download link on the front page, and it can
       # break in ways nothing else notices: the artifact renamed, the branch moved, the file replaced by a run that

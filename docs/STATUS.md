@@ -2297,6 +2297,38 @@ installer this run published. Followed by hand tonight: the link answers `200` w
 `86a53ee1...`, the same hash as the file on the evidence branch. The script was tried on both answers - it passes on that
 file and fails, saying which hash it got, when handed something that is not the installer.
 
+The address a person is given is not the root. The root moves with every run, so a link to it is a link to whatever
+the newest run left there: tonight the number quoted for the front door was the build from two commits earlier - true
+when it was read, stale when it was sent - and the two hashes in the same message were a build's sha256 and a git **blob
+id** (SHA-1), the second labelled as the first. A hash with the wrong algorithm under it is worse than no hash, because
+the first `sha256sum` contradicts it and then neither number is trusted. A link handed to somebody now points at
+`runs/<commit>/`, which is written once and never changes.
+
+Beside every installer the workflow writes its sha256 and its size, in the form `sha256sum -c` reads, and
+`INSTALLER.txt` says which commit built it, which run published it, and why the address can be trusted: only a run on
+main or a tag may put a build at the root, a `checks/**` run publishes under its own commit and leaves the root alone, so
+the root always holds a build of main while a pinned path holds one forever. Written by the workflow, never by hand, and
+published in the same commit as the file it describes.
+
+`scripts/check-published.sh` reads it back, and each of its facts fails on its own: the hash file missing, the hash in it
+not the hash of the installer this run built, the bytes under `runs/<commit>/` not those bytes, or `INSTALLER.txt` not
+naming this run and this installer. Proved by breaking each on a scratch repository the script publishes to
+(`EVIDENCE_URL`), because this is the script's logic and not the workflow's:
+
+| what was broken | what the check said |
+| --- | --- |
+| nothing | `the hash beside the installer is 3c2e53f0..., the file under runs/<commit>/ hashes to it, and INSTALLER.txt names this run and this installer` |
+| the hash file deleted | `has no runs/<commit>/Dastur-Setup-0.1.0.exe.sha256, so the installer there has no hash to check` |
+| the hash file given a different hash | `the hash file says 0000... but the installer this run built is 3c2e53f0...` |
+| the bytes under `runs/<commit>/` swapped | `the installer under runs/<commit>/ is 98705f33..., not the 3c2e53f0... this run built` |
+| `INSTALLER.txt` deleted | `has no runs/<commit>/INSTALLER.txt, so nothing there says what the installer is` |
+| `INSTALLER.txt` naming another commit | `INSTALLER.txt does not mention 'abcdef12...'` |
+
+The first break of that table was wrong, and it is the same mistake as tonight's: the row that was supposed to swap the
+published bytes swapped nothing, because the script that built the fixture copied a fixed filename instead of the file it
+was handed. The check passed, correctly, on unchanged bytes. Breaking the thing the row names - overwriting the published
+file and committing it - made it fail for its own reason.
+
 There was one more way to lose the numbers, and it happened after all of that: the installer run for `54a1c8e` finished
 **successfully** with no `runs/54a1c8e` on its branch at all. A job that never ran looks exactly like a job that ran and
 published, and the read-back cannot help because it lives inside that job. So the run's own conclusion now depends on it:
