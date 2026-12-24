@@ -1162,11 +1162,17 @@ Three decisions are in the code rather than in a comment somewhere:
   warning in the one place a person looks when something did not happen is worse than the silence. The report counts what
   was held (`missedHeldForReview`), so this is a decision the evidence shows rather than a gap it hides.
 
-Proved on the installed app: the check makes a timetable at a time of day at least two hours behind now with Windows' own
-start date three days back, so the run it is about has passed whenever the check runs; Windows has never run it; and the
-program has never judged it, which is the state of anyone who has just installed this version. The window then says it
-once, naming the time and the skill, and the second look at the same timetable says nothing. The Arabic window finds the
-same missed run and holds the sentence, and the report says so.
+Proved on the installed app (`bd3b766`): the check makes a timetable at a time of day at least two hours behind now with
+Windows' own start date three days back, so the run it is about has passed whenever the check runs; Windows has never run
+it; and the program has never judged it, which is the state of anyone who has just installed this version. The window
+looked at **1 timetable, found 1, said 1**, verbatim:
+
+> `missed-probe did not run at 13:00 today: Windows never started it. That happens when the machine was off or asleep, or
+> when nobody was signed in.`
+
+The card's next run for the same timetable came from the scheduler's own dates - `next 12/25/2026 13:00:00` - and the
+second look at it said **0 things about 0 found**, which is the once. The Arabic window found the same missed run, held
+the sentence, and said nothing: **found 1, held 1, said 0**.
 
 ### Reading Windows instead of reading what Windows prints
 
@@ -1196,6 +1202,12 @@ Two facts are kept apart on purpose. A task Windows has never run and a last-run
 the same fact, and only the first is a reason to tell somebody their run did not happen; the second is reported as
 unreadable (`missedUnreadable`) rather than counted as silence. The program's own tests and the installed check both hold
 that line.
+
+Measured on the runner (`bd3b766`), with every value coming from the object model: the weekly trigger's days as
+`Days: MON, THU`; the command line as `"C:\Users\runneradmin\AppData\Local\Programs\Dastur\cli\dastur.exe" run
+"notepad-note-1797685854" --library "D:\a\_temp\edit-skills" --trigger schedule`, read from the task's own `Exec`;
+and the card's next run as `next 12/28/2026 09:15:00`. The report field that would name a read failure,
+`taskFactsProblem`, was empty, and the check fails on it before it judges anything else.
 
 What this does not do: it does not prove the French or Arabic machine, because the runner speaks English and `schtasks`
 takes its language from the operating system, not from a culture setting. What it does instead is remove the words from
