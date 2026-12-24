@@ -1024,8 +1024,9 @@ already moved and threw. That was a lost hotkey that was really an exception on 
 The proof has two halves, and the first one is the fault. With `DASTUR_LIBRARY_LOCK=off` - the switch only the checks
 set - eight threads making 200 changes to one library lose **175 of the 200 hotkeys**; with the lock on they lose none,
 and the engine tests are 379 passing. On the installed app the same thing is done with two real processes and a count:
-with the lock off the two writers leave one key, with it on both keep their own (`ctrl+alt+f1` on `race-one` and
-`ctrl+alt+f2` on `race-two`). The check fails if the fault cannot be reproduced, so it cannot pass by being blind.
+with the lock off the two writers leave one key, with it on both keep their own - on `fb04288` the installed check
+printed `with the lock off, two writers at once left 1 of 2 hotkeys in the index: ctrl+alt+f2` and `with the lock on, the
+same two writers left 2 of 2 hotkeys in the index: ctrl+alt+f1, ctrl+alt+f2`. The check fails if the fault cannot be reproduced, so it cannot pass by being blind.
 
 Still open, and written down rather than pretended: two programs writing *one skill file* at the same instant are not
 covered by the library's lock - the gate in `AtomicFile` covers threads in one program, and the run lease covers two
