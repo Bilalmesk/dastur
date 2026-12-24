@@ -399,7 +399,7 @@ function applyLanguage() {
     if (key === "teaching") { el.textContent = teachingText(); return; }
     // With no model there is nothing to work out, so the sentence promising that would be a promise the app cannot
     // keep. The one it shows instead is the program's own: show me a task once and it becomes a skill.
-    if (key === "askHint" && !model.configured) { el.textContent = t().teachHint; return; }
+    if (key === "askHint" && !modelConfigured) { el.textContent = t().teachHint; return; }
     el.textContent = t()[key] ?? key;
   });
   render();
@@ -934,6 +934,11 @@ function show(next) {
 // The model fields show what is saved and say, in the language being read, whether Ask has a model at all. A person
 // who installed the .exe cannot set an environment variable, so this is the only place they can name one.
 let modelNote = "";
+// Whether a model is set up, kept outside the render function that reads the state: the language pass runs before the
+// first state message arrives, and reading a name that only exists inside that function stopped the whole page dead -
+// the window never drew at all. A flag declared here is false until the state says otherwise, which is also the
+// truth for the guidance: with no model, the box asks for the task once.
+let modelConfigured = false;
 
 // What the Test button last said, kept here rather than written straight into the line: the line is redrawn from the
 // state whenever anything changes, and a result written straight into it was gone by the next redraw - the check caught
@@ -946,6 +951,7 @@ function renderModel() {
   const line = document.getElementById("modelState");
   if (!url || !name || !line) return;
   const model = state.model || { url: "", name: "", configured: false };
+  modelConfigured = !!model.configured;
   if (document.activeElement !== url) url.value = model.url || "";
   if (document.activeElement !== name) name.value = model.name || "";
   const askSub = document.querySelector('#askview .sub[data-t="askHint"]');

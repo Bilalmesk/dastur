@@ -968,6 +968,12 @@ both languages, so nothing new is written for it and the Arabic window tells the
 sentence that says what the app used to promise ("I will work it out on the screen once") is not shown when there is no
 model, because it is not true there.
 
+The first run of this was red, and the fault was in the page rather than the idea: the guidance read "is a model set up"
+from a name that only exists inside the function that draws the model fields, so the language pass - which runs before
+the first state message - threw and the window never drew at all. The flag lives outside that function now, false until
+the state says otherwise, which is also the truth for the guidance. A whole page stopped by one name in the wrong scope,
+and the startup check was the thing that caught it because it is the first check that opens the window.
+
 Proved on the installed app: with no model, the guidance on screen before anything is typed says the app will ask for the
 task once; a question typed into the box leaves the recording bar off and gets the sentence about the missing model; and
 a task typed into the box starts a recording whose bar is drawn on the shelf, named with the sentence, in a field a
