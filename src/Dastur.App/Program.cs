@@ -185,6 +185,7 @@ internal static class Program
                       ",\"panelRunWaitMs\":" + form.PanelRunWaitMs +
                       ",\"panelChosen\":\"" + Escape(form.PanelChosen) + "\"" +
                       ",\"panelLinesBeforeRun\":\"" + Escape(form.PanelLinesBeforeRun) + "\"" +
+                      ",\"panelRunStatus\":\"" + Escape(form.PanelRunStatus) + "\"" +
                       ",\"stateMs\":" + form.LastStateMs +
                       ",\"crashLogged\":" + (Dastur.Core.Store.CrashLog.Read(root).Contains("thrown on purpose") ? "true" : "false") +
                       ",\"langButton\":\"" + Escape(form.LangButton) + "\"" +

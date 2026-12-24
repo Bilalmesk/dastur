@@ -784,6 +784,11 @@ jobs:
             if ($panelArJson.panelChosen -eq "nothing chosen" -or [string]::IsNullOrWhiteSpace($panelArJson.panelChosen)) {
               throw "no card was chosen in the Arabic window, so the panel read was not of the skill this check ran: '$($panelArJson.panelChosen)'"
             }
+            # The run itself, before the panel: a run that failed leaves no decision line either, and calling that "the
+            # panel is not in Arabic" would send the next person to the wrong file.
+            if ($panelArJson.panelRunStatus -ne "verified") {
+              throw "the run this check started in the Arabic window ended as '$($panelArJson.panelRunStatus)', so the panel has no finished run to read: '$($panelArJson.panelRunSaid)'"
+            }
             if ($decidedLines -lt 1) {
               throw "the panel under the finished run in the Arabic window was read for $decidedLines decision line(s), so nothing there says the five rule names are in Arabic: '$($panelArJson.panelEnglish)' - what the run left was '$($panelArJson.panelRunSaid)'"
             }

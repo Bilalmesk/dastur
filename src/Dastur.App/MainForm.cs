@@ -999,6 +999,7 @@ public sealed class MainForm : Form
                                     Name = freshName,
                                     RecordedAt = DateTimeOffset.Now,
                                     RecordedOn = source.RecordedOn,
+                                    Parameters = source.Parameters,
                                     Steps = source.Steps,
                                     Assertions = source.Assertions,
                                     Origin = source.Origin,
@@ -1019,12 +1020,34 @@ public sealed class MainForm : Form
                                 // count after it is reading a line left over from something else.
                                 PanelLinesBeforeRun = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                                     "String(document.querySelectorAll('.panel .decision .says').length)"), 10);
+                                // How the run itself ended is the first thing to wait for, not the panel: the run's record
+                                // is written when it ends, and a run that failed leaves no decision line either. Waiting
+                                // for the panel first would have called a broken run "a window that drew nothing".
+                                Dastur.Core.History.SkillHistory panelHistory;
+                                try
+                                {
+                                    panelHistory = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+                                }
+                                catch (Exception ex)
+                                {
+                                    panelHistory = null!;
+                                    PanelRunStatus = "the history could not be read: " + ex.Message;
+                                }
                                 var panelRunIdJson = JsonSerializer.Serialize(freshId);
                                 await _web.CoreWebView2.ExecuteScriptAsync(
                                     "window.chrome.webview.postMessage({type:'run',id:" + panelRunIdJson + "})");
-                                PanelRunWaitMs = await WaitForPage(
+                                PanelRunWaitMs = panelHistory is null
+                                    ? -1
+                                    : await WaitUntil(() => Task.FromResult(panelHistory.Read(freshId).Any()), 120_000, 200);
+                                if (panelHistory is not null)
+                                {
+                                    PanelRunStatus = panelHistory.Read(freshId).LastOrDefault()?.Status ?? "no run recorded";
+                                }
+                                // And then the line the finished run draws, which the app posts just after the record.
+                                await WaitForPage(
                                     "String(document.querySelectorAll('.panel .decision .says').length)",
-                                    v => v.Trim('"') != "0", 90_000);
+                                    v => v.Trim('"') != "0", 15_000);
+
                                 PanelRunSaid = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                                     "(() => { const b = document.querySelector('.card.sel .pill');" +
                                     " const l = document.querySelector('.panel .decision .says');" +
@@ -5155,6 +5178,9 @@ public sealed class MainForm : Form
     public int PanelRunWaitMs { get; private set; } = -1;
     public string PanelChosen { get; private set; } = "";
     public string PanelLinesBeforeRun { get; private set; } = "";
+
+    /// <summary>How the run this check started ended, from the history: a failed run leaves no decision line either.</summary>
+    public string PanelRunStatus { get; private set; } = "";
 
     /// <summary>How long the window's data took to build the last time the page asked for it, in milliseconds.</summary>
     public int LastStateMs { get; private set; }
