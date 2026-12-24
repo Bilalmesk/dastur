@@ -53,19 +53,36 @@ public sealed class WindowsScheduler
     /// </summary>
     public IReadOnlyList<string> TaskIds()
     {
+        var (ok, output) = Run(new List<string> { "/Query", "/FO", "CSV", "/NH" });
+        return ok ? TaskIdsIn(output) : Array.Empty<string>();
+    }
+
+    /// <summary>
+    /// The skill ids in schtasks' CSV, kept apart from the call so the shapes schtasks really writes can be held to it.
+    /// The first version read the name from the start of the line, which is where it is until /V is added and HostName
+    /// comes first - and then the sweep found nothing, said nothing, and reported "0 tasks" while a task was plainly
+    /// there. It was caught by the installed check, which is what the check is for; this is the test that would have
+    /// caught it sooner.
+    /// </summary>
+    public static IReadOnlyList<string> TaskIdsIn(string csv)
+    {
         var ids = new List<string>();
-        var (ok, output) = Run(new List<string> { "/Query", "/FO", "CSV", "/NH", "/V" });
-        if (!ok) return ids;
-        foreach (var line in output.Split('\n'))
+        if (string.IsNullOrWhiteSpace(csv)) return ids;
+        var marker = Folder + "\\";
+
+        foreach (var line in csv.Split('\n'))
         {
-            // schtasks writes the name as "\Dastur\the-skill","next run",... - the folder's own backslash first.
-            var text = line.Trim().Trim('"').TrimStart('\\');
-            if (!text.StartsWith(Folder + "\\", StringComparison.OrdinalIgnoreCase)) continue;
-            var name = text[(Folder.Length + 1)..];
-            var end = name.IndexOf('"');
-            if (end >= 0) name = name[..end];
-            name = name.Trim();
-            if (name.Length > 0 && !ids.Contains(name)) ids.Add(name);
+            // The name is one cell of the line: first in the plain listing, second when /V puts HostName ahead of it.
+            // The rest of the line is the command, the author and the times, and none of those is a task's name.
+            foreach (var cell in line.Trim().TrimEnd('\r').Split("\",\""))
+            {
+                var text = cell.Trim().Trim('"').TrimStart('\\');
+                if (!text.StartsWith(marker, StringComparison.OrdinalIgnoreCase)) continue;
+                var name = text[marker.Length..].Trim();
+                if (name.Length == 0 || name.Contains('\\') || name.Contains(' ') || ids.Contains(name)) continue;
+                ids.Add(name);
+                break;
+            }
         }
         return ids;
     }

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
+using Dastur.Windows;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -227,5 +228,30 @@ public class CliSurfaceTests
         }
         process.WaitForExit();
         return (process.ExitCode, said.ToString());
+    }
+
+    /// <summary>
+    /// The scheduler's own listing, in the two shapes it comes in. This is here because the first version read the name
+    /// from the start of the line: true of the plain listing, false of the one with /V where HostName comes first, and
+    /// the sweep then found no tasks at all and reported "0" while a task was plainly there. The installed check caught
+    /// it; this catches it in a second instead of in a run.
+    /// </summary>
+    [Fact]
+    public void TheSchedulersListingIsReadInBothOfItsShapes()
+    {
+        // schtasks /Query /FO CSV /NH: the name first.
+        var plain = "\"\\Dastur\\save-a-note\",\"12/25/2026 7:30:00 AM\",\"Ready\"\r\n" +
+                    "\"\\Dastur\\the-other-one\",\"N/A\",\"Disabled\"\r\n" +
+                    "\"\\Microsoft\\Windows\\Defrag\\ScheduledDefrag\",\"N/A\",\"Ready\"\r\n";
+        Assert.Equal(new[] { "save-a-note", "the-other-one" }, WindowsScheduler.TaskIdsIn(plain));
+
+        // The same with /V: HostName first, the name second, and a command line further along that contains the program's
+        // own path - which must not be mistaken for a task's name.
+        var verbose = "\"RUNNER\",\"\\Dastur\\save-a-note\",\"N/A\",\"Ready\",\"Interactive/Background\",\"N/A\"," +
+                      "\"C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Dastur\\cli\\dastur.exe\" run \"save-a-note\"\r\n";
+        Assert.Equal(new[] { "save-a-note" }, WindowsScheduler.TaskIdsIn(verbose));
+
+        Assert.Empty(WindowsScheduler.TaskIdsIn(""));
+        Assert.Empty(WindowsScheduler.TaskIdsIn("\"\\Microsoft\\Windows\\Something\",\"N/A\",\"Ready\"\r\n"));
     }
 }

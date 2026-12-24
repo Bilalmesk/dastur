@@ -1030,6 +1030,13 @@ The case that catches is a skill deleted by hand, whose task survived because th
 entry to be matched against, so a sweep driven by the index would leave it behind in the one place a person is most
 entitled to expect none.
 
+A red on main, and the cause was mine: the first version of the task listing read the name from the start of each line
+of `schtasks`' CSV. That is where it is in the plain listing and not in the one with `/V`, where HostName comes first - so
+`dastur tasks` found no tasks, said "0", and the sweep removed nothing while the task was plainly there. The installed
+check caught it on the next run (it required the sweep to name the orphan, and the sweep named nothing). The listing is
+read cell by cell now and the two shapes are held by a test in `CliSurfaceTests`, so the next person to touch it finds out
+in a second rather than in a run.
+
 The proof is the pairing, in order, all judged by schtasks: the task is taken away before the window opens and the window
 has to put it back and say it did (`timetablesExamined`, `timetablesPutBack`); the uninstall has to leave no task under
 `Dastur\` at all; and the reinstall has to bring the library's timetable back without the person doing anything.
