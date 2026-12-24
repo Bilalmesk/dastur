@@ -2141,10 +2141,12 @@ missed-run mutation was also red on the wrong assertion, because the run it was 
 check; the legs were reordered and the mutation re-run fails on the sentence it names. Both of those were found by
 breaking the program, not by reading the check.
 
-Three checks were not broken this way, and are named rather than left out: the installer's own startup shortcut (breaking
-it means editing the MSI, which is the thing under test), the two-library note (same shape as the ones above and simply
-not run tonight), and the once-only rule for a missed run (breaking it would make the second look speak again, which is
-the assertion that exists for it).
+Three checks were not broken this way, and are named rather than left out. The installer's own startup shortcut stays
+unbroken deliberately: breaking it means editing the MSI, and a mutation that edits the MSI cannot be told apart from a
+broken build - the thing being mutated is the thing being tested. The two-library note and the once-only rule for a missed
+run are breakable and are being broken next, with the symptom made to appear *after* something else has already said
+something, because that is the shape that fooled two checks tonight: a check that reads the last thing on screen reads its
+neighbour's line.
 
 ## Waiting for a decision
 
