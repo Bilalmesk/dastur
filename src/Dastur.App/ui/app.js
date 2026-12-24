@@ -488,12 +488,17 @@ function panelEnglishToken() {
   const wantDecisions = (strings[lang] || {}).whyTitle || "Why it went there";
   const decisionBlock = [...document.querySelectorAll(".panel .assert")]
     .find((d) => ((d.querySelector(".t") || {}).textContent || "").trim() === wantDecisions);
+  // Every decision line read, not only the ones that look wrong. Counting only the wrong ones made the second number
+  // unable to say "I read one and it was Arabic": a window with no finished run answered "ok:2+0" and a window with an
+  // English rule name answered "bad:", so the count could never be one on a screen that was right. The count is what a
+  // check can require to be at least one; the wrong ones are named separately, below.
   const decided = decisionBlock
     ? [...decisionBlock.querySelectorAll(".says")]
         .map((el) => (el.textContent || "").replace(/\s+/g, " ").trim())
-        .filter((text) => /[A-Za-z]{3,}/.test(text))
+        .filter((text) => text.length > 0)
     : [];
-  const wrong = [...bad, ...decided];
+  const wrongDecisions = decided.filter((text) => /[A-Za-z]{3,}/.test(text));
+  const wrong = [...bad, ...wrongDecisions];
   return wrong.length ? `bad:${wrong.length}:${wrong[0]}` : `ok:${lines.length}+${decided.length}`;
 }
 

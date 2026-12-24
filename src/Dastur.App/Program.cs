@@ -28,6 +28,9 @@ internal static class Program
 
         var captureTo = Arg(args, "--selftest");
         var liveDemo = args.Contains("--live");
+        // A picture taken after a run has finished rather than while one is going. The Arabic panel's decision line is
+        // only there once the run has ended, and reading it before that is how the count came out zero.
+        var panelAfterRun = args.Contains("--panel-after-run");
 
         // The edit check drives the window the way a person does: the page posts the same messages a click posts, and
         // the app has to do the work on disk. A picture cannot show that a file is gone; this can.
@@ -73,7 +76,8 @@ internal static class Program
             // could end up with is what the minimum exists to prevent, so it takes a second flag to ask for one.
             args.Contains("--ignore-minimum"),
             // The folder a person named that is not there, if there was one.
-            missingRoot);
+            missingRoot,
+            panelAfterRun);
 
         if (editTo is not null)
         {
@@ -175,6 +179,10 @@ internal static class Program
                       ",\"latinInArabic\":\"" + Escape(form.LatinInArabic) + "\"" +
                       ",\"stepSentences\":\"" + Escape(form.StepSentences) + "\"" +
                       ",\"panelEnglish\":\"" + Escape(form.PanelEnglish) + "\"" +
+                      ",\"decisionLines\":\"" + Escape(form.DecisionLines) + "\"" +
+                      ",\"decisionLineSays\":\"" + Escape(form.DecisionLineSays) + "\"" +
+                      ",\"panelRunSaid\":\"" + Escape(form.PanelRunSaid) + "\"" +
+                      ",\"panelRunWaitMs\":" + form.PanelRunWaitMs +
                       ",\"stateMs\":" + form.LastStateMs +
                       ",\"crashLogged\":" + (Dastur.Core.Store.CrashLog.Read(root).Contains("thrown on purpose") ? "true" : "false") +
                       ",\"langButton\":\"" + Escape(form.LangButton) + "\"" +
@@ -203,11 +211,16 @@ internal static class Program
                 form.Quit();
             }));
 
-            var timeout = new System.Windows.Forms.Timer { Interval = 90_000 };
+            // A picture taken after a run has to wait for the run as well as the page, so its backstop is the page's
+            // and the run's together, and it says which one it was waiting for rather than blaming the page.
+            var captureBudgetMs = panelAfterRun ? 240_000 : 90_000;
+            var timeout = new System.Windows.Forms.Timer { Interval = captureBudgetMs };
             timeout.Tick += (_, _) =>
             {
                 timeout.Stop();
-                File.WriteAllText(captureTo + ".json", "{\"pageLoaded\":false,\"error\":\"the page did not draw within 90 seconds\"}");
+                File.WriteAllText(captureTo + ".json", panelAfterRun
+                    ? "{\"pageLoaded\":false,\"error\":\"the window did not finish a run and draw it within 240 seconds\"}"
+                    : "{\"pageLoaded\":false,\"error\":\"the page did not draw within 90 seconds\"}");
                 form.Quit();
             };
             timeout.Start();

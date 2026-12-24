@@ -42,6 +42,14 @@ public sealed class MainForm : Form
     private readonly string? _trayTo;
     private bool _trayDone;
     private readonly bool _liveDemo;
+
+    /// <summary>
+    /// Take the picture after a run has finished, not while one is going. The Arabic panel's lines were read on a window
+    /// with a run in progress, and a run in progress has no decision line under it: the count of decision lines read was
+    /// zero, and a zero count is a green that read nothing. The five rule names in that line are the window's words now,
+    /// and the only screen that can show them is one whose run has finished.
+    /// </summary>
+    private readonly bool _panelAfterRun;
     private bool _captured;
     private bool _hotkeysReady;
     private HookRecorder? _teaching;
@@ -190,7 +198,7 @@ public sealed class MainForm : Form
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
-        bool ignoreMinimum = false, string? missingRoot = null)
+        bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -217,6 +225,7 @@ public sealed class MainForm : Form
         _shownTo = shownTo;
         _viewTo = viewTo;
         _liveDemo = liveDemo;
+        _panelAfterRun = panelAfterRun;
 
         Text = Brand.Name(_lang == "ar");
 
@@ -959,6 +968,33 @@ public sealed class MainForm : Form
                                 "String(document.querySelectorAll('#live li').length)"), 10);
                             LiveRunHidden = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                                 "String((document.getElementById('run')||{}).hidden === true)"), 10);
+                        }
+
+                        // A run that has finished, before the panel is read. Started the way a person starts it - the
+                        // page posts the same message a press on the card posts - and waited for by what the finished run
+                        // draws: the decision line under the panel. A run that finds nothing still has one, so this is
+                        // the run finishing, not a particular step succeeding.
+                        if (_panelAfterRun)
+                        {
+                            var panelRunId = _library.List().FirstOrDefault()?.Id ?? "";
+                            if (panelRunId.Length == 0)
+                            {
+                                PanelRunSaid = "there was no skill on the shelf to run";
+                            }
+                            else
+                            {
+                                var panelRunIdJson = JsonSerializer.Serialize(panelRunId);
+                                await _web.CoreWebView2.ExecuteScriptAsync(
+                                    "window.chrome.webview.postMessage({type:'run',id:" + panelRunIdJson + "})");
+                                PanelRunWaitMs = await WaitForPage(
+                                    "String(document.querySelectorAll('.panel .decision .says').length)",
+                                    v => v.Trim('"') != "0", 90_000);
+                                PanelRunSaid = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                                    "(() => { const b = document.querySelector('.card .pill');" +
+                                    " const l = document.querySelector('.panel .decision .says');" +
+                                    " return (b ? b.innerText.trim() : 'no card badge') + ' | ' +" +
+                                    " (l ? l.innerText.replace(/\\s+/g,' ').trim() : 'no decision line'); })()"), 200);
+                            }
                         }
 
                         await CaptureAsync(_captureTo);
@@ -4877,6 +4913,15 @@ public sealed class MainForm : Form
                 ? Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(panelEnglishToken())"), 240)
                 : "not-arabic";
 
+            // How many decision lines the panel actually has, and the first one's own words. The token's second number
+            // comes from the page; this reads the same lines from here, so a report can say what the screen said in the
+            // words it said it in, and a count of zero is visible as a count rather than as a token that looks green.
+            DecisionLines = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.querySelectorAll('.panel .decision .says').length)"), 10);
+            DecisionLineSays = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const l = document.querySelector('.panel .decision .says');" +
+                " return l ? l.innerText.replace(/\\s+/g,' ').trim() : 'no decision line'; })()"), 200);
+
             LatinInArabic = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const bad = []; const ar = strings.ar;" +
                 " for (const k of Object.keys(ar)) {" +
@@ -5061,6 +5106,14 @@ public sealed class MainForm : Form
 
     /// <summary>Whether the panel's note and found lines are in the window's language: "ok:&lt;n&gt;" or "bad:&lt;n&gt;:&lt;first&gt;".</summary>
     public string PanelEnglish { get; private set; } = "";
+
+    /// <summary>How many decision lines the panel has, and the first one's words: a count of zero is a read of nothing.</summary>
+    public string DecisionLines { get; private set; } = "";
+    public string DecisionLineSays { get; private set; } = "";
+
+    /// <summary>What the finished run left on the shelf and in the panel, when the picture is taken after a run.</summary>
+    public string PanelRunSaid { get; private set; } = "";
+    public int PanelRunWaitMs { get; private set; } = -1;
 
     /// <summary>How long the window's data took to build the last time the page asked for it, in milliseconds.</summary>
     public int LastStateMs { get; private set; }

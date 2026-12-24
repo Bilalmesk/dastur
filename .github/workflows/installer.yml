@@ -772,6 +772,8 @@ jobs:
             $liveArSaid = Get-Content $liveArReport -Raw
             Say "the Arabic live window said: $liveArSaid"
             $liveArJson = $liveArSaid | ConvertFrom-Json
+            # The first number is the found lines under the steps, which a window with a run in it has; the decision line
+            # is read further down, on a window whose run has finished, because this one's has not.
             if ($liveArJson.panelEnglish -notmatch "^ok:[1-9]") {
               throw "the note and found lines under the steps in the Arabic window are not measured or are not Arabic: $($liveArJson.panelEnglish)"
             }
@@ -798,6 +800,39 @@ jobs:
               throw "in the Arabic running window the out-of-place probe was not caught, so a clean audit there proves nothing"
             }
             Say "the Arabic running window is nothing wider than the view, and that measurement caught a 2000px element in it on purpose"
+
+            # The decision line, on an Arabic screen whose run has finished. The live window above has a run still going,
+            # and a run still going has no decision line under it: the token there counts the found lines and answers
+            # "ok:2+0" about the decisions, which is a count of zero and therefore a read of nothing. The five rule names
+            # in that line are the window's words now, and the only screen that can show them is one whose run ended.
+            # So the run a person starts from the card is started here, the panel is read only after it has finished, and
+            # the count of decision lines read has to be at least one - a zero fails the run rather than passing on a
+            # match that never happened.
+            Say "running the shelf's skill to the end in the Arabic window, and reading the panel after it"
+            $panelAr = Join-Path $env:RUNNER_TEMP "selftest-panel-ar.png"
+            $panelArReport = "$panelAr.json"
+            Remove-Item $panelArReport -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $panelAr, "--panel-after-run", "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path $panelArReport)) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path $panelArReport)) { throw "the app never wrote the report for the finished run in the Arabic window" }
+            $panelArSaid = Get-Content $panelArReport -Raw
+            Say "the Arabic window after a finished run said: $panelArSaid"
+            $panelArJson = $panelArSaid | ConvertFrom-Json
+            $decidedLines = [int]$panelArJson.decisionLines
+            if ($decidedLines -lt 1) {
+              throw "the panel under the finished run in the Arabic window was read for $decidedLines decision line(s), so nothing there says the five rule names are in Arabic: '$($panelArJson.panelEnglish)' - what the run left was '$($panelArJson.panelRunSaid)'"
+            }
+            if ($panelArJson.panelEnglish -notmatch "^ok:[1-9][0-9]*\+[1-9][0-9]*$") {
+              throw "the panel under the finished run in the Arabic window is not in Arabic, or was not measured: $($panelArJson.panelEnglish)"
+            }
+            if ($panelArJson.decisionLineSays -notmatch "[\u0600-\u06FF]") {
+              throw "the decision line under the finished run has no Arabic letter in it: '$($panelArJson.decisionLineSays)'"
+            }
+            if ($panelArJson.decisionLineSays -match "[A-Za-z]{3,}") {
+              throw "the decision line under the finished run still carries an English word: '$($panelArJson.decisionLineSays)'"
+            }
+            Say "the decision line under a finished run in the Arabic window reads '$($panelArJson.decisionLineSays)', and the panel token is $($panelArJson.panelEnglish) - $decidedLines decision line(s) read"
             # And the header's buttons, in a mirrored row: the end of the row is the left one here, so a measurement that
             # assumed the right edge would read the wrong side and call it clean.
             if ([Math]::Abs([int]$liveArJson.headerActionsEnd) -gt 2) {
