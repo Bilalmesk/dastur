@@ -1860,6 +1860,13 @@ installer this run published. Followed by hand tonight: the link answers `200` w
 `86a53ee1...`, the same hash as the file on the evidence branch. The script was tried on both answers - it passes on that
 file and fails, saying which hash it got, when handed something that is not the installer.
 
+There was one more way to lose the numbers, and it happened after all of that: the installer run for `54a1c8e` finished
+**successfully** with no `runs/54a1c8e` on its branch at all. A job that never ran looks exactly like a job that ran and
+published, and the read-back cannot help because it lives inside that job. So the run's own conclusion now depends on it:
+a last job, `published`, requires the evidence job to have ended `success`, and a run whose evidence job was skipped,
+cancelled or timed out is red instead of green. Two of the four workflows have it - the two that publish on every push -
+and the on-demand ones do not, because a run that deliberately skips its work should not be red for it.
+
 What "no installer" means depends on what started the run. An ordinary push that failed to build one is already red, and
 this check has nothing to add, so it says so and passes. A **tag or release** run that published no installer is the
 precise failure it exists to catch - the page would hand a person whatever was there before - so it fails, naming that.

@@ -183,3 +183,25 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash "$GITHUB_WORKSPACE/scripts/check-published.sh" ci-evidence
+
+  # The evidence job is the one part of a run whose failure costs the numbers and leaves nothing behind, and a job that
+  # never ran at all looks exactly like a job that did: the run is green and the branch never moved. On 24 December the
+  # installer run for 54a1c8e finished "successfully" with no runs/54a1c8e on its branch, which is the same outcome as a
+  # publisher losing a race and only shows up when someone goes looking. This job makes "the run published its numbers"
+  # a condition of the run being green.
+  published:
+    name: the run published its evidence
+    runs-on: ubuntu-latest
+    needs: [ evidence ]
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: Require the evidence job to have published
+        env:
+          RESULT: ${{ needs.evidence.result }}
+        run: |
+          if [ "$RESULT" != "success" ]; then
+            echo "the evidence job ended as '$RESULT', so this run's numbers are not on its branch" >&2
+            exit 1
+          fi
+          echo "the evidence job published, and read its own work back"
