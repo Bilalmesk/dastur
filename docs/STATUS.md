@@ -1041,6 +1041,13 @@ The proof is the pairing, in order, all judged by schtasks: the task is taken aw
 has to put it back and say it did (`timetablesExamined`, `timetablesPutBack`); the uninstall has to leave no task under
 `Dastur\` at all; and the reinstall has to bring the library's timetable back without the person doing anything.
 
+On `1c9da0b` that printed, in order: `the window looked at 1 timetable(s), put back 'notepad-note: every Monday and
+Thursday at 09:00', and Windows agrees it is there`; `the sweep said: 2 task(s) under Dastur's own folder, 1 of them for a
+skill this library does not have` with `orphan-probe   (the skill is gone)` listed beside `notepad-note`; `the sweep took
+the orphan off Windows' scheduler, and Windows agrees it is gone`; `delete said (0): delete-probe: removed from the
+library` and `delete-probe: its timetable is off Windows' scheduler`; `uninstalling took every one of Dastur's timetables
+off Windows' scheduler`; and `the reinstall put the library's timetable back: Windows has Dastur\notepad-note again`.
+
 ## A machine without the WebView2 runtime
 
 The window is a WebView2, and that runtime is the one thing Dastur needs that Windows may not have. Without it the
