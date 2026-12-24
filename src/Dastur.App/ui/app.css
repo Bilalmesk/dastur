@@ -322,3 +322,21 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .shotbox { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--paper); }
 .shotbox img { display: block; width: 100%; height: auto; }
 .step .shot { margin-top: 4px; }
+
+/* The folder a person named is not there: one block, centred, in the app's own face. Sized to the sentence by the
+   window itself, so there is no large empty room under it. */
+.goneview {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  background: #f5f2ec;
+}
+.gonebox { max-width: 520px; }
+.gonetitle { margin: 0 0 12px; font-size: 20px; color: #2b2b2b; }
+.goneline { margin: 0 0 8px; font-size: 15px; color: #2b2b2b; }
+.gonepath { margin: 0 0 12px; font-size: 14px; color: #2b2b2b; word-break: break-all; }
+.gonesub { margin: 0 0 18px; font-size: 13px; color: #555; line-height: 1.5; }
+.goneclose { align-self: flex-start; }

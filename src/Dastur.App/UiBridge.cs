@@ -40,6 +40,11 @@ public sealed class UiBridge
     /// <summary>One sentence about this library, or empty. Set when the window opens, before the page asks for state.</summary>
     public string LibraryNote { get; set; } = "";
 
+    /// <summary>Whether the folder a person named is not there, and which one. The page says so in the app's own face.</summary>
+    public bool LibraryMissing { get; set; }
+
+    public string LibraryMissingPath { get; set; } = "";
+
     /// <summary>
     /// The newest release the app has heard about, or nothing. A function, because the answer arrives after the window
     /// is open and the bridge is rebuilt whenever the hotkeys or the schedule change.
@@ -221,6 +226,8 @@ public sealed class UiBridge
         return System.Text.Json.JsonSerializer.Serialize(new
         {
             library = Path.GetFullPath(_library.Root),
+            libraryMissing = LibraryMissing,
+            libraryMissingPath = LibraryMissingPath,
             // One line about this library, when there is something a person would otherwise have to guess: it has no
             // settings of its own and the last library opened was somewhere else. Empty the rest of the time, so a
             // first run reads as a first run.

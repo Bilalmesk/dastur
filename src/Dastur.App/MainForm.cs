@@ -239,6 +239,24 @@ public sealed class MainForm : Form
             };
         }
 
+        // A message is not the shelf. The minimum exists so the three-column layout cannot be dragged into a size it
+        // cannot draw, and a window that is nearly full size for three sentences reads as a page that failed rather than
+        // as the app telling somebody something.
+        if (_missingRoot is not null || WebViewMissing())
+        {
+            minWidth = 360;
+            minHeight = 260;
+            var wantWidth = Math.Min(620, Math.Max(minWidth, screen.Width - 80));
+            var wantHeight = Math.Min(420, Math.Max(minHeight, screen.Height - 80));
+            placement = new Dastur.Core.Store.WindowPlacement
+            {
+                X = screen.X + Math.Max(0, (screen.Width - wantWidth) / 2),
+                Y = screen.Y + Math.Max(0, (screen.Height - wantHeight) / 2),
+                Width = wantWidth,
+                Height = wantHeight,
+            };
+        }
+
         MinimumSize = new Size(minWidth, minHeight);
         StartPosition = FormStartPosition.Manual;
         Bounds = new Rectangle(placement.X, placement.Y, placement.Width, placement.Height);
@@ -324,6 +342,13 @@ public sealed class MainForm : Form
             // is about to say is not there. What is named is the folder this program opened last time - written down by
             // the program itself, never searched for. It has to be here, before the page is drawn: the page reads the
             // state once at the start, and a sentence set afterwards would sit in the app and never reach the screen.
+            // The folder a person named is not there: the page says so, in the app's own face, and nothing is written.
+            if (_missingRoot is not null)
+            {
+                _bridge.LibraryMissing = true;
+                _bridge.LibraryMissingPath = _missingRoot;
+            }
+
             var previousLibrary = Dastur.Core.Store.LastLibrary.Read();
             var hasSettings = File.Exists(Dastur.Core.Store.ModelSettings.PathFor(_library.Root));
             if (!hasSettings && previousLibrary is not null && !Dastur.Core.Store.LastLibrary.Same(previousLibrary, _library.Root))
@@ -345,7 +370,7 @@ public sealed class MainForm : Form
             // window is up now, and the shelf shows the card when it lands. A check that photographs the page still
             // waits for it, because a picture of a shelf that is about to have a card on it proves nothing.
             var seedBeforePage = _captureTo is not null;
-            if (!checking && seedBeforePage) await SeedIfEmptyAsync();
+            if (!checking && seedBeforePage && _missingRoot is null) await SeedIfEmptyAsync();
 
             // The one thing Dastur needs that Windows may not have. It is free, it is Microsoft's, and a person can put
             // it right in a minute - so the window says so in a sentence of its own instead of showing the words the
@@ -356,17 +381,12 @@ public sealed class MainForm : Form
                 return;
             }
 
-            // Before anything is written: a folder that was named and is not there gets a sentence, not a new library
-            // with a sample skill in it.
-            if (_missingRoot is not null)
-            {
-                ShowMissingLibrary(_missingRoot);
-                return;
-            }
+            // A folder that was named and is not there is drawn by the page, not by a panel of the platform's controls:
+            // the page can still draw, and this is a fault handled rather than a page that failed.
 
             await StartPageAsync();
 
-            if (!checking && !seedBeforePage) await SeedIfEmptyAsync();
+            if (!checking && !seedBeforePage && _missingRoot is null) await SeedIfEmptyAsync();
 
             // The watch was left on the last time the window was open, so it starts again without anyone pressing
             // anything. It is off for everyone who never turned it on.
@@ -526,7 +546,20 @@ public sealed class MainForm : Form
         };
         panel.Controls.Add(link, 0, 3);
 
-        var close = new Button { Text = "Close", AutoSize = true, Margin = new Padding(0, 12, 0, 0) };
+        // Dastur's own button, not the platform's: a grey stock control in a window that is otherwise the app's face is
+        // the complaint that put another installer's exit prompt on the list. This one is flat, dark and white on it,
+        // the same as the page's primary button.
+        var close = new Button
+        {
+            Text = "Close",
+            AutoSize = true,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(0x2B, 0x2B, 0x2B),
+            ForeColor = Color.White,
+            Padding = new Padding(16, 6, 16, 6),
+            Margin = new Padding(0, 12, 0, 0),
+        };
+        close.FlatAppearance.BorderSize = 0;
         close.Click += (_, _) => Quit();
         panel.Controls.Add(close, 0, 4);
 
@@ -1188,6 +1221,12 @@ public sealed class MainForm : Form
                 }
                 break;
             }
+
+            // The one thing the "no folder at this address" view does. It is a real window with a real close button of
+            // its own, so the person is not left looking for the title bar's.
+            case "close":
+                Quit();
+                break;
 
             case "delete":
             {
@@ -4458,6 +4497,31 @@ public sealed class MainForm : Form
         // The timetable pass runs beside the window opening; a report written before it finishes would say nothing about
         // it and a check would read that as nothing having happened.
         if (_timetableWork is not null) await Task.WhenAny(_timetableWork, Task.Delay(20_000));
+        // A window that is a message is sized to the message, and that is a number a check can hold.
+        report["windowWidth"] = Width;
+        report["windowHeight"] = Height;
+
+        // A folder that is not there: the same report shape the check reads, plus what the page itself says.
+        if (_missingRoot is not null)
+        {
+            report["libraryMissing"] = true;
+            report["path"] = _missingRoot;
+            report["created"] = Directory.Exists(_missingRoot);
+            try
+            {
+                report["libraryMissingShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('goneLine')||{}).textContent||''"), 200);
+                report["libraryMissingPathShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('gonePath')||{}).textContent||''"), 300);
+                report["libraryMissingClose"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "String(!!document.getElementById('goneClose'))"), 10);
+            }
+            catch (Exception ex)
+            {
+                report["libraryMissingShown"] = "unreadable: " + ex.Message;
+            }
+        }
+
         // What the page says about this library, read from the page: the sentence has to be on screen, not only in the
         // state the app handed over.
         report["libraryNote"] = _bridge.LibraryNote;

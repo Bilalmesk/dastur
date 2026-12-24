@@ -1033,6 +1033,12 @@ nothing anywhere said their own work was in another folder. And every timetable 
 firing tasks at a folder with nothing in it - the quiet breakage, because the failure happens at 06:45 with nobody
 looking.
 
+That sentence is drawn by the page, in the app's own face and with the app's own button, and the window is sized to it -
+620 by 420 rather than the shelf's floor - because a message in a nearly full-size window with a platform's grey stock
+button in the corner reads as a page that failed rather than as the app telling somebody something. The missing-runtime
+window cannot use the page at all (that is what is missing), so it keeps a panel of its own controls with the button
+drawn flat and dark like the page's, and the same message-sized window.
+
 Now: a named folder that is not there gets a sentence and nothing is created - the address it looked for, that nothing
 was made and nothing taken away, and that opening Dastur without a folder uses the library in their own profile. And a
 timetable that names a folder which is gone is repointed at the library the window was opened on, when that library has

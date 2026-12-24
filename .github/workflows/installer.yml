@@ -1594,6 +1594,20 @@ jobs:
             Say "with no library at that address the window said libraryMissing=$($noLibSaid.libraryMissing), created=$($noLibSaid.created), path=$($noLibSaid.path)"
             if (-not $noLibSaid.libraryMissing) { throw "the window did not call a missing library a missing library" }
             if ($noLibSaid.created) { throw "the window said the folder it did not have was there" }
+            # And it is the app's own face saying it, sized to the sentence: a platform panel of stock controls in a
+            # window that is nearly full size reads as a page that failed rather than as the app telling somebody
+            # something, and that is what a person judges by looking.
+            Say "the page said: '$($noLibSaid.libraryMissingShown)' naming '$($noLibSaid.libraryMissingPathShown)', close button: $($noLibSaid.libraryMissingClose), window $($noLibSaid.windowWidth)x$($noLibSaid.windowHeight)"
+            if (-not ($noLibSaid.libraryMissingShown -match "did not open a library")) {
+              throw "the window did not say in its own words that it did not open a library: $($noLibSaid.libraryMissingShown)"
+            }
+            if (-not ($noLibSaid.libraryMissingPathShown -match [regex]::Escape($bogusLibrary))) {
+              throw "the window did not show the address it looked for: $($noLibSaid.libraryMissingPathShown)"
+            }
+            if ($noLibSaid.libraryMissingClose -ne "true") { throw "the window about a missing library has no button of its own to close it" }
+            if ([int]$noLibSaid.windowWidth -ge 700 -or [int]$noLibSaid.windowHeight -ge 560) {
+              throw "the window about a missing library is $($noLibSaid.windowWidth)x$($noLibSaid.windowHeight), which is the shelf's size rather than a message's"
+            }
             if (Test-Path $bogusLibrary) {
               if (-not $noLibProc.HasExited) { $noLibProc.Kill() }
               throw "the window made a library folder at a path it was told to open and that was not there, so a person who moved theirs gets an empty shelf instead of a sentence"

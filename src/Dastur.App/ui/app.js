@@ -1011,6 +1011,24 @@ function renderRuns() {
 // The page says when it has drawn, so the app's "the page has drawn" report is the page's own answer instead of a
 // guess made the moment the data was handed over. Set on every render, after the shelf is actually in the document.
 function render() {
+  // The folder a person named is not there. The page says so in its own face and nothing else on it is drawn: there is
+  // no shelf to draw, because there is no library.
+  if (state.libraryMissing) {
+    const app = document.querySelector(".app");
+    if (app) app.hidden = true;
+    const gone = document.getElementById("goneview");
+    if (gone) {
+      gone.hidden = false;
+      document.getElementById("goneLine").textContent =
+        "There is no folder at this address, so Dastur did not open a library.";
+      document.getElementById("gonePath").textContent = state.libraryMissingPath || "";
+      document.getElementById("goneSub").textContent =
+        "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur " +
+        "without one to use the library in your own profile, or start it with the folder your skills are in.";
+    }
+    document.body.dataset.drawn = "0";
+    return;
+  }
   renderUpdate();
   renderWatch();
   renderEvidence();
@@ -1662,3 +1680,11 @@ if (forced === "ar" || forced === "en") lang = forced;
 
 applyLanguage();
 ask();
+
+// The only thing this view does. The app closes the window, which is what the person asked for.
+const goneClose = document.getElementById("goneClose");
+if (goneClose) {
+  goneClose.addEventListener("click", () => {
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "close" });
+  });
+}
