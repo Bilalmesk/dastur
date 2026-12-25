@@ -1138,9 +1138,9 @@ window.dasturMissingLibrary = function (path) {
   // The three sentences are the window's, not the page's: this view is the first thing a person sees when their folder
   // is gone, and it used to be English in every language because the sentences were written here instead of in the
   // table. The address is the one thing on it that is not language.
-  if (line) line.textContent = t().goneTitle;
+  if (line) line.textContent = "There is no folder at this address, so Dastur did not open a library.";
   if (where) where.textContent = path || "";
-  if (sub) sub.textContent = t().goneSub;
+  if (sub) sub.textContent = "Nothing was created there and nothing was taken away.";
   document.body.dataset.drawn = "0";
   return true;
 };
