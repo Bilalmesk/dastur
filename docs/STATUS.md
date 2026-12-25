@@ -2145,6 +2145,8 @@ what the check said. The installer job runs on those branches for exactly this r
 | the note under a step is an Arabic sentence written in the page instead of the table's (`checks/position-hardcoded-note`) | `FAILED: the note under the step that cannot be found is not the sentence the window's table holds: it said 'هذا العنصر لا يمكن إيجاده بالاسم.' and the table holds 'لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.'` - the line was Arabic and had no English in it, so only this assertion could catch it |
 | the view for a folder that is not there goes back to English in every language (`checks/gone-english`) | `FAILED: the Arabic window about a missing library still carries English: 'There is no folder at this address, so Dastur did not open a library.' / 'Nothing was created there and nothing was taken away.'` |
 | a save that cannot be written sends the exception's own words again (`checks/save-english`) | `FAILED: the line about a save that could not be written still carries English ('The,process,cannot,access,the,file,temp,teach,skills,save,failed,check,json,because,being,used,another'): 'The process cannot access the file 'D:\a\_temp\teach-skills\save-failed-check.json' because it is being used by another process.'` - and it put a path from the machine in front of the person as well as the English |
+| a sentence is put in both tables that nothing asks for (`checks/dead-string`) | `FAILED: check-strings-reachable: nothing in the program asks for or produces neverAsked - a sentence nobody can see is a sentence somebody will believe is on screen` |
+| a sentence the page asks for is taken out of both tables (`checks/missing-string`) | `FAILED: the English window asked its strings table for something it does not have, or for almost nothing: 'bad:in Arabic only: stopRun | asked for and not in the table: stopRun'` - the runtime audit naming the key, which is the direction a person meets as a raw token |
 
 The second pass of two of them is the part worth keeping. The first Ask mutation was red but on the wrong assertion: with
 the press removed, the leg read the line the *previous* leg had left on screen, found the word "kept" in it, and took it
@@ -3292,5 +3294,12 @@ It now answers three questions, because they are three different faults:
   page shows the raw token for an unknown one.
 
 It reads 156 keys, has a floor of 140 so a table that lost its keys cannot pass trivially, prints how many it read and
-how many it found in each direction, and fails naming the keys rather than only counting them. It runs in the linux job,
-so it fails in the first minute of a run instead of the twentieth.
+how many it found in each direction, and fails naming the keys rather than only counting them.
+
+Its first home was the build workflow, which only runs on main and on pull requests - so the break branch that adds a
+dead key never ran it and came back green. A check that only runs on main cannot be broken on a checks/** branch, which
+means nobody has watched it fail and nobody knows what it means. The two source checks have a workflow of their own now,
+on every push to every branch, and they publish what they said to `ci-strings-evidence` so a break's sentence can be
+read by anyone. That workflow's own first run then went red on main, not because of a check: the publishing step had no
+write permission and the push was refused. Fixed in the commit after it, and written down here because a red on main is
+worth an explanation even when the explanation is a missing line in a workflow.
