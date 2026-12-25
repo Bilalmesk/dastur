@@ -1396,6 +1396,35 @@ jobs:
             }
             Say "a run ended by its ceiling said '$($ceilingJson.said)' in the Arabic window"
 
+            # The fifth state: a save that cannot be written. The window printed the exception's own words - "The process
+            # cannot access the file because it is being used by another process" - inside an Arabic one, because that
+            # line was the one place the page showed a message raw.
+            Say "asking the Arabic window to rename a skill whose file is held open"
+            $save = Join-Path $env:RUNNER_TEMP "selftest-save"
+            Remove-Item "$save.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfsave", $save, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$save.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$save.json")) { throw "the app never wrote its save report" }
+            $saveSaid = Get-Content "$save.json" -Raw
+            Say "the window whose save could not be written said: $saveSaid"
+            $saveJson = $saveSaid | ConvertFrom-Json
+            if (-not $saveJson.ok) { throw "the save check did not finish: $($saveJson.error)" }
+            if ([string]::IsNullOrWhiteSpace($saveJson.file)) { throw "the check did not have a file to hold open, so nothing here was proved: '$saveSaid'" }
+            if (-not $saveJson.saysSomethingNew) {
+              throw "the window said nothing new when a save could not be written: it said '$($saveJson.said)' and before it said '$($saveJson.lineBefore)'"
+            }
+            if ($saveJson.englishInSaid) {
+              throw "the line about a save that could not be written still carries English ('$($saveJson.englishInSaid)'): '$($saveJson.said)'"
+            }
+            if (-not $saveJson.tableSentenceIsArabic) {
+              throw "the window's sentence for a save that could not be written is not Arabic: '$($saveJson.tableSentence)'"
+            }
+            if (-not $saveJson.saysTheTablesSentence) {
+              throw "the window did not say the sentence its own table holds for a save that could not be written: it said '$($saveJson.said)' and the table holds '$($saveJson.tableSentence)'"
+            }
+            Say "a save that could not be written said '$($saveJson.said)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.

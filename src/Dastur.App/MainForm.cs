@@ -198,6 +198,8 @@ public sealed class MainForm : Form
     private readonly string? _refuseTo;
     private bool _ceilingDone;
     private readonly string? _ceilingTo;
+    private bool _saveDone;
+    private readonly string? _saveTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -205,7 +207,7 @@ public sealed class MainForm : Form
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
-        string? refuseTo = null, string? ceilingTo = null)
+        string? refuseTo = null, string? ceilingTo = null, string? saveTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -223,6 +225,7 @@ public sealed class MainForm : Form
         _teachTo = teachTo;
         _refuseTo = refuseTo;
         _ceilingTo = ceilingTo;
+        _saveTo = saveTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -826,6 +829,19 @@ public sealed class MainForm : Form
                     backgroundTimer.Start();
                 }
 
+                if (_saveTo is not null && !_saveDone)
+                {
+                    _saveDone = true;
+                    var saveTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    saveTimer.Tick += async (_, _) =>
+                    {
+                        saveTimer.Stop();
+                        saveTimer.Dispose();
+                        await ProveSaveFailedAsync(_saveTo);
+                    };
+                    saveTimer.Start();
+                }
+
                 if (_ceilingTo is not null && !_ceilingDone)
                 {
                     _ceilingDone = true;
@@ -1405,7 +1421,10 @@ public sealed class MainForm : Form
                 }
                 catch (Exception ex)
                 {
-                    Post(new { type = "renamed", id, ok = false, reason = ex.Message });
+                    // A save that could not be written is a state with a sentence of its own. The exception's own words
+                    // - "The process cannot access the file because it is being used by another process" - are what an
+                    // Arabic window printed, because this line was the one place the page showed a message raw.
+                    Post(new { type = "renamed", id, ok = false, reasonCode = "save-failed", reason = ex.Message });
                 }
                 break;
             }
@@ -2406,6 +2425,81 @@ public sealed class MainForm : Form
     /// The input is synthesised with SendInput, which is what a hand produces as far as the hook can tell; the run
     /// after it is the proof that what was recorded is a skill and not a list of events.
     /// </summary>
+    /// <summary>
+    /// A save that cannot be written has to say so in the window's own language. The window printed the exception's own
+    /// words, in English, inside an Arabic one. This locks the file a rename has to write and asks the window to rename
+    /// the skill, the way a person does it, then reads the line it leaves against the window's own table.
+    /// </summary>
+    private async Task ProveSaveFailedAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        FileStream? lock_ = null;
+        try
+        {
+            var id = "save-failed-check";
+            var skill = new Dastur.Core.Model.Skill { Id = id, Name = "a skill whose file cannot be written" };
+            skill.Steps.Add(new Dastur.Core.Model.Step { Index = 0, Kind = Dastur.Core.Model.StepKind.Wait, TimeoutMs = 1000 });
+            var file = _library.Save(skill);
+            report["file"] = Path.GetFileName(file);
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            await WaitForPage("String(document.querySelectorAll('.card').length)", v => v.Trim('"') is not ("0" or "-1"), 10_000);
+
+            var before = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('lastResult')||{}).innerText || ''"), 300);
+            report["lineBefore"] = before;
+
+            // The file the save has to write, held open the way another program would hold it. This is the fault a
+            // person meets: their library is on a drive something else has open.
+            lock_ = new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "window.chrome.webview.postMessage({type:'rename', id:" + JsonSerializer.Serialize(id) +
+                ", name:'a new name that cannot be written'})");
+
+            var said = before;
+            var waited = 0;
+            while (waited < 30_000)
+            {
+                await Task.Delay(500);
+                waited += 500;
+                said = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('lastResult')||{}).innerText || ''"), 300);
+                if (said != before && said.Trim().Length > 0) break;
+            }
+            report["waitedMs"] = waited;
+            report["said"] = said;
+            report["saysSomethingNew"] = said != before && said.Trim().Length > 0;
+
+            var wanted = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(typeof t === 'function' ? (t()['save-failed'] || '') : '')"), 300);
+            report["tableSentence"] = wanted;
+            report["tableSentenceIsArabic"] = System.Text.RegularExpressions.Regex.IsMatch(wanted, "[\u0600-\u06FF]");
+            report["saysTheTablesSentence"] = wanted.Length > 0 && said.Contains(wanted, StringComparison.Ordinal);
+            report["englishInSaid"] = string.Join(",", System.Text.RegularExpressions.Regex
+                .Matches(said, "[A-Za-z]{3,}").Select(m => m.Value).Distinct());
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+        finally
+        {
+            try { lock_?.Dispose(); } catch { }
+            try { _library.Delete("save-failed-check"); } catch { }
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Quit();
+    }
+
     /// <summary>
     /// A run ended by its ceiling has to say so in the window's own language. The record has carried the reason as an
     /// English sentence - "it stopped responding after 150 ms, before it finished its first step" - which is what an

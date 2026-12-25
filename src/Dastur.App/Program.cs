@@ -44,6 +44,7 @@ internal static class Program
         var teachTo = Arg(args, "--selfteach");
         var refuseTo = Arg(args, "--selfrefuse");
         var ceilingTo = Arg(args, "--selfceiling");
+        var saveTo = Arg(args, "--selfsave");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -83,7 +84,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo);
+            positionTo, refuseTo, ceilingTo, saveTo);
 
         if (editTo is not null)
         {
@@ -149,6 +150,18 @@ internal static class Program
                 form.Quit();
             };
             watchTimeout.Start();
+        }
+
+        if (saveTo is not null)
+        {
+            var saveTimeout = new System.Windows.Forms.Timer { Interval = 120_000 };
+            saveTimeout.Tick += (_, _) =>
+            {
+                saveTimeout.Stop();
+                File.WriteAllText(saveTo + ".json", "{\"ok\":false,\"error\":\"the save check did not finish within 120 seconds\"}");
+                form.Quit();
+            };
+            saveTimeout.Start();
         }
 
         if (ceilingTo is not null)

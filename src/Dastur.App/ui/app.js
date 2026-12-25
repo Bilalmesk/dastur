@@ -38,6 +38,7 @@ const strings = {
       "This control tells Windows nothing about itself, so it cannot be found by name: it can only be replayed where it was recorded.",
     "nothing-recorded": "Nothing was recorded. Do the task once in the window you are working in, then stop the lesson.",
     ceiling: "The run was ended because it stopped responding: a step never came back. The steps below show where it was.",
+    "save-failed": "That could not be saved. The folder your library is in could not be written to - it may be open in another program, read-only, or full.",
     goneTitle: "There is no folder at this address, so Dastur did not open a library.",
     goneSub: "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur without one to use the library in your own profile, or start it with the folder your skills are in.",
     noDecisionsNeeded: "Nothing had to be decided: every step did what the skill says.",
@@ -215,6 +216,7 @@ const strings = {
       "لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.",
     "nothing-recorded": "لم يُسجَّل شيء. نفّذ المهمة مرة واحدة في النافذة التي تعمل عليها، ثم أوقف التسجيل.",
     ceiling: "أُنهي التشغيل لأنه توقّف عن الاستجابة: خطوة لم تُكمل عملها. الخطوات أدناه تُبيّن أين توقّف.",
+    "save-failed": "لم تُحفظ التسمية. تعذّرت الكتابة في المجلد الذي فيه مكتبتك: قد يكون مفتوحًا في برنامج آخر، أو للقراءة فقط، أو ممتلئًا.",
     goneTitle: "لا يوجد مجلد في هذا العنوان، فلم يفتح دستور مكتبة.",
     goneSub: "لم يُنشأ شيء هناك ولم يُحذف شيء. إن كانت مهاراتك في مجلد آخر، فافتح دستور بلا مجلد لتستخدم المكتبة في ملفك الشخصي، أو شغّله على المجلد الذي فيه مهاراتك.",
     noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
@@ -1539,7 +1541,9 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     if (message.ok === false) {
       const line = document.getElementById("lastResult");
       line.className = "lastresult bad";
-      line.textContent = message.reason ?? "";
+      // The token if the window's table has one, the sentence the app sent otherwise: this line used to show the
+      // exception's own English words in every language.
+      line.textContent = (message.reasonCode && t()[message.reasonCode]) || message.reason || "";
     }
   }
 
