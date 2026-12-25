@@ -42,6 +42,7 @@ internal static class Program
         // The goal can come from a file as well as from the command line: a sentence with quotes in it survives a
         // file and does not survive being re-quoted by whoever launched the app.
         var teachTo = Arg(args, "--selfteach");
+        var refuseTo = Arg(args, "--selfrefuse");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -81,7 +82,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo);
+            positionTo, refuseTo);
 
         if (editTo is not null)
         {
@@ -147,6 +148,18 @@ internal static class Program
                 form.Quit();
             };
             watchTimeout.Start();
+        }
+
+        if (refuseTo is not null)
+        {
+            var refuseTimeout = new System.Windows.Forms.Timer { Interval = 120_000 };
+            refuseTimeout.Tick += (_, _) =>
+            {
+                refuseTimeout.Stop();
+                File.WriteAllText(refuseTo + ".json", "{\"ok\":false,\"error\":\"the refusal check did not finish within 120 seconds\"}");
+                form.Quit();
+            };
+            refuseTimeout.Start();
         }
 
         if (teachTo is not null)

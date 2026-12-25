@@ -194,13 +194,16 @@ public sealed class MainForm : Form
     private bool _crashedOnPurpose;
     private bool _updateDone;
     private bool _askDone;
+    private bool _refuseDone;
+    private readonly string? _refuseTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
-        bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null)
+        bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
+        string? refuseTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -216,6 +219,7 @@ public sealed class MainForm : Form
             Dastur.Core.Store.ModelSettings.Load(library.Root).Language,
             machineLang ?? System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
         _teachTo = teachTo;
+        _refuseTo = refuseTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -817,6 +821,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_refuseTo is not null && !_refuseDone)
+                {
+                    _refuseDone = true;
+                    var refuseTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    refuseTimer.Tick += async (_, _) =>
+                    {
+                        refuseTimer.Stop();
+                        refuseTimer.Dispose();
+                        await ProveRefusalAsync(_refuseTo);
+                    };
+                    refuseTimer.Start();
                 }
 
                 if (_teachTo is not null && !_teachDone)
@@ -2187,6 +2204,19 @@ public sealed class MainForm : Form
         {
             try
             {
+                // Nothing recorded is the case the window has a sentence of its own for. Without the token it printed the
+                // engine's exception - "nothing was recorded (Parameter 'runs')" - inside an Arabic window, which is the
+                // shape of English leak the mechanical checks cannot see: the string was in the table and nothing ever
+                // asked for it.
+                if (recorder.Recording.Events.Count == 0)
+                {
+                    BeginInvoke(new Action(() => Post(new
+                    {
+                        type = "taught", kept = false, reasonCode = "nothing-recorded", reason = "nothing was recorded",
+                    })));
+                    return;
+                }
+
                 var skill = new SkillCompiler().Compile(recorder.Recording, new CompileOptions
                 {
                     Name = string.IsNullOrWhiteSpace(name) ? "A task I taught" : name!.Trim(),
@@ -2352,6 +2382,86 @@ public sealed class MainForm : Form
     /// The input is synthesised with SendInput, which is what a hand produces as far as the hook can tell; the run
     /// after it is the proof that what was recorded is a skill and not a list of events.
     /// </summary>
+    /// <summary>
+    /// A lesson that records nothing has to say so in the window's own language. This starts a lesson, does nothing at
+    /// all, stops it, and reads the line the window leaves: the shelf must be unchanged, the line must be the sentence
+    /// the table holds for that token, and it must have no English left in it. It runs the same way a person would -
+    /// the button, then the stop - because a check that calls the compiler directly would prove the sentence and not
+    /// that anybody ever sees it.
+    /// </summary>
+    private async Task ProveRefusalAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var shelfBefore = _library.List().Select(s => s.Id).ToList();
+            report["shelfBefore"] = shelfBefore.Count;
+
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('teachTop').click()");
+            await WaitForPage(
+                "((document.getElementById('teaching')||{}).hidden === false) ? 'recording' : 'not-recording'",
+                v => v.Contains("recording") && !v.Contains("not-recording"));
+            report["barSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('teachWhat')||{}).innerText || ''"), 200);
+
+            // What the line said before the stop, so the answer cannot be a line left by something else.
+            var before = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('lastResult')||{}).innerText || ''"), 300);
+            report["lineBefore"] = before;
+
+            // The lesson is left alone: that is the case being proved.
+            await Task.Delay(1200);
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('teachStop').click()");
+
+            var waited = 0;
+            var said = before;
+            while (waited < 20_000 && (said == before || said.Trim().Length == 0))
+            {
+                await Task.Delay(500);
+                waited += 500;
+                said = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('lastResult')||{}).innerText || ''"), 300);
+            }
+            report["waitedMs"] = waited;
+            report["said"] = said;
+            report["saysSomethingNew"] = said != before && said.Trim().Length > 0;
+
+            // The sentence the window's own table holds for the token, read from the window rather than typed here: a
+            // copy in this file would agree with itself and prove nothing about what the person sees.
+            var wanted = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(typeof t === 'function' ? (t()['nothing-recorded'] || '') : '')"), 300);
+            report["tableSentence"] = wanted;
+            report["saysTheTablesSentence"] = wanted.Length > 0 && said.Contains(wanted, StringComparison.Ordinal);
+            report["tableSentenceIsArabic"] = System.Text.RegularExpressions.Regex.IsMatch(wanted, "[\u0600-\u06FF]");
+            // Any English word left in the line is the leak this check exists for - the engine's exception printed
+            // inside the window's sentence.
+            var english = System.Text.RegularExpressions.Regex.Matches(said, "[A-Za-z]{3,}")
+                .Select(m => m.Value).Distinct().ToList();
+            report["englishInSaid"] = string.Join(",", english);
+
+            var shelfAfter = _library.List().Select(s => s.Id).ToList();
+            report["shelfAfter"] = shelfAfter.Count;
+            report["shelfUnchanged"] = shelfAfter.Count == shelfBefore.Count && !shelfAfter.Except(shelfBefore).Any();
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        report["waits"] = Waits();
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Quit();
+    }
+
     private async Task ProveTeachAsync(string path)
     {
         var report = new Dictionary<string, object?>();

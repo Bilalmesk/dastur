@@ -1311,6 +1311,39 @@ jobs:
             Say "taught '$($teachJson.taughtId)' with $($teachJson.taughtSteps) steps in $($teachJson.teachMs) ms; replaying it verified in $($teachJson.replayMs) ms, and the window is showing it"
             if (-not $targetProc.HasExited) { $targetProc.Kill() }
 
+            # A lesson that records nothing has to say so in the window's own language. The sentence existed in the
+            # table and nothing ever asked for it, so an Arabic window printed the engine's exception instead:
+            # "nothing was recorded (Parameter 'runs')". This starts a lesson in an Arabic window, does nothing at all,
+            # stops it, and reads the line against the window's own table - and requires that no English is left in it,
+            # because the string being in the table was already true while the leak was happening.
+            Say "starting a lesson in the Arabic window and doing nothing at all"
+            $refuse = Join-Path $env:RUNNER_TEMP "selftest-refuse"
+            Remove-Item "$refuse.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfrefuse", $refuse, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(180)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$refuse.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$refuse.json")) { throw "the app never wrote its refusal report" }
+            $refuseSaid = Get-Content "$refuse.json" -Raw
+            Say "the window with a lesson that recorded nothing said: $refuseSaid"
+            $refuseJson = $refuseSaid | ConvertFrom-Json
+            if (-not $refuseJson.ok) { throw "the refusal check did not finish: $($refuseJson.error)" }
+            if (-not $refuseJson.saysSomethingNew) {
+              throw "the window said nothing new when a lesson that recorded nothing was stopped: it said '$($refuseJson.said)' and before the stop it said '$($refuseJson.lineBefore)'"
+            }
+            if ($refuseJson.englishInSaid) {
+              throw "the line about a lesson that recorded nothing still carries English ('$($refuseJson.englishInSaid)'): '$($refuseJson.said)'"
+            }
+            if (-not $refuseJson.tableSentenceIsArabic) {
+              throw "the sentence the Arabic table holds for a lesson that recorded nothing is not Arabic: '$($refuseJson.tableSentence)'"
+            }
+            if (-not $refuseJson.saysTheTablesSentence) {
+              throw "the window did not say the sentence its own table holds for a lesson that recorded nothing: it said '$($refuseJson.said)' and the table holds '$($refuseJson.tableSentence)'"
+            }
+            if (-not $refuseJson.shelfUnchanged) {
+              throw "a lesson that recorded nothing changed the shelf: $($refuseJson.shelfBefore) card(s) before, $($refuseJson.shelfAfter) after"
+            }
+            Say "a lesson that recorded nothing said '$($refuseJson.said)' in the Arabic window and left the shelf at $($refuseJson.shelfAfter) card(s)"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.
