@@ -4520,19 +4520,54 @@ public sealed class MainForm : Form
                 };
                 // A step with a place recorded and a name Windows will never find. This is the shape of the fault the
                 // button exists for: the control was there when the task was taught, and it is not describable now.
-                var step = copy.Steps.LastOrDefault(st => st.Target is not null && st.Target.LastBounds is not null);
+                var step = copy.Steps.LastOrDefault(st => st.Target is not null && st.Target.ControlType is not null);
                 if (step?.Target is null)
                 {
                     report["ok"] = false;
-                    report["error"] = "no step in this skill has a recorded position, so there is nothing to fall back to";
+                    report["error"] = "no step in this skill has a control to make unfindable";
                 }
                 else
                 {
+                    // A place for the fallback to go. A skill written by the installer carries no recorded position -
+                    // positions come from a hand - so one is found the way the engine finds a control: read the real one
+                    // off the screen, and say where it came from. Without a place, "run it by position" has nothing to
+                    // run, and the check would be testing its own fixture rather than the switch.
+                    var bounds = (Bounds?)null;
+                    var boundsFrom = "";
+                    try
+                    {
+                        using var resolver = new UiaResolver();
+                        var want = new ElementTarget
+                        {
+                            Process = step.Target.Process,
+                            ControlType = step.Target.ControlType,
+                            Name = step.Target.Name,
+                            AutomationId = step.Target.AutomationId,
+                            ClassName = step.Target.ClassName,
+                        };
+                        bounds = resolver.Find(want).Select(f => f.Target.LastBounds).FirstOrDefault(b => b is not null);
+                        boundsFrom = bounds is null ? "" : "the control on screen";
+                    }
+                    catch (Exception ex)
+                    {
+                        boundsFrom = "the screen could not be read: " + ex.Message;
+                    }
+                    if (bounds is null)
+                    {
+                        // A rectangle of the check's own, in the middle of the screen: the point of this check is that the
+                        // step ran by position at all, not that the click landed in the right control - that is what the
+                        // skill's own assertions are for, and they run in the same pass.
+                        var area = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1024, 768);
+                        bounds = new Bounds { X = area.X + area.Width / 2 - 150, Y = area.Y + area.Height / 2 - 80, Width = 300, Height = 160 };
+                        boundsFrom = "a rectangle of the check's own";
+                    }
+                    step.Target.LastBounds = bounds;
+                    report["boundsFrom"] = boundsFrom;
                     step.Target.AutomationId = "";
                     step.Target.ClassName = "";
                     step.Target.Name = "NoSuchControl9f3";
                     report["step"] = step.Index + 1;
-                    report["boundsPresent"] = "yes";
+                    report["bounds"] = bounds.ToString();
                     _library.Save(copy);
                     Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
                     await WaitForPage("String(document.querySelectorAll('.card').length)", v => v.Trim('"') is not ("0" or "1" or "-1"), 10_000);
