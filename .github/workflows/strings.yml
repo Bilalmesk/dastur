@@ -18,6 +18,11 @@ jobs:
     name: every string can be reached, and every string asked for is there
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # The publishing step pushes to ci-strings-evidence. Without this the token is read-only, the push is refused, and
+    # the job goes red for a reason that has nothing to do with the checks - which is what happened to main on the first
+    # run of this workflow.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
