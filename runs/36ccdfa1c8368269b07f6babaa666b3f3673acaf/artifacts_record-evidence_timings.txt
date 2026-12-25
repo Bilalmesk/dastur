@@ -5,13 +5,13 @@ Starting test execution, please wait...
 A total of 1 test files matched the specified pattern.
 D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.23)
-[xUnit.net 00:00:00.06]   Discovering: Dastur.Windows.Tests
-[xUnit.net 00:00:00.10]   Discovered:  Dastur.Windows.Tests
-[xUnit.net 00:00:00.10]   Starting:    Dastur.Windows.Tests
-  Passed Dastur.Windows.Tests.UiBridgeTests.A_picture_that_is_not_there_is_not_offered [122 ms]
+[xUnit.net 00:00:00.07]   Discovering: Dastur.Windows.Tests
+[xUnit.net 00:00:00.11]   Discovered:  Dastur.Windows.Tests
+[xUnit.net 00:00:00.11]   Starting:    Dastur.Windows.Tests
+  Passed Dastur.Windows.Tests.UiBridgeTests.A_picture_that_is_not_there_is_not_offered [169 ms]
   Standard Output Messages:
- with no file at C:\Users\runneradmin\AppData\Local\Temp\dastur-bridge-gone-91a02922\runs\20260101T000000-abcdef\step-01.png: picture offered = False
- with a file at C:\Users\runneradmin\AppData\Local\Temp\dastur-bridge-gone-91a02922\runs\20260101T000000-abcdef\step-01.png: picture offered = True
+ with no file at C:\Users\runneradmin\AppData\Local\Temp\dastur-bridge-gone-76f91a4a\runs\20260101T000000-abcdef\step-01.png: picture offered = False
+ with a file at C:\Users\runneradmin\AppData\Local\Temp\dastur-bridge-gone-76f91a4a\runs\20260101T000000-abcdef\step-01.png: picture offered = True
 
 
   Passed Dastur.Windows.Tests.AskEvidenceTests.A_save_that_works_ends_the_run_even_though_the_model_only_ever_presses_save [1 s]
@@ -23,41 +23,41 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
  status Done: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt" #status .WindowsForms10.Static.app.0.2360855_r3_ad1 in Dastur.TestTarget, which shows "Saved to C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt"
 
 
-  Passed Dastur.Windows.Tests.CliSurfaceTests.EveryOptionTheHelpNamesIsOneTheProgramReads [1 s]
+  Passed Dastur.Windows.Tests.CliSurfaceTests.EveryOptionTheHelpNamesIsOneTheProgramReads [2 s]
   Standard Output Messages:
  the help names 32 options: --after, --against, --all, --allow-coordinates, --assert-file, --base-url, --evidence, --goal, --heal, --heal-url, --help, --json, --keep, --key, --library, --limit, --list, --max-steps, --model, --name, --no-save, --on, --out, --overwrite, --param, --prune, --remember, --save, --set, --slot-model, --slot-url, --step
- dastur list --after -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --against -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --all -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --allow-coordinates -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --assert-file -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --base-url -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --evidence -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --goal -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --heal -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --heal-url -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --help -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --json -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --keep -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --key -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --library -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --limit -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --list -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --max-steps -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --model -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --name -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --no-save -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --on -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --out -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --overwrite -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --param -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --prune -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --remember -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --save -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --set -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --slot-model -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --slot-url -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
- dastur list --step -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2dcff70b68ae4453873562b6f8cb9dab / 
+ dastur list --after -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --against -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --all -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --allow-coordinates -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --assert-file -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --base-url -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --evidence -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --goal -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --heal -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --heal-url -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --help -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --json -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --keep -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --key -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --library -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --limit -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --list -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --max-steps -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --model -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --name -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --no-save -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --on -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --out -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --overwrite -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --param -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --prune -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --remember -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --save -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --set -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --slot-model -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --slot-url -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
+ dastur list --step -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-fc9cf93204dc475f8240da0527edc5d6 / 
 
 
   Passed Dastur.Windows.Tests.CliSurfaceTests.EveryCommandTheHelpNamesRunsAndAnswers [3 s]
@@ -70,13 +70,13 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
  dastur hotkey -> 2: dastur: give the skill id / 
  dastur import -> 2: dastur: give the archive to read, such as Dastur-skills.zip / 
  dastur inspect -> 2: dastur: give the skill to inspect / 
- dastur list -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2afc2fe4e9bc491bba5b97905e0e54a7 / 
- dastur listen -> 0: no hotkeys in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2afc2fe4e9bc491bba5b97905e0e54a7\library.json; set one with: dastur hotkey <id> ctrl+alt+1 / 
+ dastur list -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-3390038298954e748f68fbfe373886ce / 
+ dastur listen -> 0: no hotkeys in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-3390038298954e748f68fbfe373886ce\library.json; set one with: dastur hotkey <id> ctrl+alt+1 / 
  dastur observe -> 0: the observer is off. Run: dastur observe --on / It watches for the same task repeated three times and offers to make it a skill. / 
  dastur rename -> 2: dastur: give the skill id / 
  dastur revert -> 2: dastur: give the skill id / 
  dastur run -> 2: dastur: give the skill to run / 
- dastur sample -> 0: 12:01:34 wrote "notepad note" for the Document this Notepad has (#15) / 12:01:34 shelf: C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-2afc2fe4e9bc491bba5b97905e0e54a7 / 
+ dastur sample -> 0: 14:54:30 wrote "notepad note" for the Document this Notepad has (#15) / 14:54:30 shelf: C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-3390038298954e748f68fbfe373886ce / 
  dastur schedule -> 2: dastur: give the skill id / 
  dastur schedules -> 0: nothing is scheduled / 
  dastur suggestions -> 0: no suggestions. Nothing has been repeated enough times yet, or the observer is off. / 
@@ -85,7 +85,7 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
  dastur verify -> 2: dastur: give the skill to verify / 
 
 
-  Passed Dastur.Windows.Tests.CliSurfaceTests.EveryOptionTheProgramReadsIsInTheHelp [49 ms]
+  Passed Dastur.Windows.Tests.CliSurfaceTests.EveryOptionTheProgramReadsIsInTheHelp [57 ms]
   Standard Output Messages:
  the CLI source reads 34 options: --after, --against, --all, --allow-coordinates, --assert-file, --base-url, --evidence, --goal, --heal, --heal-url, --help, --json, --keep, --key, --library, --limit, --list, --max-steps, --model, --name, --no-save, --on, --out, --overwrite, --param, --prune, --remember, --save, --set, --slot-model, --slot-url, --step, --trigger, --write-heal
 
@@ -95,9 +95,9 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
  the program accepts 14 options: --all, --allow-coordinates, --evidence, --heal, --help, --json, --list, --no-save, --on, --overwrite, --prune, --remember, --save, --write-heal
 
 
-  Passed Dastur.Windows.Tests.CliSurfaceTests.EveryCommandInTheDispatchIsInTheHelp [48 ms]
+  Passed Dastur.Windows.Tests.CliSurfaceTests.EveryCommandInTheDispatchIsInTheHelp [56 ms]
   Passed Dastur.Windows.Tests.CliSurfaceTests.TheSchedulersListingIsReadInBothOfItsShapes [6 ms]
-  Passed Dastur.Windows.Tests.CliSurfaceTests.AMistypedOptionIsRefusedByNameRatherThanIgnored [52 ms]
+  Passed Dastur.Windows.Tests.CliSurfaceTests.AMistypedOptionIsRefusedByNameRatherThanIgnored [62 ms]
   Standard Output Messages:
  dastur import --overwite -> 2: dastur: unknown option "--overwite". Try: dastur help / 
 
@@ -105,7 +105,7 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
   Passed Dastur.Windows.Tests.EndToEndTests.A_skill_that_cannot_find_its_control_fails_instead_of_pretending [6 s]
   Standard Output Messages:
  step 0: launch D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.TestTarget.exe -> ok (launched)
- step 1: wait WindowPresent Dastur Target -> ok (the window "Dastur Target" appeared after 109 ms (5 checks, the longest taking 2 ms))
+ step 1: wait WindowPresent Dastur Target -> ok (the window "Dastur Target" appeared after 127 ms (5 checks, the longest taking 1 ms))
  step 2: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok (typed 17 chars)
  step 3: invoke Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> FAIL ("Dastur Target" is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (nothing matched Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget))
  result: failed at invoke Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget: "Dastur Target" is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (nothing matched Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget)
@@ -117,26 +117,26 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
    decision: model (0.00) could not find Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget: nothing matched Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget. No model is configured to ask, so the run stops here
  asked a stand-in consultant: verified - 
    decision: model (0.75) could not find Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget: nothing matched Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget, so it is worth asking; a stand-in consultant chose Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget (0.75) and it was written into the skill
- second run with no model: verified in 207 ms
+ second run with no model: verified in 268 ms
    decision: shape (0.75) this screen has been worked out before: the only button that saves (learned 2026-12-25 from a stand-in consultant)
 
 
   Passed Dastur.Windows.Tests.EndToEndTests.A_taught_task_replays_and_verifies_in_under_two_seconds [1 s]
   Standard Output Messages:
- step 0: launch D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.TestTarget.exe -> ok in 9 ms (launched)
- step 1: wait WindowPresent Dastur Target -> ok in 105 ms (the window "Dastur Target" appeared after 105 ms (5 checks, the longest taking 1 ms))
- step 2: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 53 ms (typed 17 chars)
- step 3: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 32 ms (invoked)
+ step 0: launch D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.TestTarget.exe -> ok in 10 ms (launched)
+ step 1: wait WindowPresent Dastur Target -> ok in 109 ms (the window "Dastur Target" appeared after 109 ms (5 checks, the longest taking 0 ms))
+ step 2: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 77 ms (typed 17 chars)
+ step 3: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 41 ms (invoked)
  assert WindowPresent("Dastur Target") -> ok (window "Dastur Target" is on screen)
  assert TextPresent("hello from dastur" on Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget) -> ok (text present)
  assert FileExists("C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt") -> ok (C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt exists)
- REPLAY TOTAL: 226 ms
+ REPLAY TOTAL: 270 ms
 
 
   Passed Dastur.Windows.Tests.EndToEndTests.A_renamed_button_is_healed_on_a_real_window_and_the_run_says_so [6 s]
   Standard Output Messages:
  heal step 3: Act 0.95 Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget (9 candidates) confidence 0.95
- result: verified-healed in 5359 ms
+ result: verified-healed in 5441 ms
 
 
   Passed Dastur.Windows.Tests.EndToEndTests.A_destructive_step_is_never_healed_without_the_person [6 s]
@@ -144,19 +144,19 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
  result: paused at : healing stopped: the step is marked destructive, so a rewrite needs you. The window is yours: fix it by hand and run again.
 
 
-  Passed Dastur.Windows.Tests.HotkeyOnDiskTests.A_key_written_to_the_library_while_the_window_is_open_fires [11 s]
+  Passed Dastur.Windows.Tests.HotkeyOnDiskTests.A_key_written_to_the_library_while_the_window_is_open_fires [10 s]
   Standard Output Messages:
- the window showed the key 8402 ms after it was written
+ the window showed the key 7407 ms after it was written
  pressing Ctrl Alt 6 recorded 1 run(s)
 
 
-  Passed Dastur.Windows.Tests.HotkeyTests.A_suspended_listener_stays_quiet [1 s]
+  Passed Dastur.Windows.Tests.HotkeyTests.A_suspended_listener_stays_quiet [2 s]
   Passed Dastur.Windows.Tests.HotkeyTests.A_scheduled_run_says_it_was_a_scheduled_run [< 1 ms]
   Standard Output Messages:
  "C:\apps\dastur.exe" run "save-a-note-1" --library "C:\skills" --trigger schedule
 
 
-  Passed Dastur.Windows.Tests.HotkeyTests.A_registered_chord_fires_when_it_is_pressed [2 ms]
+  Passed Dastur.Windows.Tests.HotkeyTests.A_registered_chord_fires_when_it_is_pressed [3 ms]
   Standard Output Messages:
  ctrl+alt+9 fired
 
@@ -167,33 +167,33 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
 
 
   Passed Dastur.Windows.Tests.HotkeyTests.A_second_listener_does_not_take_the_hotkeys [< 1 ms]
-  Passed Dastur.Windows.Tests.ObserveTests.The_watch_card_and_switch_are_Arabic_and_the_card_is_photographed [20 s]
+  Passed Dastur.Windows.Tests.ObserveTests.The_watch_card_and_switch_are_Arabic_and_the_card_is_photographed [21 s]
   Standard Output Messages:
- the page drew the switch 2450 ms after the window opened
+ the page drew the switch 2512 ms after the window opened
  the switch said, while off: يستطيع دستور أن يلاحظ مهمة تكرّرها فيعرض عليك حفظها كمهارة. لا يراقب إلا إذا طلبت، وعلى هذا الجهاز وحده.
- the switch turned on 3 ms after the press
+ the switch turned on 4 ms after the press
  round 1 of the task done
  round 2 of the task done
  round 3 of the task done
  the card appeared 0 ms after the last round: أتحفظ هذه كمهارة؟ Save note - فعلت هذا 3 مرات. كمهارة تصير خطوتين، وتستطيع أن تتحقّق من نفسها.
  the card's buttons say: احفظها / ليس الآن
- the Arabic card was photographed to D:\a\_temp\dastur-watch-ar.png (964x660, 81516 bytes)
- the shelf went from 1 to 2 skills, 6 ms after the press
+ the Arabic card was photographed to D:\a\_temp\dastur-watch-ar.png (964x660, 81363 bytes)
+ the shelf went from 1 to 2 skills, 1 ms after the press
  the skill added to the shelf: Save note
  skills on disk that say they came from watching: 1
  with the switch off, another round produced no card
 
 
-  Passed Dastur.Windows.Tests.ObserveTests.The_watch_is_off_until_asked_then_offers_the_task_it_saw_three_times_and_keeps_it [20 s]
+  Passed Dastur.Windows.Tests.ObserveTests.The_watch_is_off_until_asked_then_offers_the_task_it_saw_three_times_and_keeps_it [19 s]
   Standard Output Messages:
- the page drew the switch 2368 ms after the window opened
+ the page drew the switch 2357 ms after the window opened
  the switch said, while off: Dastur can notice a task you repeat and offer to keep it as a skill. It watches only if you ask, and only on this PC.
- the switch turned on 4 ms after the press
+ the switch turned on 3 ms after the press
  round 1 of the task done
  round 2 of the task done
  round 3 of the task done
  the card appeared 0 ms after the last round: Keep this as a skill? Save note - You did this 3 times. As a skill it is 2 steps, and it can check itself.
- the shelf went from 1 to 2 skills, 1 ms after the press
+ the shelf went from 1 to 2 skills, 0 ms after the press
  the skill added to the shelf: Save note
  skills on disk that say they came from watching: 1
  with the switch off, another round produced no card
@@ -202,16 +202,16 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
   Passed Dastur.Windows.Tests.ScheduledRunTests.A_task_run_by_windows_records_that_it_was_scheduled [1 s]
   Standard Output Messages:
  cli: D:\a\dastur\dastur\src\Dastur.Cli\bin\Debug\net9.0-windows\dastur.exe
- library: C:\Users\runneradmin\AppData\Local\Temp\dastur-sched-3b9612e6
+ library: C:\Users\runneradmin\AppData\Local\Temp\dastur-sched-ccefdbeb
  task created: scheduled every day at 09:00
  schtasks /Run: exit 0 SUCCESS: Attempted to run the scheduled task "Dastur\scheduled-check".
- scheduled run: verified in 172 ms, trigger schedule, machine runnervm8z2it
+ scheduled run: verified in 160 ms, trigger schedule, machine runnervm8z2it
  task removed: removed
 
 
-  Passed Dastur.Windows.Tests.TeachTests.A_task_taught_with_a_real_hand_compiles_into_a_skill_that_can_check_itself [574 ms]
+  Passed Dastur.Windows.Tests.TeachTests.A_task_taught_with_a_real_hand_compiles_into_a_skill_that_can_check_itself [654 ms]
   Standard Output Messages:
- the note appeared 102 ms after the click
+ the note appeared 101 ms after the click
  the hook recorded 23 event(s):
    WindowFocus 
    ElementFocus Text "Default" .TermControl in WindowsTerminal
@@ -236,20 +236,20 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
  step 0: SetText type into Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget
  step 1: Invoke invoke Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget
  assertions: WindowPresent("Dastur Target"); TextPresent("hello from a hook" on Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget); FileExists("C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt")
- replay of the taught skill: verified in 85 ms
+ replay of the taught skill: verified in 110 ms
 
 
   Passed Dastur.Windows.Tests.TrayMenuTests.With_no_skills_the_tray_is_still_open_and_quit [< 1 ms]
   Passed Dastur.Windows.Tests.TrayMenuTests.The_tray_lists_every_skill_with_its_key_and_then_open_and_quit [< 1 ms]
-  Passed Dastur.Windows.Tests.TrayMenuTests.The_startup_switch_shows_its_state_and_toggles_it [1 ms]
-  Passed Dastur.Windows.Tests.TrayMenuTests.A_skill_in_the_tray_runs_that_skill [< 1 ms]
+  Passed Dastur.Windows.Tests.TrayMenuTests.The_startup_switch_shows_its_state_and_toggles_it [2 ms]
+  Passed Dastur.Windows.Tests.TrayMenuTests.A_skill_in_the_tray_runs_that_skill [1 ms]
   Passed Dastur.Windows.Tests.TrayMenuTests.The_tray_speaks_the_language_the_window_is_in [< 1 ms]
-[xUnit.net 00:01:27.49]   Finished:    Dastur.Windows.Tests
+[xUnit.net 00:01:28.42]   Finished:    Dastur.Windows.Tests
 Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
   Passed Dastur.Windows.Tests.WindowTests.The_window_opens_and_draws_the_library [3 s]
 
 Test Run Successful.
 Total tests: 30
      Passed: 30
- Total time: 1.4695 Minutes
+ Total time: 1.4857 Minutes
 exit code: 0
