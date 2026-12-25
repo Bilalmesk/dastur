@@ -2137,6 +2137,7 @@ what the check said. The installer job runs on those branches for exactly this r
 | one Arabic rule name put back in English in the table (`checks/panel-ar-name`) | `the panel under the finished run in the Arabic window is not in Arabic, or was not measured: bad:1:3 · description · 95%` |
 | the panel draws no decision line, while the run still verifies (`checks/panel-ar-count`) | `the panel under the finished run in the Arabic window was read for 0 decision line(s), so nothing there says the five rule names are in Arabic: 'ok:2+0' - what the run left was 'تم التحقق | no decision line'` |
 | the wait for the run's record removed, so the panel is read while the run is going (`checks/panel-ar-status`) | `the run this check started in the Arabic window ended as 'no run recorded', so the panel has no finished run to read: 'تم التحقق | 3 · الوصف · 95%'` - and the card badge in that same line says the run did verify, so the check was reading before the record was written, which is the fault it names |
+| the hook records input into Dastur's own window again, so the skill's own name typed into the bar becomes a step (`checks/selfwindow`) | `FAILED: the keys typed into the recording bar became a step of the skill: 'type into Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget | invoke Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget | wait WindowPresent Dastur | type into Edit "Name this skill" #teachName .name in msedgewebview2'` - four steps where the task has two, and replaying that skill failed |
 
 The second pass of two of them is the part worth keeping. The first Ask mutation was red but on the wrong assertion: with
 the press removed, the leg read the line the *previous* leg had left on screen, found the word "kept" in it, and took it
@@ -3173,3 +3174,26 @@ worth nothing unless the audit can fail, so:
 
 Both directions of the comparison fail, and neither repair is to stop asking: a key in one table and not the other, or a
 key asked for and not in either, is fixed by adding it to the table.
+
+## Input into the window is not part of the lesson
+
+The hook that records a lesson sits on the whole screen: `WH_KEYBOARD_LL` and `WH_MOUSE_LL` see every key and every
+click, and until now nothing asked which window the input went to. A person teaches a skill by typing its name into the
+recording bar and pressing Stop there, and both of those are in Dastur's own window - so the lesson ended with a step
+that types the skill's own name into whatever is in front, and a click on the bar's own button. Every skill taught with
+the mouse or the keyboard carried it. The proof never noticed because it set the name field from inside the page instead
+of typing into it.
+
+That is what the break on `checks/selfwindow` shows, with the guard taken out: the taught skill had four steps where the
+task has two, the last of them `type into Edit "Name this skill" #teachName .name in msedgewebview2`, and replaying that
+skill failed - the recorded skill types its own name into the window instead of doing the work.
+
+`bb976b4` fixes it at the hook: an event whose foreground window belongs to this process is not recorded. A hook that
+cannot tell lets the input through, because recording a keystroke that was not part of the task is a smaller fault than
+swallowing a keystroke that was.
+
+The proof now does what a person does, so the fault cannot come back unnoticed: it types a word into the name field with
+real keystrokes, requires that word to have arrived in the field first - a check that could not type cannot pass by
+silence - and then requires the word to be nowhere in the taught skill. On `bb976b4` the word arrived, `barTypingInSteps`
+was false, the skill had its two steps, and replay verified. What that does not prove is that a click on another
+window's control lands in the right control; that claim belongs to the replay's own assertions, not to this one.
