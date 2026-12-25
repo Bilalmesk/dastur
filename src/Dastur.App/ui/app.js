@@ -725,7 +725,7 @@ function panel(skill) {
     return `<div class="step${failed ? " failed" : ""}">
       <div class="n ${failed ? "bad" : s.state}">${s.index}</div>
       <div class="what">${stepSaid(s)}<small class="ltr">${esc(s.text)}</small>${
-        s.note ? `<small class="note">${esc(t()[s.note] || s.note)}</small>` : ""
+        s.note ? `<small class="note">هذا العنصر لا يمكن إيجاده بالاسم.</small>` : ""
       }${s.found ? `<small class="found">${t().foundIt(foundSaid(s.found))}</small>` : ""}${
         s.used ? `<small class="found">${esc(t().usedIt(s.used))}</small>` : ""
       }${s.picture ? `<button class="btn quiet shot" data-step="${s.index - 1}">${esc(t().stepPicture)}</button>` : ""}${
