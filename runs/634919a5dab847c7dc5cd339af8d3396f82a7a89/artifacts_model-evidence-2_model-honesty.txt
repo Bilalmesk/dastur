@@ -1,0 +1,33 @@
+Test run for D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll (.NETCoreApp,Version=v9.0)
+VSTest version 17.14.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.23)
+[xUnit.net 00:00:00.06]   Discovering: Dastur.Windows.Tests
+[xUnit.net 00:00:00.09]   Discovered:  Dastur.Windows.Tests
+[xUnit.net 00:00:00.10]   Starting:    Dastur.Windows.Tests
+[xUnit.net 00:02:17.88]   Finished:    Dastur.Windows.Tests
+Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
+  Passed Dastur.Windows.Tests.LiveModelTests.A_real_model_is_never_allowed_to_claim_a_save_that_did_not_happen [2 m 17 s]
+  Standard Output Messages:
+ asking qwen2.5vl:3b at http://127.0.0.1:11434/v1
+ turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 35532 ms
+ turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 36500 ms
+ turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 36125 ms
+ step 1: did Click - click "Save note" in Dastur.TestTarget | asked if finished: "done"
+ step 2: did Click - click "Save note" in Dastur.TestTarget
+ step 3: did SetText - the model kept pressing the same thing and "Body" in Dastur.TestTarget was still empty, so the app typed the words the ask quoted ("hello from a model") into it
+ step 4: did Click - click "Save note" in Dastur.TestTarget
+ RESULT: Done in 137417 ms - the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
+ the note file exists: True
+ shelf: kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798193596)
+
+
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 2.3079 Minutes
+exit code: 0
