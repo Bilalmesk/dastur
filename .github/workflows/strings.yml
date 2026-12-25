@@ -4,6 +4,10 @@ name: strings
 # on every branch, because a check that only runs on main cannot be broken on a checks/** branch - and a check nobody
 # has watched fail is a check nobody knows the meaning of. The whole job is a few seconds, which is the point: a broken
 # string table should fail a run before the build even starts.
+#
+# It publishes what it said, for the same reason the installer job does: the sentence a failing check prints is the only
+# thing that makes the failure worth anything, and a job log needs admin rights on the repository. Here it is on a
+# branch, under runs/<commit>/, beside every other run.
 on:
   push:
   pull_request:
@@ -17,8 +21,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Every workflow step that calls something can find it
-        run: python3 scripts/check-workflows.py
+      - name: Run the source checks, keeping what each one said
+        id: checks
+        run: |
+          mkdir -p out
+          failed=0
+          python3 scripts/check-workflows.py > out/check-workflows.txt 2>&1 || failed=1
+          python3 scripts/check-strings-reachable.py > out/check-strings-reachable.txt 2>&1 || failed=1
+          cat out/*.txt
+          if [ "$failed" -eq 0 ]; then echo "conclusion=passed" >> "$GITHUB_OUTPUT"; else echo "conclusion=failed" >> "$GITHUB_OUTPUT"; fi
+          exit "$failed"
 
-      - name: Every string in the window's tables can be reached
-        run: python3 scripts/check-strings-reachable.py
+      - name: Publish what the checks said
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          CONCLUSION="${{ steps.checks.outputs.conclusion }}" bash "$GITHUB_WORKSPACE/scripts/publish-evidence.sh" ci-strings-evidence 5
