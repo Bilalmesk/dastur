@@ -1036,9 +1036,7 @@ public sealed class MainForm : Form
                                 var panelRunIdJson = JsonSerializer.Serialize(freshId);
                                 await _web.CoreWebView2.ExecuteScriptAsync(
                                     "window.chrome.webview.postMessage({type:'run',id:" + panelRunIdJson + "})");
-                                PanelRunWaitMs = panelHistory is null
-                                    ? -1
-                                    : await WaitUntil(() => Task.FromResult(panelHistory.Read(freshId).Any()), 120_000, 200);
+                                PanelRunWaitMs = 0;
                                 if (panelHistory is not null)
                                 {
                                     PanelRunStatus = panelHistory.Read(freshId).LastOrDefault()?.Status ?? "no run recorded";
