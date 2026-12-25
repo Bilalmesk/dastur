@@ -416,6 +416,16 @@ public sealed class ReplayEngine
                 // The window was right and the control never turned up, so the reason has to say what was actually
                 // on the screen rather than only that the window was there.
                 var missed = $"{decision.Reason}; it did not appear within {timeout} ms ({match.Detail})";
+                // A control that never turned up is the commonest way a step fails, and it is the case a person presses
+                // "run it by position" for: the window is there, the control is not findable, and the place it was
+                // recorded at is all that is left. Waiting first is what makes this safe - the fallback only happens
+                // after the search has been given the step's own time and has come back with nothing.
+                if (options.AllowCoordinateFallback && wanted.LastBounds is not null)
+                {
+                    var byPosition = $"{missed}; ran at the position it was recorded at, because that was asked for";
+                    if (ctx.Decisions.Count > 0) ctx.Decisions[^1].Reason = byPosition;
+                    return (Synthetic(wanted), byPosition, StepStatus.Ok);
+                }
                 if (ctx.Decisions.Count > 0) ctx.Decisions[^1].Reason = missed;
                 decision = decision with { Reason = missed };
                 break;

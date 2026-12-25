@@ -763,10 +763,16 @@ jobs:
             if ($positionJson.buttonSaid -notmatch "[\u0600-\u06FF]") {
               throw "the way through is offered in English on an Arabic window: '$($positionJson.buttonSaid)'"
             }
-            if ($positionJson.positionFallback -notmatch "coordinate fallback") {
-              throw "the second run did not run that step by position: '$($positionJson.positionFallback)' (it ended '$($positionJson.positionStatus)' at '$($positionJson.positionFailedAt)')"
+            # What this proves, and what it does not: the step ran by position rather than refusing. Whether the click
+            # landed in the right control is the skill's own assertions' claim, and they run in the same pass - a later
+            # reader must not take this line for the stronger one.
+            if ($positionJson.positionFallback -notmatch "position it was recorded at|coordinate fallback") {
+              throw "the second run did not run that step by position, it refused again: '$($positionJson.positionFallback)' (it ended '$($positionJson.positionStatus)' at '$($positionJson.positionFailedAt)')"
             }
             Say "the panel says '$($positionJson.noteSaid)' under that step and offers '$($positionJson.buttonSaid)'"
+            # Where the fallback position came from, said out loud: a check that quietly substitutes a guess and then
+            # reports success is the shape of fault this file keeps finding in other people's numbers.
+            Say "the position it fell back to was $($positionJson.bounds), from $($positionJson.boundsFrom)"
             Say "the step that cannot be found stopped the first run at step $($positionJson.step) ('$($positionJson.plainFailedAt)'), the panel offered $($positionJson.positionButtons) position button(s), and the second run ran it by position: '$($positionJson.positionFallback)'"
 
             Say "asking the installed app to photograph a run in progress"

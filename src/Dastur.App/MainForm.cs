@@ -4584,7 +4584,11 @@ public sealed class MainForm : Form
                     report["plainStatus"] = plain?.Status ?? "no record";
                     report["plainFailedAt"] = plain?.FailedAt ?? "";
                     report["plainReason"] = Trim(plain?.Reason ?? "", 200);
-                    // And the panel under it: the button a person presses has to be there, on the step that stopped.
+                    // And the panel under it: the button a person presses has to be there, on the step that stopped. The
+                    // page draws the failed step when the app hands it the new state, which happens after the record is
+                    // written - so the panel is waited for rather than read the instant the run ends.
+                    await WaitForPage("String(document.querySelectorAll('.panel .step.failed').length)",
+                        v => v.Trim('"') != "0", 15_000);
                     report["positionButtons"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                         "String(document.querySelectorAll('.panel .position').length)"), 10);
                     // What the panel says about that step, and what the button says: a token the window cannot say would
