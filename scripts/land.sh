@@ -22,6 +22,9 @@ fi
 
 echo "land: checking the workflows"
 python3 scripts/check-workflows.py
+# The strings sweep runs before the build for the same reason it runs first on the runner: a key nothing asks for, or a
+# sentence the page asks for that no table holds, is cheaper to catch here than after a Windows job.
+python3 scripts/check-strings-reachable.py
 
 echo "land: building"
 "$dotnet_bin" build Dastur.sln -v minimal

@@ -27,13 +27,6 @@ jobs:
       - name: Every workflow step that calls something can find it
         run: python3 scripts/check-workflows.py
 
-      # A string in both tables that nothing asks for is a screen that says nothing, or says the engine's English while
-      # a translated sentence waits unused. The runtime audit cannot see that - it reports on what the page asked for -
-      # so this reads the source and fails, naming the key. It is here rather than in the Windows job because it needs
-      # no window and should fail in the first minute of a run, not the twentieth.
-      - name: Every string in the window's tables can be reached
-        run: python3 scripts/check-strings-reachable.py
-
       - name: Build the whole solution
         run: dotnet build Dastur.sln -v minimal
       - name: Engine tests

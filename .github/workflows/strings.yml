@@ -1,0 +1,24 @@
+name: strings
+
+# Two checks that need no window, no .NET and no Windows: they read the source. They live in a workflow of their own,
+# on every branch, because a check that only runs on main cannot be broken on a checks/** branch - and a check nobody
+# has watched fail is a check nobody knows the meaning of. The whole job is a few seconds, which is the point: a broken
+# string table should fail a run before the build even starts.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  reachable:
+    name: every string can be reached, and every string asked for is there
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Every workflow step that calls something can find it
+        run: python3 scripts/check-workflows.py
+
+      - name: Every string in the window's tables can be reached
+        run: python3 scripts/check-strings-reachable.py
