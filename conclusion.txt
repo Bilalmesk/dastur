@@ -1,1 +1,1 @@
-passed @ 4d3e757 (checks/dead-string)
+passed @ 266c442 (checks/dead-string)
