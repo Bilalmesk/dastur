@@ -12,5 +12,8 @@ An installer is published with its sha256 and its size beside it, in the form `s
 link to the newest run and moves with it; a link under `runs/<commit>/` does not.
 
 Nothing here is hand-written: each workflow publishes what it produced, including the runs that failed. A run that
-finished always moves this branch, and `conclusion.txt` at the root says how it ended - `passed`, `failed`, or
-`unknown` when the workflow could not tell. Absence of a change therefore means one thing only: the run is still going.
+finished always moves this branch, and `conclusion.txt` at the root says how it ended and which tree it is about -
+`passed @ bb976b4 (main)`, `failed @ 34755f2 (checks/selfwindow)`, or `unknown` in place of the word when the workflow
+could not tell. The commit is in the line because the root is whichever run published last, on whatever branch, so a bare
+word there would be a statement about no tree in particular. Absence of a change therefore means one thing only: the run
+is still going.
