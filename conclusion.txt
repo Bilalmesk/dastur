@@ -1,1 +1,1 @@
-passed @ fa3a3ec (checks/dead-string)
+passed @ 052c935 (checks/dead-string)
