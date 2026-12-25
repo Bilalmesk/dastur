@@ -91,7 +91,6 @@ const strings = {
     usedIt: (what) => `used “${what}”`,
     repaired: "repaired by the healer",
     run: "Run",
-    stopRun: "Stop",
     rename: "Rename",
     delete: "Delete",
     deleteAsk: (name) => `Delete "${name}"? Its hotkey and its schedule go with it.`,
