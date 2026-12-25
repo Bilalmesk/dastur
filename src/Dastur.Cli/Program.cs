@@ -36,7 +36,10 @@ public static partial class Program
     private static readonly HashSet<string> ValueFlags = new()
     {
         "--set", "--name", "--out", "--param", "--assert-file", "--library", "--limit", "--step",
-        "--model", "--heal-url", "--trigger", "--schedule", "--against", "--goal", "--keep",
+        // --trigger and --write-heal are the program's own: the window and the scheduler pass them to a run, so the
+        // history says what started it, and the healing flow writes the healed skill back. They are not a person's
+        // options and the help does not offer them - the test below keeps that list honest.
+        "--model", "--heal-url", "--trigger", "--against", "--goal", "--keep",
         "--slot-model", "--slot-url", "--key", "--base-url", "--max-steps", "--after",
     };
 
@@ -99,6 +102,7 @@ public static partial class Program
     /// </summary>
     public const string UsageText = """
             dastur - teach a Windows task once, replay it forever
+                     dastur --help (or any command with no arguments) prints this
 
             THE SKILL
               dastur tree <process>
@@ -122,9 +126,15 @@ public static partial class Program
                   Record the same task twice and pass the first recording with --against: anything that came out
                   different the second time, and is not a path or a number, becomes a slot a model fills at run time.
               dastur run <skill-file-or-id> [--set path=D:\other.txt] [--remember] [--heal [--model NAME]] [--evidence] [--json]
+                           [--allow-coordinates] [--slot-model NAME] [--slot-url URL]
                   Replay it. Exit code 0 only when every step ran and every assertion held.
+                  A step whose control the program tells Windows nothing about stops rather than clicking blind.
+                  --allow-coordinates lets such a step click where it was recorded: it is the way through for a
+                  program with no accessibility tree, and it is the one thing here that can touch the wrong control,
+                  so it is never on unless you ask for it.
                   A slot is filled by the configured model (DASTUR_MODEL, or --slot-model); --set wins over it, and
-                  --remember keeps a value you typed as the slot's own so it needs no model again.
+                  --remember keeps a value you typed as the slot's own so it needs no model again. --slot-url points
+                  the slot model at an endpoint of your own.
               dastur verify <skill-file-or-id> [--set k=v]
                   Check the assertions only, without touching anything.
               dastur inspect <skill-file-or-id>
@@ -132,12 +142,16 @@ public static partial class Program
 
             LEARNING
               dastur ask "save this note" [--save "Save a note"] [--model NAME] [--base-url URL] [--key K]
+                         [--max-steps N] [--no-save]
                   Say what you want in words. It takes one action at a time, stops before anything that changes
-                  something, and stops and tells you when it loses its place. --save keeps what it did as a skill.
+                  something, and stops and tells you when it loses its place. --save keeps what it did as a skill,
+                  --no-save is the default and says so out loud. --max-steps caps how many actions it may take
+                  before it stops and tells you where it got to.
               dastur suggestions
                   Tasks it has seen you repeat, offered once each. accept <id> or dismiss <id>.
-              dastur observe --on
+              dastur observe --on [--after N]
                   Watch for a task you repeat three times and offer to make it a skill. Off unless you ask.
+                  --after N says how many times counts as a repeat, if three is not your answer.
 
             THE LIBRARY  (--library <dir>, default %LOCALAPPDATA%\Dastur\skills - the same shelf the window uses)
               dastur list
@@ -163,6 +177,7 @@ public static partial class Program
 
             HEALING
               --heal needs an endpoint and a key, and a model named either way:
+                --heal-url URL         the endpoint, when you would rather type it than set it
                 DASTUR_HEAL_BASE_URL   default http://localhost:11434/v1 (a local Ollama)
                 DASTUR_HEAL_KEY        only for a hosted endpoint
                 DASTUR_HEAL_MODEL      or --model on the command line

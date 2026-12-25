@@ -94,6 +94,88 @@ public class CliSurfaceTests
             $"the dispatch has {string.Join(", ", undocumented)} and the help never mentions it, so nobody can find it");
     }
 
+    /// <summary>
+    /// The other direction, which nothing ran until now. The test above holds the help to the program: what the help
+    /// names has to work. This one holds the program to the help, and it is the direction that was missing -
+    /// <c>--allow-coordinates</c> was read by <c>dastur run</c>, named in no help line, and every check here was green,
+    /// while it is the only way through for a program that shows Windows nothing about its controls. A person looking
+    /// for that way out reads <c>--help</c> and finds nothing, which is the same as the option not existing.
+    ///
+    /// The options the program passes to itself are named in one place, with the reason each is not a person's option.
+    /// A new option is therefore either in the help or in that list; there is no third place to leave it.
+    /// </summary>
+    [Fact]
+    public void EveryOptionTheProgramReadsIsInTheHelp()
+    {
+        var read = OptionsInTheSource();
+        _out.WriteLine($"the CLI source reads {read.Length} options: {string.Join(", ", read)}");
+        Assert.True(read.Length >= 20, $"read only {read.Length} options out of the CLI source, so this check would prove almost nothing");
+
+        var help = FlagsInHelp();
+        // Passed by the program to itself, never typed by a person: --trigger says in the history what started a run
+        // (the window, a hotkey, a timetable) and --write-heal is how the healing flow writes a healed skill back.
+        var internalOnes = new[] { "--trigger", "--write-heal" };
+        var hidden = read.Where(o => !help.Contains(o) && !internalOnes.Contains(o)).ToArray();
+        Assert.True(hidden.Length == 0,
+            $"the program reads {string.Join(", ", hidden)} and no line of the help names {(hidden.Length == 1 ? "it" : "them")}, so a person who needs {(hidden.Length == 1 ? "it" : "them")} cannot find {(hidden.Length == 1 ? "it" : "them")}");
+    }
+
+    /// <summary>
+    /// An option the program accepts and never reads is worse than one it refuses: a person who types it is told
+    /// nothing, gets exit code 0, and believes it happened. <c>--schedule</c> was exactly that - accepted by every
+    /// command, read by none, while <c>dastur schedule</c> is the real one - so <c>dastur run x --schedule "daily
+    /// 09:00"</c> scheduled nothing and said nothing. The allow-list is the set of options the program accepts; each
+    /// one has to be read somewhere in the CLI that is not the list itself.
+    /// </summary>
+    [Fact]
+    public void EveryOptionTheProgramAcceptsIsOneItReads()
+    {
+        var accepted = SwitchesInTheAllowList();
+        _out.WriteLine($"the program accepts {accepted.Length} options: {string.Join(", ", accepted)}");
+        Assert.True(accepted.Length >= 10, $"read only {accepted.Length} options out of the allow-list, so this check is broken, not the program");
+
+        // The help text and the allow-list itself are taken out before the search, so an option that is only written
+        // down in either of them counts as read nowhere: an option that appears in the help and the list and in no
+        // line of code is exactly the silent no-op this is looking for.
+        var code = string.Join("\n", CliSource());
+        code = Regex.Replace(code, "UsageText = \"\"\".*?\"\"\"", "", RegexOptions.Singleline);
+        code = Regex.Replace(code, "SwitchFlags = new\\(\\)\\s*\\{.*?\\};", "", RegexOptions.Singleline);
+        var unread = accepted.Where(o =>
+            !code.Contains($"\"{o}\"", StringComparison.Ordinal)).ToArray();
+        Assert.True(unread.Length == 0,
+            $"the program accepts {string.Join(", ", unread)} and reads {(unread.Length == 1 ? "it" : "them")} nowhere, so a person who types {(unread.Length == 1 ? "it" : "them")} is told nothing and gets exit code 0");
+    }
+
+    /// <summary>Every option the CLI source mentions, as a string literal.</summary>
+    private static string[] OptionsInTheSource()
+    {
+        var found = new List<string>();
+        foreach (var file in CliSource())
+        {
+            foreach (Match match in Regex.Matches(file, "\"(?<!-)(--[a-z][a-z0-9-]*)\""))
+                found.Add(match.Groups[1].Value);
+        }
+        return found.Distinct().OrderBy(o => o, StringComparer.Ordinal).ToArray();
+    }
+
+    /// <summary>The options the program accepts: the allow-list the refusal is written from.</summary>
+    private static string[] SwitchesInTheAllowList()
+    {
+        var program = CliSource().FirstOrDefault(text => text.Contains("SwitchFlags", StringComparison.Ordinal));
+        Assert.True(program is not null, "no file in the CLI names SwitchFlags, so the allow-list cannot be read");
+        var block = Regex.Match(program!, "SwitchFlags = new\\(\\)\\s*\\{(.*?)\\};", RegexOptions.Singleline);
+        Assert.True(block.Success, "the allow-list could not be read out of SwitchFlags, so this check is broken");
+        return Regex.Matches(block.Groups[1].Value, "--[a-z][a-z0-9-]*")
+            .Select(m => m.Value).Distinct().OrderBy(o => o, StringComparer.Ordinal).ToArray();
+    }
+
+    private static List<string> CliSource()
+    {
+        var dir = Path.Combine(RepoRoot(), "src", "Dastur.Cli");
+        Assert.True(Directory.Exists(dir), $"no {dir} to read the command line from");
+        return Directory.GetFiles(dir, "*.cs").OrderBy(f => f, StringComparer.Ordinal).Select(File.ReadAllText).ToList();
+    }
+
     [Fact]
     public void AMistypedOptionIsRefusedByNameRatherThanIgnored()
     {

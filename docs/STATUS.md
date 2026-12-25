@@ -3061,6 +3061,22 @@ fails if it answers "unknown command". Every option the help names has to be one
 dispatch offers and the help never mentions fails too, because nobody can find it. And an option the program does not
 read is now refused by name instead of ignored: `--overwite` used to import over nothing and report that it had.
 
+Fixed (`c185aca`'s finding, in the run after it): the help now names `--allow-coordinates` where a person looks for
+it, on `dastur run`, with the sentence that says it is the way through for a program with no accessibility tree and that
+it can touch the wrong control, so it is never on unless asked for. Six other options the program read and the help never
+named are named too - `--max-steps`, `--no-save`, `--slot-url`, `--after`, `--heal-url`, `--help`. And one option went
+the other way: `--schedule` was accepted by every command and **read by none**, so `dastur run x --schedule "daily 09:00"`
+scheduled nothing, said nothing and exited 0 - the same silent no-op `--overwite` was, in the direction nobody looked. It
+is refused by name now, because `dastur schedule` is the real one.
+
+Two checks hold the surface both ways now. `EveryOptionTheProgramReadsIsInTheHelp` reads every `--option` literal out of
+the CLI source and requires each to be named in the help or to be in one short list of options the program passes to
+itself (`--trigger`, which says in the history what started a run, and `--write-heal`, which writes a healed skill back),
+so a new option has no third place to hide. `EveryOptionTheProgramAcceptsIsOneItReads` takes the allow-list the refusal
+is written from, removes the help text and the list itself from the search, and fails for any accepted option that no
+line of code reads - which is `--schedule` exactly. Both have floors: fewer than 20 options read out of the source, or
+fewer than 10 out of the allow-list, fails as a broken check rather than a clean one.
+
 That set of checks has a direction, and the direction is the whole of what it can prove. It holds the help and the
 dispatch to each other in the direction "what the help says must work", and it catches the reverse only for commands: a
 command the dispatch offers and the help never mentions fails, because nobody can find it. It does **not** catch the same
