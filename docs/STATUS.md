@@ -3094,3 +3094,52 @@ place in the table is still held by the help test. Green on the runner (`e277db7
 and the help named the same set, and `dastur import --overwite` was refused with `unknown option "--overwite"` and exit
 code 2.
 
+
+## The way out of a step that cannot find its control
+
+A control Windows can describe is found by name. One it cannot describe stops the run, and until today the only way
+through was `--allow-coordinates` on the command line - a place a person at a window does not look, and one the help did
+not name either. Both halves are fixed.
+
+The help names it now, on `dastur run`, with the sentence that says what it is for and that it can touch the wrong
+control, so it is never on unless asked for. Six other options the program read and the help never named are named too
+(`--max-steps`, `--no-save`, `--slot-url`, `--after`, `--heal-url`, `--help`). And one went the other way: `--schedule`
+was accepted by every command and **read by none**, so `dastur run x --schedule "daily 09:00"` scheduled nothing, said
+nothing and exited 0 - the same silent no-op `--overwite` was, in the direction nothing looked. It is refused by name
+now, because `dastur schedule` is the real one. Two checks hold the surface both ways, with floors: every option in the
+source is named or in the one list of options the program passes to itself, and every option in the allow-list is read
+by code with the help and the list itself taken out of the search. Green on the runner (`94442e3`).
+
+In the window it is offered where the problem appears: on the step that stopped, beside «أشِر إلى العنصر», a button that
+runs the skill again and lets that step use the place it was recorded at. The whole skill runs again, because a run
+cannot be resumed halfway.
+
+What its check proves, and what it does not: the step **ran by position rather than refusing**. Whether the click landed
+in the right control is the skill's own assertions' claim, and they run in the same pass - the line says which of the two
+it is. On `2ae688b`, in an Arabic window, the facts were: the first run stopped at step 3; the panel marked that step
+failed and offered **one** button reading «شغّلها بموضعها»; the note under it was the window's Arabic, not the engine's
+sentence; the second run **verified**; and the position it fell back to was `164,207 752x437`, read off the control on
+screen and reported as such.
+
+Four faults were found on the way, each by the previous run's evidence rather than by guessing, and all four were in the
+check or in a path the check exposed:
+
+- the fixture had no recorded position to fall back to - the sample the installer seeds is written by the seeder, not
+  compiled from a recording, and positions come from a hand. It reads the control's bounds off the screen now and says
+  where they came from, and uses a rectangle of its own only if the screen cannot be read, saying so.
+- the fallback was wired only to the policy *stopping*, so a control that never turned up - the commonest way a step
+  fails, and the case a person presses the button for - got the same refusal with the button sitting under it. The
+  fallback is offered after the search has had the step's own time.
+- typing at a position did not work at all: a control the policy knows only as a place has no live element behind it, so
+  focus refused it and the run died with `no live element`. Typing now clicks where it was recorded and then types, which
+  is what a person does. A real control that refuses focus is still a failure.
+- the check read the wrong panel. The panel draws whichever skill is selected, the shelf had the other card selected, so
+  the failed step, the note and the button were all read from the wrong skill - and the check called that a window with
+  no way through. It presses the card first, the way a person does.
+
+The note under such a step is a token now, not the engine's sentence: the compiler writes `noteCode: "no-identity"` beside
+the sentence it always wrote, the window says the code in the language it is in, and a skill recorded before this still
+reads as it did - a reader with no code falls back to the sentence, and the table knows that sentence too. The recording
+bar's refusal carries a code the same way (`nothing-recorded`). Proved twice: a unit test that a recording of a control
+with no id, name or class compiles to a step carrying the code, and the position check reading the note off an Arabic
+screen and failing if it is English.
