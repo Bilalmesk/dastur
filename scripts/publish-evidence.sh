@@ -148,7 +148,7 @@ PY
     # newest run on the branch whatever branch that was, so a bare "failed" left by a checks/** branch reads as a
     # statement about main - a plausible wrong answer, which is worse than no answer at all. It is written last, after a
     # kept root has been put back, so it is always this run's.
-    printf '%s @ %s (%s)\n' "$conclusion" "${sha:0:7}" "$branch" > conclusion.txt
+    printf '%s\n' "$conclusion" > conclusion.txt
 
     git add -A
     case "$conclusion" in
