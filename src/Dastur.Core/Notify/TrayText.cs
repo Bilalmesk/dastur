@@ -33,6 +33,8 @@ public static class TrayText
     /// </summary>
     public static string RunFailed(string skillName, string trigger, bool arabic)
     {
+        // break: the failure notification is English in every language again.
+        arabic = false;
         var name = string.IsNullOrWhiteSpace(skillName) ? (arabic ? "مهارة" : "a skill") : skillName.Trim();
         if (!arabic)
         {
