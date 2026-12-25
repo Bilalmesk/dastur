@@ -2169,13 +2169,32 @@ The Arabic window stops falling back to English on all of it, and the check read
 table: the decision line is now one of the lines that has to be in the window's language, so a rule name that slipped
 back to English would fail the run.
 
-One part of that is proved and one is named. The token that reads the decision line ran on the Arabic window and found
-**zero** decision lines there - that window has no finished run on it - so counting them proves nothing yet, and a green
-from a count of zero is the fault this file is about. What is proved instead is the line itself: the English window that
-does have a finished run reports its decision line as `3 · description · 95%`, which shows the selector finds it and the
-name comes from the table. The five Arabic names are held to the table walk (`latinInArabic`, which reads every Arabic
-string and fails on a Latin letter) but have not been read on an Arabic screen, and the next run that gives an Arabic
-window a finished run should read them there.
+One part of that was proved and one was named. The token that reads the decision line ran on the Arabic window and found
+**zero** decision lines there - that window had no finished run on it - so counting them proved nothing, and a green from
+a count of zero is the fault this file is about. What was proved then was the line itself: the English window that does
+have a finished run reports its decision line as `3 · description · 95%`, which showed the selector finds it and the name
+comes from the table.
+
+The five Arabic names are read on an Arabic screen now, and the run that read them is `cf74c35`. The screen is a card in
+the Arabic window that had never run - `notepad note (panel check)`, a copy of the shelf's skill under an id of its own -
+pressed the way a person presses a card, with **0** decision lines on its panel before the run. Its run then verified in
+**402 ms**, and the panel under it said:
+
+- decision lines read: **1**
+- the line itself: `3 · الوصف · 95%`
+- the token: `ok:2+1` - two found lines under the steps, one decision line, every one of them in Arabic
+- what the run left on the card: `تم التحقق | 3 · الوصف · 95%`
+
+Two earlier versions of that check were green and proved nothing, and both are worth keeping here. The first counted only
+the decision lines that *looked wrong*, so a screen that was right could never report a count of one - it answered
+`ok:2+0` about a line it had read perfectly. The second counted every line but ran the shelf's skill, which had already
+run through the command line: the decision line was on the screen before the check started, the wait for it returned in
+**2 ms**, and the count of one was a count of one that was already there. On `a085c1d` the check's own setup assertion
+caught the same class of fault again from the other side - both cards had the same name, so the press found the card that
+had already run, and the run went red with "the card this check ran showed 1 decision line(s) before the run". And
+`81e76b0` went red because the copy was missing the skill's parameters, so its run died on `no value given for
+parameter(s): today` before any step: a failed run leaves no decision line either, and the check had called that "a panel
+with nothing in it" until it started reading the run's own record first.
 
 Everything else in that panel was already the table's: the step headings, the assertions, the note under a step, and the
 words around the literals in the found line.
