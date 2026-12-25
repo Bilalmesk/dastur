@@ -38,6 +38,8 @@ const strings = {
       "This control tells Windows nothing about itself, so it cannot be found by name: it can only be replayed where it was recorded.",
     "nothing-recorded": "Nothing was recorded. Do the task once in the window you are working in, then stop the lesson.",
     ceiling: "The run was ended because it stopped responding: a step never came back. The steps below show where it was.",
+    goneTitle: "There is no folder at this address, so Dastur did not open a library.",
+    goneSub: "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur without one to use the library in your own profile, or start it with the folder your skills are in.",
     noDecisionsNeeded: "Nothing had to be decided: every step did what the skill says.",
     none: "Nothing on the shelf yet.",
     teachHint: "Show me a task once and it becomes a skill you can run, hotkey or schedule.",
@@ -213,6 +215,8 @@ const strings = {
       "لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.",
     "nothing-recorded": "لم يُسجَّل شيء. نفّذ المهمة مرة واحدة في النافذة التي تعمل عليها، ثم أوقف التسجيل.",
     ceiling: "أُنهي التشغيل لأنه توقّف عن الاستجابة: خطوة لم تُكمل عملها. الخطوات أدناه تُبيّن أين توقّف.",
+    goneTitle: "لا يوجد مجلد في هذا العنوان، فلم يفتح دستور مكتبة.",
+    goneSub: "لم يُنشأ شيء هناك ولم يُحذف شيء. إن كانت مهاراتك في مجلد آخر، فافتح دستور بلا مجلد لتستخدم المكتبة في ملفك الشخصي، أو شغّله على المجلد الذي فيه مهاراتك.",
     noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
     none: "لا توجد مهارات بعد.",
     teachHint: "أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.",
@@ -1131,11 +1135,12 @@ window.dasturMissingLibrary = function (path) {
   const line = document.getElementById("goneLine");
   const where = document.getElementById("gonePath");
   const sub = document.getElementById("goneSub");
-  if (line) line.textContent = "There is no folder at this address, so Dastur did not open a library.";
+  // The three sentences are the window's, not the page's: this view is the first thing a person sees when their folder
+  // is gone, and it used to be English in every language because the sentences were written here instead of in the
+  // table. The address is the one thing on it that is not language.
+  if (line) line.textContent = t().goneTitle;
   if (where) where.textContent = path || "";
-  if (sub) sub.textContent =
-    "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur " +
-    "without one to use the library in your own profile, or start it with the folder your skills are in.";
+  if (sub) sub.textContent = t().goneSub;
   document.body.dataset.drawn = "0";
   return true;
 };

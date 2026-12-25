@@ -5249,6 +5249,14 @@ public sealed class MainForm : Form
                     "(document.getElementById('gonePath')||{}).textContent||''"), 300);
                 report["libraryMissingClose"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "String(!!document.getElementById('goneClose'))"), 10);
+                report["libraryMissingSub"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('goneSub')||{}).textContent||''"), 400);
+                // The sentences the window's own table holds for that view, read from the window: the view is the first
+                // thing a person sees when their folder is gone, and it was English in every language.
+                report["tableGoneTitle"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(typeof t === 'function' ? (t()['goneTitle'] || '') : '')"), 240);
+                report["tableGoneSub"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(typeof t === 'function' ? (t()['goneSub'] || '') : '')"), 400);
             }
             catch (Exception ex)
             {

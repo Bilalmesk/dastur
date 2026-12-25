@@ -2000,6 +2000,37 @@ jobs:
               throw "the window about a missing library would not end"
             }
 
+            # The same view in Arabic. It is the first thing a person sees when their folder is gone, and its sentences
+            # were written in the page instead of in the table, so it was English in every language - the one screen a
+            # person sees when their work is missing, and the one screen that said nothing they could read.
+            Say "the same missing folder, in the Arabic window"
+            $noLibAr = Join-Path $env:RUNNER_TEMP "selftest-no-library-ar"
+            Remove-Item "$noLibAr.json" -ErrorAction SilentlyContinue
+            $noLibArProc = Start-Process -FilePath $exe -ArgumentList $bogusLibrary, "--shown", $noLibAr, "--lang", "ar" -PassThru
+            if (-not (Wait-Until { Test-Path "$noLibAr.json" } "the Arabic window to say the folder is not there" -TimeoutMs 60000 -PollMs 500)) {
+              if (-not $noLibArProc.HasExited) { $noLibArProc.Kill() }
+              throw "with a library folder that does not exist the Arabic window said nothing"
+            }
+            $noLibArSaid = Get-Content "$noLibAr.json" -Raw | ConvertFrom-Json
+            Say "the Arabic window about the missing folder said: '$($noLibArSaid.libraryMissingShown)' / '$($noLibArSaid.libraryMissingSub)'"
+            if ([string]::IsNullOrWhiteSpace($noLibArSaid.libraryMissingShown) -or [string]::IsNullOrWhiteSpace($noLibArSaid.libraryMissingSub)) {
+              throw "the Arabic window about a missing library left one of its lines empty: '$($noLibArSaid.libraryMissingShown)' / '$($noLibArSaid.libraryMissingSub)'"
+            }
+            if ($noLibArSaid.libraryMissingShown -match "[A-Za-z]{3,}" -or $noLibArSaid.libraryMissingSub -match "[A-Za-z]{3,}") {
+              throw "the Arabic window about a missing library still carries English: '$($noLibArSaid.libraryMissingShown)' / '$($noLibArSaid.libraryMissingSub)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($noLibArSaid.tableGoneTitle)) {
+              throw "the check could not read the Arabic window's sentence for a folder that is not there, so it cannot say what is on screen is that sentence: '$($noLibArSaid.libraryMissingShown)'"
+            }
+            if (-not $noLibArSaid.libraryMissingShown.Contains($noLibArSaid.tableGoneTitle)) {
+              throw "the line in the Arabic window about a missing library is not the sentence its own table holds: it said '$($noLibArSaid.libraryMissingShown)' and the table holds '$($noLibArSaid.tableGoneTitle)'"
+            }
+            if (-not $noLibArSaid.libraryMissingSub.Contains($noLibArSaid.tableGoneSub)) {
+              throw "the second line in the Arabic window about a missing library is not the sentence its own table holds: it said '$($noLibArSaid.libraryMissingSub)' and the table holds '$($noLibArSaid.tableGoneSub)'"
+            }
+            Say "the missing folder in the Arabic window said '$($noLibArSaid.libraryMissingShown)'"
+            if (-not $noLibArProc.HasExited) { $noLibArProc.Kill() }
+
             # A moved library has no settings file of its own, which looks exactly like a first run - so the model field
             # would say nothing while the person's model sits in a settings file at the old place. The program remembers
             # the folder it opened last time, in its own folder in the profile, and says it in one line. A genuine first
