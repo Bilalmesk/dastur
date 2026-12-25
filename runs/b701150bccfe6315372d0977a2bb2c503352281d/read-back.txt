@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/b701150bccfe6315372d0977a2bb2c503352281d/run.json for b701150bccfe6315372d0977a2bb2c503352281d; the root says the newest run ended as 'failed @ b701150 (checks/refuse-english)'
