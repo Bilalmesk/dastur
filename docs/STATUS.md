@@ -2138,6 +2138,13 @@ what the check said. The installer job runs on those branches for exactly this r
 | the panel draws no decision line, while the run still verifies (`checks/panel-ar-count`) | `the panel under the finished run in the Arabic window was read for 0 decision line(s), so nothing there says the five rule names are in Arabic: 'ok:2+0' - what the run left was 'تم التحقق | no decision line'` |
 | the wait for the run's record removed, so the panel is read while the run is going (`checks/panel-ar-status`) | `the run this check started in the Arabic window ended as 'no run recorded', so the panel has no finished run to read: 'تم التحقق | 3 · الوصف · 95%'` - and the card badge in that same line says the run did verify, so the check was reading before the record was written, which is the fault it names |
 | the hook records input into Dastur's own window again, so the skill's own name typed into the bar becomes a step (`checks/selfwindow`) | `FAILED: the keys typed into the recording bar became a step of the skill: 'type into Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget | invoke Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget | wait WindowPresent Dastur | type into Edit "Name this skill" #teachName .name in msedgewebview2'` - four steps where the task has two, and replaying that skill failed |
+| the root conclusion goes back to one bare word, about no tree in particular (`checks/root-bare`) | `FAILED: the root conclusion does not say which commit it is about, so a reader cannot tell whose run the word belongs to: 'passed'` |
+| the give-up path stops photographing what it gave up on (`checks/giveup-picture`) | `FAILED: the window gave up and left no picture of what it gave up on: D:\a\_temp\selftest-gaveup.png.timeout.png` - and the record it did leave named the view, the run and the window in front (`"foreground":"دستور"`), which is what the path was rebuilt to say |
+| a lesson that recorded nothing sends the engine's validation sentence again (`checks/refuse-english`) | `FAILED: the line about a lesson that recorded nothing still carries English ('skill,has,steps,assertions,run,could,not,tell,success,from,blank,screen'): 'لم تُحفظ: skill has no steps; skill has no assertions, so a run could not tell success from a blank screen'` |
+| a run ended by its ceiling goes back to the engine's sentence and no token (`checks/ceiling-english`) | `FAILED: the run ended by its ceiling was not recorded as that state (''), so the card had nothing of its own to say: 'it stopped responding after under a second, before it finished its first step, so the run was ended...'` |
+| the note under a step is an Arabic sentence written in the page instead of the table's (`checks/position-hardcoded-note`) | `FAILED: the note under the step that cannot be found is not the sentence the window's table holds: it said 'هذا العنصر لا يمكن إيجاده بالاسم.' and the table holds 'لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.'` - the line was Arabic and had no English in it, so only this assertion could catch it |
+| the view for a folder that is not there goes back to English in every language (`checks/gone-english`) | `FAILED: the Arabic window about a missing library still carries English: 'There is no folder at this address, so Dastur did not open a library.' / 'Nothing was created there and nothing was taken away.'` |
+| a save that cannot be written sends the exception's own words again (`checks/save-english`) | `FAILED: the line about a save that could not be written still carries English ('The,process,cannot,access,the,file,temp,teach,skills,save,failed,check,json,because,being,used,another'): 'The process cannot access the file 'D:\a\_temp\teach-skills\save-failed-check.json' because it is being used by another process.'` - and it put a path from the machine in front of the person as well as the English |
 
 The second pass of two of them is the part worth keeping. The first Ask mutation was red but on the wrong assertion: with
 the press removed, the leg read the line the *previous* leg had left on screen, found the word "kept" in it, and took it
@@ -3197,3 +3204,69 @@ real keystrokes, requires that word to have arrived in the field first - a check
 silence - and then requires the word to be nowhere in the taught skill. On `bb976b4` the word arrived, `barTypingInSteps`
 was false, the skill had its two steps, and replay verified. What that does not prove is that a click on another
 window's control lands in the right control; that claim belongs to the replay's own assertions, not to this one.
+
+## The root says which tree it is about
+
+The evidence branch's root was one word: `passed`, `failed`, or `unknown`. It means "the newest run on this branch",
+whichever branch that was - and every run publishes here, including the ones that break the program on purpose. So a
+`checks/**` run publishing after a green main run left `failed` at the root while main was green, and I read it that way
+myself before finding main's own record. A plausible wrong answer at the top of the evidence branch is worse than no
+answer: the branch exists so that somebody who was not here can trust it.
+
+`conclusion.txt` at the root now names the commit and the branch the word belongs to - `passed @ bb976b4 (main)`,
+`failed @ 34755f2 (checks/selfwindow)` - and `check-published` refuses a root that does not, and refuses a root naming a
+commit the branch no longer holds, because that root points at nothing.
+
+Both directions were run against a scratch repository with the real scripts and a real remote, and then on the runner:
+`checks/root-bare` put the bare word back and the job went red with the sentence in the table above.
+
+## A red on main that was not the commit's fault
+
+`7f193bd` went red on main. The Arabic panel check's window did not finish its run inside 240 seconds, and the whole
+record of that was one sentence, so nothing in the run could say whether the page had loaded, a step was still waiting
+for a control, or a dialog was in front of the window. The failure could not be told apart from a slow machine. It has
+happened once, on a commit that changed only shell scripts and a document.
+
+The give-up record now says what it was waiting for, what view the window was in, what the run and the page had
+reported, and what window was in front, and it photographs the screen it gave up on. The budget can be shortened from the
+command line so the job gives the window one second on purpose and requires that record, the picture and the foreground
+title on every run: a give-up path that only runs on the day something hangs is a path nothing has ever looked at, and
+this one proved that by being unreadable on its first outing.
+
+What that does not do is explain the hang. If it happens again the record will name the thing instead of leaving a
+sentence that reads like a slow machine, and that is the honest state of it.
+
+## The states that had no sentence
+
+Bilal's rule from 25 Dec: Arabic strings ship without his reading them first, so a fallback to English is a defect
+rather than a pending review. That moves the whole weight onto the mechanical checks, and it exposed the shape of the
+gap: the audit proves the strings the page asked for, and it cannot see a state that nothing drives. A string can sit in
+both tables, be perfectly translated, and never be asked for - the person still gets English, and every count in the
+evidence is clean.
+
+Five states had that shape. Each one is now driven in an Arabic window by a check that reads the sentence the screen
+actually leaves, and each check asserts four things: something new was said (a state that says nothing is the other half
+of the same fault, and it is invisible to a check that only reads what is there), the line carries no English, the line is
+the sentence the window's own table holds - read from the window, never typed into the check - and the state itself
+happened, so the answer cannot be about something else.
+
+| state | what it used to say | what the check asserts, in the words of the assertion |
+| --- | --- | --- |
+| a lesson that recorded nothing | `لم تُحفظ: skill has no steps; skill has no assertions, so a run could not tell success from a blank screen` | that the line differs from what was on screen before the stop, that it carries no run of three Latin letters, that it contains the sentence the window's own table holds for `nothing-recorded`, and that the shelf has the same cards after as before |
+| a step that cannot find its control | a note the panel only had to have an Arabic letter in, which a line carrying both languages passed | that the note on the failed step contains the table's `no-identity` sentence, that the button contains the table's `runByPosition` words, that neither carries a run of three Latin letters, and that the table's sentence was readable at all - a check that could not read it cannot say the screen matches it |
+| a run ended by its ceiling | `it stopped responding after under a second, before it finished its first step, so the run was ended` | that the record carries the `ceiling` token, that the card's line differs from what was on it before the run, that it carries no run of three Latin letters, and that it contains the table's `ceiling` sentence |
+| a folder that is not there | English in every language, on the one screen a person meets when their own work is missing | that both lines are there, that neither carries a run of three Latin letters, and that each contains the sentence the window's own table holds (`goneTitle`, `goneSub`); the address is still checked against the path the window was given |
+| a save that cannot be written | `The process cannot access the file because it is being used by another process` | that the check had a file to hold open (or it proved nothing), that the line differs from before, that it carries no run of three Latin letters, and that it contains the table's `save-failed` sentence |
+
+The first attempt at the first one went red on main, and it was right about a different mechanism than the one I had
+assumed: a lesson that records nothing does not reach the compiler's throw, it compiles to a skill with no steps, so the
+token was on a path that never runs. The check said so in one line, naming every English word left in the sentence. That
+is the standard these are held to - it failed for the reason it names, and the reason was mine.
+
+One break proved less than its name claims, and it is worth saying rather than leaving the row to look stronger than it
+is: `checks/position-english-note` sent the step's English note instead of the token, and the note vanished altogether
+(the seeded step carries no sentence of its own), so the check failed at "there is no note in the window's language"
+rather than at "the note is not the sentence the table holds". The assertion that the screen says the table's sentence
+is proved separately, by `checks/position-hardcoded-note`, which puts an Arabic sentence written in the page where the
+table's sentence belongs - and that one failed exactly where it should: the line was Arabic, it had no English in it,
+and only the "is this the table's sentence" assertion could tell the difference.
