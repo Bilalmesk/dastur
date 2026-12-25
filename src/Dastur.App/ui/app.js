@@ -299,7 +299,7 @@ const strings = {
     inProgram: (p) => ` في ${p}`,
     foundAt: (at, size) => `عند <span class="ltr num">${esc(at)}</span> بحجم <span class="ltr num">${esc(size)}</span>`,
     noControlMatched: "لم يجد عنصرًا مطابقًا",
-    ruleName: (id) => ({ geometry: "الموضع", description: "الوصف", window: "النافذة", shape: "الشكل", model: "النموذج" })[id] || id,
+    ruleName: (id) => ({ geometry: "الموضع", description: "description", window: "النافذة", shape: "الشكل", model: "النموذج" })[id] || id,
     stepOpen: (p) => `افتح ${p}`,
     stepPress: (c, w) => `اضغط ${c}${w}`,
     stepFocus: (c, w) => `ضع المؤشر في ${c}${w}`,
