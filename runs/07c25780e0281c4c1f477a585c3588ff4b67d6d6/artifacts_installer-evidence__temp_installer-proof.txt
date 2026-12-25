@@ -1,0 +1,300 @@
+installer: D:\a\dastur\dastur\dist\Dastur-Setup-0.1.0.exe (68.5 MB)
+installing silently
+the wizard drew after 371 ms and that is the picture taken
+the wizard was photographed: D:\a\_temp\setup-wizard.png
+installed: C:\Users\runneradmin\AppData\Local\Programs\Dastur\Dastur.exe
+  Dastur.exe present: True
+  ui\index.html present: True
+  ui\app.js present: True
+  ui\app.css present: True
+  cli\dastur.exe present: True
+reading Notepad's controls, so the sample skill can be written for the Notepad that is here
+waited 380 ms for Notepad's window to be there to read
+  window "Untitled - Notepad" (notepad, 3640)
+    Document name="Text Editor" id="15" class="Edit"
+    ScrollBar name="Vertical" id="NonClientVerticalScrollBar" class=""
+    Button name="Line up" id="UpButton" class=""
+    Button name="Line down" id="DownButton" class=""
+    ScrollBar name="Horizontal" id="NonClientHorizontalScrollBar" class=""
+    Button name="Column left" id="UpButton" class=""
+    Button name="Column right" id="DownButton" class=""
+    StatusBar name="Status Bar" id="1025" class="msctls_statusbar32"
+    Text name="  Ln 1, Col 1" id="" class=""
+    Text name=" 100%" id="" class=""
+    Text name=" Windows (CRLF)" id="" class=""
+    Text name=" UTF-8" id="" class=""
+    TitleBar name="" id="TitleBar" class=""
+    MenuBar name="System" id="SystemMenuBar" class=""
+    MenuItem name="System" id="" class=""
+    Button name="Minimize" id="Minimize-Restore" class=""
+    Button name="Maximize" id="Maximize-Restore" class=""
+    Button name="Close" id="Close" class=""
+    MenuBar name="Application" id="MenuBar" class=""
+    MenuItem name="File" id="" class=""
+    MenuItem name="Edit" id="" class=""
+    MenuItem name="Format" id="" class=""
+    MenuItem name="View" id="" class=""
+    MenuItem name="Help" id="" class=""
+desktop shortcut present: True
+installed from a setup run in Arabic, and the program it installed drew its page
+startup shortcut present: True
+startup shortcut points at: C:\Users\runneradmin\AppData\Local\Programs\Dastur\Dastur.exe
+what the person chose about starting with Windows
+waited 10100 ms for the first window after the install to draw
+with the shortcut as the installer leaves it and no choice written down: the shortcut is there, the choice written down is 'on', and this launch did 'recorded'
+waited 0 ms for the first window after the install to end
+waited 4044 ms for the window after the repair to draw
+after a repair put the shortcut back with the choice written as 'off': this launch did 'turn-off', the shortcut is gone
+waited 0 ms for the window after the repair to end
+waited 4044 ms for the window after the upgrade to draw
+after an upgrade lost the shortcut with the choice written as 'on': this launch did 'turn-on', the shortcut is back
+waited 0 ms for the window after the upgrade to end
+asked for 400x300, the window came out 964x660
+the floor holds: the window stops at 964x660 and is clean there
+asking the installed app to prove it draws
+the window's data took 28 ms with one run behind it and 67 ms with 20000, and the shelf drew both times
+a fault thrown on the window's thread was written to D:\a\_temp\crash-skills\dastur.log and the window drew anyway
+a history file with half a record in it was left in the library, and the window has to draw anyway
+the activity view drew and was photographed
+the ask view drew and was photographed
+the Arabic window drew and was photographed, with 1 card(s) in it
+with nothing asked for on an Arabic machine the window opened in 'ar' and drew its shelf
+a fresh library on an Arabic machine wrote 'مذكرة في المفكرة', which types 'ملاحظة بتاريخ {{today}}'
+the panel and the chosen card both name 'notepad note'
+rail labels in Arabic: rail 216px: المهارات w46/46 h21/21 row34 visible/clip | اسأل w27/27 h21/21 row34 visible/clip | السجل w36/36 h21/21 row34 visible/clip
+every rail label fits its box on one line in Arabic
+the language switch names where it goes in both modes: العربية in English, English in Arabic
+the panel's lines are Arabic: ok:3+2
+no Arabic string spells Ask or Dastur in Latin letters
+the Arabic window counts in bands: 1:خطوة واحدة|تحقّق واحد ; 2:خطوتان|تحقّقان ; 3:3 خطوات|3 تحقّقات ; 11:11 خطوة|11 تحقّقاً, and the shelf says 'مهارة واحدة'
+the audit calls the old panel head out in Arabic too ('span.dot.failed is 20 px off the line of the words beside it')
+nothing in the Arabic window is wider than its box and every mark sits on the line of its words
+tray menu: notepad note |  | Start with Windows |  | Open Dastur | Quit Dastur at 177x104, shown: True 
+selftest said: {"pageLoaded":true,"cards":1,"seeded":"","live":false,"trayIcon":"file","view":"skills","lang":"en","railAudit":"rail 216px: Skills w31/31 h20/20 row34 visible/clip | Ask w21/21 h20/20 row34 visible/clip | Activity w44/44 h20/20 row34 visible/clip","headerActionsEnd":"0","bands":"1:1 step|1 assertion ; 2:2 steps|2 assertions ; 3:3 steps|3 assertions ; 11:11 steps|11 assertions","addTile":"+ Teach another skill Show me a task once and it becomes a skill you can run, hotkey or schedule. / button","latinInArabic":"none","stepSentences":"bad:5:open notepad","panelEnglish":"not-arabic","stringsAudit":"ok:58","stringsAuditProbe":"caught","decisionLines":"0","decisionLineSays":"no decision line","panelRunSaid":"","panelRunWaitMs":-1,"panelChosen":"","panelLinesBeforeRun":"","panelRunStatus":"","stateMs":28,"crashLogged":false,"langButton":"العربية","addTileCards":"1","shelfSub":"1 skill","layoutAudit":"clean","layoutAuditProbe":"div#audit-probe-wide holds words 203 px outside its box; span.dot.failed is 10 px off the line of the words beside it","layoutAuditRestored":"clean","layoutAuditLooked":"body 621px, 86 boxes measured, probe 4","layoutAuditSeen":86,"layoutAuditProbeSeen":4,"layoutAuditOldHead":"span.dot.failed is 18 px off the line of the words beside it","layoutAuditRestoredHead":"clean","panelAgreesWithCard":"notepad note|notepad note","pageErrors":"none","viewFits":"fits","viewFitsProbe":"caught","pageErrorProbe":"caught","liveBadge":"","liveSteps":"","liveRunButtonHidden":"","windowWidth":964,"windowHeight":660,"screenWidth":1024,"screenHeight":720}
+the installed app drew its page, with 1 skill card(s) in it: 
+the tray icon is the program's own, from the file beside it
+the window opened at 964x660 on a 1024x720 screen
+the audit calls the old two-column panel head out ('span.dot.failed is 18 px off the line of the words beside it') and the head put back clean
+nothing in the window is wider than its box and every mark sits on the line of its words, in en
+the window counts in English: 1:1 step|1 assertion ; 2:2 steps|2 assertions ; 3:3 steps|3 assertions ; 11:11 steps|11 assertions, and the shelf says '1 skill'
+the page picture: D:\a\_temp\selftest.png (60975 bytes)
+shelf the installer wrote: C:\Users\runneradmin\AppData\Local\Dastur\skills
+  notepad-note.json
+the installer wrote 'notepad note' with 3 steps; its editor is Document #15
+running the shelf's own skill once, so the picture shows a shelf that has run
+  ok   0. launch notepad.exe  45 ms  launched
+  ok   1. wait WindowPresent notepad  37 ms  the window "notepad" appeared after 33 ms (2 checks, the longest taking 6 ms)
+  ok   2. type into Document "Text Editor" #15 .Edit in notepad  179 ms  typed 19 chars
+  ok   assert ProcessRunning("notepad")  notepad is running
+  ok   assert TextPresent("Note for {{today}}" on Document "Text Editor" #15 .Edit in notepad)  text present
+  decided 3. description (0.95): Document "Text Editor" #15 .Edit in notepad was found by its automation id, so it is the same control even though the screen is not the recorded one
+  VERIFIED in 354 ms
+that run ended with exit code 0
+deleting the library folder underneath the open window and putting it back
+watch check said: {"library":"D:\\a\\_temp\\watch-skills","cardsBefore":"1","goneAfterMs":318,"backAfterMs":305,"cardText":"back from the dead Not run yet 1 step \u00B7 1 assertion","backName":"back from the dead","ok":true}
+the shelf emptied after 318 ms and showed 'back from the dead' again after 305 ms
+running a skill whose one step cannot be found, and then the same skill by position
+the position check said: {"boundsFrom":"the control on screen","step":3,"bounds":"164,207 752x437","fileBounds":"164,207 752x437","fileNote":"no-identity","plainAfterMs":5216,"plainStatus":"failed","plainFailedAt":"type into Document \u0022NoSuchControl9f3\u0022 in notepad","plainReason":"\u0022notepad\u0022 is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (closest was Document \u0022Text Editor\u0022 #15 .Edit in notepad at 15 (needs 60))","pageFailedStep":"3","pageSteps":"3","positionButtons":"1","noteSaid":"\u0644\u0627 \u064A\u0639\u0637\u064A \u0647\u0630\u0627 \u0627\u0644\u0639\u0646\u0635\u0631 \u0648\u064A\u0646\u062F\u0648\u0632 \u0623\u064A \u0648\u0635\u0641 \u064A\u064F\u0647\u062A\u062F\u0649 \u0628\u0647\u060C \u0641\u0644\u0627 \u064A\u0645\u0643\u0646 \u0625\u064A\u062C\u0627\u062F\u0647 \u0628\u0627\u0644\u0627\u0633\u0645: \u0644\u0627 \u0633\u0628\u064A\u0644 \u0625\u0644\u0649 \u062A\u0634\u063A\u064A\u0644\u0647 \u0625\u0644\u0627 \u0641\u064A \u0645\u0648\u0636\u0639\u0647 \u0627\u0644\u0630\u064A \u0633\u064F\u062C\u0651\u0644 \u0641\u064A\u0647.","buttonSaid":"\u0634\u063A\u0651\u0644\u0647\u0627 \u0628\u0645\u0648\u0636\u0639\u0647\u0627","positionAfterMs":5417,"positionStatus":"verified","positionFailedAt":"","positionFallback":"\u0022notepad\u0022 is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (closest was Document \u0022Text Editor\u0022 #15 .Edit in notepad at 15 (needs 60)); ran at the position it was recorded at, because that was asked for","positionReason":"","positionDecisions":"\u0022notepad\u0022 is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (closest was Document \u0022Text Editor\u0022 #15 .Edit in notepad at 15 (needs 60)); ran at the position it was recorded at, because that was asked for","positionSteps":3,"ok":true}
+the panel says 'لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.' under that step and offers 'شغّلها بموضعها'
+the position it fell back to was 164,207 752x437, from the control on screen
+the step that cannot be found stopped the first run at step 3 ('type into Document "NoSuchControl9f3" in notepad'), the panel offered 1 position button(s), and the second run ran it by position: '"notepad" is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (closest was Document "Text Editor" #15 .Edit in notepad at 15 (needs 60)); ran at the position it was recorded at, because that was asked for'
+asking the installed app to photograph a run in progress
+live selftest said: {"pageLoaded":true,"cards":1,"seeded":"","live":true,"trayIcon":"file","view":"skills","lang":"en","railAudit":"rail 216px: Skills w31/31 h20/20 row34 visible/clip | Ask w21/21 h20/20 row34 visible/clip | Activity w44/44 h20/20 row34 visible/clip","headerActionsEnd":"0","bands":"1:1 step|1 assertion ; 2:2 steps|2 assertions ; 3:3 steps|3 assertions ; 11:11 steps|11 assertions","addTile":"+ Teach another skill Show me a task once and it becomes a skill you can run, hotkey or schedule. / button","latinInArabic":"none","stepSentences":"bad:5:open notepad","panelEnglish":"not-arabic","stringsAudit":"ok:64","stringsAuditProbe":"caught","decisionLines":"1","decisionLineSays":"3 · description · 95%","panelRunSaid":"","panelRunWaitMs":-1,"panelChosen":"","panelLinesBeforeRun":"","panelRunStatus":"","stateMs":52,"crashLogged":false,"langButton":"العربية","addTileCards":"1","shelfSub":"1 skill","layoutAudit":"clean","layoutAuditProbe":"div#audit-probe-wide holds words 203 px outside its box; span.dot.failed is 10 px off the line of the words beside it","layoutAuditRestored":"clean","layoutAuditLooked":"body 621px, 111 boxes measured, probe 4","layoutAuditSeen":111,"layoutAuditProbeSeen":4,"layoutAuditOldHead":"span.dot.failed is 18 px off the line of the words beside it","layoutAuditRestoredHead":"clean","panelAgreesWithCard":"notepad note|notepad note","pageErrors":"none","viewFits":"fits","viewFitsProbe":"caught","pageErrorProbe":"caught","liveBadge":"Running...","liveSteps":"3","liveRunButtonHidden":"true","windowWidth":964,"windowHeight":660,"screenWidth":1024,"screenHeight":720}
+nothing in the running window is out of place either: body 621px, 111 boxes measured, probe 4
+the running window asked for 64 string(s) and had every one of them
+the running window is nothing wider than the view, and that measurement caught a 2000px element put in it on purpose
+running the shelf's skill to the end in the Arabic window, and reading the panel after it
+the Arabic window after a finished run said: {"pageLoaded":true,"cards":2,"seeded":"","live":false,"trayIcon":"file","view":"skills","lang":"ar","railAudit":"rail 216px: المهارات w46/46 h21/21 row34 visible/clip | اسأل w27/27 h21/21 row34 visible/clip | السجل w36/36 h21/21 row34 visible/clip","headerActionsEnd":"0","bands":"1:خطوة واحدة|تحقّق واحد ; 2:خطوتان|تحقّقان ; 3:3 خطوات|3 تحقّقات ; 11:11 خطوة|11 تحقّقاً","addTile":"+ علّم مهارة أخرى أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت. / button","latinInArabic":"none","stepSentences":"ok:3+2","panelEnglish":"ok:2+1","stringsAudit":"ok:70","stringsAuditProbe":"caught","decisionLines":"1","decisionLineSays":"3 · الوصف · 95%","panelRunSaid":"تم التحقق | 3 · الوصف · 95%","panelRunWaitMs":414,"panelChosen":"notepad note (panel check)","panelLinesBeforeRun":"0","panelRunStatus":"verified","stateMs":2,"crashLogged":false,"langButton":"English","addTileCards":"2","shelfSub":"مهارتان","layoutAudit":"clean","layoutAuditProbe":"div#audit-probe-wide holds words 203 px outside its box; span.dot.failed is 11 px off the line of the words beside it","layoutAuditRestored":"clean","layoutAuditLooked":"body 621px, 121 boxes measured, probe 4","layoutAuditSeen":121,"layoutAuditProbeSeen":4,"layoutAuditOldHead":"span.dot.failed is 20 px off the line of the words beside it","layoutAuditRestoredHead":"clean","panelAgreesWithCard":"notepad note (panel check)|notepad note (panel check)","pageErrors":"none","viewFits":"fits","viewFitsProbe":"caught","pageErrorProbe":"caught","liveBadge":"","liveSteps":"","liveRunButtonHidden":"","windowWidth":964,"windowHeight":660,"screenWidth":1024,"screenHeight":720}
+the decision line under a finished run in the Arabic window reads '3 · الوصف · 95%', and the panel token is ok:2+1 - 1 decision line(s) read
+asking the Arabic window for a run in progress too
+the Arabic live window said: {"pageLoaded":true,"cards":1,"seeded":"","live":true,"trayIcon":"file","view":"skills","lang":"ar","railAudit":"rail 216px: المهارات w46/46 h21/21 row34 visible/clip | اسأل w27/27 h21/21 row34 visible/clip | السجل w36/36 h21/21 row34 visible/clip","headerActionsEnd":"0","bands":"1:خطوة واحدة|تحقّق واحد ; 2:خطوتان|تحقّقان ; 3:3 خطوات|3 تحقّقات ; 11:11 خطوة|11 تحقّقاً","addTile":"+ علّم مهارة أخرى أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت. / button","latinInArabic":"none","stepSentences":"ok:3+2","panelEnglish":"ok:2+1","stringsAudit":"ok:64","stringsAuditProbe":"caught","decisionLines":"1","decisionLineSays":"3 · الوصف · 95%","panelRunSaid":"","panelRunWaitMs":-1,"panelChosen":"","panelLinesBeforeRun":"","panelRunStatus":"","stateMs":50,"crashLogged":false,"langButton":"English","addTileCards":"1","shelfSub":"مهارة واحدة","layoutAudit":"clean","layoutAuditProbe":"div#audit-probe-wide holds words 203 px outside its box; span.dot.failed is 11 px off the line of the words beside it","layoutAuditRestored":"clean","layoutAuditLooked":"body 621px, 114 boxes measured, probe 4","layoutAuditSeen":114,"layoutAuditProbeSeen":4,"layoutAuditOldHead":"span.dot.failed is 20 px off the line of the words beside it","layoutAuditRestoredHead":"clean","panelAgreesWithCard":"notepad note|notepad note","pageErrors":"none","viewFits":"fits","viewFitsProbe":"caught","pageErrorProbe":"caught","liveBadge":"قيد التشغيل...","liveSteps":"3","liveRunButtonHidden":"true","windowWidth":964,"windowHeight":660,"screenWidth":1024,"screenHeight":720}
+the Arabic window asked for 64 string(s) and had every one of them, in both languages
+the note and found lines under each step are Arabic too: ok:2+1, and the step lines are ok:3+2
+the Arabic running window is nothing wider than the view, and that measurement caught a 2000px element in it on purpose
+in the Arabic window the header's buttons end 0 px from the end of the row
+the running card says 'Running...' and the panel lists 3 steps as they happen
+the run-in-progress picture: D:\a\_temp\selftest-live.png (73144 bytes)
+asking the installed app to rename and delete a skill the way a click does
+edit check said: {"renamedAfterMs":0,"hotkeyAfterMs":0,"scheduleAfterMs":0,"weeklySave1":"saved","weeklySetAfterMs":0,"weeklyStored":"every Monday and Thursday at 09:15","weeklyOnCard":"every Monday and Thursday at 09:15 \u00B7 next 12/28/2026 09:15:00","weeklyTaskDays":"Days: MON, THU","weeklyTaskEnabled":true,"weeklyTaskStart":"2026-12-25T09:15:00","taskFactsProblem":"","windowRunStatus":"verified","windowRunMs":308,"windowRunWaitedMs":1000,"windowRunSaid":"ran: Verified in 308 ms","evidenceOnAfterMs":3,"settingsEvidence":"{    \u0022endpoint\u0022: \u0022\u0022,    \u0022model\u0022: \u0022\u0022,    \u0022isConfigured\u0022: false,    \u0022language\u0022: \u0022\u0022,    \u0022observe\u0022: false,    \u0022evidence\u0022: true  }","picturedWaitedMs":1000,"picturedRunFound":true,"picturedStatus":"verified","picturedRunSteps":3,"picturedSteps":3,"picturedFiles":"step-00.png,step-01.png,step-02.png","picturedHashes":"80FB96AC8605,1DF43BA02AE5,4DA268E2B726","picturesDiffer":true,"pictureButtonAfterMs":0,"pictureButton":"Picture","pictureShownAfterMs":5,"pictureShownBytes":"215990","pictureShownKind":"png","hotkeyProblem":"","hotkeysActive":true,"hotkeyRunStatus":"verified","hotkeyRunMs":257,"hotkeyRunWaitedMs":1000,"historyTriggersAfterKey":"schedule,app,app,hotkey","stopShownAfterMs":900,"runningBadge":"Running take your time","runningBadgeShown":"true","stopButtonWhileRunning":"shown","runningBadgeAfter":"false","stopAttempts":1,"stopStatus":"paused","stopReason":"you stopped it before step 3","stopWaitedMs":750,"stopLastStatus":"paused","stopSkillSteps":3,"badgeAfterMs":3,"panelAfterRun":"STEPS 1 open notepad launch notepad.exe 7 ms 2 wait for Untitled - Notepad to open wait WindowPresent Untitled - Notepad inserted: the window changed here 55 ms 3 type into \u0022Text Editor\u0022 in notepad type into Document \u0022Text Editor\u0022 #15 in notepad found \u0022Text Editor\u0022 Document in notepad 86,129 752\u00D7437 used \u201CNote for 2026-12-19\u201D 99 ms | WHY IT WENT THERE \u2022 3 \u00B7 description \u00B7 95% \u0022Text Editor\u0022 was foun","cardBadgeAfterRun":"Verified","decisionLineSays":"3 \u00B7 description \u00B7 95%","panelFoundWaitedMs":0,"panelFoundCount":"2","panelFound":"found \u0022Text Editor\u0022 Document in notepad 86,129 752\u00D7437 ; used \u201CNote for 2026-12-19\u201D","cardsGoneAfterMs":1,"ok":true,"was":"notepad note","renamed":"Renamed from the window","renamedOnDisk":true,"hotkey":"ctrl\u002Balt\u002B8","hotkeyFromWindow":true,"scheduled":"every Monday and Thursday at 09:15","scheduleFromWindow":true,"taskNextRun":"12/28/2026 09:15:00","taskCreated":true,"taskQueryOk":true,"taskQuery":"\u0022C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Dastur\\cli\\dastur.exe\u0022 run \u0022notepad-note-1797685854\u0022 --library \u0022D:\\a\\_temp\\edit-skills\u0022 --trigger schedule","taskCommand":"\u0022C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Dastur\\cli\\dastur.exe\u0022 run \u0022notepad-note-1797685854\u0022 --library \u0022D:\\a\\_temp\\edit-skills\u0022 --trigger schedule","taskRunsTheCommandLine":true,"taskRunExit":0,"taskRunSaid":"SUCCESS: Attempted to run the scheduled task \u0022Dastur\\notepad-note-1797685854\u0022.","scheduledRunRecorded":true,"scheduledRunWaitedMs":2000,"scheduledRunStatus":"verified","scheduledRunReason":"","historyFile":"D:\\a\\_temp\\edit-skills\\history\\notepad-note-1797685854.jsonl","historyRecords":1,"historyTriggers":"schedule","taskGone":true,"fileGone":true,"hotkeyGone":true,"scheduleGone":true,"skillsLeft":0,"cardsAfter":0}
+the decision line under a completed run says '3 · description · 95%'
+Stop appeared while the run was going, and pressing it paused the run: you stopped it before step 3 (seen after 750 ms)
+pressing ctrl+alt+8 ran it too: verified in 257 ms, seen 1000 ms after the keys were sent
+pressing Run in the window ran the skill: verified in 308 ms, and the window said 'ran: Verified in 308 ms'
+the window renamed it to 'Renamed from the window', set ctrl+alt+8 and every Monday and Thursday at 09:15 (next run 12/28/2026 09:15:00, running "C:\Users\runneradmin\AppData\Local\Programs\Dastur\cli\dastur.exe" run "notepad-note-1797685854" --library "D:\a\_temp\edit-skills" --trigger schedule)
+Windows ran that task itself, and the history shows a scheduled run: True after 2000 ms, ending verified
+deleting it from the window took the file, the hotkey, the schedule and the task
+the library has been saved many times and has no temporary file left in it
+asking the installed window for something in words
+ask check said: {"modelConfigured":false,"viewShownAfterMs":3,"viewShown":"ask","emptyBoxSaid":0,"emptyBoxText":"Write what you want done, and name the words in quotes.","emptyBoxExample":"Put the words hello into the note and save it","goalHintBeforeTyping":0,"goalHintSaid":"Show me a task once and it becomes a skill you can run, hotkey or schedule.","askGoalEmpty":"true","goalInkSameAsExample":"false","askGoalInk":"rgb(0, 0, 0) / example rgb(154, 160, 166)","modelSavedAfterMs":0,"modelLineAfterMs":0,"modelSavedName":"self-test-model","modelSavedUrl":"http://127.0.0.1:9/v1","modelSavedLine":"Saved \u00B7 Ask will use self-test-model","modelSavedToDisk":true,"modelSaveShown":true,"modelTestBadBusy":0,"modelTestBadWaitedMs":2047,"modelTestBadSaid":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadInk":"mstate bad / rgb(163, 58, 50)","modelTestGoodBusy":0,"modelTestGoodWaitedMs":102,"modelTestGoodSaid":"self-test-model answered in 31 ms, so this address works.","modelTestGoodOk":"true","askWithModelSaid":"It was not kept: the model could not be asked: nothing answered at the address it is set to, so check that the model is running and that the address is right","askWithModelMs":2607,"askWithModelPlain":true,"modelClearedAfterMs":0,"modelClearedToDisk":true,"goal":"what is on my screen","askStateBefore":"It was not kept: the model could not be asked: nothing answered at the address it is set to, so check that the model is running and that the address is right","stopButtonWhileAsking":"shown","goalHintShown":"Show me a task once and it becomes a skill you can run, hotkey or schedule.","askSteps":"","windowBackMs":0,"picture":"selftest-ask-answered.png","ok":true,"askSaid":"It was not kept: no model is set up yet, so there is nothing to ask. Put an address and a name in the two fields under the box, or teach this one by hand instead","askWindowSeen":"\u062A\u062B\u0628\u064A\u062A - Dastur 0.1.0 / Dastur-Setup-0.1.0.tmp","askScreenSeen":"\u062A\u062D\u062F\u064A\u062F \u0645\u0648\u0642\u0639 \u0627\u0644\u0648\u0650\u062C\u0652\u0647\u0629= | \u0623\u064A\u0646 \u064A\u062C\u0628 \u062A\u062B\u0628\u064A\u062A Dastur\u061F= | \u0633\u064A\u0642\u0648\u0645 \u0645\u0639\u0627\u0644\u062C \u0627\u0644\u062A\u062B\u0628\u064A\u062A \u0628\u062A\u062B\u0628\u064A\u062A  Dastur \u0641\u064A \u0627\u0644\u0645\u062C\u0644\u062F \u0627\u0644\u062A\u0627\u0644\u064A.= | \u0644\u0644\u0645\u062A\u0627\u0628\u0639\u0629\u060C \u0627\u0646\u0642\u0631 \u0641\u0648\u0642 \u0627\u0644\u062A\u0627\u0644\u064A. \u0625\u0630\u0627 \u0643\u0646\u062A \u062A\u0631\u063A\u0628 \u0641\u064A \u062A\u062D\u062F\u064A\u062F \u0645\u062C\u0644\u062F \u0622\u062E\u0631\u060C \u0627\u0646\u0642\u0631 \u0641\u0648\u0642 \u0627\u0633\u062A\u0639\u0631\u0627\u0636.= | \u0644\u0644\u0645\u062A\u0627\u0628\u0639\u0629\u060C \u0627\u0646\u0642\u0631 \u0641\u0648\u0642 \u0627\u0644\u062A\u0627\u0644\u064A. \u0625\u0630\u0627 \u0643\u0646\u062A \u062A\u0631\u063A\u0628 \u0641\u064A \u062A\u062D\u062F\u064A\u062F \u0645\u062C\u0644\u062F \u0622\u062E\u0631\u060C \u0627\u0646\u0642\u0631 \u0641\u0648\u0642 \u0627\u0633\u062A\u0639\u0631\u0627\u0636.=C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Dastur | \u0627\u0633\u062A\u0639\u0631\u0627\u0636...= | \u062A\u062D\u062A\u0627\u062C \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644 237.2 MB \u0645\u0646 \u0627\u0644\u0645\u0633\u0627\u062D\u0629 \u0644\u062A\u062B\u0628\u064A\u062A \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062C.= | \u0627\u0644\u062A\u0627\u0644\u064A= | \u0625\u0644\u063A\u0627\u0621 \u0627\u0644\u0623\u0645\u0631= | ?=\u062A\u062B\u0628\u064A\u062A - Dastur 0.1.0 | System= | System= | Minimize= | Maximize= | Close=","askEvidence":"","askStepEvidence":"[]","askProgress":"","askMs":508,"askSlowestStepMs":"0","askStepCount":"0","stopButtonAfterAnswer":"hidden","runButtonAfterAnswer":"hidden","viewSwitchMs":-1,"viewAfterRunPress":"ask-shown,skills-hidden","panelAfterRunPress":"notepad note","askWaitedMs":500,"teachBarAfterQuestion":"off","askTaskGoal":"put the words hello into the note and save it","teachBarFromAskMs":3,"teachBarFromAsk":"on","viewAfterTeaching":"shelf-shown,ask-hidden","teachNameFromAsk":"put the words hello into the note and save it","teachNameField":"INPUT","askNoModelTaught":true,"askNoModelName":"put the words hello into the note and save it"}
+Test said 'Nothing answered at that address, so check that the model is running and that the address is right.' with nothing there, and 'self-test-model answered in 31 ms, so this address works.' with a model, after 102 ms
+with a model set up that answers nothing, the window said in 2607 ms: 'It was not kept: the model could not be asked: nothing answered at the address it is set to, so check that the model is running and that the address is right'
+pressing Do it with an empty box said 'Write what you want done, and name the words in quotes.', which is not the example
+the Ask view says what it needs before anything is typed, in 0 ms: 'Show me a task once and it becomes a skill you can run, hotkey or schedule.'
+the goal box is empty, and its example is drawn in a lighter ink than a typed value (rgb(0, 0, 0) / example rgb(154, 160, 166))
+a model typed into the window was saved as self-test-model at http://127.0.0.1:9/v1, the window said 'Saved · Ask will use self-test-model', and clearing it cleared it
+the window offered Stop while it was asking and took it away when the answer landed
+the window told the person what it needs: Show me a task once and it becomes a skill you can run, hotkey or schedule.
+the window answered in 508 ms with: It was not kept: no model is set up yet, so there is nothing to ask. Put an address and a name in the two fields under the box, or teach this one by hand instead
+with no model the guidance says what will happen, before anything is typed: 'Show me a task once and it becomes a skill you can run, hotkey or schedule.'
+with no model, a task typed into the box starts a recording named 'put the words hello into the note and save it' in an editable field
+asking the installed window whether a newer Dastur exists
+update check said: {"running":"0.1.0","runningOnPage":"0.1.0","pageAgreesWithBuild":true,"stub":"D:\\a\\_temp\\release.json","newerShownAfterMs":2,"newerSaid":"A newer Dastur is out: 0.2.0","newerNamesVersion":true,"newerSaysDownload":true,"openedAfterMs":0,"openedUrl":"https://example.invalid/dastur-0.2.0-setup.exe","openedIsTheReleaseAddress":true,"picture":"selftest-update.png","sameHiddenAfterMs":101,"sameHidden":"false","brokenStillHidden":"false","newerAgainShown":"true","newerAgainSaid":"A newer Dastur is out: 9.9.9","newerAgainNamesVersion":true,"ok":true}
+the window said 'A newer Dastur is out: 0.2.0' for 0.2.0 and handed over https://example.invalid/dastur-0.2.0-setup.exe; it said nothing for 0.1.0 or for a broken file, and said 'A newer Dastur is out: 9.9.9' when a newer one came back
+asking the Arabic window whether a newer Dastur exists
+the Arabic update check said: {"running":"0.1.0","runningOnPage":"0.1.0","pageAgreesWithBuild":true,"stub":"D:\\a\\_temp\\release.json","newerShownAfterMs":2,"newerSaid":"\u0635\u062F\u0631 \u0625\u0635\u062F\u0627\u0631 \u0623\u062D\u062F\u062B \u0645\u0646 \u062F\u0633\u062A\u0648\u0631: 0.2.0","newerNamesVersion":true,"newerSaysDownload":true,"openedAfterMs":0,"openedUrl":"https://example.invalid/dastur-0.2.0-setup.exe","openedIsTheReleaseAddress":true,"picture":"selftest-update-ar.png","sameHiddenAfterMs":104,"sameHidden":"false","brokenStillHidden":"false","newerAgainShown":"true","newerAgainSaid":"\u0635\u062F\u0631 \u0625\u0635\u062F\u0627\u0631 \u0623\u062D\u062F\u062B \u0645\u0646 \u062F\u0633\u062A\u0648\u0631: 9.9.9","newerAgainNamesVersion":true,"ok":true}
+the Arabic window said 'صدر إصدار أحدث من دستور: 0.2.0' and put it in a picture of 182903 bytes
+building the small app a person would teach against
+      0 Error(s)
+  
+  Time Elapsed 00:00:09.03
+teaching a skill from the installed window
+waited 999 ms for the test app's window
+teach check said: {"targetRunning":true,"teachBarSaid":"Recording. Do the task in the other window, then press Ctrl Alt Q to stop.","teachStoppedByKeyAfterMs":53,"teachKeyAfterLesson":"bar hidden","teachingBarAfterMs":2,"teachingBar":"recording","fieldFoundAfterMs":4828,"saveFoundAfterMs":37,"nameTypedSaid":"zqxtypedinthebar","typedInTheBar":"zqxtypedinthebar","windowSaid":"Kept as \u0022Save a note from a taught hand\u0022 \u00B7 2 steps","recordedEvents":32,"skillsAfter":"Save a note from a taught hand (2 steps)","selectedCard":"Save a note from a taught hand","kept":true,"taughtId":"save-a-note-from-a-taught-hand-1798204004","taughtSteps":2,"taughtWaitMs":1000,"stepsText":"type into Edit \u0022Body\u0022 #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget | invoke Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget","barTypingInSteps":false,"replayStatus":"verified","replayMs":326,"ok":true,"teachMs":15651,"waits":[{"name":"teachStopKey","ms":53,"bound":5000,"baseline":0,"slow":false},{"name":"taughtField","ms":4828,"bound":15000,"baseline":68,"slow":true},{"name":"taughtSave","ms":37,"bound":10000,"baseline":49,"slow":false}]}
+the bar said 'Recording. Do the task in the other window, then press Ctrl Alt Q to stop.' and the key it names ended the lesson in 53 ms
+the name typed into the bar with real keys (zqxtypedinthebar) is nowhere in the taught skill
+waited for teachStopKey: 53 ms, baseline 0 ms, ceiling 5000 ms
+waited for taughtField: 4828 ms, baseline 68 ms, ceiling 15000 ms
+waited for taughtSave: 37 ms, baseline 49 ms, ceiling 10000 ms
+WARNING: waiting for taughtField took 4828 ms, more than five times its 68 ms baseline
+taught 'save-a-note-from-a-taught-hand-1798204004' with 2 steps in 15651 ms; replaying it verified in 326 ms, and the window is showing it
+waited 215 ms for the test app's window for the repair check
+closing the window and pressing the key on the shelf
+background check said: {"skillSteps":3,"skill":"notepad note","chord":"ctrl\u002Balt\u002B9","hotkeysRegistered":1,"windowHiddenAfterMs":0,"windowVisibleAfterClose":false,"cardReadyAfterMs":10,"notepadGoneAfterMs":500,"cliPath":"C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Dastur\\cli\\dastur.exe","cliExists":true,"cliExit":0,"cliSaid":"sert TextPresent(\u0022Note for {{today}}\u0022 on Document \u0022Text Editor\u0022 #15 .Edit in notepad)  text present  decided 3. description (0.95): Document \u0022Text Editor\u0022 #15 .Edit in notepad was found by its automation id, so it is the same control even though the screen is not the recorded one  VERIFIED in 325 ms","outsideRunIdBefore":"20261225T130652-52c786","cardBeforeOutsideRun":"notepad note just now \u00B7 359 ms Verified 3 steps \u00B7 2 assertions Ctrl Alt 9 every day at 09:00 \u00B7 next 12/26/2026 09:00:00","cardAfterOutsideRun":"notepad note just now \u00B7 325 ms Verified 3 steps \u00B7 2 assertions Ctrl Alt 9 every day at 09:00 \u00B7 next 12/26/2026 09:00:00","outsideRunWaitedMs":300,"outsideRunRecordedMs":325,"outsideRunShownWithoutTouching":true,"outsideRunSteps":["1. launch notepad.exe 37 ms ok","2. wait WindowPresent notepad 47 ms ok","3. type into Document \u0022Text Editor\u0022 #15 .Edit in notepad 145 ms ok"],"outsideRunSlowest":"3. type into Document \u0022Text Editor\u0022 #15 .Edit in notepad 145 ms","outsideRunOneStepDominates":false,"parallelAttempts":1,"parallelFirstSaid":"ok   0. wait Delay 4000  4005 ms  waited  ok   assert FileExists(\u0022C:\\Users\\runneradmin\\AppData\\Local\\Dastur\\skills\\library.json\u0022)  C:\\Users\\runneradmin\\AppData\\Local\\Dastur\\skills\\library.json exists  VERIFIED in 4010 ms","parallelSecondSaid":"13:06:56 hold the line (manual): \u0022hold the line\u0022 is already running, so this one did not start  \u0022hold the line\u0022 is already running, so this one did not start (another run of it is going, so nothing was touched)","parallelRefused":true,"parallelRunsRecorded":1,"otherSkillAttempts":1,"otherSkillSaid":"13:07:01 waiting behind the screen (manual): \u0022holding the screen\u0022 is already running, so this one did not start  \u0022holding the screen\u0022 is already running, so this one did not start (another run of it is going, so nothing was touched)","otherSkillRefused":true,"otherSkillRunsRecorded":0,"missingSaid":"FAIL 0. launch no-such-program-here.exe  16 ms  no-such-program-here is not on this machine, so it could not be started  FAILED in 17 ms  stopped at: launch no-such-program-here.exe  reason: no-such-program-here is not on this machine, so it could not be started","missingPlain":true,"notRunningSaid":"FAIL 0. wait WindowPresent no-such-program-here  2029 ms  no-such-program-here is not running, so its window never appeared - open it, or check that the skill names the program you use  FAILED in 2030 ms  stopped at: wait WindowPresent no-such-program-here  reason: no-such-program-here is not runnin","notRunningPlain":true,"ceilingMs":150,"ceilingWaitedMs":195,"ceilingStatus":"failed","ceilingReason":"it stopped responding after under a second, after step 2 (wait WindowPresent notepad) finished, so the run was ended. notepad, Dastur, Dastur.TestTarget and Dastur-Setup-0.1.0.tmp were open at the time","notifiedFailures":["notepad note did not work on its schedule: the check wrote this failure to prove one reaches you"],"notifiedOnce":true,"panelHeadWaitedMs":3,"panelHead":"{\u0022verdict\u0022:\u0022line\u0022,\u0022lines\u0022:1,\u0022dotOffLine\u0022:0,\u0022reason\u0022:\u0022shown\u0022,\u0022reasonIndent\u0022:0,\u0022reasonNarrow\u0022:0}","panelHeadProbe":"{\u0022oldShape\u0022:{\u0022verdict\u0022:\u0022no line\u0022},\u0022noReason\u0022:{\u0022verdict\u0022:\u0022line\u0022,\u0022lines\u0022:1,\u0022dotOffLine\u0022:0,\u0022reason\u0022:\u0022none\u0022,\u0022reasonIndent\u0022:-1,\u0022reasonNarrow\u0022:-1},\u0022afterRestore\u0022:{\u0022verdict\u0022:\u0022line\u0022,\u0022lines\u0022:1,\u0022dotOffLine\u0022:0,\u0022reason\u0022:\u0022shown\u0022,\u0022reasonIndent\u0022:0,\u0022reasonNarrow\u0022:0}}","repairRunStatus":"failed","repairRunReason":"could not find Edit \u0022no-such-field-for-the-check\u0022 in notepad: nothing matched Edit \u0022no-such-field-for-the-check\u0022 in notepad. No model is configured to ask, so t","repairCardAfterMs":6,"repairCardAnswer":"{\u0022count\u0022:2,\u0022texts\u0022:[\u0022\\n    \\n      notepad notejust now \u00B7 5 mst\u0022,\u0022\\n    \\n      repair probejust now \u00B7 114 m\u0022],\u0022inners\u0022:[\u0022notepad note\\njust now \u00B7 5 ms\\nthe check w\u0022,\u0022repair probe\\njust now \u00B7 114 ms\\ncould not\u0022]}","repairChosenAfterMs":0,"repairProbeInLibrary":true,"repairFailedAfterMs":0,"repairPickOffered":"Point at the control","repairFoundLine":"found no control matched","repairTargetFound":true,"pickButtonAt":"707,663","pickStartedAfterMs":100,"pickNoteAfterMs":0,"pickProposalAfterMs":250,"pickProposal":"You picked \u0022Body\u0022 Edit in Dastur.TestTarget. Use this Leave it","pickPageErrors":"none","pickPanel":"","pickUsedByClick":true,"repairPickByClick":"the flow started; the click was at 512,322; the read came back, it was the control came back; \u0022Body\u0022 Edit in Dastur.TestTarget","repairPickedAfterMs":2,"repairPickedSaid":"Changed: step 1 now uses \u0022Body\u0022 Edit in Dastur.TestTarget","repairPickNote":"the click was at 512,322; the read came back, it was the control came back; \u0022Body\u0022 Edit in Dastur.TestTarget","repairSaidAfterMs":0,"repairSaid":"Changed: step 1 now uses \u0022Body\u0022 Edit in Dastur.TestTarget","repairStepTarget":"Dastur.TestTarget Edit body Body","repairStepCount":1,"repairProbeRemoved":true,"weekdayShot":"D:\\a\\_temp\\selftest-background.png","weekdayShotBytes":78104,"failedTicksInHistory":"2","whyAfterNoStepRun":"hidden","ceilingCard":"notepad note just now \u00B7 150 ms it stopped responding after under a second, after step 2 (wait WindowPresent notepad) finished, so the run was ended. notepad, Dastur, Dastur.TestTarget and Dastur-Setup-0.1.0.tmp were open","ceilingShownOnCard":true,"activityReasonAfterMs":4,"activitySaid":"notepad note just now \u00B7 on a schedule the check wrote this failure to prove one reaches you Failed \u00B7 5 ms","runOpenedAfterMs":1,"runOpenedSaid":"1 launch notepad.exe 37 ms 2 wait WindowPresent notepad 47 ms 3 type into Document \u0022Text Editor\u0022 #15 .Edit in notepad 145 ms Document \u0022Text Editor\u0022 #15 .Edit in notepad was found by its automation id, so it is the same control even though the screen is not the recorded one","runStepsShown":"3","runWhysShown":"1","activityOverflow":"0","marksOffTheirLine":"0","cardCount":1,"cardTabIndex":"0","cardFocusRing":"ring","cardChosenBefore":"1","cardPressed":"0","cardChosenAfter":0,"cardChosenAfterIndex":"0","headerActionsRight":"0","searchByStep":"1|notepad note","searchByNothing":"0|","searchClearedAfterMs":0,"ceilingChangedTheCard":true,"ceilingRecorded":true,"hotkeyRunStatus":"verified","hotkeyRunTrigger":"hotkey","hotkeyRunWaitedMs":1000,"ok":true}
+pointing at a control by hand worked end to end: the flow started in 100 ms, the read came back, and the offer was there after 250 ms saying 'You picked "Body" Edit in Dastur.TestTarget. Use this Leave it'
+the window closed, ctrl+alt+9 still ran 'notepad note': verified after 1000 ms
+a run from the command line showed up on the shelf without touching the window, after 300 ms, showing its own 325 ms: 'notepad note just now · 325 ms Verified 3 steps · 2 assertions Ctrl Alt 9 every day at 09:00 · next 12/26/2026 09:00:00'
+that run's steps: 1. launch notepad.exe 37 ms ok | 2. wait WindowPresent notepad 47 ms ok | 3. type into Document "Text Editor" #15 .Edit in notepad 145 ms ok
+the slowest of them: 3. type into Document "Text Editor" #15 .Edit in notepad 145 ms
+a second run of the same skill stood aside: '13:06:56 hold the line (manual): "hold the line" is already running, so this one did not start  "hold the line" is already running, so this one did not start (another run of it is going, so nothing was touched)', and the record has 1 run
+a different skill stood aside while one was running, naming it: '13:07:01 waiting behind the screen (manual): "holding the screen" is already running, so this one did not start  "holding the screen" is already running, so this one did not start (another run of it is going, so nothing was touched)'
+a skill whose program is not here said: 'FAIL 0. launch no-such-program-here.exe  16 ms  no-such-program-here is not on this machine, so it could not be started  FAILED in 17 ms  stopped at: launch no-such-program-here.exe  reason: no-such-program-here is not on this machine, so it could not be started'
+a skill waiting for a program that is not running said: 'FAIL 0. wait WindowPresent no-such-program-here  2029 ms  no-such-program-here is not running, so its window never appeared - open it, or check that the skill names the program you use  FAILED in 2030 ms  stopped at: wait WindowPresent no-such-program-here  reason: no-such-program-here is not runnin'
+a run that could not finish within 150 ms was ended after 195 ms, recorded as failed, and the card said: 'it stopped responding after under a second, after step 2 (wait WindowPresent notepad) finished, so the run was ended. notepad, Dastur, Dastur.TestTarget and Dastur-Setup-0.1.0.tmp were open at the time'
+a failure on a schedule reached the person, once: 'notepad note did not work on its schedule: the check wrote this failure to prove one reaches you'
+Activity said why a run failed, in 4 ms: 'notepad note just now · on a schedule the check wrote this failure to prove one reaches you Failed · 5 ms'
+opening a run in Activity showed its 3 step(s), each with its time and why it went there, in 1 ms: '1 launch notepad.exe 37 ms 2 wait WindowPresent notepad 47 ms 3 type into Document "Text Editor" #15 .Edit in notepad 145 ms Document "Text Editor" #15 .Edit in notepad was found by its automation id, so it is the same control even though the screen is not the recorded one'
+the opened run fits the window: nothing on it is wider than the view
+every run's mark in Activity sits on the skill's own line
+the panel-head check fails on the old two-column head ('no line') and on a verdict with no reason, and the panel came back as it was
+the panel's head reads as one line then its reason: 1 line(s), dot 0 px off it, reason flush and full width, in 3 ms
+the window said 'Running take your time' from the Activity view, and nothing once the run stopped
+the panel says what the steps were called with, in 0 ms: found "Text Editor" Document in notepad 86,129 752×437 ; used “Note for 2026-12-19”
+pointing at a control by hand: the flow started; the click was at 512,322; the read came back, it was the control came back; "Body" Edit in Dastur.TestTarget
+a failed step was rewritten to the control that was picked, in 2 ms: 'Changed: step 1 now uses "Body" Edit in Dastur.TestTarget'
+a picture of every step: 3 picture(s) for a 3-step run in 1000 ms, 3 distinct (80FB96AC8605,1DF43BA02AE5,4DA268E2B726), and the panel showed one after 5 ms
+a skill set to run on Monday and Thursday: stored 'every Monday and Thursday at 09:15', Windows says 'Days: MON, THU', the card says 'every Monday and Thursday at 09:15 · next 12/28/2026 09:15:00', in 0 ms
+the header's buttons end level with the panel's edge
+the search box finds a skill by its steps ('1|notepad note') and finds nothing for a word in neither ('0|')
+the shelf works from the keyboard: card 0 took the focus with a ring and Enter chose it in 0 ms, where '1' was chosen before
+a run that stopped before its first step left the why-it-went-there section out
+the last-runs list marks a failed run as failed
+launching it the way a person would
+taking the timetable away, to see whether the window puts it back
+window title: Dastur
+waited 3319 ms for the page to draw
+the page said it had drawn: {"windowWidth":964,"windowHeight":660,"settingsFileExists":true,"lastLibrary":"C:\\Users\\runneradmin\\AppData\\Local\\Dastur\\skills","libraryNote":"","libraryNoteShown":"","libraryNoteHidden":"true","askNoModelTaught":false,"askNoModelName":"","startupAction":"leave","startupLinkOn":true,"startupChosen":"on","scheduleNext":{"notepad-note":"next 12/28/2026 09:00:00"},"missedExamined":1,"missedFound":[],"missedSaid":[],"missedUnreadable":[],"missedHeldForReview":0,"timetablesExamined":1,"timetablesPutBack":["notepad-note: every Monday and Thursday at 09:00"],"timetableProblems":[],"shown":true,"cards":1,"drawnMs":2,"view":"skills"}
+the page drew its shelf with 1 card(s) in 2 ms, by its own account
+the window looked at 1 timetable(s), put back 'notepad-note: every Monday and Thursday at 09:00', and Windows agrees it is there
+the screen stopped changing after 488 ms, and that is the picture taken
+screen picture: D:\a\_temp\dastur-installed.png (185986 bytes)
+exporting the library, wiping it, and putting it back
+export said: wrote 1 skill(s) and 14 run(s) into D:\a\_temp\dastur-skills.zip
+  notepad note
+import --list said: D:\a\_temp\dastur-skills.zip: 1 skill(s) and 14 run(s), written by Dastur on 2026-12-25 13:07 UTC
+  notepad note  (already on this machine)
+nothing was written. The same command without --list puts these in the library.
+looking inside the archive named the skill, said it is already here, and changed nothing
+import said: added 1 skill(s), left 0 that were already there
+exported, wiped and imported: the same skill file came back and ran - VERIFIED in 323 ms
+taking the timetable off this machine, to see whether the import notices
+import --list with the timetable gone from this machine said: D:\a\_temp\dastur-skills.zip: 1 skill(s) and 14 run(s), written by Dastur on 2026-12-25 13:07 UTC
+  notepad note  (already on this machine)
+1 of them are on a timetable this machine does not have; the import says how to put each back:
+  notepad note: every Monday and Thursday at 09:00
+nothing was written. The same command without --list puts these in the library.
+importing with no timetable on this machine said: added 0 skill(s), left 1 that were already there
+1 skill(s) are on a timetable this machine does not have yet:
+  notepad note: dastur schedule notepad-note "weekly mon,thu 09:00"
+the import advised: dastur schedule notepad-note \
+running that line said: notepad-note: scheduled every Monday and Thursday at 09:00
+the import named the timetable this machine was missing, and the line it printed put it back
+closing the window, to see what closing it does
+what Windows is still set to run
+scheduled the probe: orphan-probe: scheduled every day at 07:30
+with the skill file deleted by hand, Windows still has the task for orphan-probe
+the sweep said: 2 task(s) under Dastur's own folder, 1 of them for a skill this library does not have
+  notepad-note   Next Run Time: 12/28/2026 09:00:00   in C:\Users\runneradmin\AppData\Local\Dastur\skills
+  orphan-probe   (the skill is gone)   Next Run Time: 12/26/2026 07:30:00   in C:\Users\runneradmin\AppData\Local\Dastur\skills
+1 of 1 timetable(s) taken off Windows' scheduler
+the sweep took the orphan off Windows' scheduler, and Windows agrees it is gone
+deleting a skill takes its file, its hotkey and its timetable
+delete said (0): delete-probe: removed from the library
+delete-probe: its timetable is off Windows' scheduler
+the skill went off the shelf, off the keys and off Windows' scheduler, and all three agree
+a library folder that is not there
+waited 3522 ms for the window to say the folder is not there
+with no library at that address the window said libraryMissing=True, created=False, path=D:\a\_temp\no-library-here
+the page said: 'There is no folder at this address, so Dastur did not open a library.' naming 'D:\a\_temp\no-library-here', close button: true, window 620x420
+the window about a missing library, photographed after 487 ms of stillness: D:\a\_temp\dastur-no-library.png (162244 bytes)
+waited 0 ms for the window about a missing library to end
+a library with no settings of its own, after another one was opened
+waited 3511 ms for the first library to draw
+opened the first library with nothing remembered: note '' hidden=true settings=False last='D:\a\_temp\note-a\skills'
+waited 0 ms for the first library's window to end
+waited 3527 ms for the second library to draw
+opened the second library: note 'This library has no settings of its own, and the last one Dastur opened was at D:\a\_temp\note-a\skills.' hidden=false settings=False last='D:\a\_temp\note-b\skills'
+waited 0 ms for the second library's window to end
+a scheduled run Windows never started
+a timetable at 09:00 from 12/22/2026, never run: Windows says 'Last Run Time:                        11/30/1999 12:00:00 AM'
+waited 3520 ms for the window on the library with the missed run to draw
+the window looked at 1 timetable(s), found 1, said 1: 'missed-probe did not run at 09:00 today: Windows never started it. That happens when the machine was off or asleep, or when nobody was signed in.'
+the card's next run for the probe, out of the scheduler's own dates: 'next 12/26/2026 09:00:00'
+waited 0 ms for the window on the missed run to end
+waited 3517 ms for the second window on the missed run to draw
+the second look at the same timetable said 0 thing(s) about 0 found
+waited 0 ms for the second window on the missed run to end
+waited 3527 ms for the Arabic window on the missed run to draw
+the Arabic window found 1 missed run(s), held 0, said 1: 'لم تُشغَّل «missed-probe» في 09:00 اليوم: لم يبدأها ويندوز. يحدث ذلك حين يكون الجهاز مغلقاً أو نائماً، أو حين لا يكون أحدٌ مسجّلاً للدخول.'
+waited 0 ms for the Arabic window on the missed run to end
+a scheduled run Windows did run
+Windows ran the timetable itself, and its own record says 12/25/2026 1:08:01 PM
+waited 3520 ms for the window on the timetable Windows ran to draw
+the same timetable after Windows ran it: judged 1, found 0, said 0
+waited 0 ms for the window on the run that happened to end
+a library folder that moved
+scheduled in the folder that is about to move: move-probe: scheduled every day at 06:45
+the library moved, and the timetable still names the folder it was made in - which is the fault
+waited 3515 ms for the window to open the library where it is now
+the window opened the moved library and said: move-probe: moved from D:\a\_temp\library-here to D:\a\_temp\library-moved-here 
+the timetable now runs against the library where it is, and Windows agrees: Task To Run:                          "C:\Users\runneradmin\AppData\Local\Programs\Dastur\cli\dastur.exe" run "move-probe" --library "D:\a\_temp\library-moved-here" --trigger schedule
+waited 0 ms for the window opened on the moved library to end
+two Dasturs writing the library at once
+with the lock off, two writers at once left 1 of 2 hotkeys in the index: ctrl+alt+f2
+with the lock on, the same two writers left 2 of 2 hotkeys in the index: ctrl+alt+f1, ctrl+alt+f2
+both writers kept their own hotkey: ctrl+alt+f1 on race-one and ctrl+alt+f2 on race-two
+two Dasturs saving one skill file at once
+with one shared temporary file, the two savers exited 0/2 and the skill is named 'beta'
+the saver that lost said: dastur: Could not find file 'D:\a\_temp\race-library\race-one.json.writing'.
+with a temporary file each, the same two savers exited 0/0 and the skill is named 'delta'
+both savers were told they succeeded and the file is one whole skill, named 'delta' - the last one to land, which is what two people changing one file means
+waited 15 ms for the window to be where it was put
+put the window at 12,14 at 984x680, the way a person drags it
+waited 263 ms for the window to leave the screen when it is closed
+waited 0 ms for the window to write down where it was
+closing the window took it off the screen, wrote down exactly where it was (12,14 at 984x680), and left the program running - which is what the tray is for
+waited 0 ms for the program to end so the uninstaller can take its .exe
+a machine without the WebView2 runtime
+waited 502 ms for the window to say what is missing
+with no runtime the window said: Dastur needs Microsoft's WebView2 runtime to draw its window, and this machine does not have it. | It is free, it is made by Microsoft, and it comes with Windows 11 and with Windows 10 that has been kept up to date. Install it once, then open Dastur again. | https://go.microsoft.com/fwlink/p/?LinkId=2124703
+the window without a runtime, photographed after 490 ms of stillness: D:\a\_temp\dastur-no-webview.png (219085 bytes)
+waited 0 ms for the window without a runtime to end
+waited 0 ms for the uninstaller to take C:\Users\runneradmin\AppData\Local\Programs\Dastur\Dastur.exe away
+uninstalled cleanly, and nothing of it starts with Windows any more
+uninstalling took every one of Dastur's timetables off Windows' scheduler
+the person's own work is untouched by the uninstall: all 11 file(s) under C:\Users\runneradmin\AppData\Local\Dastur\skills are still there
+installing it again over the work that was left behind
+waited 4040 ms for the window to draw after the reinstall
+after an uninstall and a reinstall the window came back where the person left it: 12,14 at 984x680
+the reinstall put the library's timetable back: Windows has Dastur\notepad-note again
+waited 0 ms for the window opened for the check to end
+after a reinstall the shelf showed 1 card(s) and the person's skill file is byte for byte what it was
