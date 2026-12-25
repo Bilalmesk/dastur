@@ -3143,3 +3143,33 @@ reads as it did - a reader with no code falls back to the sentence, and the tabl
 bar's refusal carries a code the same way (`nothing-recorded`). Proved twice: a unit test that a recording of a control
 with no id, name or class compiles to a step carrying the code, and the position check reading the note off an Arabic
 screen and failing if it is English.
+
+## What the window asked its strings table for
+
+The tables were the same shape when I looked, and every literal `t().something` in the page was in both - so a static
+comparison finds nothing, and would go on finding nothing while the interesting case went unnoticed. The interesting case
+is the computed lookup: `t()[skill.status]`, `t()[h.status]`, `t()[s.note]`, `t()[message.reasonCode]`. Each falls back
+to the raw token, so a status, a note code or a rule name the table never learned is an English word in an Arabic window
+- or `undefined` on a card, which has no fallback at all - and nothing anywhere says so.
+
+So the page records every key it asks for while it draws, keeps the ones the table did not have, and answers one token:
+`ok:<asked>` or `bad:` naming what is missing and in which direction. Both live windows in the installer job require it,
+with a floor of 40 strings, because a screen that asked for almost nothing would pass an empty audit.
+
+What it found on main (`2ebe819`): **63** strings asked for in each live window and every one of them present, in both
+languages; 57 to 58 on the quieter screens. Nothing missing, so nothing to add. That is the answer to report, and it is
+worth nothing unless the audit can fail, so:
+
+- the audit asks its table for one string no table has, on every run, and the job refuses a clean reading if that probe
+  is not caught - the same shape as the layout and error probes, which is the only way an instrument that finds nothing is
+  worth anything;
+- and it was broken on purpose twice. Removing the Arabic `stop` from the Arabic table only, on `checks/strings-ar-only`,
+  failed with `the English window asked its strings table for something it does not have, or for almost nothing: 'bad:in
+  English only: stop'` - the direction main asked for, named. Removing `teachAnother` from both tables, on
+  `checks/strings-asked`, went red earlier than the audit: the shelf's invitation tile lost its words and the check on
+  that tile caught it first, with `the shelf with one skill on it does not invite the next one: '+ Show me a task once and
+  it becomes a skill you can run, hotkey or schedule. / button'`. So the "asked for and not in the table" direction is
+  proved by the probe on every run rather than by a branch, and that is said here rather than left to look proved.
+
+Both directions of the comparison fail, and neither repair is to stop asking: a key in one table and not the other, or a
+key asked for and not in either, is fixed by adding it to the table.

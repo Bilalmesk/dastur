@@ -802,6 +802,9 @@ jobs:
             if ($liveJson.viewFitsProbe -ne "caught") {
               throw "in the running window the 'nothing is wider than the view' measurement did not catch a too-wide element put in the page on purpose ('$($liveJson.viewFitsProbe)'), so its clean reading there proves nothing"
             }
+            if ($liveJson.stringsAuditProbe -ne "caught") {
+              throw "the running window's strings audit did not notice a string asked for on purpose that no table has ('$($liveJson.stringsAuditProbe)'), so its clean reading proves nothing"
+            }
             $stringsEn = $liveJson.stringsAudit
             if ($stringsEn -notmatch "^ok:([1-9][0-9]*)$") {
               throw "the English window asked its strings table for something it does not have, or for almost nothing: '$stringsEn'"
@@ -890,6 +893,9 @@ jobs:
             # two tables are the same shape or they are not, and a computed lookup - a status, a note, a rule name - falls
             # back to the raw token, so a missing entry is an English word in an Arabic window with nothing saying so.
             # The floor matters as much as the answer: a screen that asked for almost nothing would pass an empty audit.
+            if ($liveArJson.stringsAuditProbe -ne "caught") {
+              throw "the Arabic window's strings audit did not notice a string asked for on purpose that no table has ('$($liveArJson.stringsAuditProbe)'), so its clean reading proves nothing"
+            }
             $stringsAr = $liveArJson.stringsAudit
             if ($stringsAr -notmatch "^ok:([1-9][0-9]*)$") {
               throw "the Arabic window asked its strings table for something it does not have, or for almost nothing: '$stringsAr'"

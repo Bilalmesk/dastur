@@ -5192,6 +5192,7 @@ public sealed class MainForm : Form
             // Every string the page asked for while drawing this screen, and every one the table did not have. A
             // computed lookup falls back to the raw token, so a missing entry is an English word or "undefined" in an
             // Arabic window with nothing anywhere saying so - the same fault as an option the help never names.
+            StringsAuditProbe = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(stringsAuditProbe())"), 20);
             StringsAudit = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(stringsAuditToken())"), 300);
 
             DecisionLines = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
@@ -5390,6 +5391,9 @@ public sealed class MainForm : Form
 
     /// <summary>What the page asked its strings table for, and what it did not find: "ok:&lt;asked&gt;" or "bad:...".</summary>
     public string StringsAudit { get; private set; } = "";
+
+    /// <summary>"caught" when the audit noticed a string asked for on purpose that no table has.</summary>
+    public string StringsAuditProbe { get; private set; } = "";
     public string DecisionLineSays { get; private set; } = "";
 
     /// <summary>What the finished run left on the shelf and in the panel, when the picture is taken after a run.</summary>

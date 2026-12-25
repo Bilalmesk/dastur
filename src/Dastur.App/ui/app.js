@@ -374,6 +374,18 @@ const t = () => new Proxy(strings[lang], {
 // What the window asked for and did not find, and whether the two tables are the same shape. "ok:<asked>" when every
 // string the page reached for existed in both languages; "bad:..." naming what is missing, so the failure says which
 // string and which direction.
+// The instrument proving itself, the way the layout probes do: one string asked for that no table has, and the audit
+// has to notice it. A probe that is not caught means the audit would not notice a real one either, and a clean reading
+// from it would prove nothing.
+function stringsAuditProbe() {
+  const before = missingKeys.size;
+  const probe = "a-string-no-table-has";
+  t()[probe];
+  const caught = missingKeys.has(probe);
+  if (caught) missingKeys.delete(probe);
+  return caught ? "caught" : "missed";
+}
+
 function stringsAuditToken() {
   const onlyEnglish = Object.keys(strings.en).filter((k) => !(k in strings.ar));
   const onlyArabic = Object.keys(strings.ar).filter((k) => !(k in strings.en));
