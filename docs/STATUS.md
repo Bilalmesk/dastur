@@ -3061,6 +3061,15 @@ fails if it answers "unknown command". Every option the help names has to be one
 dispatch offers and the help never mentions fails too, because nobody can find it. And an option the program does not
 read is now refused by name instead of ignored: `--overwite` used to import over nothing and report that it had.
 
+That set of checks has a direction, and the direction is the whole of what it can prove. It holds the help and the
+dispatch to each other in the direction "what the help says must work", and it catches the reverse only for commands: a
+command the dispatch offers and the help never mentions fails, because nobody can find it. It does **not** catch the same
+thing for an option. `--allow-coordinates` is read by `dastur run` and named in no help line, so the one escape hatch for
+a program that shows Windows nothing about its controls cannot be found by a person reading `--help` - and the checks are
+green on it. That is a class, not one bug: every surface where one side can be richer than the other needs the comparison
+run both ways, and the option side was only ever run one way. Found by reading the path a person walks (teach by hand,
+have a step refused, look for the way out) rather than by running the suite.
+
 Four tests, each with its own floor so a broken check cannot pass as a clean one: the help must name at least 15
 commands and 10 options before the comparison counts for anything, and the dispatch table must yield at least 15 names
 or the check says it is the check that is broken. `record` is left out of the run because it waits for a keypress; its
