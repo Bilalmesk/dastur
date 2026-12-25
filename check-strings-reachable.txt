@@ -1,0 +1,2 @@
+check-strings-reachable: read 157 key(s) from both tables and 142 the page asks for by name; 14 more are produced as tokens by the program; 1 reachable by nothing; 0 asked for and not in the tables; 4 code(s) the program sends, 0 of them unknown to the tables
+check-strings-reachable: nothing in the program asks for or produces neverAsked - a sentence nobody can see is a sentence somebody will believe is on screen
