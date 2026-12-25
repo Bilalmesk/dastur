@@ -4596,6 +4596,15 @@ public sealed class MainForm : Form
                     // And the panel under it: the button a person presses has to be there, on the step that stopped. The
                     // page draws the failed step when the app hands it the new state, which happens after the record is
                     // written - so the panel is waited for rather than read the instant the run ends.
+                    // The panel has to be the one for THIS card. It draws whichever skill is selected, and the shelf
+                    // had the other card selected - so the failed step, the note and the button were all read from the
+                    // wrong skill, and the check called that a window with no way through. Pressed the way a person
+                    // presses it.
+                    var positionName = JsonSerializer.Serialize(copy.Name);
+                    await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                        " const c = cards.find((x) => (x.innerText || '').includes(" + positionName + "));" +
+                        " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
                     await WaitForPage("String(document.querySelectorAll('.panel .step.failed').length)",
                         v => v.Trim('"') != "0", 15_000);
                     // What the page was handed, and what it drew: a button that is missing can be the bridge not saying

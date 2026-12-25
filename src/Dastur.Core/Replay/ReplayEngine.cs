@@ -295,7 +295,16 @@ public sealed class ReplayEngine
                 ctx.LastResolution = found is null ? "no-control-matched" : "resolved";
                 if (found is null) return (status, detail);
                 if (_resolver.SetValue(found, text!, out var why)) return (StepStatus.Ok, $"typed {text!.Length} chars");
-                if (!_resolver.Focus(found, out why)) return (StepStatus.Failed, why);
+                if (!_resolver.Focus(found, out why))
+                {
+                    // A control the policy only knows as a place - the coordinate fallback - has nothing to focus: there
+                    // is no live element behind it. The way in is the way a person does it, click where it was recorded
+                    // and then type. Only for that case: a real control that refuses focus is a failure worth keeping.
+                    if (found.Handle is not null || found.Target.LastBounds is null) return (StepStatus.Failed, why);
+                    _input.Click(found.Target.LastBounds.CenterX, found.Target.LastBounds.CenterY);
+                    _input.TypeText(text!);
+                    return (StepStatus.Ok, $"typed {text!.Length} chars at the position it was recorded at");
+                }
                 _input.TypeText(text!);
                 return (StepStatus.Ok, $"typed {text!.Length} chars as keystrokes");
             }
