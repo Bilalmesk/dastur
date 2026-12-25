@@ -236,13 +236,36 @@ internal static class Program
             // A picture taken after a run has to wait for the run as well as the page, so its backstop is the page's
             // and the run's together, and it says which one it was waiting for rather than blaming the page.
             var captureBudgetMs = panelAfterRun ? 240_000 : 90_000;
+            // The budget can be shortened from the command line so the give-up path itself can be proved on a runner:
+            // a path that only runs when something hangs is a path nothing ever looks at, and it is the one that has to
+            // be right on the day it fires.
+            if (int.TryParse(Arg(args, "--capture-budget-seconds"), out var budgetSeconds) && budgetSeconds > 0)
+                captureBudgetMs = budgetSeconds * 1000;
             var timeout = new System.Windows.Forms.Timer { Interval = captureBudgetMs };
             timeout.Tick += (_, _) =>
             {
                 timeout.Stop();
-                File.WriteAllText(captureTo + ".json", panelAfterRun
-                    ? "{\"pageLoaded\":false,\"error\":\"the window did not finish a run and draw it within 240 seconds\"}"
-                    : "{\"pageLoaded\":false,\"error\":\"the page did not draw within 90 seconds\"}");
+                // A check that gives up has to say what it saw. The first time this fired (7f193bd, 25 Dec) the whole
+                // record was one sentence, and nothing in the run could say whether the page never loaded, a step was
+                // still waiting for a control, or a dialog was in front of the window - so the failure could not be
+                // told apart from a slow machine. Now it photographs the screen it gave up on and writes down what the
+                // window was showing at that moment.
+                var saw = new System.Text.StringBuilder();
+                saw.Append("{\"pageLoaded\":false,\"error\":\"");
+                saw.Append(panelAfterRun
+                    ? "the window did not finish a run and draw it within " + (captureBudgetMs / 1000) + " seconds"
+                    : "the page did not draw within " + (captureBudgetMs / 1000) + " seconds");
+                saw.Append("\",\"gaveUpOn\":\"").Append(panelAfterRun ? "the run and the panel under it" : "the page").Append('"');
+                saw.Append(",\"view\":\"").Append(Escape(form.ViewCaptured)).Append('"');
+                saw.Append(",\"liveBadge\":\"").Append(Escape(form.LiveBadge)).Append('"');
+                saw.Append(",\"liveSteps\":\"").Append(Escape(form.LiveSteps)).Append('"');
+                saw.Append(",\"panelRunStatus\":\"").Append(Escape(form.PanelRunStatus)).Append('"');
+                saw.Append(",\"pageErrors\":\"").Append(Escape(form.PageErrors)).Append('"');
+                saw.Append(",\"stateMs\":").Append(form.LastStateMs);
+                saw.Append(",\"foreground\":\"").Append(Escape(ForegroundTitle())).Append('"');
+                saw.Append('}');
+                File.WriteAllText(captureTo + ".json", saw.ToString());
+                Photograph(captureTo + ".timeout.png");
                 form.Quit();
             };
             timeout.Start();
@@ -265,6 +288,48 @@ internal static class Program
         if (!int.TryParse(parts[0], out var width) || !int.TryParse(parts[1], out var height)) return null;
         return width < 200 || height < 200 ? null : new Size(width, height);
     }
+
+    /// <summary>The whole screen, written where the job uploads its pictures. Best effort: a check that gave up is worth
+    /// more with a picture, but not worth crashing for.</summary>
+    private static void Photograph(string path)
+    {
+        try
+        {
+            var bounds = System.Windows.Forms.Screen.PrimaryScreen?.Bounds
+                ?? new System.Drawing.Rectangle(0, 0, 1024, 768);
+            using var bitmap = new System.Drawing.Bitmap(bounds.Width, bounds.Height);
+            using (var g = System.Drawing.Graphics.FromImage(bitmap))
+                g.CopyFromScreen(bounds.Location, System.Drawing.Point.Empty, bounds.Size);
+            bitmap.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+        }
+        catch
+        {
+            // No picture is not a reason to lose the sentence that says the check gave up.
+        }
+    }
+
+    /// <summary>What is in front of the window, by title. A dialog is the thing that would stop a run without failing
+    /// it, and its title is the one fact that tells that apart from a slow machine.</summary>
+    private static string ForegroundTitle()
+    {
+        try
+        {
+            var handle = GetForegroundWindow();
+            if (handle == IntPtr.Zero) return "";
+            var text = new System.Text.StringBuilder(256);
+            return GetWindowText(handle, text, text.Capacity) > 0 ? text.ToString() : "";
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);
 
     private static string Escape(string text) =>
         text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", " ").Replace("\n", " ");

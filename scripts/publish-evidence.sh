@@ -59,6 +59,10 @@ done
 
 stamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 conclusion="${CONCLUSION:-unknown}"
+# The tree the run was about: main, or the checks/** branch that broke something on purpose. Not the evidence branch this
+# publishes to, which is the same name for every run and says nothing about what was tested. GitHub sets GITHUB_REF_NAME
+# for every step; SOURCE_BRANCH overrides it for a run outside CI.
+source="${SOURCE_BRANCH:-${GITHUB_REF_NAME:-unknown}}"
 
 # One attempt: start from what is on the branch now, put this run's files on it, commit, push. Everything happens in a
 # directory of its own, so the files the run produced are still where the run left them when this returns.
@@ -148,7 +152,7 @@ PY
     # newest run on the branch whatever branch that was, so a bare "failed" left by a checks/** branch reads as a
     # statement about main - a plausible wrong answer, which is worse than no answer at all. It is written last, after a
     # kept root has been put back, so it is always this run's.
-    printf '%s @ %s (%s)\n' "$conclusion" "${sha:0:7}" "$branch" > conclusion.txt
+    printf '%s @ %s (%s)\n' "$conclusion" "${sha:0:7}" "$source" > conclusion.txt
 
     git add -A
     case "$conclusion" in

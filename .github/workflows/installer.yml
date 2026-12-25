@@ -862,6 +862,33 @@ jobs:
             }
             Say "the decision line under a finished run in the Arabic window reads '$($panelArJson.decisionLineSays)', and the panel token is $($panelArJson.panelEnglish) - $decidedLines decision line(s) read"
 
+            # A check that gives up has to say what it saw. The first time this path fired (7f193bd) the whole record
+            # was one sentence, so the failure could not be told apart from a slow machine. This runs the same window
+            # with a one-second budget on purpose and requires the record to name what it was waiting for, what was in
+            # front of the window, and to leave a picture - a give-up path that only runs on the day something hangs is
+            # a path nothing has ever looked at.
+            Say "giving the window one second on purpose, to read what it says when it gives up"
+            $gaveUp = Join-Path $env:RUNNER_TEMP "selftest-gaveup.png"
+            $gaveUpReport = "$gaveUp.json"
+            Remove-Item $gaveUpReport -ErrorAction SilentlyContinue
+            Remove-Item "$gaveUp.timeout.png" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $gaveUp, "--panel-after-run", "--lang", "ar", "--capture-budget-seconds", "1" | Out-Null
+            $deadline = (Get-Date).AddSeconds(90)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path $gaveUpReport)) { Start-Sleep -Seconds 1 }
+            if (-not (Test-Path $gaveUpReport)) { throw "the app did not write its give-up record within 90 seconds of a one-second budget" }
+            $gaveUpSaid = Get-Content $gaveUpReport -Raw
+            Say "the window that gave up said: $gaveUpSaid"
+            $gaveUpJson = $gaveUpSaid | ConvertFrom-Json
+            if ($gaveUpJson.pageLoaded -ne $false) { throw "a one-second budget did not make the window give up, so nothing about the give-up path was proved: '$gaveUpSaid'" }
+            if ([string]::IsNullOrWhiteSpace($gaveUpJson.gaveUpOn)) { throw "the give-up record does not say what it was waiting for: '$gaveUpSaid'" }
+            if ([string]::IsNullOrWhiteSpace($gaveUpJson.foreground)) { throw "the give-up record does not say what was in front of the window, which is the one fact that tells a dialog apart from a slow machine: '$gaveUpSaid'" }
+            $gaveUpShot = "$gaveUp.timeout.png"
+            if (-not (Test-Path $gaveUpShot)) { throw "the window gave up and left no picture of what it gave up on: $gaveUpShot" }
+            $gaveUpBytes = [System.IO.File]::ReadAllBytes($gaveUpShot)
+            if ($gaveUpBytes.Length -lt 1000) { throw "the picture the window left when it gave up is $($gaveUpBytes.Length) bytes, which is not a screen" }
+            if ($gaveUpBytes[0] -ne 0x89 -or $gaveUpBytes[1] -ne 0x50 -or $gaveUpBytes[2] -ne 0x4E -or $gaveUpBytes[3] -ne 0x47) { throw "the file the window left when it gave up is not a PNG" }
+            Say "the window gave up on '$($gaveUpJson.gaveUpOn)' with '$($gaveUpJson.foreground)' in front, and left a $($gaveUpBytes.Length)-byte picture of it"
+
             # The same window in Arabic, with a run in it: the two lines under each step - the note and the line saying
             # what the step found - used to be sentences the engine built in English ("... in notepad at 112,155
             # 752x437", "repaired by the healer"), printed inside an Arabic panel whose Arabic was already in the table
