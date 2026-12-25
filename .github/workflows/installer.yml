@@ -738,7 +738,9 @@ jobs:
             $position = Join-Path $env:RUNNER_TEMP "selftest-position"
             $positionReport = "$position.json"
             Remove-Item $positionReport -ErrorAction SilentlyContinue
-            Start-Process -FilePath $exe -ArgumentList "--selfposition", $position | Out-Null
+            # In Arabic, so the note and the button are read in the language a person on an Arabic Windows reads them:
+            # the token the compiler records is what makes that possible, and the English sentence is what it must not be.
+            Start-Process -FilePath $exe -ArgumentList "--selfposition", $position, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(300)
             while ((Get-Date) -lt $deadline -and -not (Test-Path $positionReport)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $positionReport)) { throw "the app never wrote the report for the position check" }
@@ -752,9 +754,19 @@ jobs:
             if ([int]$positionJson.positionButtons -lt 1) {
               throw "the panel under a run that stopped on a step offered no 'run it by position' button ($($positionJson.positionButtons) found), so a person has no way through"
             }
+            if ($positionJson.noteSaid -notmatch "[\u0600-\u06FF]") {
+              throw "the note under the step that cannot be found is not in the window's language: '$($positionJson.noteSaid)'"
+            }
+            if ($positionJson.noteSaid -match "automation id") {
+              throw "the note under that step is the engine's English sentence: '$($positionJson.noteSaid)'"
+            }
+            if ($positionJson.buttonSaid -notmatch "[\u0600-\u06FF]") {
+              throw "the way through is offered in English on an Arabic window: '$($positionJson.buttonSaid)'"
+            }
             if ($positionJson.positionFallback -notmatch "coordinate fallback") {
               throw "the second run did not run that step by position: '$($positionJson.positionFallback)' (it ended '$($positionJson.positionStatus)' at '$($positionJson.positionFailedAt)')"
             }
+            Say "the panel says '$($positionJson.noteSaid)' under that step and offers '$($positionJson.buttonSaid)'"
             Say "the step that cannot be found stopped the first run at step $($positionJson.step) ('$($positionJson.plainFailedAt)'), the panel offered $($positionJson.positionButtons) position button(s), and the second run ran it by position: '$($positionJson.positionFallback)'"
 
             Say "asking the installed app to photograph a run in progress"

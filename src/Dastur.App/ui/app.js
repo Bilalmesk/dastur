@@ -31,8 +31,12 @@ const strings = {
     noDecisions: "No run yet, so nothing has been decided.",
     // The compiler writes this sentence into the skill when a recorded control has nothing Windows can find it by. The
     // panel looks a note up in this table by the note itself, so the sentence a person reads is the table's.
+    "no-identity":
+      "This control tells Windows nothing about itself, so it cannot be found by name: it can only be replayed where it was recorded.",
+    // The same fact as the compiler used to write it into the skill, for a skill recorded before the token existed.
     "target has no automation id, name or class; replay needs coordinates for this step":
       "This control tells Windows nothing about itself, so it cannot be found by name: it can only be replayed where it was recorded.",
+    "nothing-recorded": "Nothing was recorded. Do the task once in the window you are working in, then stop the lesson.",
     noDecisionsNeeded: "Nothing had to be decided: every step did what the skill says.",
     none: "Nothing on the shelf yet.",
     teachHint: "Show me a task once and it becomes a skill you can run, hotkey or schedule.",
@@ -202,8 +206,11 @@ const strings = {
     whyTitle: "لماذا اختار ذلك",
     learnedTitle: "تعلّمها على هذه الشاشة",
     noDecisions: "لا تشغيل بعد، فلم يُقرَّر شيء.",
+    "no-identity":
+      "لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.",
     "target has no automation id, name or class; replay needs coordinates for this step":
       "لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.",
+    "nothing-recorded": "لم يُسجَّل شيء. نفّذ المهمة مرة واحدة في النافذة التي تعمل عليها، ثم أوقف التسجيل.",
     noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
     none: "لا توجد مهارات بعد.",
     teachHint: "أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.",
@@ -668,7 +675,7 @@ function panel(skill) {
     return `<div class="step${failed ? " failed" : ""}">
       <div class="n ${failed ? "bad" : s.state}">${s.index}</div>
       <div class="what">${stepSaid(s)}<small class="ltr">${esc(s.text)}</small>${
-        s.note ? `<small>${esc(t()[s.note] || s.note)}</small>` : ""
+        s.note ? `<small class="note">${esc(t()[s.note] || s.note)}</small>` : ""
       }${s.found ? `<small class="found">${t().foundIt(foundSaid(s.found))}</small>` : ""}${
         s.used ? `<small class="found">${esc(t().usedIt(s.used))}</small>` : ""
       }${s.picture ? `<button class="btn quiet shot" data-step="${s.index - 1}">${esc(t().stepPicture)}</button>` : ""}${
@@ -1387,7 +1394,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     line.className = "lastresult " + (message.kept ? "good" : "bad");
     line.textContent = message.kept
       ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
-      : `${t().notKept}: ${message.reason ?? ""}`;
+      : `${t().notKept}: ${t()[message.reasonCode] || message.reason || ""}`;
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
   }
 
@@ -1547,7 +1554,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     state.className = "askstate " + (message.kept ? "good" : "bad");
     state.textContent = message.kept
       ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
-      : `${t().notKept}: ${message.reason ?? ""}`;
+      : `${t().notKept}: ${t()[message.reasonCode] || message.reason || ""}`;
     document.getElementById("askGo").disabled = false;
     // Kept where the check can read it: what the app decided success would look like, and what it saw at each step.
     // Never shown - a person gets the sentence - but a run that says "not kept" has to be diagnosable from the run.

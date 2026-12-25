@@ -293,6 +293,8 @@ public sealed class SkillCompiler
             if (s.Kind != StepKind.Wait && s.Kind != StepKind.Launch && s.Target is not null && !s.Target.IsIdentifiable)
             {
                 s.Note = "target has no automation id, name or class; replay needs coordinates for this step";
+                // The same fact as a token, so the window can say it in the window's language.
+                s.NoteCode = "no-identity";
             }
             result.Add(s);
             // A launch is followed by whatever window it opens, so the next step always gets its wait.

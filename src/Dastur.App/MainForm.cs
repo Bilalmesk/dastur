@@ -4552,6 +4552,15 @@ public sealed class MainForm : Form
                     // And the panel under it: the button a person presses has to be there, on the step that stopped.
                     report["positionButtons"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                         "String(document.querySelectorAll('.panel .position').length)"), 10);
+                    // What the panel says about that step, and what the button says: a token the window cannot say would
+                    // be the engine's English sentence in an Arabic panel, which is the fault this whole line of work is
+                    // about. Read from the screen, not from the table.
+                    report["noteSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const n = document.querySelector('.panel .step.failed .note');" +
+                        " return n ? n.textContent.replace(/\\s+/g,' ').trim() : 'no note on the failed step'; })()"), 200);
+                    report["buttonSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const b = document.querySelector('.panel .position');" +
+                        " return b ? b.textContent.trim() : 'no button'; })()"), 60);
 
                     // The same skill again, with the switch: the message the button posts.
                     await _web.CoreWebView2.ExecuteScriptAsync(

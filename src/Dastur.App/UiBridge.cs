@@ -138,7 +138,11 @@ public sealed class UiBridge
                     // A token, not a sentence: the page says it in the language the window is in. The English sentence
                     // used to be built here and printed there, which is how "repaired by the healer" ended up in the
                     // middle of an Arabic panel with its Arabic already sitting in the table, unused.
-                    note = s.Destructive ? "changes" : s.Healed is { Count: > 0 } ? "repaired" : "",
+                    // A token, or the sentence a skill recorded before tokens existed still carries: the page looks a
+                    // token up in its table and shows anything it does not know as it is, so an old skill is not worse off.
+                    note = s.NoteCode is { Length: > 0 }
+                        ? s.NoteCode
+                        : s.Destructive ? "changes" : s.Healed is { Count: > 0 } ? "repaired" : s.Note ?? "",
                     state = s.Healed is { Count: > 0 } ? "heal" : "ok",
                     // Zero for a step the last run never reached, and the page draws nothing for it.
                     ms = RunTiming.ByStep(last).TryGetValue(s.Index, out var ms) ? ms : 0,

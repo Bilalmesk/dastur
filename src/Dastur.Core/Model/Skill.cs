@@ -41,6 +41,14 @@ public sealed class Step
     public string? Note { get; set; }
 
     /// <summary>
+    /// Why this step is marked, as a token the window says in the language it is in: "no-identity" when the control it
+    /// was recorded on tells Windows nothing that can find it again. The sentence above stays for a log, a bug report and
+    /// a skill recorded before this existed - a reader that has no code still has the sentence, and a reader with a code
+    /// says it in the person's language rather than in the engine's English.
+    /// </summary>
+    public string? NoteCode { get; set; }
+
+    /// <summary>
     /// Set by the person. A healer may propose a new target for this step but must not act on it, because a
     /// rewrite that lands on the wrong control here is the one mistake that cannot be undone.
     /// </summary>
