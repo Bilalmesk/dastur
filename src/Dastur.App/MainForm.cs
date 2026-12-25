@@ -4636,7 +4636,12 @@ public sealed class MainForm : Form
                     report["positionFailedAt"] = second?.FailedAt ?? "";
                     // How the step was decided is the fact that matters: a step found by name and a step clicked where
                     // it was recorded are the same green otherwise.
-                    var fallback = second?.Decisions?.FirstOrDefault(d => (d.Reason ?? "").Contains("coordinate fallback", StringComparison.OrdinalIgnoreCase));
+                    // Both wordings: the policy stopping outright says "coordinate fallback", and a control that never
+                    // turned up says it ran at the position it was recorded at. Looking for only the first made a run
+                    // that verified report "no decision says it ran by position".
+                    var fallback = second?.Decisions?.FirstOrDefault(d =>
+                        (d.Reason ?? "").Contains("coordinate fallback", StringComparison.OrdinalIgnoreCase) ||
+                        (d.Reason ?? "").Contains("position it was recorded at", StringComparison.OrdinalIgnoreCase));
                     report["positionFallback"] = fallback is null ? "no decision says it ran by position" : fallback.Reason;
                     report["positionReason"] = Trim(second?.Reason ?? "", 240);
                     report["positionDecisions"] = Trim(string.Join(" | ", second?.Decisions?.Select(d => d.Reason ?? "") ?? Array.Empty<string>()), 300);
