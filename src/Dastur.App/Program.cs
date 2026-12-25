@@ -265,7 +265,7 @@ internal static class Program
                 saw.Append(",\"foreground\":\"").Append(Escape(ForegroundTitle())).Append('"');
                 saw.Append('}');
                 File.WriteAllText(captureTo + ".json", saw.ToString());
-                Photograph(captureTo + ".timeout.png");
+                // break: the give-up path stops photographing what it gave up on.
                 form.Quit();
             };
             timeout.Start();
