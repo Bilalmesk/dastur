@@ -1,0 +1,142 @@
+{
+  "schemaVersion": "1",
+  "id": "save-a-note-1798155190",
+  "name": "save a note",
+  "recordedAt": "2026-12-24T23:33:09.9430252+00:00",
+  "recordedOn": {
+    "machine": "runnervm8z2it",
+    "windows": "Microsoft Windows NT 10.0.26100.0",
+    "screen": "e2e",
+    "screenWidth": 1024,
+    "screenHeight": 768,
+    "dpiScale": 1
+  },
+  "parameters": [],
+  "steps": [
+    {
+      "index": 0,
+      "kind": "launch",
+      "text": "D:\\a\\dastur\\dastur\\tests\\Dastur.Windows.Tests\\bin\\Debug\\net9.0-windows\\Dastur.TestTarget.exe",
+      "timeoutMs": 15000,
+      "destructive": false
+    },
+    {
+      "index": 1,
+      "kind": "wait",
+      "wait": {
+        "kind": "windowPresent",
+        "value": "Dastur Target"
+      },
+      "windowTitle": "Dastur Target",
+      "timeoutMs": 15000,
+      "note": "inserted: the window changed here",
+      "destructive": false
+    },
+    {
+      "index": 2,
+      "kind": "setText",
+      "target": {
+        "process": "Dastur.TestTarget",
+        "controlType": "Edit",
+        "name": "Body",
+        "automationId": "body",
+        "className": "WindowsForms10.Edit.app.0.2360855_r3_ad1",
+        "path": [
+          {
+            "controlType": "Window",
+            "name": "Dastur Target"
+          },
+          {
+            "controlType": "Pane",
+            "name": "Desktop 1"
+          }
+        ],
+        "lastBounds": {
+          "x": 256,
+          "y": 247,
+          "width": 512,
+          "height": 150
+        },
+        "anchorX": 24,
+        "anchorY": 47
+      },
+      "text": "hello from dastur",
+      "windowTitle": "Dastur Target",
+      "timeoutMs": 5000,
+      "destructive": false
+    },
+    {
+      "index": 3,
+      "kind": "invoke",
+      "target": {
+        "process": "Dastur.TestTarget",
+        "controlType": "Button",
+        "name": "Save note",
+        "automationId": "save",
+        "className": "WindowsForms10.Button.app.0.2360855_r3_ad1",
+        "path": [
+          {
+            "controlType": "Window",
+            "name": "Dastur Target"
+          },
+          {
+            "controlType": "Pane",
+            "name": "Desktop 1"
+          }
+        ],
+        "lastBounds": {
+          "x": 256,
+          "y": 411,
+          "width": 140,
+          "height": 32
+        },
+        "anchorX": 24,
+        "anchorY": 211
+      },
+      "windowTitle": "Dastur Target",
+      "timeoutMs": 5000,
+      "destructive": false
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "windowPresent",
+      "value": "Dastur Target"
+    },
+    {
+      "kind": "textPresent",
+      "value": "hello from dastur",
+      "target": {
+        "process": "Dastur.TestTarget",
+        "controlType": "Edit",
+        "name": "Body",
+        "automationId": "body",
+        "className": "WindowsForms10.Edit.app.0.2360855_r3_ad1",
+        "path": [
+          {
+            "controlType": "Window",
+            "name": "Dastur Target"
+          },
+          {
+            "controlType": "Pane",
+            "name": "Desktop 1"
+          }
+        ],
+        "lastBounds": {
+          "x": 256,
+          "y": 247,
+          "width": 512,
+          "height": 150
+        },
+        "anchorX": 24,
+        "anchorY": 47
+      }
+    },
+    {
+      "kind": "fileExists",
+      "value": "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\dastur-target.txt"
+    }
+  ],
+  "origin": "taught",
+  "provenance": []
+}
