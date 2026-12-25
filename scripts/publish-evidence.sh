@@ -115,8 +115,11 @@ An installer is published with its sha256 and its size beside it, in the form `s
 link to the newest run and moves with it; a link under `runs/<commit>/` does not.
 
 Nothing here is hand-written: each workflow publishes what it produced, including the runs that failed. A run that
-finished always moves this branch, and `conclusion.txt` at the root says how it ended - `passed`, `failed`, or
-`unknown` when the workflow could not tell. Absence of a change therefore means one thing only: the run is still going.
+finished always moves this branch, and `conclusion.txt` at the root says how it ended and which tree it is about -
+`passed @ bb976b4 (main)`, `failed @ 34755f2 (checks/selfwindow)`, or `unknown` in place of the word when the workflow
+could not tell. The commit is in the line because the root is whichever run published last, on whatever branch, so a bare
+word there would be a statement about no tree in particular. Absence of a change therefore means one thing only: the run
+is still going.
 DOC
 
     python3 - "$keep" <<'PY'
@@ -140,10 +143,12 @@ for _, directory in runs[keep:]:
 print("kept runs:", [d for _, d in runs[:keep]])
 PY
 
-    # The root says how the newest run ended, in one word, before anything else in it: a reader who opens the branch has
-    # the answer without parsing a log. It is written last, after a kept root has been put back, so it is always this
-    # run's.
-    printf '%s\n' "$conclusion" > conclusion.txt
+    # The root says how the newest run ended, and which commit and branch that word is about, before anything else in it:
+    # a reader who opens the branch has the answer without parsing a log. It names the commit because the root is the
+    # newest run on the branch whatever branch that was, so a bare "failed" left by a checks/** branch reads as a
+    # statement about main - a plausible wrong answer, which is worse than no answer at all. It is written last, after a
+    # kept root has been put back, so it is always this run's.
+    printf '%s @ %s (%s)\n' "$conclusion" "${sha:0:7}" "$branch" > conclusion.txt
 
     git add -A
     case "$conclusion" in

@@ -84,8 +84,9 @@ The evidence branch used to move only when a run had something to publish, so "t
 "the run is still going" and "the run finished and failed". Main was red for five commits because of it: the red run
 announced nothing, and the absence of news was read as the absence of a problem.
 
-A run that finishes now always moves its branch and always says how it ended - `conclusion.txt` at the root, `conclusion`
-in `runs/<commit>/run.json`, and the word in the commit message. Read the conclusion; do not infer the state from whether
+A run that finishes now always moves its branch and always says how it ended - `conclusion.txt` at the root, which names
+the commit and branch the word is about (`passed @ bb976b4 (main)`) because the root is whichever run published last,
+`conclusion` in `runs/<commit>/run.json`, and the word in the commit message. Read the conclusion; do not infer the state from whether
 something moved. Before a commit goes out, ask the branch what the last run concluded.
 
 ## Other rules that came from being wrong

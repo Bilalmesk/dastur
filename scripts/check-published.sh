@@ -115,7 +115,17 @@ else
 fi
 
 # The root is the newest run, so it is only read, not required to be this one: another run may have published since.
-root="$(git -C "$dir" show FETCH_HEAD:conclusion.txt 2>/dev/null | tr -d '[:space:]' || true)"
-said="check-published: $branch holds runs/${sha}/run.json for ${sha}; the root says the newest run ended as '${root:-nothing}'"
+# What it must do is name the commit it is about. A bare word there is a statement about no tree in particular, and a
+# checks/** branch publishing last makes "failed" at the root read as a fault on main - which is the shape of wrong
+# answer a stranger acts on. The commit it names must also still be on the branch, or the root points at nothing.
+root="$(git -C "$dir" show FETCH_HEAD:conclusion.txt 2>/dev/null | head -1 | tr -d '\r' || true)"
+root_sha="$(printf '%s' "$root" | sed -nE 's/^(passed|failed|unknown) @ ([0-9a-f]{7,40}) \(([^()]+)\)$/\2/p')"
+if [ -z "$root_sha" ]; then
+  fail "the root conclusion does not say which commit it is about, so a reader cannot tell whose run the word belongs to: '${root:-nothing}'"
+fi
+if ! git -C "$dir" ls-tree --name-only FETCH_HEAD runs/ 2>/dev/null | grep -q "^runs/${root_sha}"; then
+  fail "the root names ${root_sha} and the branch holds no runs/${root_sha}/ for it to be about: '$root'"
+fi
+said="check-published: $branch holds runs/${sha}/run.json for ${sha}; the root says the newest run ended as '${root}'"
 echo "$said"
 record "passed: $said" || echo "check-published: what this check found could not be recorded on $branch" >&2
