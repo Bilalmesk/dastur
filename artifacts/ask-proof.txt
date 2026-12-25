@@ -1,6 +1,6 @@
-the ask took 83364 ms in total over 4 step(s); the slowest step was 166 ms (bar 1500 ms, measured 56-70 ms)
-the window offers to run what it kept: shown:put-your-text-into-the-body-field-and-press-save-note-1798217213
-pressing Run showed the shelf after 128 ms: ask-hidden,skills-shown
+the ask took 86046 ms in total over 4 step(s); the slowest step was 186 ms (bar 1500 ms, measured 56-70 ms)
+the window offers to run what it kept: shown:put-your-text-into-the-body-field-and-press-save-note-1798217276
+pressing Run showed the shelf after 104 ms: ask-hidden,skills-shown
 the panel after pressing Run is about: Put your text into the body field and press Save note
-the Ask step list the window drew: 1 click "Save note" in Dastur.TestTarget 58 ms 2 click "Save note" in Dastur.TestTarget 61 ms 3 type "hello from the window" into "Body" in Dastur.TestTarget 166 ms 4 click "Save note" in Dastur.TestTarget 87 ms
-the picture of the Ask view: D:\a\_temp\selftest-ask-model-answered.png (157294 bytes)
+the Ask step list the window drew: 1 click "Save note" in Dastur.TestTarget 85 ms 2 click "Save note" in Dastur.TestTarget 77 ms 3 type "hello from the window" into "Body" in Dastur.TestTarget 186 ms 4 click "Save note" in Dastur.TestTarget 64 ms
+the picture of the Ask view: D:\a\_temp\selftest-ask-model-answered.png (157343 bytes)
