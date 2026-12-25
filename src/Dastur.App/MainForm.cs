@@ -2230,12 +2230,9 @@ public sealed class MainForm : Form
                     // run could not tell success from a blank screen" - printed inside an Arabic window. That state has a
                     // sentence of its own in the table, so it is sent as a token; the sentence stays in the record for a
                     // log. Everything else the window cannot say yet keeps the engine's sentence.
-                    var nothingRecorded = skill.Steps.Count == 0;
                     BeginInvoke(new Action(() => Post(new
                     {
-                        type = "taught", kept = false,
-                        reasonCode = nothingRecorded ? "nothing-recorded" : null,
-                        reason = string.Join("; ", problems),
+                        type = "taught", kept = false, reason = string.Join("; ", problems),
                     })));
                     return;
                 }
