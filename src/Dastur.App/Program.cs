@@ -45,6 +45,7 @@ internal static class Program
         var refuseTo = Arg(args, "--selfrefuse");
         var ceilingTo = Arg(args, "--selfceiling");
         var saveTo = Arg(args, "--selfsave");
+        var notifyTo = Arg(args, "--selfnotify");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -84,7 +85,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo);
 
         if (editTo is not null)
         {
@@ -150,6 +151,18 @@ internal static class Program
                 form.Quit();
             };
             watchTimeout.Start();
+        }
+
+        if (notifyTo is not null)
+        {
+            var notifyTimeout = new System.Windows.Forms.Timer { Interval = 120_000 };
+            notifyTimeout.Tick += (_, _) =>
+            {
+                notifyTimeout.Stop();
+                File.WriteAllText(notifyTo + ".json", "{\"ok\":false,\"error\":\"the notification check did not finish within 120 seconds\"}");
+                form.Quit();
+            };
+            notifyTimeout.Start();
         }
 
         if (saveTo is not null)

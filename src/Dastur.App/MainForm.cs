@@ -142,6 +142,21 @@ public sealed class MainForm : Form
 
     /// <summary>What the window has told the person about, kept so a check can see it happened.</summary>
     public IReadOnlyList<string> NotifiedFailures => _notifiedFailures;
+
+    /// <summary>What the tray last said, so a check can read the words a person would have seen.</summary>
+    public string LastNotification => _lastNotification;
+
+    private string _lastNotification = "";
+
+    /// <summary>
+    /// The one place a balloon is shown. It records what it said before showing it, because the tray itself is drawn by
+    /// Windows and cannot be read back: a check that cannot see the notification would otherwise be checking nothing.
+    /// </summary>
+    private void ShowNotification(string title, string body, ToolTipIcon icon)
+    {
+        _lastNotification = title + " | " + body;
+        try { _tray.ShowBalloonTip(8000, title, body, icon); } catch { }
+    }
     private readonly List<string> _notifiedFailures = new();
 
     /// <summary>The skill the last notification was about, so clicking the notification opens that skill.</summary>
@@ -200,6 +215,8 @@ public sealed class MainForm : Form
     private readonly string? _ceilingTo;
     private bool _saveDone;
     private readonly string? _saveTo;
+    private bool _notifyDone;
+    private readonly string? _notifyTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -207,7 +224,7 @@ public sealed class MainForm : Form
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
-        string? refuseTo = null, string? ceilingTo = null, string? saveTo = null)
+        string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -226,6 +243,7 @@ public sealed class MainForm : Form
         _refuseTo = refuseTo;
         _ceilingTo = ceilingTo;
         _saveTo = saveTo;
+        _notifyTo = notifyTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -358,8 +376,9 @@ public sealed class MainForm : Form
             if (!_toldAboutTray)
             {
                 _toldAboutTray = true;
-                _tray.ShowBalloonTip(5000, "Dastur is still running",
-                    "Your keys still work. Right-click this icon to open Dastur again or to quit.", ToolTipIcon.Info);
+                var arabic = _lang == "ar";
+                ShowNotification(Dastur.Core.Notify.TrayText.StillRunningTitle(arabic),
+                    Dastur.Core.Notify.TrayText.StillRunningBody(arabic), ToolTipIcon.Info);
             }
         };
 
@@ -449,7 +468,7 @@ public sealed class MainForm : Form
                     {
                         try
                         {
-                            _tray.ShowBalloonTip(8000, "A timetable could not be put back",
+                            ShowNotification(Dastur.Core.Notify.TrayText.TimetableTitle(_lang == "ar"),
                                 string.Join("; ", check.Problems.Take(3)), ToolTipIcon.Warning);
                         }
                         catch { }
@@ -827,6 +846,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_notifyTo is not null && !_notifyDone)
+                {
+                    _notifyDone = true;
+                    var notifyTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    notifyTimer.Tick += async (_, _) =>
+                    {
+                        notifyTimer.Stop();
+                        notifyTimer.Dispose();
+                        await ProveNotifyAsync(_notifyTo);
+                    };
+                    notifyTimer.Start();
                 }
 
                 if (_saveTo is not null && !_saveDone)
@@ -2158,8 +2190,7 @@ public sealed class MainForm : Form
             var sentence = MissedRun.Sentence(skill.Name, when, now, arabic);
             _missedSaid.Add(sentence);
             _notifiedSkillId = skill.Id;
-            try { _tray.ShowBalloonTip(8000, arabic ? "لم تُشغَّل مهارة" : "A skill did not run", sentence, ToolTipIcon.Warning); }
-            catch { }
+            ShowNotification(arabic ? "لم تُشغَّل مهارة" : "A skill did not run", sentence, ToolTipIcon.Warning);
         }
 
         _missedExamined = Math.Max(_missedExamined, examined);
@@ -2425,6 +2456,61 @@ public sealed class MainForm : Form
     /// The input is synthesised with SendInput, which is what a hand produces as far as the hook can tell; the run
     /// after it is the proof that what was recorded is a skill and not a list of events.
     /// </summary>
+    /// <summary>
+    /// The tray is where a person meets Dastur when they are not looking at it, and its sentences are drawn by Windows:
+    /// there is no page to ask. This writes a failure the way a scheduled run would, asks the window what it would tell
+    /// them, and reads the words it would show - in the language the window is in, naming the skill, with no English of
+    /// ours left in it, and said only once.
+    /// </summary>
+    private async Task ProveNotifyAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            // The skill's name is the person's own words, so the check uses Arabic ones: anything Latin left in the
+            // notification after that is ours, not theirs.
+            const string name = "مهارة الفحص";
+            var id = "notify-check";
+            var skill = new Dastur.Core.Model.Skill { Id = id, Name = name };
+            skill.Steps.Add(new Dastur.Core.Model.Step { Index = 0, Kind = Dastur.Core.Model.StepKind.Wait, TimeoutMs = 1000 });
+            _library.Save(skill);
+
+            var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+            history.Append(skill, new Dastur.Core.Replay.RunResult
+            {
+                Verified = false,
+                Reason = "the check wrote this failure to prove one reaches you",
+                TotalMs = 5,
+            }, DateTimeOffset.Now, Environment.MachineName, trigger: "schedule");
+
+            var said = TellAboutFailures();
+            report["said"] = string.Join(" || ", said);
+            report["shown"] = LastNotification;
+            report["toldTwice"] = TellAboutFailures().Count;
+            report["saysSomething"] = LastNotification.Trim().Length > 0;
+            report["namesTheSkill"] = LastNotification.Contains(name, StringComparison.Ordinal);
+            report["englishInSaid"] = string.Join(",", System.Text.RegularExpressions.Regex
+                .Matches(LastNotification, "[A-Za-z]{3,}").Select(m => m.Value).Distinct());
+            try { _library.Delete(id); } catch { }
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Quit();
+    }
+
     /// <summary>
     /// A save that cannot be written has to say so in the window's own language. The window printed the exception's own
     /// words, in English, inside an Arabic one. This locks the file a rename has to write and asks the window to rename
@@ -2891,15 +2977,16 @@ public sealed class MainForm : Form
             foreach (var run in Dastur.Core.History.RunWatch.Unseen(history.ReadAll(), _watchingSince, _toldAbout))
             {
                 _toldAbout.Add(run.RunId);
-                var sentence = Dastur.Core.History.RunWatch.Sentence(run);
+                // The sentence and its title come from TrayText in the language the window is in. The English one keeps
+                // the engine's reason; the Arabic one names the skill and points at the window, because the reason is a
+                // sentence the engine built in English and putting it inside an Arabic line is the fault this ends.
+                var arabic = _lang == "ar";
+                var sentence = Dastur.Core.Notify.TrayText.RunFailed(run.SkillName, run.Trigger, arabic);
+                if (!arabic && !string.IsNullOrWhiteSpace(run.Reason)) sentence += ": " + run.Reason!.Trim();
                 said.Add(sentence);
                 _notifiedFailures.Add(sentence);
                 _notifiedSkillId = run.SkillId;
-                try
-                {
-                    _tray.ShowBalloonTip(8000, "A skill did not work", sentence, ToolTipIcon.Warning);
-                }
-                catch { }
+                ShowNotification(Dastur.Core.Notify.TrayText.RunFailedTitle(arabic), sentence, ToolTipIcon.Warning);
             }
         }
         catch

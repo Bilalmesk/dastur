@@ -1425,6 +1425,26 @@ jobs:
             }
             Say "a save that could not be written said '$($saveJson.said)' in the Arabic window"
 
+            # The tray is where a person meets Dastur when they are not looking at it, and its words are drawn by
+            # Windows - there is no page to ask. A notification in English on an Arabic machine is worse than an English
+            # panel, because the panel at least has Arabic around it saying whose program this is.
+            Say "asking the Arabic window what it would tell someone about a run that failed while they were away"
+            $notify = Join-Path $env:RUNNER_TEMP "selftest-notify"
+            Remove-Item "$notify.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfnotify", $notify, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$notify.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$notify.json")) { throw "the app never wrote its notification report" }
+            $notifySaid = Get-Content "$notify.json" -Raw
+            Say "the window would tell them: $notifySaid"
+            $notifyJson = $notifySaid | ConvertFrom-Json
+            if (-not $notifyJson.ok) { throw "the notification check did not finish: $($notifyJson.error)" }
+            if (-not $notifyJson.saysSomething) { throw "a run that failed while nobody was looking left nothing to tell them: '$($notifyJson.shown)'" }
+            if (-not $notifyJson.namesTheSkill) { throw "the notification does not name the skill that failed: '$($notifyJson.shown)'" }
+            if ($notifyJson.englishInSaid) { throw "the notification on an Arabic window carries English ('$($notifyJson.englishInSaid)'): '$($notifyJson.shown)'" }
+            if ([int]$notifyJson.toldTwice -ne 0) { throw "the same failure was told again on the next look: '$($notifyJson.said)'" }
+            Say "the tray would say '$($notifyJson.shown)' in the Arabic window, and says it once"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.
