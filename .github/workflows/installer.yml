@@ -788,8 +788,13 @@ jobs:
             # built by the page from the record's code and parameters - our numbers formatted here, the target's words
             # kept as they came and marked as their own direction - so this reads the line on the screen and the same
             # line rendered by the page's own table, and requires them to be the same words.
-            if ($positionJson.reasonCode -ne "control-not-visible") {
+            if ($positionJson.reasonCode -notin @("control-not-visible", "control-not-matched")) {
               throw "the run that could not find its control was not recorded as that kind of failure ('$($positionJson.reasonCode)'): '$($positionJson.reasonText)'"
+            }
+            # A sentence with a hole in it is what a template with a missing parameter looks like on the screen, and it
+            # reads as a broken program rather than as a failure explained.
+            if ($positionJson.reasonText -match "\s{2,}") {
+              throw "the reason has a hole in it where a value should be: '$($positionJson.reasonText)'"
             }
             if ([string]::IsNullOrWhiteSpace($positionJson.reasonText)) {
               throw "there is no reason under the red verdict, so a person is told the step failed and not why"

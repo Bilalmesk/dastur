@@ -5112,7 +5112,10 @@ public sealed class MainForm : Form
                         report["reasonText"] = Trim(Str("text"), 400);
                         report["reasonHtml"] = Trim(Str("html"), 600);
                         report["reasonExpected"] = Trim(Str("expected"), 600);
-                        report["reasonHasBdi"] = Str("hasBdi");
+                        // A JSON boolean, not a string: reading it as one made a marked sentence look unmarked, and
+                        // the check went red on main for the check's own fault.
+                        report["reasonHasBdi"] = root.TryGetProperty("hasBdi", out var bdi) && bdi.ValueKind == JsonValueKind.True
+                            ? "true" : "false";
                         report["reasonOutsideBdi"] = Trim(Str("outside"), 400);
                         // Compared as words, not as markup: the browser re-serialises attributes, and what is being
                         // proved is that the sentence on the screen is the one the table renders from the record.

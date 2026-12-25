@@ -430,7 +430,10 @@ public sealed class ReplayEngine
                 // The same failure as data, so the window can say it in its own language: our numbers, their words.
                 ctx.Failure = new FailureReason
                 {
-                    Code = "control-not-visible",
+                    // Two different sentences, because they are two different situations for the person: nothing on
+                    // the screen looked like the control, or something nearly did and was not close enough. One sentence
+                    // with a hole where the nearest control would go tells them neither.
+                    Code = match.Best is null ? "control-not-visible" : "control-not-matched",
                     Window = step.WindowTitle ?? "",
                     Nearest = match.Best?.Element.Target.Describe() ?? "",
                     NearestScore = match.Best?.Score,
