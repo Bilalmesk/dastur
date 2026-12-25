@@ -35,6 +35,8 @@ public sealed class MainForm : Form
     private readonly string? _watchTestTo;
     private bool _watchTestDone;
     private readonly string? _shownTo;
+    private readonly string? _positionTo;
+    private bool _positionDone;
 
     /// <summary>The view a picture is taken of: the shelf, Ask, or Activity. Empty means the shelf.</summary>
     private readonly string? _viewTo;
@@ -198,7 +200,7 @@ public sealed class MainForm : Form
         string? watchTo = null, string? shownTo = null, string? viewTo = null, string? lang = null,
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
-        bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false)
+        bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -226,6 +228,7 @@ public sealed class MainForm : Form
         _viewTo = viewTo;
         _liveDemo = liveDemo;
         _panelAfterRun = panelAfterRun;
+        _positionTo = positionTo;
 
         Text = Brand.Name(_lang == "ar");
 
@@ -857,6 +860,19 @@ public sealed class MainForm : Form
                     updateTimer.Start();
                 }
 
+                if (_positionTo is not null && !_positionDone)
+                {
+                    _positionDone = true;
+                    var positionTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    positionTimer.Tick += async (_, _) =>
+                    {
+                        positionTimer.Stop();
+                        positionTimer.Dispose();
+                        await ProvePositionAsync(_positionTo);
+                    };
+                    positionTimer.Start();
+                }
+
                 if (_askTo is not null && !_askDone)
                 {
                     _askDone = true;
@@ -1071,6 +1087,18 @@ public sealed class MainForm : Form
                 if (string.IsNullOrWhiteSpace(id)) break;
                 _stopRequested = false;
                 _ = Task.Run(() => RunSkill(id));
+                break;
+            }
+
+            case "run-by-position":
+            {
+                // The step that stopped, run where it was recorded. The whole skill runs again - a run cannot be resumed
+                // halfway - and the window is the only place this switch lives, because the person finds out they need
+                // it from the step that stopped, not from a setting they have to go looking for.
+                var id = Field(e.WebMessageAsJson, "id");
+                if (string.IsNullOrWhiteSpace(id)) break;
+                _stopRequested = false;
+                _ = Task.Run(() => RunSkill(id, "app", RunCeiling.DefaultMs, allowCoordinates: true));
                 break;
             }
 
@@ -1502,7 +1530,8 @@ public sealed class MainForm : Form
     /// Runs a skill off the UI thread, because a replay drives another application's window and blocks while it
     /// waits. The result goes back to the page, which redraws from the history rather than from this message.
     /// </summary>
-    private void RunSkill(string id, string trigger = "app", int ceilingMs = RunCeiling.DefaultMs)
+    private void RunSkill(string id, string trigger = "app", int ceilingMs = RunCeiling.DefaultMs,
+        bool allowCoordinates = false)
     {
         try
         {
@@ -1528,7 +1557,7 @@ public sealed class MainForm : Form
                     ok = step.Ok,
                     ms = step.ElapsedMs,
                 }))),
-                ceilingMs: ceilingMs);
+                ceilingMs: ceilingMs, allowCoordinates: allowCoordinates);
             // A run that stood aside for one already going says so in its own words: the status word would read
             // "busy" on the line where a person expects to see whether their skill worked.
             BeginInvoke(new Action(() => Post(result.Busy
@@ -4454,6 +4483,108 @@ public sealed class MainForm : Form
         }
         catch { }
 
+        Quit();
+    }
+
+    /// <summary>
+    /// The switch for a control Windows cannot describe: run the skill again, letting the step that stopped use the
+    /// place it was recorded at. Two runs, both started the way a person starts them - the page posts the message a
+    /// press on the card posts - on a copy of the shelf's skill whose one step has been made unfindable on purpose.
+    /// The first run has to fail on that step, and the panel under it has to offer the button; the second has to run
+    /// that step by position. Without the second half, "it failed" and "the switch works" look the same.
+    /// </summary>
+    private async Task ProvePositionAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        var id = "position-check";
+        try
+        {
+            var source = _library.List().FirstOrDefault();
+            if (source is null)
+            {
+                report["ok"] = false;
+                report["error"] = "there was no skill on the shelf to make unfindable";
+            }
+            else
+            {
+                var copy = new Skill
+                {
+                    Id = id,
+                    Name = source.Name + " (position check)",
+                    RecordedAt = DateTimeOffset.Now,
+                    RecordedOn = source.RecordedOn,
+                    Parameters = source.Parameters,
+                    Steps = source.Steps,
+                    Assertions = source.Assertions,
+                    Origin = source.Origin,
+                };
+                // A step with a place recorded and a name Windows will never find. This is the shape of the fault the
+                // button exists for: the control was there when the task was taught, and it is not describable now.
+                var step = copy.Steps.LastOrDefault(st => st.Target is not null && st.Target.LastBounds is not null);
+                if (step?.Target is null)
+                {
+                    report["ok"] = false;
+                    report["error"] = "no step in this skill has a recorded position, so there is nothing to fall back to";
+                }
+                else
+                {
+                    step.Target.AutomationId = "";
+                    step.Target.ClassName = "";
+                    step.Target.Name = "NoSuchControl9f3";
+                    report["step"] = step.Index + 1;
+                    report["boundsPresent"] = "yes";
+                    _library.Save(copy);
+                    Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                    await WaitForPage("String(document.querySelectorAll('.card').length)", v => v.Trim('"') is not ("0" or "1" or "-1"), 10_000);
+
+                    var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+                    var idJson = JsonSerializer.Serialize(id);
+
+                    // The run as a person starts it from the card.
+                    await _web.CoreWebView2.ExecuteScriptAsync(
+                        "window.chrome.webview.postMessage({type:'run',id:" + idJson + "})");
+                    var plainMs = await WaitUntil(() => Task.FromResult(history.Read(id).Count() >= 1), 120_000, 200);
+                    var plain = history.Read(id).LastOrDefault();
+                    report["plainAfterMs"] = plainMs;
+                    report["plainStatus"] = plain?.Status ?? "no record";
+                    report["plainFailedAt"] = plain?.FailedAt ?? "";
+                    report["plainReason"] = Trim(plain?.Reason ?? "", 200);
+                    // And the panel under it: the button a person presses has to be there, on the step that stopped.
+                    report["positionButtons"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "String(document.querySelectorAll('.panel .position').length)"), 10);
+
+                    // The same skill again, with the switch: the message the button posts.
+                    await _web.CoreWebView2.ExecuteScriptAsync(
+                        "window.chrome.webview.postMessage({type:'run-by-position',id:" + idJson + "})");
+                    var positionMs = await WaitUntil(() => Task.FromResult(history.Read(id).Count() >= 2), 120_000, 200);
+                    var second = history.Read(id).LastOrDefault();
+                    report["positionAfterMs"] = positionMs;
+                    report["positionStatus"] = second?.Status ?? "no record";
+                    report["positionFailedAt"] = second?.FailedAt ?? "";
+                    // How the step was decided is the fact that matters: a step found by name and a step clicked where
+                    // it was recorded are the same green otherwise.
+                    var fallback = second?.Decisions?.FirstOrDefault(d => (d.Reason ?? "").Contains("coordinate fallback", StringComparison.OrdinalIgnoreCase));
+                    report["positionFallback"] = fallback is null ? "no decision says it ran by position" : fallback.Reason;
+                    report["positionSteps"] = second?.Steps?.Count ?? 0;
+                    report["ok"] = true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        try { _library.Delete(id); } catch { }
         Quit();
     }
 

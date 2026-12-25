@@ -18,7 +18,7 @@ public sealed class SkillRunner
 
     public RunResult Run(Skill skill, IReadOnlyDictionary<string, string>? values = null, string trigger = "app",
         IHealer? healer = null, bool evidence = false, Action<StepOutcome>? onStep = null, Func<bool>? shouldStop = null,
-        int ceilingMs = RunCeiling.DefaultMs)
+        int ceilingMs = RunCeiling.DefaultMs, bool allowCoordinates = false)
     {
         var parameters = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var parameter in skill.Parameters)
@@ -63,6 +63,9 @@ public sealed class SkillRunner
             () => engine.Run(skill, parameters, new RunOptions
             {
                 CaptureEvidence = evidence,
+                // Only when a person pressed the button on the step that stopped, or passed --allow-coordinates: a click
+                // at a recorded position is how a run touches the wrong thing and still says it worked.
+                AllowCoordinateFallback = allowCoordinates,
                 ShouldStop = () => timedOut || shouldStop?.Invoke() == true,
                 OnStep = step =>
                 {

@@ -29,6 +29,10 @@ const strings = {
     whyTitle: "Why it went there",
     learnedTitle: "Learned on this screen",
     noDecisions: "No run yet, so nothing has been decided.",
+    // The compiler writes this sentence into the skill when a recorded control has nothing Windows can find it by. The
+    // panel looks a note up in this table by the note itself, so the sentence a person reads is the table's.
+    "target has no automation id, name or class; replay needs coordinates for this step":
+      "This control tells Windows nothing about itself, so it cannot be found by name: it can only be replayed where it was recorded.",
     noDecisionsNeeded: "Nothing had to be decided: every step did what the skill says.",
     none: "Nothing on the shelf yet.",
     teachHint: "Show me a task once and it becomes a skill you can run, hotkey or schedule.",
@@ -69,6 +73,10 @@ const strings = {
     changes: "changes something",
     foundIt: (what) => `found ${what}`,
     pickFor: "Point at the control",
+    // The way through for a control Windows cannot describe: replay it where it was recorded. It re-runs the whole
+    // skill, because a run cannot be resumed halfway, and it is offered on the step that stopped rather than as a
+    // setting, because that is where a person finds out they need it.
+    runByPosition: "Run it by position",
     picking: "Click the control this step should use.",
     pickedWhat: (what) => `You picked ${what}.`,
     pickedUse: "Use this",
@@ -194,6 +202,8 @@ const strings = {
     whyTitle: "لماذا اختار ذلك",
     learnedTitle: "تعلّمها على هذه الشاشة",
     noDecisions: "لا تشغيل بعد، فلم يُقرَّر شيء.",
+    "target has no automation id, name or class; replay needs coordinates for this step":
+      "لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.",
     noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
     none: "لا توجد مهارات بعد.",
     teachHint: "أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.",
@@ -234,6 +244,7 @@ const strings = {
     changes: "يغيّر شيئًا",
     foundIt: (what) => `وجد ${what}`,
     pickFor: "أشِر إلى العنصر",
+    runByPosition: "شغّلها بموضعها",
     picking: "انقر العنصر الذي يجب أن تستخدمه هذه الخطوة.",
     pickedWhat: (what) => `اخترت ${what}.`,
     pickedUse: "استخدم هذا",
@@ -662,7 +673,8 @@ function panel(skill) {
         s.used ? `<small class="found">${esc(t().usedIt(s.used))}</small>` : ""
       }${s.picture ? `<button class="btn quiet shot" data-step="${s.index - 1}">${esc(t().stepPicture)}</button>` : ""}${
         s.ms > 0 ? `<small class="num ltr">${s.ms} ms</small>` : ""}${
-        failed ? `<button class="btn quiet pick" data-step="${s.index - 1}">${esc(t().pickFor)}</button>` : ""
+        failed ? `<button class="btn quiet pick" data-step="${s.index - 1}">${esc(t().pickFor)}</button>` +
+                 `<button class="btn quiet position" data-step="${s.index - 1}">${esc(t().runByPosition)}</button>` : ""
       }</div>
     </div>`;
   }).join("");
@@ -768,6 +780,12 @@ function panel(skill) {
     if (window.chrome?.webview) {
       window.chrome.webview.postMessage({ type: "step-picture", id: skill.id, index: String(el.dataset.step) });
     }
+  }));
+
+  // The step that stopped, run where it was recorded instead of by name. The whole skill runs again: a run cannot be
+  // resumed halfway, and a person who presses this wants the task done, not a lecture about the middle of it.
+  body.querySelectorAll(".position").forEach((el) => el.addEventListener("click", () => {
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "run-by-position", id: skill.id });
   }));
 
   body.querySelectorAll(".pick").forEach((el) => el.addEventListener("click", () => {

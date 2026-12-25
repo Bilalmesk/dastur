@@ -31,6 +31,9 @@ internal static class Program
         // A picture taken after a run has finished rather than while one is going. The Arabic panel's decision line is
         // only there once the run has ended, and reading it before that is how the count came out zero.
         var panelAfterRun = args.Contains("--panel-after-run");
+        // The switch for a control Windows cannot describe: run the skill again and let the step that stopped use the
+        // place it was recorded at. The check runs it twice, without and with.
+        var positionTo = Arg(args, "--selfposition");
 
         // The edit check drives the window the way a person does: the page posts the same messages a click posts, and
         // the app has to do the work on disk. A picture cannot show that a file is gone; this can.
@@ -77,7 +80,8 @@ internal static class Program
             args.Contains("--ignore-minimum"),
             // The folder a person named that is not there, if there was one.
             missingRoot,
-            panelAfterRun);
+            panelAfterRun,
+            positionTo);
 
         if (editTo is not null)
         {
@@ -118,6 +122,19 @@ internal static class Program
                 form.Quit();
             };
             updateTimeout.Start();
+        }
+
+        if (positionTo is not null)
+        {
+            // Two runs with a window's own waiting between them, and it reports itself rather than being killed.
+            var positionTimeout = new System.Windows.Forms.Timer { Interval = 300_000 };
+            positionTimeout.Tick += (_, _) =>
+            {
+                positionTimeout.Stop();
+                File.WriteAllText(positionTo + ".json", "{\"ok\":false,\"error\":\"the position check did not finish within 300 seconds\"}");
+                form.Quit();
+            };
+            positionTimeout.Start();
         }
 
         if (watchTo is not null)

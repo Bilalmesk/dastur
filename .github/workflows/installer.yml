@@ -730,6 +730,33 @@ jobs:
             Say "the shelf emptied after $($watchJson.goneAfterMs) ms and showed '$($watchJson.backName)' again after $($watchJson.backAfterMs) ms"
             $env:DASTUR_LIBRARY = $skills
 
+            # The way through for a control Windows cannot describe, on the installed app. A copy of the shelf's skill
+            # has one step made unfindable - a name nothing on the screen has, and the place it was recorded at - so the
+            # first run stops there. The panel under it has to offer the button, and pressing it has to run that step
+            # where it was recorded. Without the second half, "it stopped" and "the switch works" are the same evidence.
+            Say "running a skill whose one step cannot be found, and then the same skill by position"
+            $position = Join-Path $env:RUNNER_TEMP "selftest-position"
+            $positionReport = "$position.json"
+            Remove-Item $positionReport -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfposition", $position | Out-Null
+            $deadline = (Get-Date).AddSeconds(300)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path $positionReport)) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path $positionReport)) { throw "the app never wrote the report for the position check" }
+            $positionSaid = Get-Content $positionReport -Raw
+            Say "the position check said: $positionSaid"
+            $positionJson = $positionSaid | ConvertFrom-Json
+            if (-not $positionJson.ok) { throw "the position check did not run: $($positionJson.error)" }
+            if ($positionJson.plainStatus -eq "verified") {
+              throw "the run whose step was made unfindable ended verified, so the second half of this check proves nothing: '$($positionJson.plainStatus)'"
+            }
+            if ([int]$positionJson.positionButtons -lt 1) {
+              throw "the panel under a run that stopped on a step offered no 'run it by position' button ($($positionJson.positionButtons) found), so a person has no way through"
+            }
+            if ($positionJson.positionFallback -notmatch "coordinate fallback") {
+              throw "the second run did not run that step by position: '$($positionJson.positionFallback)' (it ended '$($positionJson.positionStatus)' at '$($positionJson.positionFailedAt)')"
+            }
+            Say "the step that cannot be found stopped the first run at step $($positionJson.step) ('$($positionJson.plainFailedAt)'), the panel offered $($positionJson.positionButtons) position button(s), and the second run ran it by position: '$($positionJson.positionFallback)'"
+
             Say "asking the installed app to photograph a run in progress"
             $live = Join-Path $env:RUNNER_TEMP "selftest-live.png"
             $liveReport = "$live.json"
