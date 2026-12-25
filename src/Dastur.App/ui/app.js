@@ -355,7 +355,34 @@ let selected = null;
 // steps too, and the card is where a person looks for "what is happening".
 let runningId = null;
 
-const t = () => strings[lang];
+// Every string the page asks for is recorded as it is asked for, and every one the table does not have is kept
+// separately: a computed lookup like t()[skill.status] falls back to the raw token, so a status or a note the table
+// never learned shows up as an English word (or as "undefined") in an Arabic window and nothing anywhere says so. This
+// is the audit for that, and it runs on the screens the checks actually draw.
+const askedKeys = new Set();
+const missingKeys = new Set();
+const t = () => new Proxy(strings[lang], {
+  get(table, key) {
+    if (typeof key === "string") {
+      askedKeys.add(key);
+      if (!(key in table)) missingKeys.add(key);
+    }
+    return table[key];
+  },
+});
+
+// What the window asked for and did not find, and whether the two tables are the same shape. "ok:<asked>" when every
+// string the page reached for existed in both languages; "bad:..." naming what is missing, so the failure says which
+// string and which direction.
+function stringsAuditToken() {
+  const onlyEnglish = Object.keys(strings.en).filter((k) => !(k in strings.ar));
+  const onlyArabic = Object.keys(strings.ar).filter((k) => !(k in strings.en));
+  const problems = [];
+  if (onlyEnglish.length) problems.push("in English only: " + onlyEnglish.join(", "));
+  if (onlyArabic.length) problems.push("in Arabic only: " + onlyArabic.join(", "));
+  if (missingKeys.size) problems.push("asked for and not in the table: " + [...missingKeys].join(", "));
+  return problems.length ? `bad:${problems.join(" | ")}` : `ok:${askedKeys.size}`;
+}
 // Times are formatted here rather than in the engine, so the words around a number are in the same language as
 // the screen and the number keeps its own direction.
 function when(iso) {

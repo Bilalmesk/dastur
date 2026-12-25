@@ -196,6 +196,7 @@ internal static class Program
                       ",\"latinInArabic\":\"" + Escape(form.LatinInArabic) + "\"" +
                       ",\"stepSentences\":\"" + Escape(form.StepSentences) + "\"" +
                       ",\"panelEnglish\":\"" + Escape(form.PanelEnglish) + "\"" +
+                      ",\"stringsAudit\":\"" + Escape(form.StringsAudit) + "\"" +
                       ",\"decisionLines\":\"" + Escape(form.DecisionLines) + "\"" +
                       ",\"decisionLineSays\":\"" + Escape(form.DecisionLineSays) + "\"" +
                       ",\"panelRunSaid\":\"" + Escape(form.PanelRunSaid) + "\"" +

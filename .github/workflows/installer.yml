@@ -802,6 +802,14 @@ jobs:
             if ($liveJson.viewFitsProbe -ne "caught") {
               throw "in the running window the 'nothing is wider than the view' measurement did not catch a too-wide element put in the page on purpose ('$($liveJson.viewFitsProbe)'), so its clean reading there proves nothing"
             }
+            $stringsEn = $liveJson.stringsAudit
+            if ($stringsEn -notmatch "^ok:([1-9][0-9]*)$") {
+              throw "the English window asked its strings table for something it does not have, or for almost nothing: '$stringsEn'"
+            }
+            if ([int]$Matches[1] -lt 40) {
+              throw "the English window asked its strings table for only $($Matches[1]) string(s), so an audit of that proves almost nothing"
+            }
+            Say "the running window asked for $($Matches[1]) string(s) and had every one of them"
             Say "the running window is nothing wider than the view, and that measurement caught a 2000px element put in it on purpose"
 
             # The decision line, on an Arabic screen whose run has finished, and read before the live window below
@@ -878,6 +886,20 @@ jobs:
             if ($liveArJson.latinInArabic -ne "none") {
               throw "an Arabic string spells a name in Latin letters: $($liveArJson.latinInArabic)"
             }
+            # Every string the page asked its table for while drawing this window, and every one it did not find. The
+            # two tables are the same shape or they are not, and a computed lookup - a status, a note, a rule name - falls
+            # back to the raw token, so a missing entry is an English word in an Arabic window with nothing saying so.
+            # The floor matters as much as the answer: a screen that asked for almost nothing would pass an empty audit.
+            $stringsAr = $liveArJson.stringsAudit
+            if ($stringsAr -notmatch "^ok:([1-9][0-9]*)$") {
+              throw "the Arabic window asked its strings table for something it does not have, or for almost nothing: '$stringsAr'"
+            }
+            $stringsAsked = [int]$Matches[1]
+            if ($stringsAsked -lt 40) {
+              throw "the Arabic window asked its strings table for only $stringsAsked string(s), so an audit of that proves almost nothing"
+            }
+            Say "the Arabic window asked for $stringsAsked string(s) and had every one of them, in both languages"
+
             Say "the note and found lines under each step are Arabic too: $($liveArJson.panelEnglish), and the step lines are $($liveArJson.stepSentences)"
             # And the same two layout measurements in the mirrored window, with their probes. This is where the too-wide
             # probe was "missed": in an RTL page an element that is too wide runs off the left, and the measurement only

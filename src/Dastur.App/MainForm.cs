@@ -5189,6 +5189,11 @@ public sealed class MainForm : Form
             // How many decision lines the panel actually has, and the first one's own words. The token's second number
             // comes from the page; this reads the same lines from here, so a report can say what the screen said in the
             // words it said it in, and a count of zero is visible as a count rather than as a token that looks green.
+            // Every string the page asked for while drawing this screen, and every one the table did not have. A
+            // computed lookup falls back to the raw token, so a missing entry is an English word or "undefined" in an
+            // Arabic window with nothing anywhere saying so - the same fault as an option the help never names.
+            StringsAudit = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(stringsAuditToken())"), 300);
+
             DecisionLines = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "String(document.querySelectorAll('.panel .decision .says').length)"), 10);
             DecisionLineSays = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
@@ -5382,6 +5387,9 @@ public sealed class MainForm : Form
 
     /// <summary>How many decision lines the panel has, and the first one's words: a count of zero is a read of nothing.</summary>
     public string DecisionLines { get; private set; } = "";
+
+    /// <summary>What the page asked its strings table for, and what it did not find: "ok:&lt;asked&gt;" or "bad:...".</summary>
+    public string StringsAudit { get; private set; } = "";
     public string DecisionLineSays { get; private set; } = "";
 
     /// <summary>What the finished run left on the shelf and in the panel, when the picture is taken after a run.</summary>
