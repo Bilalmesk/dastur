@@ -2147,6 +2147,7 @@ what the check said. The installer job runs on those branches for exactly this r
 | a save that cannot be written sends the exception's own words again (`checks/save-english`) | `FAILED: the line about a save that could not be written still carries English ('The,process,cannot,access,the,file,temp,teach,skills,save,failed,check,json,because,being,used,another'): 'The process cannot access the file 'D:\a\_temp\teach-skills\save-failed-check.json' because it is being used by another process.'` - and it put a path from the machine in front of the person as well as the English |
 | a sentence is put in both tables that nothing asks for (`checks/dead-string`) | `FAILED: check-strings-reachable: nothing in the program asks for or produces neverAsked - a sentence nobody can see is a sentence somebody will believe is on screen` |
 | a sentence the page asks for is taken out of both tables (`checks/missing-string`) | `FAILED: the English window asked its strings table for something it does not have, or for almost nothing: 'bad:in Arabic only: stopRun | asked for and not in the table: stopRun'` - the runtime audit naming the key, which is the direction a person meets as a raw token |
+| the failure notification goes back to English in every language (`checks/notify-english`) | `FAILED: the notification on an Arabic window carries English ('did,not,work,its,schedule'): 'لم تنجح مهارة | مهارة الفحص did not work on its schedule'` - the Arabic title and the Arabic skill name with an English sentence between them, which is the shape the fault takes |
 
 The second pass of two of them is the part worth keeping. The first Ask mutation was red but on the wrong assertion: with
 the press removed, the leg read the line the *previous* leg had left on screen, found the word "kept" in it, and took it
@@ -3303,3 +3304,25 @@ on every push to every branch, and they publish what they said to `ci-strings-ev
 read by anyone. That workflow's own first run then went red on main, not because of a check: the publishing step had no
 write permission and the push was refused. Fixed in the commit after it, and written down here because a red on main is
 worth an explanation even when the explanation is a missing line in a workflow.
+
+## The tray is where a person meets Dastur when they are not looking
+
+Three notifications were English in every language: the notice that Dastur is still running, the timetable that could
+not be put back, and the run that failed while nobody was watching. The last one is the worst of them, because it
+carried the engine's English reason inside it.
+
+A notification in English on an Arabic machine is worse than an English panel, because the panel at least has Arabic
+around it saying whose program this is. So they come from one place now, in both languages, following the missed-run
+sentence that has been bilingual since its Arabic was approved. The Arabic failure sentence names the skill, says when it
+ran, and points at the window where the reason is, instead of putting an English paragraph inside an Arabic line; the
+English one keeps the reason.
+
+The proof writes a failure the way a scheduled run would, asks the window what it would tell the person, and reads the
+words: something said, the skill named, no English left in it on an Arabic window, and said only once. The skill it
+writes is named in Arabic on purpose - a Latin skill name is the person's own words, so anything else Latin left in the
+line is ours, and the check can tell the difference because it put the Arabic one there itself.
+
+The break for it took two attempts and the first one is worth recording: it did not compile, so the run went red at the
+build step rather than at the check. **Red for the wrong reason is worth nothing as a proof** - the second version forces
+the English sentence in the Arabic path and fails at the assertion that names the English, which is what the row above
+quotes.
