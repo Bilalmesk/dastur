@@ -2308,6 +2308,15 @@ group is gone. The publisher retries its push instead: each attempt starts again
 this run's files on top of it, and pushes. A red should mean a check failed, never that two green runs collided, and never
 that a run was quietly dropped for being third in a queue.
 
+And one more run was lost to a force push, which is the same fault wearing the other face. Every publish was a commit
+with no parent - the script fetched the branch and checked its files out, which leaves the commit unborn - so every push
+had to be forced, and a force push is never refused: it cannot tell "the branch has not moved" from "another run published
+in the second since I fetched". `395ca9d`'s publish job ended **success** at 00:09:59 and its `runs/395ca9d/` was gone
+from the branch minutes later, overwritten by a run that had fetched a moment too early. The commit now has the previous
+run as its parent, so the push is an ordinary one: it lands, or it is refused and the script starts again on top of
+whatever is there. Proved against a scratch repository with five publishes, two of them at the same moment: all five runs
+are on the branch, five commits deep, and every installer is still where its run left it.
+
 The publisher also did its git work in the directory it was handed, and with `KEEP_ROOT=1` - which is every `checks/**`
 run - the last thing it does is put the previous root back. So after a checks run published, that directory no longer held
 the installer the run had built: it held the last main one. The read-back then hashed the wrong file and went red with

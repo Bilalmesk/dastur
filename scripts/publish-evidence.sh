@@ -71,9 +71,15 @@ attempt_publish() {
     git config user.name "Bilal Meskine"
     git config user.email "Bilalmesk@users.noreply.github.com"
 
-    # Whatever the previous run left, so the last few runs survive this one.
+    # Whatever the previous run left, so the last few runs survive this one. reset, not checkout: a checkout leaves HEAD
+    # unborn, so the commit below would be a new root with no parent - which is why every publish used to need a force
+    # push, and a force push cannot tell a branch that has not moved from one that moved a second ago, so a run
+    # publishing at the same moment was silently dropped. With the previous commit as the parent, an ordinary push lands
+    # or is refused, and a refusal is retried on top of whatever is there now.
     git fetch -q --depth=1 "$url" "$branch" || true
-    git checkout -q FETCH_HEAD -- . 2>/dev/null || true
+    if git rev-parse -q --verify FETCH_HEAD >/dev/null 2>&1; then
+      git reset -q --hard FETCH_HEAD
+    fi
 
     mkdir -p "runs/$sha"
     cp -a "$stage/." "runs/$sha/"
@@ -145,7 +151,12 @@ PY
       failed) git commit -qm "evidence for ${sha}: the run FAILED; the newest run at the root, kept under runs/${sha}/" ;;
       *)      git commit -qm "evidence for ${sha}: the run ended as '${conclusion}'; kept under runs/${sha}/" ;;
     esac
-    git push -q "$url" "$branch:$branch" --force
+    # Not a force push. A force push is never refused, so it cannot tell the difference between "the branch has not
+    # moved" and "another run published in the second since this one fetched it" - and in the second case it silently
+    # drops that run's evidence, which is what happened to 395ca9d: its publish job ended success at 00:09:59 and its
+    # runs/395ca9d/ was gone from the branch a few minutes later. A plain push is refused in exactly that case, and the
+    # retry above starts again from the newer head, so both runs land.
+    git push -q "$url" "$branch:$branch"
   )
 }
 
