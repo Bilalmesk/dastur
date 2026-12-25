@@ -129,7 +129,7 @@ public sealed class HookRecorder : IDisposable
         // Nothing typed into Dastur's own window is part of the task. The name of the skill is typed in the bar while
         // the lesson is running, and without this those keystrokes became a step: replaying the skill would type its own
         // name into the window instead of doing the work. The same for a click on the Stop button.
-        if (code >= 0 && _running && !InOurOwnWindow())
+        if (code >= 0 && _running)
         {
             var info = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
             var isDown = wParam == (IntPtr)WM_KEYDOWN || wParam == (IntPtr)WM_SYSKEYDOWN;
@@ -249,7 +249,7 @@ public sealed class HookRecorder : IDisposable
 
     private IntPtr MouseProc(int code, IntPtr wParam, IntPtr lParam)
     {
-        if (code >= 0 && _running && wParam == (IntPtr)WM_LBUTTONUP && !InOurOwnWindow())
+        if (code >= 0 && _running && wParam == (IntPtr)WM_LBUTTONUP)
         {
             if (GetCursorPos(out var pt))
             {
