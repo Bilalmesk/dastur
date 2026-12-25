@@ -1,0 +1,106 @@
+installer: D:\a\dastur\dastur\dist\Dastur-Setup-0.1.0.exe (68.5 MB)
+installing silently
+the wizard drew after 375 ms and that is the picture taken
+the wizard was photographed: D:\a\_temp\setup-wizard.png
+installed: C:\Users\runneradmin\AppData\Local\Programs\Dastur\Dastur.exe
+  Dastur.exe present: True
+  ui\index.html present: True
+  ui\app.js present: True
+  ui\app.css present: True
+  cli\dastur.exe present: True
+reading Notepad's controls, so the sample skill can be written for the Notepad that is here
+waited 392 ms for Notepad's window to be there to read
+  window "Untitled - Notepad" (notepad, 1088)
+    Document name="Text Editor" id="15" class="Edit"
+    ScrollBar name="Vertical" id="NonClientVerticalScrollBar" class=""
+    Button name="Line up" id="UpButton" class=""
+    Button name="Line down" id="DownButton" class=""
+    ScrollBar name="Horizontal" id="NonClientHorizontalScrollBar" class=""
+    Button name="Column left" id="UpButton" class=""
+    Button name="Column right" id="DownButton" class=""
+    StatusBar name="Status Bar" id="1025" class="msctls_statusbar32"
+    Text name="  Ln 1, Col 1" id="" class=""
+    Text name=" 100%" id="" class=""
+    Text name=" Windows (CRLF)" id="" class=""
+    Text name=" UTF-8" id="" class=""
+    TitleBar name="" id="TitleBar" class=""
+    MenuBar name="System" id="SystemMenuBar" class=""
+    MenuItem name="System" id="" class=""
+    Button name="Minimize" id="Minimize-Restore" class=""
+    Button name="Maximize" id="Maximize-Restore" class=""
+    Button name="Close" id="Close" class=""
+    MenuBar name="Application" id="MenuBar" class=""
+    MenuItem name="File" id="" class=""
+    MenuItem name="Edit" id="" class=""
+    MenuItem name="Format" id="" class=""
+    MenuItem name="View" id="" class=""
+    MenuItem name="Help" id="" class=""
+desktop shortcut present: True
+installed from a setup run in Arabic, and the program it installed drew its page
+startup shortcut present: True
+startup shortcut points at: C:\Users\runneradmin\AppData\Local\Programs\Dastur\Dastur.exe
+what the person chose about starting with Windows
+waited 12162 ms for the first window after the install to draw
+with the shortcut as the installer leaves it and no choice written down: the shortcut is there, the choice written down is 'on', and this launch did 'recorded'
+waited 0 ms for the first window after the install to end
+waited 4085 ms for the window after the repair to draw
+after a repair put the shortcut back with the choice written as 'off': this launch did 'turn-off', the shortcut is gone
+waited 1 ms for the window after the repair to end
+waited 4017 ms for the window after the upgrade to draw
+after an upgrade lost the shortcut with the choice written as 'on': this launch did 'turn-on', the shortcut is back
+waited 0 ms for the window after the upgrade to end
+asked for 400x300, the window came out 964x660
+the floor holds: the window stops at 964x660 and is clean there
+asking the installed app to prove it draws
+the window's data took 34 ms with one run behind it and 76 ms with 20000, and the shelf drew both times
+a fault thrown on the window's thread was written to D:\a\_temp\crash-skills\dastur.log and the window drew anyway
+a history file with half a record in it was left in the library, and the window has to draw anyway
+the activity view drew and was photographed
+the ask view drew and was photographed
+the Arabic window drew and was photographed, with 1 card(s) in it
+with nothing asked for on an Arabic machine the window opened in 'ar' and drew its shelf
+a fresh library on an Arabic machine wrote 'مذكرة في المفكرة', which types 'ملاحظة بتاريخ {{today}}'
+the panel and the chosen card both name 'notepad note'
+rail labels in Arabic: rail 216px: المهارات w46/46 h21/21 row34 visible/clip | اسأل w27/27 h21/21 row34 visible/clip | السجل w36/36 h21/21 row34 visible/clip
+every rail label fits its box on one line in Arabic
+the language switch names where it goes in both modes: العربية in English, English in Arabic
+the panel's lines are Arabic: ok:3+2
+no Arabic string spells Ask or Dastur in Latin letters
+the Arabic window counts in bands: 1:خطوة واحدة|تحقّق واحد ; 2:خطوتان|تحقّقان ; 3:3 خطوات|3 تحقّقات ; 11:11 خطوة|11 تحقّقاً, and the shelf says 'مهارة واحدة'
+the audit calls the old panel head out in Arabic too ('span.dot.failed is 20 px off the line of the words beside it')
+nothing in the Arabic window is wider than its box and every mark sits on the line of its words
+tray menu: notepad note |  | Start with Windows |  | Open Dastur | Quit Dastur at 177x104, shown: True 
+selftest said: {"pageLoaded":true,"cards":1,"seeded":"","live":false,"trayIcon":"file","view":"skills","lang":"en","railAudit":"rail 216px: Skills w31/31 h20/20 row34 visible/clip | Ask w21/21 h20/20 row34 visible/clip | Activity w44/44 h20/20 row34 visible/clip","headerActionsEnd":"0","bands":"1:1 step|1 assertion ; 2:2 steps|2 assertions ; 3:3 steps|3 assertions ; 11:11 steps|11 assertions","addTile":"+ Teach another skill Show me a task once and it becomes a skill you can run, hotkey or schedule. / button","latinInArabic":"none","stepSentences":"bad:5:open notepad","panelEnglish":"not-arabic","stringsAudit":"bad:in Arabic only: stopRun | asked for and not in the table: stopRun","stringsAuditProbe":"caught","decisionLines":"0","decisionLineSays":"no decision line","panelRunSaid":"","panelRunWaitMs":-1,"panelChosen":"","panelLinesBeforeRun":"","panelRunStatus":"","stateMs":34,"crashLogged":false,"langButton":"العربية","addTileCards":"1","shelfSub":"1 skill","layoutAudit":"clean","layoutAuditProbe":"div#audit-probe-wide holds words 203 px outside its box; span.dot.failed is 10 px off the line of the words beside it","layoutAuditRestored":"clean","layoutAuditLooked":"body 621px, 86 boxes measured, probe 4","layoutAuditSeen":86,"layoutAuditProbeSeen":4,"layoutAuditOldHead":"span.dot.failed is 18 px off the line of the words beside it","layoutAuditRestoredHead":"clean","panelAgreesWithCard":"notepad note|notepad note","pageErrors":"none","viewFits":"fits","viewFitsProbe":"caught","pageErrorProbe":"caught","liveBadge":"","liveSteps":"","liveRunButtonHidden":"","windowWidth":964,"windowHeight":660,"screenWidth":1024,"screenHeight":720}
+the installed app drew its page, with 1 skill card(s) in it: 
+the tray icon is the program's own, from the file beside it
+the window opened at 964x660 on a 1024x720 screen
+the audit calls the old two-column panel head out ('span.dot.failed is 18 px off the line of the words beside it') and the head put back clean
+nothing in the window is wider than its box and every mark sits on the line of its words, in en
+the window counts in English: 1:1 step|1 assertion ; 2:2 steps|2 assertions ; 3:3 steps|3 assertions ; 11:11 steps|11 assertions, and the shelf says '1 skill'
+the page picture: D:\a\_temp\selftest.png (60975 bytes)
+shelf the installer wrote: C:\Users\runneradmin\AppData\Local\Dastur\skills
+  notepad-note.json
+the installer wrote 'notepad note' with 3 steps; its editor is Document #15
+running the shelf's own skill once, so the picture shows a shelf that has run
+  ok   0. launch notepad.exe  49 ms  launched
+  ok   1. wait WindowPresent notepad  51 ms  the window "notepad" appeared after 38 ms (2 checks, the longest taking 7 ms)
+  ok   2. type into Document "Text Editor" #15 .Edit in notepad  211 ms  typed 19 chars
+  ok   assert ProcessRunning("notepad")  notepad is running
+  ok   assert TextPresent("Note for {{today}}" on Document "Text Editor" #15 .Edit in notepad)  text present
+  decided 3. description (0.95): Document "Text Editor" #15 .Edit in notepad was found by its automation id, so it is the same control even though the screen is not the recorded one
+  VERIFIED in 430 ms
+that run ended with exit code 0
+deleting the library folder underneath the open window and putting it back
+watch check said: {"library":"D:\\a\\_temp\\watch-skills","cardsBefore":"1","goneAfterMs":305,"backAfterMs":303,"cardText":"back from the dead Not run yet 1 step \u00B7 1 assertion","backName":"back from the dead","ok":true}
+the shelf emptied after 305 ms and showed 'back from the dead' again after 303 ms
+running a skill whose one step cannot be found, and then the same skill by position
+the position check said: {"boundsFrom":"the control on screen","step":3,"bounds":"138,181 752x437","fileBounds":"138,181 752x437","fileNote":"no-identity","plainAfterMs":5423,"plainStatus":"failed","plainFailedAt":"type into Document \u0022NoSuchControl9f3\u0022 in notepad","plainReason":"\u0022notepad\u0022 is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (closest was Document \u0022Text Editor\u0022 #15 .Edit in notepad at 15 (needs 60))","pageFailedStep":"3","pageSteps":"3","positionButtons":"1","noteSaid":"\u0644\u0627 \u064A\u0639\u0637\u064A \u0647\u0630\u0627 \u0627\u0644\u0639\u0646\u0635\u0631 \u0648\u064A\u0646\u062F\u0648\u0632 \u0623\u064A \u0648\u0635\u0641 \u064A\u064F\u0647\u062A\u062F\u0649 \u0628\u0647\u060C \u0641\u0644\u0627 \u064A\u0645\u0643\u0646 \u0625\u064A\u062C\u0627\u062F\u0647 \u0628\u0627\u0644\u0627\u0633\u0645: \u0644\u0627 \u0633\u0628\u064A\u0644 \u0625\u0644\u0649 \u062A\u0634\u063A\u064A\u0644\u0647 \u0625\u0644\u0627 \u0641\u064A \u0645\u0648\u0636\u0639\u0647 \u0627\u0644\u0630\u064A \u0633\u064F\u062C\u0651\u0644 \u0641\u064A\u0647.","buttonSaid":"\u0634\u063A\u0651\u0644\u0647\u0627 \u0628\u0645\u0648\u0636\u0639\u0647\u0627","tableNote":"\u0644\u0627 \u064A\u0639\u0637\u064A \u0647\u0630\u0627 \u0627\u0644\u0639\u0646\u0635\u0631 \u0648\u064A\u0646\u062F\u0648\u0632 \u0623\u064A \u0648\u0635\u0641 \u064A\u064F\u0647\u062A\u062F\u0649 \u0628\u0647\u060C \u0641\u0644\u0627 \u064A\u0645\u0643\u0646 \u0625\u064A\u062C\u0627\u062F\u0647 \u0628\u0627\u0644\u0627\u0633\u0645: \u0644\u0627 \u0633\u0628\u064A\u0644 \u0625\u0644\u0649 \u062A\u0634\u063A\u064A\u0644\u0647 \u0625\u0644\u0627 \u0641\u064A \u0645\u0648\u0636\u0639\u0647 \u0627\u0644\u0630\u064A \u0633\u064F\u062C\u0651\u0644 \u0641\u064A\u0647.","tableButton":"\u0634\u063A\u0651\u0644\u0647\u0627 \u0628\u0645\u0648\u0636\u0639\u0647\u0627","positionAfterMs":5431,"positionStatus":"verified","positionFailedAt":"","positionFallback":"\u0022notepad\u0022 is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (closest was Document \u0022Text Editor\u0022 #15 .Edit in notepad at 15 (needs 60)); ran at the position it was recorded at, because that was asked for","positionReason":"","positionDecisions":"\u0022notepad\u0022 is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (closest was Document \u0022Text Editor\u0022 #15 .Edit in notepad at 15 (needs 60)); ran at the position it was recorded at, because that was asked for","positionSteps":3,"ok":true}
+the panel says 'لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.' under that step and offers 'شغّلها بموضعها'
+the position it fell back to was 138,181 752x437, from the control on screen
+the step that cannot be found stopped the first run at step 3 ('type into Document "NoSuchControl9f3" in notepad'), the panel offered 1 position button(s), and the second run ran it by position: '"notepad" is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (closest was Document "Text Editor" #15 .Edit in notepad at 15 (needs 60)); ran at the position it was recorded at, because that was asked for'
+asking the installed app to photograph a run in progress
+live selftest said: {"pageLoaded":true,"cards":1,"seeded":"","live":true,"trayIcon":"file","view":"skills","lang":"en","railAudit":"rail 216px: Skills w31/31 h20/20 row34 visible/clip | Ask w21/21 h20/20 row34 visible/clip | Activity w44/44 h20/20 row34 visible/clip","headerActionsEnd":"0","bands":"1:1 step|1 assertion ; 2:2 steps|2 assertions ; 3:3 steps|3 assertions ; 11:11 steps|11 assertions","addTile":"+ Teach another skill Show me a task once and it becomes a skill you can run, hotkey or schedule. / button","latinInArabic":"none","stepSentences":"bad:5:open notepad","panelEnglish":"not-arabic","stringsAudit":"bad:in Arabic only: stopRun | asked for and not in the table: stopRun","stringsAuditProbe":"caught","decisionLines":"1","decisionLineSays":"3 · description · 95%","panelRunSaid":"","panelRunWaitMs":-1,"panelChosen":"","panelLinesBeforeRun":"","panelRunStatus":"","stateMs":58,"crashLogged":false,"langButton":"العربية","addTileCards":"1","shelfSub":"1 skill","layoutAudit":"clean","layoutAuditProbe":"div#audit-probe-wide holds words 203 px outside its box; span.dot.failed is 10 px off the line of the words beside it","layoutAuditRestored":"clean","layoutAuditLooked":"body 621px, 111 boxes measured, probe 4","layoutAuditSeen":111,"layoutAuditProbeSeen":4,"layoutAuditOldHead":"span.dot.failed is 18 px off the line of the words beside it","layoutAuditRestoredHead":"clean","panelAgreesWithCard":"notepad note|notepad note","pageErrors":"none","viewFits":"fits","viewFitsProbe":"caught","pageErrorProbe":"caught","liveBadge":"Running...","liveSteps":"3","liveRunButtonHidden":"true","windowWidth":964,"windowHeight":660,"screenWidth":1024,"screenHeight":720}
+nothing in the running window is out of place either: body 621px, 111 boxes measured, probe 4
+FAILED: the English window asked its strings table for something it does not have, or for almost nothing: 'bad:in Arabic only: stopRun | asked for and not in the table: stopRun'
+at <ScriptBlock>, D:\a\_temp\9d34fe0f-3b65-40b0-a8ef-b2c23fa48402.ps1: line 743
+at <ScriptBlock>, <No file>: line 1
