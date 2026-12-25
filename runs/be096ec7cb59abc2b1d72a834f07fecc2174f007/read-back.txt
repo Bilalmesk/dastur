@@ -1,0 +1,1 @@
+passed: check-published: ci-installer-evidence holds runs/be096ec7cb59abc2b1d72a834f07fecc2174f007/run.json for be096ec7cb59abc2b1d72a834f07fecc2174f007; the root says the newest run ended as 'failed @ be096ec (checks/gone-english)'
