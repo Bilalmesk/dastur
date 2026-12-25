@@ -10,9 +10,7 @@ const strings = {
     // built from these two names rather than typed with the other language's spelling, so a new sentence cannot land in
     // the wrong form.
     ask: "Ask",
-    featureAsk: "Ask",
     activity: "Activity",
-    settings: "Settings",
     openLibrary: "Open the folder",
     verified: "Verified",
     healed: "Verified, healed",
@@ -190,9 +188,7 @@ const strings = {
     find: "ابحث عن مهارة",
     skills: "المهارات",
     ask: "اسأل",
-    featureAsk: "اسأل",
     activity: "السجل",
-    settings: "الإعدادات",
     openLibrary: "افتح المجلد",
     verified: "تم التحقق",
     healed: "تم التحقق بعد إصلاح",

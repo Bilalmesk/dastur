@@ -3270,3 +3270,27 @@ rather than at "the note is not the sentence the table holds". The assertion tha
 is proved separately, by `checks/position-hardcoded-note`, which puts an Arabic sentence written in the page where the
 table's sentence belongs - and that one failed exactly where it should: the line was Arabic, it had no English in it,
 and only the "is this the table's sentence" assertion could tell the difference.
+
+## The sweep that said 28 and meant 2
+
+The five states were found one at a time, by driving them. The same fault can be seen from the other end - a key in the
+tables that nothing asks for - so there is a check for that too, and its first version reported **28** dead keys. Twenty
+six of those were its own blindness: the page asks for most sentences through `L.key`, the table picked by language, and
+the first pass only knew `t().key`. It was caught by reading the list rather than the count, which is the third time in
+one day that a check was more likely to be wrong than the program.
+
+It now answers three questions, because they are three different faults:
+
+- **Can anything reach this key?** A property access by that name anywhere in the page, a literal, or a token the
+  program can produce. The two keys it found are gone: `featureAsk` was a duplicate of `ask` that was never wired, and
+  `settings` outlived the view it belonged to when the rail stopped offering what is not built. Neither was a wording
+  question, so neither belonged in a table - and a translated sentence nobody can reach is not harmless, it is a
+  sentence somebody will later believe is on screen.
+- **Does the page ask for a sentence no table holds?** Answered strictly, by name only, because the broad set includes
+  every property the page touches. This is the direction that reaches a person: they see the raw token.
+- **Does the program send a code no table knows?** The note codes, reason codes and tokens the app hands the page. The
+  page shows the raw token for an unknown one.
+
+It reads 156 keys, has a floor of 140 so a table that lost its keys cannot pass trivially, prints how many it read and
+how many it found in each direction, and fails naming the keys rather than only counting them. It runs in the linux job,
+so it fails in the first minute of a run instead of the twentieth.
