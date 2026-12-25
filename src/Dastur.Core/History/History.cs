@@ -42,6 +42,12 @@ public sealed class RunRecord
     public string Trigger { get; set; } = "manual";
     public string? FailedAt { get; set; }
     public string? Reason { get; set; }
+
+    /// <summary>
+    /// The same reason as a token, so the window can say it in the language it is in. Absent on every record written
+    /// before tokens existed, which is why the sentence above is still what the window falls back to.
+    /// </summary>
+    public string? ReasonCode { get; set; }
     public List<StepRecord> Steps { get; set; } = new();
     public List<AssertionOutcome> Assertions { get; set; } = new();
     public List<HealRecord> Healing { get; set; } = new();
@@ -133,6 +139,7 @@ public sealed class SkillHistory
             Trigger = trigger,
             FailedAt = result.FailedAt,
             Reason = result.Reason,
+            ReasonCode = result.ReasonCode,
             Steps = result.Steps.Select(s => new StepRecord
             {
                 Index = s.Index,

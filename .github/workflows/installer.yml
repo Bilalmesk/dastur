@@ -1365,6 +1365,37 @@ jobs:
             }
             Say "a lesson that recorded nothing said '$($refuseJson.said)' in the Arabic window and left the shelf at $($refuseJson.shelfAfter) card(s)"
 
+            # The third state: a run ended by its ceiling. Its reason was a sentence the engine built in English ("it
+            # stopped responding after 150 ms, before it finished its first step"), which is what an Arabic window
+            # printed. The record now carries a token and the card is read against the window's own table.
+            Say "ending a run with a ceiling no run can meet, in the Arabic window"
+            $ceiling = Join-Path $env:RUNNER_TEMP "selftest-ceiling"
+            Remove-Item "$ceiling.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfceiling", $ceiling, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(220)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$ceiling.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$ceiling.json")) { throw "the app never wrote its ceiling report" }
+            $ceilingSaid = Get-Content "$ceiling.json" -Raw
+            Say "the window with a run ended by its ceiling said: $ceilingSaid"
+            $ceilingJson = $ceilingSaid | ConvertFrom-Json
+            if (-not $ceilingJson.ok) { throw "the ceiling check did not finish: $($ceilingJson.error)" }
+            if ($ceilingJson.recordReasonCode -ne "ceiling") {
+              throw "the run ended by its ceiling was not recorded as that state ('$($ceilingJson.recordReasonCode)'), so the card had nothing of its own to say: '$($ceilingJson.recordReason)'"
+            }
+            if (-not $ceilingJson.saysSomethingNew) {
+              throw "the card said nothing new after a run was ended by its ceiling: it said '$($ceilingJson.said)' and before the run it said '$($ceilingJson.lineBefore)'"
+            }
+            if ($ceilingJson.englishInSaid) {
+              throw "the line about a run ended by its ceiling still carries English ('$($ceilingJson.englishInSaid)'): '$($ceilingJson.said)'"
+            }
+            if (-not $ceilingJson.tableSentenceIsArabic) {
+              throw "the window's sentence for a run ended by its ceiling is not Arabic: '$($ceilingJson.tableSentence)'"
+            }
+            if (-not $ceilingJson.saysTheTablesSentence) {
+              throw "the card does not say the sentence the window's table holds for a run ended by its ceiling: it said '$($ceilingJson.said)' and the table holds '$($ceilingJson.tableSentence)'"
+            }
+            Say "a run ended by its ceiling said '$($ceilingJson.said)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.

@@ -196,6 +196,8 @@ public sealed class MainForm : Form
     private bool _askDone;
     private bool _refuseDone;
     private readonly string? _refuseTo;
+    private bool _ceilingDone;
+    private readonly string? _ceilingTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -203,7 +205,7 @@ public sealed class MainForm : Form
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
-        string? refuseTo = null)
+        string? refuseTo = null, string? ceilingTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -220,6 +222,7 @@ public sealed class MainForm : Form
             machineLang ?? System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
         _teachTo = teachTo;
         _refuseTo = refuseTo;
+        _ceilingTo = ceilingTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -821,6 +824,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_ceilingTo is not null && !_ceilingDone)
+                {
+                    _ceilingDone = true;
+                    var ceilingTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    ceilingTimer.Tick += async (_, _) =>
+                    {
+                        ceilingTimer.Stop();
+                        ceilingTimer.Dispose();
+                        await ProveCeilingAsync(_ceilingTo);
+                    };
+                    ceilingTimer.Start();
                 }
 
                 if (_refuseTo is not null && !_refuseDone)
@@ -2390,6 +2406,120 @@ public sealed class MainForm : Form
     /// The input is synthesised with SendInput, which is what a hand produces as far as the hook can tell; the run
     /// after it is the proof that what was recorded is a skill and not a list of events.
     /// </summary>
+    /// <summary>
+    /// A run ended by its ceiling has to say so in the window's own language. The record has carried the reason as an
+    /// English sentence - "it stopped responding after 150 ms, before it finished its first step" - which is what an
+    /// Arabic window printed. This seeds a skill that cannot finish inside a ceiling, runs it the way the window runs
+    /// it, and reads the line the card leaves against the window's own table.
+    /// </summary>
+    private async Task ProveCeilingAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var id = "ceiling-check";
+            _library.Save(new Dastur.Core.Model.Skill
+            {
+                Id = id,
+                Name = "a run that never comes back",
+                Steps =
+                {
+                    new Dastur.Core.Model.Step
+                    {
+                        Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                        Wait = new Dastur.Core.Model.WaitFor
+                        {
+                            Kind = Dastur.Core.Model.WaitKind.WindowPresent,
+                            Value = "no-such-window-for-the-ceiling",
+                        },
+                        TimeoutMs = 30_000,
+                    },
+                },
+                Assertions =
+                {
+                    new Dastur.Core.Model.Assertion
+                    {
+                        Kind = Dastur.Core.Model.AssertionKind.WindowPresent,
+                        Value = "no-such-window-for-the-ceiling",
+                    },
+                },
+            });
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            await WaitForPage("String(document.querySelectorAll('.card').length)", v => v.Trim('"') is not ("0" or "-1"), 10_000);
+
+            // The card this check runs has to be the one the panel shows, and the line before the run has to be read:
+            // the answer must be a line this run left, not the previous one still on screen.
+            var name = JsonSerializer.Serialize("a run that never comes back");
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                " const c = cards.find((x) => (x.innerText || '').includes(" + name + "));" +
+                " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+            await Task.Delay(600);
+            var before = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.querySelector('.card.sel .why')||{}).textContent || ''"), 300);
+            report["lineBefore"] = before;
+
+            // A ceiling no run can meet: the step waits thirty seconds, the ceiling ends it in a fraction of one.
+            var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+            RunSkill(id, "app", 150);
+            var waited = 0;
+            Dastur.Core.History.RunRecord? record = null;
+            while (waited < 90_000)
+            {
+                await Task.Delay(500);
+                waited += 500;
+                record = history.Read(id).LastOrDefault(r => r.TimedOut);
+                if (record is not null) break;
+            }
+            report["recordWaitedMs"] = waited;
+            report["recordStatus"] = record?.Status ?? "";
+            report["recordReasonCode"] = record?.ReasonCode ?? "";
+            report["recordReason"] = Trim(record?.Reason ?? "", 300);
+
+            var said = before;
+            var forPage = 0;
+            while (forPage < 30_000)
+            {
+                await Task.Delay(500);
+                forPage += 500;
+                said = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.querySelector('.card.sel .why')||{}).textContent || ''"), 300);
+                if (said != before && said.Trim().Length > 0) break;
+            }
+            report["cardWaitedMs"] = forPage;
+            report["said"] = said;
+            report["saysSomethingNew"] = said != before && said.Trim().Length > 0;
+
+            // The sentence the window's own table holds, read from the window rather than typed here.
+            var wanted = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(typeof t === 'function' ? (t()['ceiling'] || '') : '')"), 300);
+            report["tableSentence"] = wanted;
+            report["tableSentenceIsArabic"] = System.Text.RegularExpressions.Regex.IsMatch(wanted, "[\u0600-\u06FF]");
+            report["saysTheTablesSentence"] = wanted.Length > 0 && said.Contains(wanted, StringComparison.Ordinal);
+            report["englishInSaid"] = string.Join(",", System.Text.RegularExpressions.Regex
+                .Matches(said, "[A-Za-z]{3,}").Select(m => m.Value).Distinct());
+
+            try { _library.Delete(id); } catch { }
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        report["waits"] = Waits();
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Quit();
+    }
+
     /// <summary>
     /// A lesson that records nothing has to say so in the window's own language. This starts a lesson, does nothing at
     /// all, stops it, and reads the line the window leaves: the shelf must be unchanged, the line must be the sentence

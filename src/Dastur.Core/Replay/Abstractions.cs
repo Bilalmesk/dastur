@@ -192,6 +192,12 @@ public sealed class RunResult
     public int? FailedStep { get; init; }
     public string? FailedAt { get; init; }
     public string? Reason { get; init; }
+
+    /// <summary>
+    /// Why the run ended, as a token the window says in the language it is in - "ceiling" when the run was ended by
+    /// its ceiling. The sentence above stays for a log, a bug report and a record written before this existed.
+    /// </summary>
+    public string? ReasonCode { get; init; }
     public long TotalMs { get; init; }
     public List<StepOutcome> Steps { get; init; } = new();
     public List<AssertionOutcome> Assertions { get; init; } = new();

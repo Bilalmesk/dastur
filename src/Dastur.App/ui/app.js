@@ -37,6 +37,7 @@ const strings = {
     "target has no automation id, name or class; replay needs coordinates for this step":
       "This control tells Windows nothing about itself, so it cannot be found by name: it can only be replayed where it was recorded.",
     "nothing-recorded": "Nothing was recorded. Do the task once in the window you are working in, then stop the lesson.",
+    ceiling: "The run was ended because it stopped responding: a step never came back. The steps below show where it was.",
     noDecisionsNeeded: "Nothing had to be decided: every step did what the skill says.",
     none: "Nothing on the shelf yet.",
     teachHint: "Show me a task once and it becomes a skill you can run, hotkey or schedule.",
@@ -211,6 +212,7 @@ const strings = {
     "target has no automation id, name or class; replay needs coordinates for this step":
       "لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.",
     "nothing-recorded": "لم يُسجَّل شيء. نفّذ المهمة مرة واحدة في النافذة التي تعمل عليها، ثم أوقف التسجيل.",
+    ceiling: "أُنهي التشغيل لأنه توقّف عن الاستجابة: خطوة لم تُكمل عملها. الخطوات أدناه تُبيّن أين توقّف.",
     noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
     none: "لا توجد مهارات بعد.",
     teachHint: "أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.",
@@ -361,6 +363,11 @@ let runningId = null;
 // is the audit for that, and it runs on the screens the checks actually draw.
 const askedKeys = new Set();
 const missingKeys = new Set();
+// Why a run ended, in the window's language: the record's token if the table has it, the sentence it carries
+// otherwise. A record written before tokens existed has only the sentence, and a token the table never learned is
+// shown as it is rather than swallowed - the audit is what catches those.
+const whyOf = (x) => (x && x.reasonCode && t()[x.reasonCode]) || (x && x.reason) || "";
+
 const t = () => new Proxy(strings[lang], {
   get(table, key) {
     if (typeof key === "string") {
@@ -666,7 +673,7 @@ function card(skill, index) {
     : skill.ms > 0
       ? `${esc(when(skill.lastRunAt))} · <span class="num ltr">${skill.ms} ms</span>`
       : esc(when(skill.lastRunAt));
-  const why = skill.status === "failed" && skill.reason ? `<div class="why">${esc(skill.reason)}</div>` : "";
+  const why = skill.status === "failed" && whyOf(skill) ? `<div class="why">${esc(whyOf(skill))}</div>` : "";
   // Reachable without a mouse: the shelf is the whole app for someone who does not use one.
   return `<div class="card ${index === selected ? "sel" : ""}" data-i="${index}" data-run="${esc(skill.lastRunId || "")}" tabindex="0" role="button">
     <div class="top">
@@ -704,7 +711,7 @@ function panel(skill) {
   // neither of them.
   verdict.innerHTML = `<div class="line"><span class="dot ${skill.status}"></span><span>${
     skill.status === "never" ? esc(t().notRun) : `${esc(t().verdict(skill.status, skill.ms))} · ${esc(t().assertions(skill.assertions))}`
-  }</span></div>${skill.status === "failed" && skill.reason ? `<div class="why">${esc(skill.reason)}</div>` : ""}`;
+  }</span></div>${skill.status === "failed" && whyOf(skill) ? `<div class="why">${esc(whyOf(skill))}</div>` : ""}`;
 
   // A step that stopped the run is marked, and the step that stopped it says what it was called with: the control it
   // resolved and the value it used. The step's own description above says what was asked for; this is what answered,
@@ -1089,7 +1096,7 @@ function renderRuns() {
       <span class="what">
         <b>${esc(r.skillName)}</b>
         <small>${esc(r.at)}${r.trigger && t().triggers[r.trigger] ? " · " + esc(t().triggers[r.trigger]) : ""}</small>
-        ${r.status === "failed" && r.reason ? `<div class="why">${esc(r.reason)}</div>` : ""}
+        ${r.status === "failed" && whyOf(r) ? `<div class="why">${esc(whyOf(r))}</div>` : ""}
       </span>
       <span class="verdict2">${esc(r.text)}${r.ms > 0 ? ` · <span class="ltr">${r.ms} ms</span>` : ""}</span>
       ${steps ? `<div class="runsteps" hidden>${steps}</div>` : ""}

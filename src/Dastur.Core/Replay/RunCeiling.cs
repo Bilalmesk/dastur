@@ -68,7 +68,10 @@ public static class RunCeiling
         var screen = List(open);
         if (screen is not null) what += $". {screen} were open at the time";
 
-        return new RunResult { Verified = false, TimedOut = true, Reason = what, TotalMs = ceilingMs };
+        return new RunResult
+        {
+            Verified = false, TimedOut = true, ReasonCode = "ceiling", Reason = what, TotalMs = ceilingMs,
+        };
     }
 
     private static RunResult Crashed(string message) => new()
