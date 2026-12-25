@@ -1,0 +1,1 @@
+passed: check-published: ci-installer-evidence holds runs/36ccdfa1c8368269b07f6babaa666b3f3673acaf/run.json for 36ccdfa1c8368269b07f6babaa666b3f3673acaf; the root says the newest run ended as 'failed @ 36ccdfa (main)'
