@@ -140,9 +140,7 @@ public sealed class UiBridge
                     // middle of an Arabic panel with its Arabic already sitting in the table, unused.
                     // A token, or the sentence a skill recorded before tokens existed still carries: the page looks a
                     // token up in its table and shows anything it does not know as it is, so an old skill is not worse off.
-                    note = s.NoteCode is { Length: > 0 }
-                        ? s.NoteCode
-                        : s.Destructive ? "changes" : s.Healed is { Count: > 0 } ? "repaired" : s.Note ?? "",
+                    note = s.Note ?? "",
                     state = s.Healed is { Count: > 0 } ? "heal" : "ok",
                     // Zero for a step the last run never reached, and the page draws nothing for it.
                     ms = RunTiming.ByStep(last).TryGetValue(s.Index, out var ms) ? ms : 0,
