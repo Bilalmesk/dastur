@@ -4566,9 +4566,18 @@ public sealed class MainForm : Form
                     step.Target.AutomationId = "";
                     step.Target.ClassName = "";
                     step.Target.Name = "NoSuchControl9f3";
+                    // The token the compiler writes for a control like this one. The sample the installer seeds was not
+                    // compiled from a recording, so it carries none; the fixture has to have the shape a compiled skill
+                    // has, or the panel has nothing to say and this checks the fixture instead of the window.
+                    step.NoteCode = "no-identity";
                     report["step"] = step.Index + 1;
                     report["bounds"] = bounds.ToString();
                     _library.Save(copy);
+                    // Read back what was written, not what was in hand: the run reads the file, and a position that did
+                    // not survive the write is the difference between "the switch does nothing" and "the file lost it".
+                    var writtenStep = _library.Load(id).Steps.FirstOrDefault(x => x.Index == step.Index);
+                    report["fileBounds"] = writtenStep?.Target?.LastBounds?.ToString() ?? "none";
+                    report["fileNote"] = writtenStep?.NoteCode ?? "none";
                     Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
                     await WaitForPage("String(document.querySelectorAll('.card').length)", v => v.Trim('"') is not ("0" or "1" or "-1"), 10_000);
 
@@ -4589,6 +4598,13 @@ public sealed class MainForm : Form
                     // written - so the panel is waited for rather than read the instant the run ends.
                     await WaitForPage("String(document.querySelectorAll('.panel .step.failed').length)",
                         v => v.Trim('"') != "0", 15_000);
+                    // What the page was handed, and what it drew: a button that is missing can be the bridge not saying
+                    // which step failed, or the page not drawing it, and those are different repairs.
+                    report["pageFailedStep"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const s = (state.skills || []).find((x) => x.id === 'position-check');" +
+                        " return s ? String(s.failedStep) : 'not in the state'; })()"), 20);
+                    report["pageSteps"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "String(document.querySelectorAll('.panel .step').length)"), 10);
                     report["positionButtons"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                         "String(document.querySelectorAll('.panel .position').length)"), 10);
                     // What the panel says about that step, and what the button says: a token the window cannot say would
@@ -4613,6 +4629,8 @@ public sealed class MainForm : Form
                     // it was recorded are the same green otherwise.
                     var fallback = second?.Decisions?.FirstOrDefault(d => (d.Reason ?? "").Contains("coordinate fallback", StringComparison.OrdinalIgnoreCase));
                     report["positionFallback"] = fallback is null ? "no decision says it ran by position" : fallback.Reason;
+                    report["positionReason"] = Trim(second?.Reason ?? "", 240);
+                    report["positionDecisions"] = Trim(string.Join(" | ", second?.Decisions?.Select(d => d.Reason ?? "") ?? Array.Empty<string>()), 300);
                     report["positionSteps"] = second?.Steps?.Count ?? 0;
                     report["ok"] = true;
                 }

@@ -33,6 +33,29 @@ public class CompilerTests
         Assert.Equal(1146, step.Target.LastBounds!.X);
     }
 
+    /// <summary>
+    /// A control Windows can tell nothing about: no automation id, no name, no class. The compiler says so on the step,
+    /// twice - the sentence a log and an old reader want, and the token the window says in the window's language. The
+    /// token is the one that matters here: without it the Arabic panel had no way to say this in Arabic and showed the
+    /// engine's English sentence instead.
+    /// </summary>
+    [Fact]
+    public void A_control_with_nothing_to_find_it_by_carries_a_token_the_window_can_say()
+    {
+        var window = new WindowInfo { Process = "app", Title = "Note", Bounds = new Bounds { X = 0, Y = 0, Width = 800, Height = 600 } };
+        var anonymous = new ElementTarget { ControlType = "Pane", Process = "app" };
+        anonymous.LastBounds = new Bounds { X = 40, Y = 40, Width = 100, Height = 30 };
+
+        var skill = new SkillCompiler().Compile(Rec(
+            new RecordedEvent { TsMs = 0, Kind = EventKind.WindowFocus, Window = window },
+            new RecordedEvent { TsMs = 10, Kind = EventKind.Click, Element = anonymous, Window = window }),
+            new CompileOptions { Name = "click the anonymous pane" });
+
+        var step = skill.Steps.First(s => s.Target is not null && s.Kind != StepKind.Launch && s.Kind != StepKind.Wait);
+        Assert.Equal("no-identity", step.NoteCode);
+        Assert.Contains("no automation id", step.Note ?? "");
+    }
+
     private static Recording Rec(params RecordedEvent[] events) => new()
     {
         Machine = "m",
