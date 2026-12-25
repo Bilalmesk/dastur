@@ -70,7 +70,7 @@ public static class RunCeiling
 
         return new RunResult
         {
-            Verified = false, TimedOut = true, ReasonCode = "ceiling", Reason = what, TotalMs = ceilingMs,
+            Verified = false, TimedOut = true, Reason = what, TotalMs = ceilingMs,
         };
     }
 
