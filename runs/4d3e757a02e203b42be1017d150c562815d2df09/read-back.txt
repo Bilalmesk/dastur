@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/4d3e757a02e203b42be1017d150c562815d2df09/run.json for 4d3e757a02e203b42be1017d150c562815d2df09; the root says the newest run ended as 'passed @ 4d3e757 (checks/dead-string)'
