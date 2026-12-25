@@ -1,0 +1,21 @@
+Dastur installer
+
+file:    artifacts_installer-evidence_dastur_dastur_dist_Dastur-Setup-0.1.0.exe
+size:    71825750 bytes
+sha256:  f862c9781db89e0b71a222c63648169a3ccda2f9dea59a10cd3f7b9692f92c0e
+commit:  2ebe81922992deaa7dd4dd09751da5969d3946e1
+run:     https://github.com/Bilalmesk/dastur/actions/runs/51778061730
+pinned:  runs/2ebe81922992deaa7dd4dd09751da5969d3946e1/artifacts_installer-evidence_dastur_dastur_dist_Dastur-Setup-0.1.0.exe
+
+To check the file you downloaded, in the folder holding it:
+    sha256sum -c artifacts_installer-evidence_dastur_dastur_dist_Dastur-Setup-0.1.0.exe.sha256
+or, on Windows PowerShell:
+    (Get-FileHash artifacts_installer-evidence_dastur_dastur_dist_Dastur-Setup-0.1.0.exe -Algorithm SHA256).Hash
+
+Why this address can be trusted: this branch is written only by the installer workflow, and only a run
+on main or a tag may put a build at the root. A run on a checks/** branch is the program deliberately
+broken to prove that a check can fail; it publishes under its own commit and leaves the root alone. So
+the root always holds a build of main. The copy under runs/<commit>/ is written once and never changes,
+which is why a link handed to someone points there: the root moves with every run.
+
+This file is written by the workflow, never by hand.
