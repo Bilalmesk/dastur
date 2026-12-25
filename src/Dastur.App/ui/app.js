@@ -680,13 +680,7 @@ function panel(skill) {
 
   // The head of the line is what happened to the step; the sentence under it says why. Laid out as one block so the
   // tick stays beside the head instead of floating between two wrapped lines.
-  const decisions = (skill.decisions || []).map((d) => `<li class="decision">
-      <span class="tick">•</span>
-      <div class="d">
-        <span class="says"><span class="num ltr">${d.step}</span> · ${esc(t().ruleName(d.rule))} · <span class="num ltr">${Math.round(d.confidence * 100)}%</span>${d.learned ? " · " + esc(t().learnedTitle.toLowerCase()) : ""}</span>
-        <small>${whySaid(d)}</small>
-      </div></li>`).join("");
-
+  const decisions = [];
   const learned = (skill.learned || []).map((l) => `<li class="decision">
       <span class="tick heal">✦</span>
       <div class="d">
