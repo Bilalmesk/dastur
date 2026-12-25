@@ -28,6 +28,9 @@ on:
       # The installer seeds a shelf with the sample skill, so a change to it is a change to what a new install
       # shows and runs.
       - 'samples/**'
+      # The scripts this job runs are part of what it proves. A change to the publisher went in without a run for
+      # exactly this reason, and the first time it was exercised was the next code push rather than the change itself.
+      - 'scripts/**'
       - '.github/workflows/installer.yml'
 
 permissions:

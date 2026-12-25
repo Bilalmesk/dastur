@@ -2134,6 +2134,9 @@ what the check said. The installer job runs on those branches for exactly this r
 | the sentence about the last library taken away after it was set, before the page is told (`checks/note`) | `a library with no settings of its own said nothing about the one opened before it` - and the line above it, `note '' hidden=true`, shows the sentence was set and then lost |
 | a judged due time never recorded, so the warning repeats (`checks/once`) | `the same missed run was said again on the next look: 'missed-probe did not run at 17:00 today...'` |
 | nothing (main) | green: `the Arabic window found 1 missed run(s), held 1 for review, said 0` and `the same timetable after Windows ran it: judged 1, found 0, said 0` |
+| one Arabic rule name put back in English in the table (`checks/panel-ar-name`) | `the panel under the finished run in the Arabic window is not in Arabic, or was not measured: bad:1:3 · description · 95%` |
+| the panel draws no decision line, while the run still verifies (`checks/panel-ar-count`) | `the panel under the finished run in the Arabic window was read for 0 decision line(s), so nothing there says the five rule names are in Arabic: 'ok:2+0' - what the run left was 'تم التحقق | no decision line'` |
+| the wait for the run's record removed, so the panel is read while the run is going (`checks/panel-ar-status`) | `the run this check started in the Arabic window ended as 'no run recorded', so the panel has no finished run to read: 'تم التحقق | 3 · الوصف · 95%'` - and the card badge in that same line says the run did verify, so the check was reading before the record was written, which is the fault it names |
 
 The second pass of two of them is the part worth keeping. The first Ask mutation was red but on the wrong assertion: with
 the press removed, the leg read the line the *previous* leg had left on screen, found the word "kept" in it, and took it
@@ -2146,6 +2149,13 @@ breaking the program, not by reading the check.
 The last two were broken with the symptom made to appear *after* something else had already said something, because that
 is the shape that fooled two checks: a check that reads the last thing on screen reads its neighbour's line. Both caught
 it - the note check on the sentence that was set and then lost, the once check on the second look speaking again.
+
+The three Arabic panel rows each needed a second attempt, and the reasons are worth more than the rows. The first run of
+the English-name break never reached its own check: the live Arabic window is checked for the same leak and caught it
+first, so the stronger read was moved before the live one. The first count break and the first status break both failed on
+a run that had died for a missing parameter rather than on the fault they name, which is why the check now reads the run's
+own record first and says which of the two it is looking at. And the first English-name run's evidence was lost outright
+by the force push described above, which is how that fault was found at all.
 
 One check is not broken this way and is named rather than left out: the installer's own startup shortcut. Breaking it
 means editing the MSI, and a mutation that edits the MSI cannot be told apart from a broken build - the thing being
