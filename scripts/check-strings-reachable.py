@@ -54,8 +54,12 @@ def main():
     # "Can anything reach this key?" is answered generously: a property access by that name anywhere in the page, a
     # literal, or a token the program can produce. The table definitions themselves use "key:", which none of these
     # match.
-    any_use = set(re.findall(r"\.([A-Za-z0-9_]+)\b", text))
-    any_use |= set(re.findall(r"['\"]([A-Za-z0-9_-]+)['\"]", text))
+    # The tables themselves are taken out first. A key whose name has a hyphen is quoted where it is defined, and a
+    # search that does not remove the definitions counts every such key as used by the line that defines it - which is
+    # how a dead key could hide simply by being spelled with a hyphen.
+    outside = re.sub(r"const strings = \{.*?\n\};", "", text, flags=re.S)
+    any_use = set(re.findall(r"\.([A-Za-z0-9_]+)\b", outside))
+    any_use |= set(re.findall(r"['\"]([A-Za-z0-9_-]+)['\"]", outside))
     # "Does the page ask for a sentence that is not there?" is answered strictly, because the broad set includes every
     # property the page touches (.length, .textContent) and a key is only missing if the page asked the table for it by
     # name: t().key, t()['key'], L.key, or a data-t attribute in the markup.
@@ -94,7 +98,7 @@ def main():
             source = path.read_text(encoding="utf-8")
         except Exception:
             continue
-        for m in re.finditer(r'(?:NoteCode|ReasonCode|reasonCode)\s*=\s*"([^"]+)"', source):
+        for m in re.finditer(r'(?:NoteCode|ReasonCode|reasonCode|Code)\s*=\s*"([^"]+)"', source):
             codes.add(m.group(1))
     unknown_codes = sorted(codes - en)
     if listing:

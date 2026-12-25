@@ -5080,6 +5080,50 @@ public sealed class MainForm : Form
                     report["tableButton"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                         "(typeof t === 'function' ? (t()['runByPosition'] || '') : '')"), 60);
 
+                    // The reason under the red verdict, which is the sentence a person reads when a step cannot find
+                    // its control. It is built by the page from the record's code and parameters: our numbers formatted
+                    // here, the target's words kept as they came and marked as their own direction. What this reads is
+                    // the line on the screen, and the same line rendered from the record by the page's own table, so a
+                    // sentence written anywhere else cannot pass as the table's.
+                    var whySaid = await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => {" +
+                        " const s = (state.skills || []).find((x) => x.id === 'position-check');" +
+                        " const r = (s && s.reasonArgs) || null;" +
+                        " const f = (typeof t === 'function') ? t()['control-not-visible'] : null;" +
+                        " const expected = (typeof f === 'function' && r) ? f(r) : '';" +
+                        " const el = document.querySelector('.card.sel .why') || document.querySelector('.panel .why');" +
+                        " const html = el ? el.innerHTML : '';" +
+                        " const text = el ? el.textContent : '';" +
+                        " const outside = html.replace(/<bdi[^>]*>[\\s\\S]*?<\\/bdi>/g, '');" +
+                        " const box = document.createElement('div'); box.innerHTML = expected;" +
+                        " const expectedText = box.textContent || '';" +
+                        " return JSON.stringify({ expected: expected, expectedText: expectedText, html: html, text: text," +
+                        "   outside: outside, hasBdi: /<bdi[^>]*dir=\"ltr\"/.test(html), args: r }); })()");
+                    var whyJson = whySaid;
+                    try
+                    {
+                        using var parsed = JsonDocument.Parse(JsonSerializer.Deserialize<string>(whySaid) ?? "{}");
+                        var root = parsed.RootElement;
+                        string Str(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+                            ? v.GetString() ?? "" : "";
+                        report["reasonCode"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                            "(() => { const s = (state.skills || []).find((x) => x.id === 'position-check');" +
+                            " return (s && s.reasonCode) || ''; })()"), 40);
+                        report["reasonText"] = Trim(Str("text"), 400);
+                        report["reasonHtml"] = Trim(Str("html"), 600);
+                        report["reasonExpected"] = Trim(Str("expected"), 600);
+                        report["reasonHasBdi"] = Str("hasBdi");
+                        report["reasonOutsideBdi"] = Trim(Str("outside"), 400);
+                        // Compared as words, not as markup: the browser re-serialises attributes, and what is being
+                        // proved is that the sentence on the screen is the one the table renders from the record.
+                        report["reasonExpectedText"] = Trim(Str("expectedText"), 400);
+                        report["reasonIsTheTables"] = Str("expectedText").Length > 0 && Str("text") == Str("expectedText");
+                    }
+                    catch (Exception ex)
+                    {
+                        report["reasonRead"] = "unreadable: " + ex.Message;
+                    }
+
                     // The same skill again, with the switch: the message the button posts.
                     await _web.CoreWebView2.ExecuteScriptAsync(
                         "window.chrome.webview.postMessage({type:'run-by-position',id:" + idJson + "})");

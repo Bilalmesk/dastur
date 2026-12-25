@@ -123,6 +123,7 @@ public sealed class UiBridge
                 // The token the window can say in its own language, with the sentence above as the fallback for a record
                 // written before tokens existed.
                 reasonCode = last?.ReasonCode ?? "",
+                reasonArgs = last?.ReasonInfo,
                 failedAt = last?.FailedAt ?? "",
                 // Which step stopped it, so the panel can mark that one and show what it was called with. Read from the
                 // record's own steps rather than a separate field, so there is one source and it cannot disagree.
@@ -216,6 +217,7 @@ public sealed class UiBridge
                 trigger = string.IsNullOrWhiteSpace(x.Run.Trigger) ? "manual" : x.Run.Trigger,
                 reason = x.Run.Reason ?? "",
                 reasonCode = x.Run.ReasonCode ?? "",
+                reasonArgs = x.Run.ReasonInfo,
                 failedAt = x.Run.FailedAt ?? "",
                 // The steps, with the sentence that says why each click went where it went. A verdict a person cannot
                 // open is a verdict they cannot act on: "Failed" with no step leaves them with nothing to change.

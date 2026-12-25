@@ -784,6 +784,30 @@ jobs:
             if ($positionJson.buttonSaid -match "[A-Za-z]{3,}") {
               throw "the button that runs a step by position still carries English: '$($positionJson.buttonSaid)'"
             }
+            # The reason under the red verdict: the sentence a person reads when a step cannot find its control. It is
+            # built by the page from the record's code and parameters - our numbers formatted here, the target's words
+            # kept as they came and marked as their own direction - so this reads the line on the screen and the same
+            # line rendered by the page's own table, and requires them to be the same words.
+            if ($positionJson.reasonCode -ne "control-not-visible") {
+              throw "the run that could not find its control was not recorded as that kind of failure ('$($positionJson.reasonCode)'): '$($positionJson.reasonText)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($positionJson.reasonText)) {
+              throw "there is no reason under the red verdict, so a person is told the step failed and not why"
+            }
+            if ($positionJson.reasonHasBdi -ne "true") {
+              throw "the target's own words in the reason are not marked as their own direction, so an English name inside the Arabic sentence breaks the line: '$($positionJson.reasonHtml)'"
+            }
+            if ($positionJson.reasonOutsideBdi -match "[A-Za-z]{3,}") {
+              throw "the reason carries English that is not the target's words: '$($positionJson.reasonOutsideBdi)'"
+            }
+            if ($positionJson.reasonHtml -notmatch 'class="num ltr"') {
+              throw "the numbers in the reason are not formatted by the window: '$($positionJson.reasonHtml)'"
+            }
+            if ($positionJson.reasonIsTheTables -ne "true") {
+              throw "the reason on the screen is not the sentence the window's own table renders from the record: it said '$($positionJson.reasonText)' and the table renders '$($positionJson.reasonExpectedText)'"
+            }
+            Say "the reason under the failed step reads '$($positionJson.reasonText)', with the target's words marked as their own direction"
+
             # What this proves, and what it does not: the step ran by position rather than refusing. Whether the click
             # landed in the right control is the skill's own assertions' claim, and they run in the same pass - a later
             # reader must not take this line for the stronger one.

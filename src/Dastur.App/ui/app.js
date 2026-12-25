@@ -36,6 +36,7 @@ const strings = {
       "This control tells Windows nothing about itself, so it cannot be found by name: it can only be replayed where it was recorded.",
     "nothing-recorded": "Nothing was recorded. Do the task once in the window you are working in, then stop the lesson.",
     ceiling: "The run was ended because it stopped responding: a step never came back. The steps below show where it was.",
+    "control-not-visible": (a) => `${theirs(a.window)} is on screen, so the window is right and the control is not visible yet; it did not appear within ${num(a.waitMs)} ms (closest was ${theirs(a.nearest)} at ${num(a.nearestScore)}, and it needs ${num(a.neededScore)})`,
     "save-failed": "That could not be saved. The folder your library is in could not be written to - it may be open in another program, read-only, or full.",
     goneTitle: "There is no folder at this address, so Dastur did not open a library.",
     goneSub: "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur without one to use the library in your own profile, or start it with the folder your skills are in.",
@@ -212,6 +213,7 @@ const strings = {
       "لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.",
     "nothing-recorded": "لم يُسجَّل شيء. نفّذ المهمة مرة واحدة في النافذة التي تعمل عليها، ثم أوقف التسجيل.",
     ceiling: "أُنهي التشغيل لأنه توقّف عن الاستجابة: خطوة لم تُكمل عملها. الخطوات أدناه تُبيّن أين توقّف.",
+    "control-not-visible": (a) => `${theirs(a.window)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية. أقرب ما وُجد ${theirs(a.nearest)} بدرجة ${num(a.nearestScore)} والمطلوب ${num(a.neededScore)}.`,
     "save-failed": "لم تُحفظ التسمية. تعذّرت الكتابة في المجلد الذي فيه مكتبتك: قد يكون مفتوحًا في برنامج آخر، أو للقراءة فقط، أو ممتلئًا.",
     goneTitle: "لا يوجد مجلد في هذا العنوان، فلم يفتح دستور مكتبة.",
     goneSub: "لم يُنشأ شيء هناك ولم يُحذف شيء. إن كانت مهاراتك في مجلد آخر، فافتح دستور بلا مجلد لتستخدم المكتبة في ملفك الشخصي، أو شغّله على المجلد الذي فيه مهاراتك.",
@@ -365,10 +367,21 @@ let runningId = null;
 // is the audit for that, and it runs on the screens the checks actually draw.
 const askedKeys = new Set();
 const missingKeys = new Set();
-// Why a run ended, in the window's language: the record's token if the table has it, the sentence it carries
-// otherwise. A record written before tokens existed has only the sentence, and a token the table never learned is
-// shown as it is rather than swallowed - the audit is what catches those.
-const whyOf = (x) => (x && x.reasonCode && t()[x.reasonCode]) || (x && x.reason) || "";
+// The target application's words inside one of our sentences: a window title, a control's name. They stay exactly as
+// they came - translating them would make the sentence wrong rather than Arabic - and they are marked as their own
+// direction, because an English run inside an Arabic sentence otherwise drags the punctuation and the words around it.
+const theirs = (text) => (text ? `<bdi dir="ltr">${esc(String(text))}</bdi>` : "");
+// A number the reader's eye can find, in the page's own shape for numbers: digits, left to right, marked as a number.
+const num = (value) => (value === null || value === undefined ? "" : `<span class="num ltr">${esc(String(value))}</span>`);
+
+// Why a run ended, in the window's language. A code with parameters wins when the table has one: the page formats the
+// numbers and keeps the target's words as they came. A record written before any of this has only the sentence, and a
+// code the table never learned is shown as it is rather than swallowed - the sweep is what catches those.
+const whyOf = (x) => {
+  const entry = x && x.reasonCode ? t()[x.reasonCode] : "";
+  if (typeof entry === "function") return entry(x.reasonArgs || {}, x);
+  return entry || (x && x.reason) || "";
+};
 
 const t = () => new Proxy(strings[lang], {
   get(table, key) {
@@ -675,7 +688,7 @@ function card(skill, index) {
     : skill.ms > 0
       ? `${esc(when(skill.lastRunAt))} · <span class="num ltr">${skill.ms} ms</span>`
       : esc(when(skill.lastRunAt));
-  const why = skill.status === "failed" && whyOf(skill) ? `<div class="why">${esc(whyOf(skill))}</div>` : "";
+  const why = skill.status === "failed" && whyOf(skill) ? `<div class="why">${whyOf(skill)}</div>` : "";
   // Reachable without a mouse: the shelf is the whole app for someone who does not use one.
   return `<div class="card ${index === selected ? "sel" : ""}" data-i="${index}" data-run="${esc(skill.lastRunId || "")}" tabindex="0" role="button">
     <div class="top">
@@ -713,7 +726,7 @@ function panel(skill) {
   // neither of them.
   verdict.innerHTML = `<div class="line"><span class="dot ${skill.status}"></span><span>${
     skill.status === "never" ? esc(t().notRun) : `${esc(t().verdict(skill.status, skill.ms))} · ${esc(t().assertions(skill.assertions))}`
-  }</span></div>${skill.status === "failed" && whyOf(skill) ? `<div class="why">${esc(whyOf(skill))}</div>` : ""}`;
+  }</span></div>${skill.status === "failed" && whyOf(skill) ? `<div class="why">${whyOf(skill)}</div>` : ""}`;
 
   // A step that stopped the run is marked, and the step that stopped it says what it was called with: the control it
   // resolved and the value it used. The step's own description above says what was asked for; this is what answered,
@@ -1098,7 +1111,7 @@ function renderRuns() {
       <span class="what">
         <b>${esc(r.skillName)}</b>
         <small>${esc(r.at)}${r.trigger && t().triggers[r.trigger] ? " · " + esc(t().triggers[r.trigger]) : ""}</small>
-        ${r.status === "failed" && whyOf(r) ? `<div class="why">${esc(whyOf(r))}</div>` : ""}
+        ${r.status === "failed" && whyOf(r) ? `<div class="why">${whyOf(r)}</div>` : ""}
       </span>
       <span class="verdict2">${esc(r.text)}${r.ms > 0 ? ` · <span class="ltr">${r.ms} ms</span>` : ""}</span>
       ${steps ? `<div class="runsteps" hidden>${steps}</div>` : ""}

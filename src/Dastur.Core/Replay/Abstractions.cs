@@ -168,6 +168,33 @@ public sealed class StepOutcome
     public string Resolution { get; set; } = "not-a-control-step";
 }
 
+/// <summary>
+/// Why a run failed, as data rather than a sentence: the code says which kind of failure it was, and the fields carry
+/// what the sentence needs. The window says it in the language it is in, formats the numbers itself, and keeps the words
+/// that belong to the target application - a window title, a control's name - as they came, marked as their own
+/// direction so a Latin fragment does not break an Arabic line. The English sentence is still built for the log and for
+/// every record written before this existed.
+/// </summary>
+public sealed class FailureReason
+{
+    public string Code { get; set; } = "";
+
+    /// <summary>The target's window title, as Windows reported it. Never translated.</summary>
+    public string Window { get; set; } = "";
+
+    /// <summary>The nearest control that was on the screen, as the target describes it. Never translated.</summary>
+    public string Nearest { get; set; } = "";
+
+    /// <summary>How well that nearest control matched, out of 100.</summary>
+    public double? NearestScore { get; set; }
+
+    /// <summary>The score a control has to reach to be the one.</summary>
+    public double? NeededScore { get; set; }
+
+    /// <summary>How long the step waited for it.</summary>
+    public int? WaitMs { get; set; }
+}
+
 public sealed class RunResult
 {
     public bool Verified { get; init; }
@@ -198,6 +225,9 @@ public sealed class RunResult
     /// its ceiling. The sentence above stays for a log, a bug report and a record written before this existed.
     /// </summary>
     public string? ReasonCode { get; init; }
+
+    /// <summary>What the failure needs in order to be said, when the code is one the window has a sentence for.</summary>
+    public FailureReason? ReasonInfo { get; init; }
     public long TotalMs { get; init; }
     public List<StepOutcome> Steps { get; init; } = new();
     public List<AssertionOutcome> Assertions { get; init; } = new();

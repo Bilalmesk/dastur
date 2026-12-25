@@ -48,6 +48,9 @@ public sealed class RunRecord
     /// before tokens existed, which is why the sentence above is still what the window falls back to.
     /// </summary>
     public string? ReasonCode { get; set; }
+
+    /// <summary>What the failure needs in order to be said in the window's language: our numbers, the target's words.</summary>
+    public Dastur.Core.Replay.FailureReason? ReasonInfo { get; set; }
     public List<StepRecord> Steps { get; set; } = new();
     public List<AssertionOutcome> Assertions { get; set; } = new();
     public List<HealRecord> Healing { get; set; } = new();
@@ -140,6 +143,7 @@ public sealed class SkillHistory
             FailedAt = result.FailedAt,
             Reason = result.Reason,
             ReasonCode = result.ReasonCode,
+            ReasonInfo = result.ReasonInfo,
             Steps = result.Steps.Select(s => new StepRecord
             {
                 Index = s.Index,

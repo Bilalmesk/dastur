@@ -192,6 +192,8 @@ public sealed class ReplayEngine
             FailedStep = failedStep?.Index,
             FailedAt = failedStep?.Describe() ?? failedAssertion?.Assertion ?? failedAt,
             Reason = detail,
+            ReasonCode = ctx.Failure?.Code,
+            ReasonInfo = ctx.Failure,
             TotalMs = _clock.NowMs - start,
             Steps = outcomes,
             Assertions = assertions ?? new List<AssertionOutcome>(),
@@ -425,6 +427,16 @@ public sealed class ReplayEngine
                 // The window was right and the control never turned up, so the reason has to say what was actually
                 // on the screen rather than only that the window was there.
                 var missed = $"{decision.Reason}; it did not appear within {timeout} ms ({match.Detail})";
+                // The same failure as data, so the window can say it in its own language: our numbers, their words.
+                ctx.Failure = new FailureReason
+                {
+                    Code = "control-not-visible",
+                    Window = step.WindowTitle ?? "",
+                    Nearest = match.Best?.Element.Target.Describe() ?? "",
+                    NearestScore = match.Best?.Score,
+                    NeededScore = ElementMatcher.AcceptThreshold,
+                    WaitMs = timeout,
+                };
                 // A control that never turned up is the commonest way a step fails, and it is the case a person presses
                 // "run it by position" for: the window is there, the control is not findable, and the place it was
                 // recorded at is all that is left. Waiting first is what makes this safe - the fallback only happens
@@ -673,6 +685,9 @@ public sealed class ReplayEngine
         /// </summary>
         public ElementTarget? LastFound { get; set; }
         public string? LastUsed { get; set; }
+
+        /// <summary>The failure, as data, set at the place that knows which kind it was.</summary>
+        public FailureReason? Failure { get; set; }
 
         /// <summary>Whether the step found a control, found none, or never looked: a fact, not an empty struct.</summary>
         public string LastResolution { get; set; } = "not-a-control-step";
