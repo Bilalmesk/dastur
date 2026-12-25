@@ -2225,9 +2225,17 @@ public sealed class MainForm : Form
                 var problems = SkillStore.Validate(skill);
                 if (problems.Count > 0)
                 {
+                    // A lesson that recorded nothing does not always throw: it compiles to a skill with no steps, and the
+                    // sentence that says so is the engine's English - "skill has no steps; skill has no assertions, so a
+                    // run could not tell success from a blank screen" - printed inside an Arabic window. That state has a
+                    // sentence of its own in the table, so it is sent as a token; the sentence stays in the record for a
+                    // log. Everything else the window cannot say yet keeps the engine's sentence.
+                    var nothingRecorded = skill.Steps.Count == 0;
                     BeginInvoke(new Action(() => Post(new
                     {
-                        type = "taught", kept = false, reason = string.Join("; ", problems),
+                        type = "taught", kept = false,
+                        reasonCode = nothingRecorded ? "nothing-recorded" : null,
+                        reason = string.Join("; ", problems),
                     })));
                     return;
                 }
@@ -4753,6 +4761,13 @@ public sealed class MainForm : Form
                     report["buttonSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                         "(() => { const b = document.querySelector('.panel .position');" +
                         " return b ? b.textContent.trim() : 'no button'; })()"), 60);
+                    // The sentences the window's own table holds for those two tokens, read from the window. A copy in
+                    // the check would agree with itself: what is being proved is that the screen says what the table
+                    // says, in the language the window is in, with nothing of the engine's English left in it.
+                    report["tableNote"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(typeof t === 'function' ? (t()['no-identity'] || '') : '')"), 240);
+                    report["tableButton"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(typeof t === 'function' ? (t()['runByPosition'] || '') : '')"), 60);
 
                     // The same skill again, with the switch: the message the button posts.
                     await _web.CoreWebView2.ExecuteScriptAsync(

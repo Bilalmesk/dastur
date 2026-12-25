@@ -763,6 +763,27 @@ jobs:
             if ($positionJson.buttonSaid -notmatch "[\u0600-\u06FF]") {
               throw "the way through is offered in English on an Arabic window: '$($positionJson.buttonSaid)'"
             }
+            # Not "has Arabic in it": the sentence has to be the one the window's own table holds, with no English left
+            # anywhere in it. A note that carries Arabic and the engine's English in the same line is the leak this
+            # exists for, and it would pass an assertion that only asks for an Arabic letter.
+            if ([string]::IsNullOrWhiteSpace($positionJson.tableNote)) {
+              throw "the check could not read the window's sentence for a step that cannot be found, so it cannot say the note on screen is that sentence: '$($positionJson.noteSaid)'"
+            }
+            if (-not $positionJson.noteSaid.Contains($positionJson.tableNote)) {
+              throw "the note under the step that cannot be found is not the sentence the window's table holds: it said '$($positionJson.noteSaid)' and the table holds '$($positionJson.tableNote)'"
+            }
+            if ($positionJson.noteSaid -match "[A-Za-z]{3,}") {
+              throw "the note under the step that cannot be found still carries English: '$($positionJson.noteSaid)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($positionJson.tableButton)) {
+              throw "the check could not read the window's words for running a step by position: '$($positionJson.buttonSaid)'"
+            }
+            if (-not $positionJson.buttonSaid.Contains($positionJson.tableButton)) {
+              throw "the button on the panel is not the words the window's table holds: it said '$($positionJson.buttonSaid)' and the table holds '$($positionJson.tableButton)'"
+            }
+            if ($positionJson.buttonSaid -match "[A-Za-z]{3,}") {
+              throw "the button that runs a step by position still carries English: '$($positionJson.buttonSaid)'"
+            }
             # What this proves, and what it does not: the step ran by position rather than refusing. Whether the click
             # landed in the right control is the skill's own assertions' claim, and they run in the same pass - a later
             # reader must not take this line for the stronger one.
