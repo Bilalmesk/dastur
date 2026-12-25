@@ -1261,6 +1261,16 @@ jobs:
             }
             Say "the bar said '$($teachJson.teachBarSaid)' and the key it names ended the lesson in $($teachJson.teachStoppedByKeyAfterMs) ms"
             if (-not $teachJson.kept) { throw "the taught skill was not kept: $teachSaid" }
+            # The name was typed into the bar with real keystrokes while the lesson was running. None of it belongs in
+            # the skill: a step that replays the window's own name field types the skill's name into whatever is in
+            # front instead of doing the task.
+            if ($teachJson.nameTypedSaid -ne $teachJson.typedInTheBar) {
+              throw "the name typed into the bar with real keys did not arrive: '$($teachJson.nameTypedSaid)' - so this check cannot say anything about whether those keys were recorded"
+            }
+            if ($teachJson.barTypingInSteps) {
+              throw "the keys typed into the recording bar became a step of the skill: '$($teachJson.stepsText)'"
+            }
+            Say "the name typed into the bar with real keys ($($teachJson.typedInTheBar)) is nowhere in the taught skill"
             if ($teachJson.taughtSteps -lt 2) { throw "the taught skill has $($teachJson.taughtSteps) step(s): $teachSaid" }
             if ($teachJson.replayStatus -ne "verified") { throw "the taught skill did not replay: $teachSaid" }
             # The bound is a ceiling and the baseline is what the wait took on the run that established it: more than

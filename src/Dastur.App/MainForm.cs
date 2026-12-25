@@ -2433,6 +2433,20 @@ public sealed class MainForm : Form
                 await Task.Delay(700);
             }
 
+            // The name is typed into the bar while the lesson is still running, the way a person types it. The hook sees
+            // those keystrokes like any other, and a skill that replays them would type its own name into the window
+            // instead of doing the work - so this types a word no step should ever contain, and the check looks for it.
+            const string typedInTheBar = "zqxtypedinthebar";
+            SetForegroundWindow(Handle);
+            await Task.Delay(300);
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('teachName').focus()");
+            await Task.Delay(200);
+            new WinInput().TypeText(typedInTheBar);
+            await Task.Delay(500);
+            report["nameTypedSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('teachName')||{}).value || ''"), 80);
+            report["typedInTheBar"] = typedInTheBar;
+
             // Stop, and name it, in the window's own bar.
             await _web.CoreWebView2.ExecuteScriptAsync(
                 "document.getElementById('teachName').value = 'Save a note from a taught hand'");
@@ -2471,6 +2485,10 @@ public sealed class MainForm : Form
             report["taughtSteps"] = taught?.Steps.Count ?? 0;
             report["taughtWaitMs"] = waited;
             report["stepsText"] = taught is null ? "" : string.Join(" | ", taught.Steps.Select(x => x.Describe()));
+            // The word typed into the bar must be nowhere in the skill: not as a step's text, not inside one. The hook
+            // used to record it, and a replayed skill then typed its own name into the window.
+            report["barTypingInSteps"] = taught is not null &&
+                taught.Steps.Any(x => (x.Text ?? "").Contains(typedInTheBar, StringComparison.OrdinalIgnoreCase));
 
             // And it has to run: what was recorded is only a skill if replaying it works.
             if (taught is not null)

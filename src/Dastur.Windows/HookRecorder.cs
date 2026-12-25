@@ -29,6 +29,12 @@ public sealed class HookRecorder : IDisposable
     private string _lastFocus = "";
 
     private const int WH_KEYBOARD_LL = 13, WH_MOUSE_LL = 14;
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
     private const int WM_KEYDOWN = 0x0100, WM_SYSKEYDOWN = 0x0104, WM_LBUTTONUP = 0x0202;
 
     public HookRecorder()
@@ -120,7 +126,10 @@ public sealed class HookRecorder : IDisposable
 
     private IntPtr KeyProc(int code, IntPtr wParam, IntPtr lParam)
     {
-        if (code >= 0 && _running)
+        // Nothing typed into Dastur's own window is part of the task. The name of the skill is typed in the bar while
+        // the lesson is running, and without this those keystrokes became a step: replaying the skill would type its own
+        // name into the window instead of doing the work. The same for a click on the Stop button.
+        if (code >= 0 && _running && !InOurOwnWindow())
         {
             var info = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
             var isDown = wParam == (IntPtr)WM_KEYDOWN || wParam == (IntPtr)WM_SYSKEYDOWN;
@@ -240,7 +249,7 @@ public sealed class HookRecorder : IDisposable
 
     private IntPtr MouseProc(int code, IntPtr wParam, IntPtr lParam)
     {
-        if (code >= 0 && _running && wParam == (IntPtr)WM_LBUTTONUP)
+        if (code >= 0 && _running && wParam == (IntPtr)WM_LBUTTONUP && !InOurOwnWindow())
         {
             if (GetCursorPos(out var pt))
             {
@@ -257,6 +266,27 @@ public sealed class HookRecorder : IDisposable
             }
         }
         return CallNextHookEx(_mouseHook, code, wParam, lParam);
+    }
+
+    /// <summary>
+    /// Whether the window in front is Dastur's own. The lesson runs while the person types the skill's name into the bar
+    /// and presses Stop, and both of those are input the hook sees; recording them puts the window's own controls into
+    /// the skill.
+    /// </summary>
+    private static bool InOurOwnWindow()
+    {
+        try
+        {
+            var handle = GetForegroundWindow();
+            if (handle == IntPtr.Zero) return false;
+            GetWindowThreadProcessId(handle, out var pid);
+            return pid == Environment.ProcessId;
+        }
+        catch
+        {
+            // A hook that cannot tell must not swallow the person's input: recording it is the smaller fault.
+            return false;
+        }
     }
 
     private void Add(RecordedEvent e)
