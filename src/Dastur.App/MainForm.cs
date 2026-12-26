@@ -2960,6 +2960,10 @@ public sealed class MainForm : Form
                 report["decisionWhere"] = decision?.Why?.Where ?? "";
                 report["decisionScreen"] = decision?.Why?.Screen ?? "";
                 report["decisionCount"] = record?.Decisions.Count ?? 0;
+                // The reason the run gave up, so a leg can assert the run failed for the reason this kind is about rather
+                // than only that it failed.
+                report["recordReasonCode"] = record?.ReasonCode ?? "";
+                report["recordReason"] = Trim(record?.Reason ?? "", 400);
                 // Where the run actually found it. Without this the record says "the window moved" and gives no way to
                 // see by how much, which is the difference between a check that can be fixed and one that can only be
                 // guessed at.

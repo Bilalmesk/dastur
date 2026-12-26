@@ -2108,8 +2108,8 @@ jobs:
             if ($windowRightJson.recordStatus -ne "failed") {
               throw "a skill whose control is not on the screen did not end failed ('$($windowRightJson.recordStatus)'), so this was not the case where the window is right and the control is missing"
             }
-            if ($windowRightJson.recordReasonCode -ne "control-not-matched") {
-              throw "the run failed for another reason ('$($windowRightJson.recordReasonCode)': '$($windowRightJson.recordReason)')"
+            if ($windowRightJson.recordReasonCode -ne "control-not-visible") {
+              throw "the run failed for another reason ('$($windowRightJson.recordReasonCode)': '$($windowRightJson.recordReason)'), so this was not the case where nothing on the screen looked like the control"
             }
             if ($windowRightJson.decisionWhyKind -ne "window-right") {
               throw "the decision was not recorded as a window that is right ('$($windowRightJson.decisionWhyKind)'): rule '$($windowRightJson.decisionRule)'"
