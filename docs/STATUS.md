@@ -3398,6 +3398,22 @@ The rule is not a check - nothing fails a run for breaking it - and that is the 
 is that every leg now has the assertion written out in the same words, so the next one has something to copy rather than
 something to remember.
 
+### A leg leaves the machine as it found it, and the suite has to prove it by running twice
+
+Two of tonight's reds were the same class, not two accidents: a check and the app touching one resource. One check polled
+a history file while the app was appending to it and died on a sharing violation. Another started the app while an
+instance an earlier leg had left behind still held the WebView2 profile directory, so the window loaded no page at all and
+the leg reported it as a run that never finished.
+
+Both are the suite failing to leave the machine as it found it, and both passed once before they failed. So the rule is:
+**every leg closes what it opened, and the suite is green only when it runs twice in a row on the same machine.** One pass
+is not proof that a leg is clean, because a leg that leaves something behind passes the first time and fails the next
+thing that needs what it left.
+
+The sequence is one long step today, with legs that share variables, so running it twice means lifting the legs into a
+script the step calls twice. That is the next change to this file, and until it exists this rule is a standard written
+down rather than a check that fails a run.
+
 ### Every leg writes its skill under an id nobody has run before
 
 The value check and the presence check shared the id `assert-check`, and the second leg read the first leg's record: it
