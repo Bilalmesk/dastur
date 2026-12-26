@@ -3446,6 +3446,23 @@ where the leg asserts the record carries no "saw" at all, because there is nothi
 there has no values, and the leg asserts that the record carries none - a record with values would mean the leg had read
 some other failure's sentence.
 
+### A list of the target's names is a list, not a sentence
+
+The sentence about a window that is not open named the open windows as one comma-joined string, and the page marked that
+whole string as a single left-to-right stretch - so an Arabic window title inside it (دستور, تثبيت) was pushed the wrong
+way by the marking that was meant to protect it. The record carries the titles as a list now (`sawList`), the page marks
+each title on its own, and the leg fails when one mark holds a list.
+
+That change went red on main first, and the fault was the check's: the leg still allowed a mark only if it equalled the
+record's *joined* "saw", so every correct mark was rejected. The proof reports the list too, and the allowed set is built
+from it. The line it rejected was the shape the fix was for: `<bdi>Untitled - Notepad</bdi>، دستور، تثبيت - Dastur 0.1.0`.
+
+### A push to main cancels a break run's publish
+
+Both publish into the same evidence branch, so a break pushed a minute before a main push ends with a failed installer
+run and no evidence to read - which looks exactly like a break that proved nothing. Read a break's evidence before pushing
+main again, or re-run it afterwards. One break in this set had to be re-run for that reason.
+
 ### Our words and theirs, in the same phrase
 
 The first version of that sentence read `تحقّقت المهارة من Document "Text Editor" #15 .Edit in notepad` - and two of

@@ -1707,7 +1707,9 @@ jobs:
             # Each mark is one of the target's own names. The window titles arrive as a list and are marked one at a time,
             # so the list - not the joined sentence - is what a mark is checked against.
             $windowAssertOurs = @($windowAssertJson.recordWhereName, $windowAssertJson.recordWhereId, $windowAssertJson.recordWhereProcess, $windowAssertJson.recordWanted) | Where-Object { $_ }
-            $windowAssertOurs += ($windowAssertJson.recordSawList -split " \| ") | Where-Object { $_ }
+            # The parentheses matter: "$x += $y | Where-Object" adds $y to $x and then pipes the result, which turns the
+            # list into one concatenated string and rejects every correct mark. It did, on the run before this one.
+            $windowAssertOurs += @(($windowAssertJson.recordSawList -split " \| ") | Where-Object { $_ })
             foreach ($marked in ($windowAssertJson.reasonMarked -split " \| ")) {
               if ([string]::IsNullOrWhiteSpace($marked)) { continue }
               if ($windowAssertOurs -notcontains $marked) {
