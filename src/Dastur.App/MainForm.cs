@@ -229,6 +229,8 @@ public sealed class MainForm : Form
     private readonly string? _windowAssertTo;
     private bool _processDone;
     private readonly string? _processTo;
+    private bool _fileDone;
+    private readonly string? _fileTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -238,7 +240,7 @@ public sealed class MainForm : Form
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
-        string? windowAssertTo = null, string? processTo = null)
+        string? windowAssertTo = null, string? processTo = null, string? fileTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -264,6 +266,7 @@ public sealed class MainForm : Form
         _textTo = textTo;
         _windowAssertTo = windowAssertTo;
         _processTo = processTo;
+        _fileTo = fileTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -866,6 +869,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_fileTo is not null && !_fileDone)
+                {
+                    _fileDone = true;
+                    var fileTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    fileTimer.Tick += async (_, _) =>
+                    {
+                        fileTimer.Stop();
+                        fileTimer.Dispose();
+                        await ProveAssertAsync(_fileTo, mode: "file");
+                    };
+                    fileTimer.Start();
                 }
 
                 if (_processTo is not null && !_processDone)
@@ -2686,6 +2702,11 @@ public sealed class MainForm : Form
                         {
                             Kind = Dastur.Core.Model.AssertionKind.ProcessRunning,
                             Value = "no-such-program-for-the-check",
+                        },
+                        "file" => new Dastur.Core.Model.Assertion
+                        {
+                            Kind = Dastur.Core.Model.AssertionKind.FileExists,
+                            Value = Path.Combine(Path.GetTempPath(), "no-such-file-for-the-check.txt"),
                         },
                         _ => new Dastur.Core.Model.Assertion
                         {

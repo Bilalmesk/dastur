@@ -52,6 +52,7 @@ internal static class Program
         var textTo = Arg(args, "--selftext");
         var windowAssertTo = Arg(args, "--selfwindowassert");
         var processTo = Arg(args, "--selfprocess");
+        var fileTo = Arg(args, "--selffile");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -91,7 +92,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo);
 
         if (editTo is not null)
         {
@@ -157,6 +158,18 @@ internal static class Program
                 form.Quit();
             };
             watchTimeout.Start();
+        }
+
+        if (fileTo is not null)
+        {
+            var fileTimeout = new System.Windows.Forms.Timer { Interval = 180_000 };
+            fileTimeout.Tick += (_, _) =>
+            {
+                fileTimeout.Stop();
+                File.WriteAllText(fileTo + ".json", "{\"ok\":false,\"error\":\"the file check did not finish within 180 seconds\"}");
+                form.Quit();
+            };
+            fileTimeout.Start();
         }
 
         if (processTo is not null)

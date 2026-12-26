@@ -1753,6 +1753,43 @@ jobs:
             }
             Say "a check about a program that is not running said '$($processJson.reasonText)' in the Arabic window"
 
+            # The ninth failure kind: a check that asked whether a file is there and it is not. One value - the address the
+            # skill wrote - and nothing to see.
+            Say "running a skill whose check asks whether a file is there, in the Arabic window"
+            $fileCheck = Join-Path $env:RUNNER_TEMP "selftest-file"
+            Remove-Item "$fileCheck.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selffile", $fileCheck, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(220)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$fileCheck.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$fileCheck.json")) { throw "the app never wrote its file-check report" }
+            $fileSaid = Get-Content "$fileCheck.json" -Raw
+            Say "the window whose check found no file said: $fileSaid"
+            $fileJson = $fileSaid | ConvertFrom-Json
+            if (-not $fileJson.ok) { throw "the file check did not finish: $($fileJson.error)" }
+            if ($fileJson.recordStatus -ne "failed") {
+              throw "a skill whose check found no file did not fail: '$($fileJson.recordStatus)' - '$($fileJson.recordReason)'"
+            }
+            if ($fileJson.recordReasonCode -ne "assertion-file") {
+              throw "the failure was not recorded as a check about a file ('$($fileJson.recordReasonCode)'): '$($fileJson.recordReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($fileJson.recordWanted)) { throw "the record does not say which file the check asked about: '$($fileJson.recordReason)'" }
+            if (-not [string]::IsNullOrWhiteSpace($fileJson.recordSaw)) { throw "a check that asks whether a file is there has nothing to see, and this record carries '$($fileJson.recordSaw)'" }
+            if ([string]::IsNullOrWhiteSpace($fileJson.reasonText)) { throw "there is no reason under the red verdict for a check about a file" }
+            if ($fileJson.reasonHasBdi -ne "true") { throw "the file's own address in the reason is not marked as its own direction: '$($fileJson.reasonHtml)'" }
+            if ($fileJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a file that is not there carries English that is not the target's words: '$($fileJson.reasonOutsideBdi)'" }
+            if ($fileJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($fileJson.reasonText)'" }
+            $fileOurs = @($fileJson.recordWhereName, $fileJson.recordWhereId, $fileJson.recordWhereProcess, $fileJson.recordWanted) | Where-Object { $_ }
+            foreach ($marked in ($fileJson.reasonMarked -split " \| ")) {
+              if ([string]::IsNullOrWhiteSpace($marked)) { continue }
+              if ($fileOurs -notcontains $marked) {
+                throw "the reason marks '$marked' as words that are not ours to mark (the record has: $($fileOurs -join ', ')): '$($fileJson.reasonHtml)'"
+              }
+            }
+            if ($fileJson.reasonIsTheTables -ne "true") {
+              throw "the reason about a file that is not there is not the sentence the window's own table renders: it said '$($fileJson.reasonText)' and the table renders '$($fileJson.reasonExpectedText)'"
+            }
+            Say "a check about a file that is not there said '$($fileJson.reasonText)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.

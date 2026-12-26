@@ -40,6 +40,7 @@ public static class AssertionEvaluator
                     AssertionKind.TextPresent => FailureCodes.AssertionText,
                     AssertionKind.WindowPresent => FailureCodes.AssertionWindow,
                     AssertionKind.ProcessRunning => FailureCodes.AssertionProcess,
+                    AssertionKind.FileExists => FailureCodes.AssertionFile,
                     _ => null,
                 } : null,
                 Wanted = checked_.Wanted,
