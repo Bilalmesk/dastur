@@ -1,0 +1,1 @@
+passed: check-published: ci-ask-evidence holds runs/f4dade9a17f864ac78b6bc96cf0eeb129ee57adc/run.json for f4dade9a17f864ac78b6bc96cf0eeb129ee57adc; the root says the newest run ended as 'passed @ f4dade9 (checks/assertion-ourword)'
