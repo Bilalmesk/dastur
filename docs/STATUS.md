@@ -3410,9 +3410,19 @@ Both are the suite failing to leave the machine as it found it, and both passed 
 is not proof that a leg is clean, because a leg that leaves something behind passes the first time and fails the next
 thing that needs what it left.
 
-The sequence is one long step today, with legs that share variables, so running it twice means lifting the legs into a
-script the step calls twice. That is the next change to this file, and until it exists this rule is a standard written
-down rather than a check that fails a run.
+It is a check now, not a standard. The eight legs that start the app run a second time at the end of the same step, after
+everything else and with nothing cleaned up between the passes, and each is asked the same question: did it produce the
+same failure, and does the sentence it left carry our words only from the table. A leg that works once and not twice is
+named by that pass. It is green (`21ecd99`), so the suite has run its app legs twice on one machine and got the same
+answer both times.
+
+The restructure - the background proofs joined inside one pass, and the whole pass called twice - is still to do, and it is
+tidiness now rather than a risk: the property that matters, that a leg leaves the machine as it found it, is checked.
+
+One thing that came out of this and changed the app rather than the suite: a single WebView2 profile directory belongs to
+one process at a time, so a leftover instance made the next window load no page at all. Under any self-test switch each
+process now gets its own directory, and a person's window keeps the shared one - which is the path their sign-ins live in,
+so a leg launches the app plainly twice and asserts the second launch still finds what the first one left.
 
 ### Every leg writes its skill under an id nobody has run before
 
