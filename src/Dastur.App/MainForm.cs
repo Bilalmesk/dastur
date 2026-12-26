@@ -2588,6 +2588,66 @@ public sealed class MainForm : Form
 
             try { _library.Delete(id); } catch { }
             try { if (notepad is { HasExited: false }) notepad.Kill(); } catch { }
+
+            // The other window failure: the program is not on this machine at all, so its window was never going to come.
+            // A person meets this when the program was renamed, moved or uninstalled - the fix is to open it, and the
+            // sentence says so rather than naming a window that could not exist.
+            var missingId = "missing-program-check";
+            var missing = new Dastur.Core.Model.Skill { Id = missingId, Name = "a program that is not here" };
+            missing.Steps.Add(new Dastur.Core.Model.Step
+            {
+                Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                Wait = new Dastur.Core.Model.WaitFor
+                {
+                    Kind = Dastur.Core.Model.WaitKind.WindowPresent,
+                    Value = "no-such-program-for-the-check",
+                },
+                TimeoutMs = 2000,
+            });
+            missing.Assertions.Add(new Dastur.Core.Model.Assertion
+            {
+                Kind = Dastur.Core.Model.AssertionKind.WindowPresent, Value = "no-such-program-for-the-check",
+            });
+            _library.Save(missing);
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            await Task.Delay(500);
+            var missingName = JsonSerializer.Serialize(missing.Name);
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                " const c = cards.find((x) => (x.innerText || '').includes(" + missingName + "));" +
+                " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+            await Task.Delay(600);
+
+            var missingHistory = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(missingId) + "})");
+            var missingWaited = 0;
+            Dastur.Core.History.RunRecord? missingRecord = null;
+            while (missingWaited < 120_000)
+            {
+                await Task.Delay(500);
+                missingWaited += 500;
+                missingRecord = missingHistory.Read(missingId).LastOrDefault();
+                if (missingRecord is not null) break;
+            }
+            report["missingWaitedMs"] = missingWaited;
+            report["missingStatus"] = missingRecord?.Status ?? "";
+            report["missingReasonCode"] = missingRecord?.ReasonCode ?? "";
+            report["missingReason"] = Trim(missingRecord?.Reason ?? "", 300);
+
+            var missingForPage = 0;
+            Dictionary<string, object?> missingRead = new();
+            while (missingForPage < 30_000)
+            {
+                await Task.Delay(500);
+                missingForPage += 500;
+                missingRead = await ReadReasonAsync(missingId);
+                if ((missingRead["reasonText"] as string ?? "").Length > 0) break;
+            }
+            report["missingCardWaitedMs"] = missingForPage;
+            foreach (var pair in missingRead) report["missing" + pair.Key[6..]] = pair.Value;
+            try { _library.Delete(missingId); } catch { }
+
             report["ok"] = true;
         }
         catch (Exception ex)

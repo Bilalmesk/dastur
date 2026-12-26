@@ -1539,6 +1539,24 @@ jobs:
             }
             Say "a window that never came said '$($windowFailJson.reasonText)' in the Arabic window"
 
+            # The other window failure: the program is not on this machine, so its window was never going to come. Its
+            # precondition is the opposite one - the program really is absent - and it is asserted before a word of the
+            # sentence is read, because a leg that does not prove its own failure happened can pass for the wrong reason.
+            if ($windowFailJson.missingStatus -ne "failed") {
+              throw "a skill waiting for a program that is not on the machine did not fail: '$($windowFailJson.missingStatus)' - '$($windowFailJson.missingReason)'"
+            }
+            if ($windowFailJson.missingReasonCode -ne "program-not-running") {
+              throw "the failure was not recorded as a program that is not running ('$($windowFailJson.missingReasonCode)'): '$($windowFailJson.missingReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($windowFailJson.missingReasonText)) { throw "there is no reason under the red verdict for a program that is not running" }
+            if ($windowFailJson.missingReasonHasBdi -ne "true") { throw "the program's name in the reason is not marked as its own direction: '$($windowFailJson.missingReasonHtml)'" }
+            if ($windowFailJson.missingReasonOutsideBdi -match "[A-Za-z]{3,}") { throw "the reason about a program that is not running carries English that is not the program's name: '$($windowFailJson.missingReasonOutsideBdi)'" }
+            if ($windowFailJson.missingReasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($windowFailJson.missingReasonText)'" }
+            if ($windowFailJson.missingReasonIsTheTables -ne "true") {
+              throw "the reason about a program that is not running is not the sentence the window's own table renders: it said '$($windowFailJson.missingReasonText)' and the table renders '$($windowFailJson.missingReasonExpectedText)'"
+            }
+            Say "a program that is not running said '$($windowFailJson.missingReasonText)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.
