@@ -242,6 +242,8 @@ public sealed class MainForm : Form
     private readonly string? _byNameTo;
     private bool _movedDone;
     private readonly string? _movedTo;
+    private bool _windowMovedDone;
+    private readonly string? _windowMovedTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -253,7 +255,7 @@ public sealed class MainForm : Form
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
-        string? movedTo = null)
+        string? movedTo = null, string? windowMovedTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -285,6 +287,7 @@ public sealed class MainForm : Form
         _byIdTo = byIdTo;
         _byNameTo = byNameTo;
         _movedTo = movedTo;
+        _windowMovedTo = windowMovedTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -895,6 +898,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_windowMovedTo is not null && !_windowMovedDone)
+                {
+                    _windowMovedDone = true;
+                    var windowMovedTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    windowMovedTimer.Tick += async (_, _) =>
+                    {
+                        windowMovedTimer.Stop();
+                        windowMovedTimer.Dispose();
+                        await ProveWhereAsync(_windowMovedTo, mode: "windowmoved");
+                    };
+                    windowMovedTimer.Start();
                 }
 
                 if (_movedTo is not null && !_movedDone)
@@ -2741,6 +2757,7 @@ public sealed class MainForm : Form
                 WindowStyle = System.Diagnostics.ProcessWindowStyle.Normal,
             });
             Dastur.Core.Targeting.FoundElement? editor = null;
+            Dastur.Core.Model.Bounds? frame = null;
             using (var resolver = new Dastur.Windows.UiaResolver())
             {
                 // The place is read twice and has to agree with itself: a window that has just opened is still settling,
@@ -2781,7 +2798,19 @@ public sealed class MainForm : Form
                 }
                 report["settledAfterMs"] = deadline - DateTime.UtcNow;
                 if (settled is null) editor = null;
-                if (settled is not null && mode == "moved")
+                if (settled is not null && mode == "windowmoved")
+                {
+                    // The window's own rectangle, so the control's place inside it can be recorded. That anchor is what
+                    // survives the window being moved, and it is the case this check drives.
+                    frame = resolver.WindowBoundsOf(editor!);
+                    if (frame is null)
+                    {
+                        report["ok"] = false;
+                        report["error"] = "the notepad window has no rectangle, so a place inside it cannot be recorded";
+                        return;
+                    }
+                }
+                if (settled is not null && (mode == "moved" || mode == "windowmoved"))
                 {
                     // The place is recorded first and the window moves after, so the skill holds the place the control
                     // used to be at while the screen it was recorded on has not changed. That is the case where the
@@ -2794,6 +2823,7 @@ public sealed class MainForm : Form
                         report["error"] = "the notepad window would not move, so the case where the control is not where the skill put it cannot be driven here";
                         return;
                     }
+                    report["windowFrameBefore"] = frame is { } before ? $"{before.X},{before.Y}" : "";
                     await Task.Delay(1200);
                 }
             }
@@ -2811,7 +2841,7 @@ public sealed class MainForm : Form
                 // cannot answer and the id rule is the only one left.
                 var byId = mode == "byid";
                 var byName = mode == "byname";
-                var moved = mode == "moved";
+                var moved = mode == "moved" || mode == "windowmoved";
                 if (byId && string.IsNullOrEmpty(editor.Target.AutomationId))
                 {
                     report["ok"] = false;
@@ -2831,6 +2861,10 @@ public sealed class MainForm : Form
                     AutomationId = byName ? null : editor.Target.AutomationId,
                     ClassName = byId ? null : editor.Target.ClassName,
                     LastBounds = byId || byName ? null : bounds,
+                    // A skill recorded with its window still around the control carries the place inside the window, which
+                    // is what tells a moved window from a moved control.
+                    AnchorX = mode == "windowmoved" && frame is { } recordedFrame ? bounds.X - recordedFrame.X : null,
+                    AnchorY = mode == "windowmoved" && frame is { } recordedFrameY ? bounds.Y - recordedFrameY.Y : null,
                 };
                 var skill = new Dastur.Core.Model.Skill
                 {

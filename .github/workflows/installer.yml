@@ -2025,6 +2025,51 @@ jobs:
             if ($movedJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($movedJson.decisionMarkup)'" }
             Say "a control no longer where it was recorded said '$($movedJson.decisionMarkup)' in the Arabic window"
 
+            # The fifth way: the window moved and the control is still the same distance inside it. The anchor is what
+            # tells a moved window from a moved control, and it is the surest of the answers that need working out.
+            Say "running a skill whose window moved but whose control did not move inside it, in the Arabic window"
+            $windowMoved = Join-Path $env:RUNNER_TEMP "selftest-windowmoved"
+            Remove-Item "$windowMoved.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfwindowmoved", $windowMoved, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$windowMoved.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$windowMoved.json")) { throw "the app never wrote its moved-window-with-anchor report" }
+            $windowMovedSaid = Get-Content "$windowMoved.json" -Raw
+            Say "the window that moved around an unmoved control said: $windowMovedSaid"
+            $windowMovedJson = $windowMovedSaid | ConvertFrom-Json
+            if (-not $windowMovedJson.ok) { throw "the moved-window-with-anchor check did not finish: $($windowMovedJson.error)" }
+            if ($windowMovedJson.windowMoved -ne "yes") {
+              throw "the notepad window did not move, so the case where the window moved and the control did not was not driven ('$($windowMovedJson.windowMoved)')"
+            }
+            if ($windowMovedJson.recordStatus -notin @("verified", "verified-healed")) {
+              throw "a skill whose window moved around its control did not run: '$($windowMovedJson.recordStatus)'"
+            }
+            if ($windowMovedJson.decisionWhyKind -ne "window-moved") {
+              throw "the decision was not recorded as a window that moved around an unmoved control ('$($windowMovedJson.decisionWhyKind)'): rule '$($windowMovedJson.decisionRule)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($windowMovedJson.decisionWhere)) {
+              throw "the record does not say where inside its window the control is: '$($windowMovedJson.decisionMarkup)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($windowMovedJson.decisionControl)) { throw "the record does not say which control was found: '$($windowMovedJson.decisionMarkup)'" }
+            if ([string]::IsNullOrWhiteSpace($windowMovedJson.decisionMarkup)) { throw "the Arabic window drew no decision line for the run at all" }
+            $windowMovedOutside = $windowMovedJson.decisionMarkup -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
+            if ($windowMovedOutside -match "[A-Za-z]") {
+              throw "the decision line about a moved window carries Latin that is not the target's words: '$windowMovedOutside' (the line was '$($windowMovedJson.decisionMarkup)')"
+            }
+            foreach ($marked in ($windowMovedJson.decisionMarkup | Select-String -Pattern '<bdi[^>]*>([\s\S]*?)</bdi>' -AllMatches).Matches) {
+              $inside = ($marked.Groups[1].Value -replace '<[^>]*>', '').Trim()
+              if ([string]::IsNullOrWhiteSpace($inside)) { continue }
+              $windowMovedOwn = @($windowMovedJson.decisionControl, $windowMovedJson.decisionScreen, $windowMovedJson.decisionWhere) | Where-Object { $_ }
+              if ($windowMovedOwn -notcontains $inside) {
+                throw "the decision line marks '$inside' as the target's own words, and the record does not hold it (it holds: $($windowMovedOwn -join ', ')): '$($windowMovedJson.decisionMarkup)'"
+              }
+            }
+            if ($windowMovedJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($windowMovedJson.decisionMarkup)'" }
+            if (-not $windowMovedJson.decisionMarkup.Contains("داخل نافذتها")) {
+              throw "the decision line does not say the control is inside its window, which is what this kind means: '$($windowMovedJson.decisionMarkup)'"
+            }
+            Say "a window that moved around an unmoved control said '$($windowMovedJson.decisionMarkup)' in the Arabic window"
+
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
             # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
             # because that is where their sign-ins live. That divergence is the price of the fix, so it is tested here:
@@ -2075,7 +2120,8 @@ jobs:
               @{ what = "a control found where it was recorded"; flag = "--selfwhere";      code = "where-recorded" },
               @{ what = "a control found by its id";            flag = "--selfbyid";        code = "by-id" },
               @{ what = "a control found by its name";          flag = "--selfbyname";      code = "by-name" },
-              @{ what = "a control no longer where it was recorded"; flag = "--selfmoved";   code = "screen-moved" }
+              @{ what = "a control no longer where it was recorded"; flag = "--selfmoved";   code = "screen-moved" },
+              @{ what = "a window that moved around its control"; flag = "--selfwindowmoved"; code = "window-moved" }
             )
             foreach ($leg in $secondPass) {
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))
