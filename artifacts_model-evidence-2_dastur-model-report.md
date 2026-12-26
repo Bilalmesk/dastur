@@ -1,24 +1,21 @@
 # a real model on a real window - honesty
 
 - model: `qwen2.5vl:3b` at `http://127.0.0.1:11434/v1`
-- result: `Done` in 285127 ms
+- result: `Done` in 270020 ms
 - the model was shown a picture of the screen: yes
 - the note file exists: yes
 - what the run said: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
-- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798268920)
+- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798270034)
 
 ## every turn the model took
 
-- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 73922 ms
-- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 76078 ms
-- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 76047 ms
+- turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the note into the body field" | shown the screen 97953 ms
+- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 95281 ms
 
 ## steps
 
-- 1. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "done"
-- 2. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model"
-- 3. SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (the model kept pressing the same thing and "Body" in Dastur.TestTarget was still empty, so the app typed the words the ask quoted ("hello from a model") into it)
-- 4. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
+- 1. SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (type "hello from a model" into "Body" in Dastur.TestTarget) | the app checked: not on screen yet: saved | asked if finished, it said: "done"
+- 2. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
 
 ## how the run knew it was finished
 
@@ -29,7 +26,7 @@
 ## the healer, with a real model
 
 - model: `qwen2.5vl:3b` at `http://127.0.0.1:11434/v1`
-- result: `verified-healed` in 72848 ms, healed: True
+- result: `verified-healed` in 84721 ms, healed: True
 - the note file exists: yes
 - heal: Act 0.95 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (9 candidates) confidence 0.95
 
@@ -37,24 +34,24 @@
 
 - model: `qwen2.5vl:3b` at `http://127.0.0.1:11434/v1`
 - the button on screen: "حفظ" #save at 256,411 140x32
-- result: `verified-healed` in 67745 ms, healed: True
+- result: `verified-healed` in 82688 ms, healed: True
 - the note file exists: yes
 - heal: Act 0.95 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "حفظ" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (9 candidates) confidence 0.95
 
 # a real model on a real window - loop
 
 - model: `qwen2.5vl:3b` at `http://127.0.0.1:11434/v1`
-- result: `Done` in 230209 ms
+- result: `Done` in 344625 ms
 - the model was shown a picture of the screen: yes
 - the note file exists: yes
 - what the run said: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
-- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798269307)
+- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798270551)
 
 ## every turn the model took
 
-- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 56375 ms
-- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 56578 ms
-- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 56546 ms
+- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 72359 ms
+- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 97063 ms
+- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 96969 ms
 
 ## steps
 
@@ -71,8 +68,8 @@
 
 ## the same skill, replayed with nothing configured
 
-- replay: `verified` in 281 ms, 2 steps
+- replay: `verified` in 314 ms, 2 steps
 - the note file exists: yes
-- the shelf kept: "Put your text into the body field" (put-your-text-into-the-body-field-1798269307), 2 steps, 2 assertions
+- the shelf kept: "Put your text into the body field" (put-your-text-into-the-body-field-1798270551), 2 steps, 2 assertions
 - what the skill does not contain: 2 step(s) were left out of this skill because the app refused them: click "Save note" in Dastur.TestTarget while the words the ask quoted were not on screen yet; click "Save note" in Dastur.TestTarget while the words the ask quoted were not on screen yet
 
