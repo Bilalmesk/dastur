@@ -416,9 +416,17 @@ function stringsAuditProbe() {
 function templateProblems() {
   const table = t();
   const problems = [];
+  let looked = 0;
   for (const key of Object.keys(strings[lang])) {
     const value = table[key];
     if (typeof value !== "function") continue;
+    // Only the sentences that are built from a record: one argument, and the body reads fields off it. A template that
+    // takes words and puts them in a phrase is not a sentence with values in it, and feeding it a made-up word would
+    // report a fault that is not there - a status the table does not know, or a space that is meant to be there.
+    const source = String(value);
+    const params = source.slice(source.indexOf("(") + 1, source.indexOf(")")).split(",").map((x) => x.trim()).filter(Boolean);
+    if (params.length !== 1 || !new RegExp("\\b" + params[0] + "\\.").test(source)) continue;
+    looked++;
     // Something in every place a value goes, whether the template takes one object or several words: it answers every
     // property and turns into text when it is put in a sentence.
     const arg = new Proxy({}, {
@@ -443,7 +451,8 @@ function templateProblems() {
 // The instrument proving itself, the way the string audit's probe does: one template with a hole in it is put in the
 // table and the audit has to name it. A probe that is not caught means a real one would not be either.
 function templateAuditProbe() {
-  strings[lang].aTemplateWithAHole = () => "one  two";
+  // A sentence built from a record, with a gap where a value goes: the same shape as the ones the audit reads.
+  strings[lang].aTemplateWithAHole = (a) => `one ${a.first}  two`;
   const caught = templateProblems().some((p) => p.startsWith("aTemplateWithAHole"));
   delete strings[lang].aTemplateWithAHole;
   return caught ? "caught" : "missed";
@@ -451,7 +460,13 @@ function templateAuditProbe() {
 
 function templateAuditToken() {
   const problems = templateProblems();
-  const built = Object.keys(strings[lang]).filter((k) => typeof strings[lang][k] === "function").length;
+  const built = Object.keys(strings[lang]).filter((k) => {
+    const value = strings[lang][k];
+    if (typeof value !== "function") return false;
+    const source = String(value);
+    const params = source.slice(source.indexOf("(") + 1, source.indexOf(")")).split(",").map((x) => x.trim()).filter(Boolean);
+    return params.length === 1 && new RegExp("\\b" + params[0] + "\\.").test(source);
+  }).length;
   return problems.length ? `bad:${problems.join(" | ")}` : `ok:${built}`;
 }
 

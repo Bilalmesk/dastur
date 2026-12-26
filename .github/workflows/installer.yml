@@ -872,10 +872,14 @@ jobs:
             if ($liveJson.templateAudit -notmatch "^ok:([1-9][0-9]*)$") {
               throw "the window's sentence templates do not all render with values in every place: '$($liveJson.templateAudit)'"
             }
-            if ([int]$Matches[1] -lt 8) {
-              throw "the window rendered only $($Matches[1]) sentence template(s), so an audit of them proves almost nothing"
+            # The floor is what the tables hold today, so losing one fails here as well as being a loss: there are two
+            # sentences built from a record - the two ways a control does not turn up - and every failure kind converted
+            # after this adds one. What it does not cover is the templates that take words rather than a record, and
+            # that is said in STATUS rather than left to look like a wider instrument than it is.
+            if ([int]$Matches[1] -lt 2) {
+              throw "the window rendered only $($Matches[1]) sentence template(s) built from a record, so an audit of them proves almost nothing"
             }
-            Say "the running window rendered $($Matches[1]) sentence template(s) with a value in every place, and a template with a hole was caught"
+            Say "the running window rendered $($Matches[1]) sentence template(s) built from a record with a value in every place, and a template with a hole was caught"
             Say "the running window is nothing wider than the view, and that measurement caught a 2000px element put in it on purpose"
 
             # The decision line, on an Arabic screen whose run has finished, and read before the live window below
@@ -1004,10 +1008,10 @@ jobs:
               throw "the Arabic window's sentence templates do not all render with values in every place: '$($liveArJson.templateAudit)'"
             }
             $templatesAr = [int]$Matches[1]
-            if ($templatesAr -lt 8) {
-              throw "the Arabic window rendered only $templatesAr sentence template(s), so an audit of them proves almost nothing"
+            if ($templatesAr -lt 2) {
+              throw "the Arabic window rendered only $templatesAr sentence template(s) built from a record, so an audit of them proves almost nothing"
             }
-            Say "the Arabic window rendered $templatesAr sentence template(s) with a value in every place, and a template with a hole was caught"
+            Say "the Arabic window rendered $templatesAr sentence template(s) built from a record with a value in every place, and a template with a hole was caught"
 
             Say "the note and found lines under each step are Arabic too: $($liveArJson.panelEnglish), and the step lines are $($liveArJson.stepSentences)"
             # And the same two layout measurements in the mirrored window, with their probes. This is where the too-wide
