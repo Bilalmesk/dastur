@@ -36,7 +36,7 @@ public static class AssertionEvaluator
                 Code = !checked_.Ok ? assertion.Kind switch
                 {
                     AssertionKind.ElementValue => FailureCodes.AssertionValue,
-                    AssertionKind.ElementPresent => FailureCodes.AssertionPresent,
+                    AssertionKind.ElementPresent => null,
                     _ => null,
                 } : null,
                 Wanted = checked_.Wanted,
