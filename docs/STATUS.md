@@ -3489,6 +3489,23 @@ read the place twice, kept it only when the two reads agreed, and recorded the N
 so the run found the control in the window the check had looked at. The report now carries both numbers, the recorded
 place and the place the run found, because "the window moved" with no numbers is a red leg nobody can act on.
 
+### The second decision kind: a control found by its id
+
+The second way a skill finds a control is by an automation id, which is the control's own and survives the window moving.
+Its sentence, from the run that drove it (`77cea80`):
+
+`1 · الوصف · 95% وُجد «15» بمعرّف الأتمتة، فهو العنصر نفسه وإن لم تكن الشاشة هي المسجَّلة`
+
+Here the record holds the id, the place it was recorded and the place the run found, and none of them is a place the
+sentence says out loud: what the sentence says is that the id matched and the screen did not, which is the whole reason
+this rule exists.
+
+The leg took two reds, and both were the leg reading something other than the sentence the page draws: the first marked
+nothing at all, the second marked every value the record held whether or not the page put it in the line. The rule it
+settled on is about the line: nothing of ours outside the marks, and nothing inside them that the record does not hold.
+That rule is written into the legs for the kinds after this one, so a new kind cannot borrow the record's fields for its
+sentence and pass.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
