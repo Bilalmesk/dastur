@@ -2186,7 +2186,7 @@ jobs:
               @{ what = "a control found by its name";          flag = "--selfbyname";      code = "by-name" },
               @{ what = "a control no longer where it was recorded"; flag = "--selfmoved";   code = "screen-moved" },
               @{ what = "a window that moved around its control"; flag = "--selfwindowmoved"; code = "window-moved" },
-              @{ what = "a window that is right and a control that is not there"; flag = "--selfwindowright"; code = "window-right" }
+              @{ what = "a window that is right and a control that is not there"; flag = "--selfwindowright"; code = "control-not-visible"; why = "window-right" }
             )
             foreach ($leg in $secondPass) {
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))
@@ -2200,6 +2200,11 @@ jobs:
               $gotCode = if ($againJson.recordReasonCode) { $againJson.recordReasonCode } else { $againJson.decisionWhyKind }
               if ($gotCode -ne $leg.code) {
                 throw "the second pass: $($leg.what) came out as '$gotCode' and not '$($leg.code)' - the same leg on the same machine has to produce the same failure twice"
+              }
+              # A leg that ends failed is identified by its reason code, and its decision kind is the other half of what it
+              # proves: a run that gave up for the right reason and decided for a different one is not the same run.
+              if ($leg.why -and $againJson.decisionWhyKind -ne $leg.why) {
+                throw "the second pass: $($leg.what) decided as '$($againJson.decisionWhyKind)' and not '$($leg.why)' - the same leg on the same machine has to decide the same way twice"
               }
               $againOutside = if ($againJson.reasonOutsideBdi) { $againJson.reasonOutsideBdi } else { $againJson.decisionMarkup -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', '' }
               if ($againOutside -match "[A-Za-z]") {
