@@ -72,6 +72,10 @@ public sealed class ReplayEngine
             ctx.Failure = null;
             var stepStart = _clock.NowMs;
             var (status, detail) = Execute(skill, step, values, options, ctx);
+            // A reason belongs to a failure. A step that found nothing and was then run at its recorded position has not
+            // failed, so it leaves no reason behind for a later assertion failure to inherit - which is how a person
+            // came to be told about a control that had already been dealt with.
+            if (status != StepStatus.Failed) ctx.Failure = null;
             var outcome = new StepOutcome
             {
                 Index = step.Index,
