@@ -649,6 +649,6 @@ Creating setup files
 
 Warning: There are [UninstallRun] section entries without a RunOnceId parameter. By assigning a string to RunOnceId, you can ensure that a particular [UninstallRun] entry will only be executed once during uninstallation. See the "[UninstallRun]" topic in help file for more information.
 
-Successful compile (36.656 sec). Resulting Setup program filename is:
+Successful compile (39.312 sec). Resulting Setup program filename is:
 D:\a\dastur\dastur\dist\Dastur-Setup-0.1.0.exe
 installed: C:\Users\runneradmin\AppData\Local\Programs\Dastur\Dastur.exe
