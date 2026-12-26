@@ -246,6 +246,8 @@ public sealed class MainForm : Form
     private readonly string? _windowMovedTo;
     private bool _windowRightDone;
     private readonly string? _windowRightTo;
+    private bool _learnedDone;
+    private readonly string? _learnedTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -257,7 +259,7 @@ public sealed class MainForm : Form
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
-        string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null)
+        string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null, string? learnedTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -291,6 +293,7 @@ public sealed class MainForm : Form
         _movedTo = movedTo;
         _windowMovedTo = windowMovedTo;
         _windowRightTo = windowRightTo;
+        _learnedTo = learnedTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -901,6 +904,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_learnedTo is not null && !_learnedDone)
+                {
+                    _learnedDone = true;
+                    var learnedTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    learnedTimer.Tick += async (_, _) =>
+                    {
+                        learnedTimer.Stop();
+                        learnedTimer.Dispose();
+                        await ProveWhereAsync(_learnedTo, mode: "learned");
+                    };
+                    learnedTimer.Start();
                 }
 
                 if (_windowRightTo is not null && !_windowRightDone)
@@ -2870,7 +2886,8 @@ public sealed class MainForm : Form
                 var moved = mode == "moved" || mode == "windowmoved";
                 // The sixth kind: the window is on screen and the control it wants is not there at all, so the decision is
                 // taken on low confidence and the engine looks again before it gives up.
-                var absent = mode == "windowright";
+                var absent = mode == "windowright" || mode == "learned";
+                var learned = mode == "learned";
                 if (byId && string.IsNullOrEmpty(editor.Target.AutomationId))
                 {
                     report["ok"] = false;
@@ -2926,6 +2943,41 @@ public sealed class MainForm : Form
                         },
                     },
                 };
+                if (learned)
+                {
+                    // The seventh kind: the app has worked this screen out before, so the answer is remembered rather than
+                    // asked for again. The key is computed the way the engine computes it - the same find, the same window
+                    // list, the same screen - because a key built any other way would be a check asking a different
+                    // question about the same fact.
+                    using var keyResolver = new Dastur.Windows.UiaResolver();
+                    var candidates = keyResolver.Find(target);
+                    var key = Dastur.Core.Policy.ShapeKey.Of(
+                        new Dastur.Core.Policy.ScreenInfo(screen.Width, screen.Height, 1),
+                        keyResolver.WindowTitles().FirstOrDefault(),
+                        candidates.Select(c => c.Target));
+                    var real = candidates.FirstOrDefault(c => c.Target.LastBounds is not null) ?? candidates.FirstOrDefault();
+                    if (real is null)
+                    {
+                        report["ok"] = false;
+                        report["error"] = "the notepad editor is not among the candidates for a control that is not on the screen, so a learned answer cannot be attached to it";
+                        return;
+                    }
+                    skill.Learned = new List<Dastur.Core.Model.LearnedTarget>
+                    {
+                        new()
+                        {
+                            ShapeKey = key,
+                            StepIndex = 0,
+                            Target = real.Target,
+                            Confidence = 0.88,
+                            Why = "the field the note goes in",
+                            Consultant = "qwen2.5vl:3b",
+                            At = DateTimeOffset.UtcNow,
+                        },
+                    };
+                    report["learnedKey"] = key;
+                    report["learnedWhy"] = "the field the note goes in";
+                }
                 report["recordedAt"] = $"{bounds.X},{bounds.Y}";
                 report["windowTitle"] = windowTitle ?? "";
                 report["recordedScreen"] = $"{screen.Width}x{screen.Height}";

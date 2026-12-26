@@ -2134,6 +2134,41 @@ jobs:
             Assert-DecisionWords $windowRightJson "فالنافذة صحيحة" @("حيث سجّلتها المهارة", "داخل نافذتها", "بمعرّف الأتمتة", "بالاسم والنوع", "تماماً حيث")
             Say "a window that was right while its control was missing said '$($windowRightJson.decisionMarkup)' in the Arabic window"
 
+            # The seventh way: this screen was worked out before, so the answer is remembered instead of searched for. The
+            # step's own target is not on the screen at all; the only way the run can find the control is the learned entry.
+            Say "running a skill whose screen was worked out before, in the Arabic window"
+            $learned = Join-Path $env:RUNNER_TEMP "selftest-learned"
+            Remove-Item "$learned.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selflearned", $learned, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$learned.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$learned.json")) { throw "the app never wrote its learned-before report" }
+            $learnedSaid = Get-Content "$learned.json" -Raw
+            Say "the window that had worked this screen out before said: $learnedSaid"
+            $learnedJson = $learnedSaid | ConvertFrom-Json
+            if (-not $learnedJson.ok) { throw "the learned-before check did not finish: $($learnedJson.error)" }
+            if ([string]::IsNullOrWhiteSpace($learnedJson.learnedKey)) { throw "the check wrote no shape key, so the learned entry could not have matched anything" }
+            if ($learnedJson.recordStatus -notin @("verified", "verified-healed")) {
+              throw "a skill whose screen was worked out before did not run: '$($learnedJson.recordStatus)' ('$($learnedJson.recordReason)')"
+            }
+            if ($learnedJson.decisionWhyKind -ne "learned-before") {
+              throw "the decision was not recorded as a screen worked out before ('$($learnedJson.decisionWhyKind)'): rule '$($learnedJson.decisionRule)'. The shape key the check wrote was '$($learnedJson.learnedKey)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($learnedJson.decisionControl)) { throw "the record does not say which control the learned answer named: '$($learnedJson.decisionMarkup)'" }
+            if ([string]::IsNullOrWhiteSpace($learnedJson.decisionMarkup)) { throw "the Arabic window drew no decision line for the run at all" }
+            $learnedOutside = $learnedJson.decisionMarkup -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
+            if ($learnedOutside -match "[A-Za-z]") {
+              throw "the decision line about a screen worked out before carries Latin that is not the target's words: '$learnedOutside' (the line was '$($learnedJson.decisionMarkup)')"
+            }
+            if ($learnedJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($learnedJson.decisionMarkup)'" }
+            foreach ($needed in @("the field the note goes in", "qwen2.5vl:3b")) {
+              if (-not $learnedJson.decisionMarkup.Contains($needed)) {
+                throw "the decision line does not carry '$needed', which is what was learned and who worked it out: '$($learnedJson.decisionMarkup)'"
+              }
+            }
+            Assert-DecisionWords $learnedJson "عُرفت هذه الشاشة من قبل" @("فالنافذة صحيحة", "حيث سجّلتها المهارة", "داخل نافذتها", "بمعرّف الأتمتة", "بالاسم والنوع", "تماماً حيث")
+            Say "a screen worked out before said '$($learnedJson.decisionMarkup)' in the Arabic window"
+
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
             # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
             # because that is where their sign-ins live. That divergence is the price of the fix, so it is tested here:
@@ -2186,7 +2221,8 @@ jobs:
               @{ what = "a control found by its name";          flag = "--selfbyname";      code = "by-name" },
               @{ what = "a control no longer where it was recorded"; flag = "--selfmoved";   code = "screen-moved" },
               @{ what = "a window that moved around its control"; flag = "--selfwindowmoved"; code = "window-moved" },
-              @{ what = "a window that is right and a control that is not there"; flag = "--selfwindowright"; code = "control-not-visible"; why = "window-right" }
+              @{ what = "a window that is right and a control that is not there"; flag = "--selfwindowright"; code = "control-not-visible"; why = "window-right" },
+              @{ what = "a screen worked out before"; flag = "--selflearned"; code = "learned-before" }
             )
             foreach ($leg in $secondPass) {
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))
