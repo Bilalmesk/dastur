@@ -1588,7 +1588,7 @@ jobs:
             if ($assertJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a check that failed carries English that is not the target's words: '$($assertJson.reasonOutsideBdi)'" }
             # And the marked words are the target's or the skill's, nothing else: the marking is not a way to carry our
             # own English past a check that only looks outside it.
-            $ours = @($assertJson.recordWhereName, $assertJson.recordWhereId, $assertJson.recordWhereProcess, $assertJson.recordWanted) | Where-Object { $_ }
+            $ours = @(@($assertJson.recordWhereName, $assertJson.recordWhereId, $assertJson.recordWhereProcess, $assertJson.recordWanted) | Where-Object { $_ })
             foreach ($marked in ($assertJson.reasonMarked -split " \| ")) {
               if ([string]::IsNullOrWhiteSpace($marked)) { continue }
               if ($ours -notcontains $marked) {
@@ -1631,7 +1631,7 @@ jobs:
             if ($presentJson.reasonHasBdi -ne "true") { throw "the control's own words in the reason are not marked as their own direction: '$($presentJson.reasonHtml)'" }
             if ($presentJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a check that found nothing carries English that is not the target's words: '$($presentJson.reasonOutsideBdi)'" }
             if ($presentJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($presentJson.reasonText)'" }
-            $presentOurs = @($presentJson.recordWhereName, $presentJson.recordWhereId, $presentJson.recordWhereProcess) | Where-Object { $_ }
+            $presentOurs = @(@($presentJson.recordWhereName, $presentJson.recordWhereId, $presentJson.recordWhereProcess) | Where-Object { $_ })
             foreach ($marked in ($presentJson.reasonMarked -split " \| ")) {
               if ([string]::IsNullOrWhiteSpace($marked)) { continue }
               if ($presentOurs -notcontains $marked) {
@@ -1668,7 +1668,7 @@ jobs:
             if ($textJson.reasonHasBdi -ne "true") { throw "the words in the reason are not marked as their own direction: '$($textJson.reasonHtml)'" }
             if ($textJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a check that did not find its words carries English that is not the target's words: '$($textJson.reasonOutsideBdi)'" }
             if ($textJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($textJson.reasonText)'" }
-            $textOurs = @($textJson.recordWhereName, $textJson.recordWhereId, $textJson.recordWhereProcess, $textJson.recordWanted, $textJson.recordSaw) | Where-Object { $_ }
+            $textOurs = @(@($textJson.recordWhereName, $textJson.recordWhereId, $textJson.recordWhereProcess, $textJson.recordWanted, $textJson.recordSaw) | Where-Object { $_ })
             foreach ($marked in ($textJson.reasonMarked -split " \| ")) {
               if ([string]::IsNullOrWhiteSpace($marked)) { continue }
               if ($textOurs -notcontains $marked) {
@@ -1706,9 +1706,9 @@ jobs:
             if ($windowAssertJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($windowAssertJson.reasonText)'" }
             # Each mark is one of the target's own names. The window titles arrive as a list and are marked one at a time,
             # so the list - not the joined sentence - is what a mark is checked against.
-            $windowAssertOurs = @($windowAssertJson.recordWhereName, $windowAssertJson.recordWhereId, $windowAssertJson.recordWhereProcess, $windowAssertJson.recordWanted) | Where-Object { $_ }
-            # The parentheses matter: "$x += $y | Where-Object" adds $y to $x and then pipes the result, which turns the
-            # list into one concatenated string and rejects every correct mark. It did, on the run before this one.
+            $windowAssertOurs = @(@($windowAssertJson.recordWhereName, $windowAssertJson.recordWhereId, $windowAssertJson.recordWhereProcess, $windowAssertJson.recordWanted) | Where-Object { $_ })
+            # Both halves are wrapped for the same reason: a pipeline that leaves one item hands back a plain string, not
+            # an array, and then "+=" appends to the string - which is how every correct mark got rejected twice.
             $windowAssertOurs += @(($windowAssertJson.recordSawList -split " \| ") | Where-Object { $_ })
             foreach ($marked in ($windowAssertJson.reasonMarked -split " \| ")) {
               if ([string]::IsNullOrWhiteSpace($marked)) { continue }
@@ -1751,7 +1751,7 @@ jobs:
             if ($processJson.reasonHasBdi -ne "true") { throw "the program's own name in the reason is not marked as its own direction: '$($processJson.reasonHtml)'" }
             if ($processJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a program that is not running carries English that is not the target's words: '$($processJson.reasonOutsideBdi)'" }
             if ($processJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($processJson.reasonText)'" }
-            $processOurs = @($processJson.recordWhereName, $processJson.recordWhereId, $processJson.recordWhereProcess, $processJson.recordWanted) | Where-Object { $_ }
+            $processOurs = @(@($processJson.recordWhereName, $processJson.recordWhereId, $processJson.recordWhereProcess, $processJson.recordWanted) | Where-Object { $_ })
             foreach ($marked in ($processJson.reasonMarked -split " \| ")) {
               if ([string]::IsNullOrWhiteSpace($marked)) { continue }
               if ($processOurs -notcontains $marked) {
@@ -1788,7 +1788,7 @@ jobs:
             if ($fileJson.reasonHasBdi -ne "true") { throw "the file's own address in the reason is not marked as its own direction: '$($fileJson.reasonHtml)'" }
             if ($fileJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a file that is not there carries English that is not the target's words: '$($fileJson.reasonOutsideBdi)'" }
             if ($fileJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($fileJson.reasonText)'" }
-            $fileOurs = @($fileJson.recordWhereName, $fileJson.recordWhereId, $fileJson.recordWhereProcess, $fileJson.recordWanted) | Where-Object { $_ }
+            $fileOurs = @(@($fileJson.recordWhereName, $fileJson.recordWhereId, $fileJson.recordWhereProcess, $fileJson.recordWanted) | Where-Object { $_ })
             foreach ($marked in ($fileJson.reasonMarked -split " \| ")) {
               if ([string]::IsNullOrWhiteSpace($marked)) { continue }
               if ($fileOurs -notcontains $marked) {
