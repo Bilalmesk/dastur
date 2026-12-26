@@ -244,6 +244,8 @@ public sealed class MainForm : Form
     private readonly string? _movedTo;
     private bool _windowMovedDone;
     private readonly string? _windowMovedTo;
+    private bool _windowRightDone;
+    private readonly string? _windowRightTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -255,7 +257,7 @@ public sealed class MainForm : Form
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
-        string? movedTo = null, string? windowMovedTo = null)
+        string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -288,6 +290,7 @@ public sealed class MainForm : Form
         _byNameTo = byNameTo;
         _movedTo = movedTo;
         _windowMovedTo = windowMovedTo;
+        _windowRightTo = windowRightTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -898,6 +901,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_windowRightTo is not null && !_windowRightDone)
+                {
+                    _windowRightDone = true;
+                    var windowRightTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    windowRightTimer.Tick += async (_, _) =>
+                    {
+                        windowRightTimer.Stop();
+                        windowRightTimer.Dispose();
+                        await ProveWhereAsync(_windowRightTo, mode: "windowright");
+                    };
+                    windowRightTimer.Start();
                 }
 
                 if (_windowMovedTo is not null && !_windowMovedDone)
@@ -2758,6 +2774,7 @@ public sealed class MainForm : Form
             });
             Dastur.Core.Targeting.FoundElement? editor = null;
             Dastur.Core.Model.Bounds? frame = null;
+            string? windowTitle = null;
             using (var resolver = new Dastur.Windows.UiaResolver())
             {
                 // The place is read twice and has to agree with itself: a window that has just opened is still settling,
@@ -2798,6 +2815,17 @@ public sealed class MainForm : Form
                 }
                 report["settledAfterMs"] = deadline - DateTime.UtcNow;
                 if (settled is null) editor = null;
+                if (settled is not null && mode == "windowright")
+                {
+                    // The window the step belongs to, by the name Windows gives it, so the sentence can say which window
+                    // is on screen while the control it wants is not there.
+                    var windows = resolver.Find(new Dastur.Core.Model.ElementTarget
+                    {
+                        Process = Dastur.Core.Library.SampleSkill.Process,
+                        ControlType = "Window",
+                    });
+                    windowTitle = windows.FirstOrDefault(w => !string.IsNullOrWhiteSpace(w.Target.Name))?.Target.Name;
+                }
                 if (settled is not null && mode == "windowmoved")
                 {
                     // The window's own rectangle, so the control's place inside it can be recorded. That anchor is what
@@ -2842,6 +2870,9 @@ public sealed class MainForm : Form
                 var byId = mode == "byid";
                 var byName = mode == "byname";
                 var moved = mode == "moved" || mode == "windowmoved";
+                // The sixth kind: the window is on screen and the control it wants is not there at all, so the decision is
+                // taken on low confidence and the engine looks again before it gives up.
+                var absent = mode == "windowright";
                 if (byId && string.IsNullOrEmpty(editor.Target.AutomationId))
                 {
                     report["ok"] = false;
@@ -2852,15 +2883,15 @@ public sealed class MainForm : Form
                 var target = new Dastur.Core.Model.ElementTarget
                 {
                     Process = editor.Target.Process,
-                    ControlType = editor.Target.ControlType,
-                    Name = byId ? null : editor.Target.Name,
+                    ControlType = absent ? "Edit" : editor.Target.ControlType,
+                    Name = byId ? null : absent ? "no-such-control-for-the-check" : editor.Target.Name,
                     // By name means by name and type: no id, because an id would decide it first, and no recorded place,
                     // because the position rule only answers on the screen the skill was recorded on.
                     // By id keeps the id and drops everything else, so the id is the only rule that can answer. By name
                     // drops the id, so a name and a type is all the matcher has left.
-                    AutomationId = byName ? null : editor.Target.AutomationId,
-                    ClassName = byId ? null : editor.Target.ClassName,
-                    LastBounds = byId || byName ? null : bounds,
+                    AutomationId = byName || absent ? null : editor.Target.AutomationId,
+                    ClassName = byId || absent ? null : editor.Target.ClassName,
+                    LastBounds = byId || byName || absent ? null : bounds,
                     // A skill recorded with its window still around the control carries the place inside the window, which
                     // is what tells a moved window from a moved control.
                     AnchorX = mode == "windowmoved" && frame is { } recordedFrame ? bounds.X - recordedFrame.X : null,
@@ -2891,7 +2922,9 @@ public sealed class MainForm : Form
                         new Dastur.Core.Model.Step
                         {
                             Index = 0, Kind = Dastur.Core.Model.StepKind.SetText, Text = "where it was recorded",
-                            Target = target, TimeoutMs = 8000,
+                            Target = target,
+                            WindowTitle = absent ? windowTitle : null,
+                            TimeoutMs = absent ? 4000 : 8000,
                         },
                     },
                 };

@@ -2090,6 +2090,50 @@ jobs:
             Assert-DecisionWords $windowMovedJson "داخل نافذتها" @("حيث سجّلتها المهارة", "بمعرّف الأتمتة", "بالاسم والنوع", "تماماً حيث")
             Say "a window that moved around an unmoved control said '$($windowMovedJson.decisionMarkup)' in the Arabic window"
 
+            # The sixth way: the window the step belongs to is on screen and the control it wants is not there at all. The
+            # policy acts on low confidence and looks again, so the run ends failed - and the line it drew says which window
+            # was right while the control was missing, which is the difference between "nothing matched" and "the window is
+            # right, wait".
+            Say "running a skill whose window is on screen and whose control is not there, in the Arabic window"
+            $windowRight = Join-Path $env:RUNNER_TEMP "selftest-windowright"
+            Remove-Item "$windowRight.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfwindowright", $windowRight, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$windowRight.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$windowRight.json")) { throw "the app never wrote its window-right report" }
+            $windowRightSaid = Get-Content "$windowRight.json" -Raw
+            Say "the window whose control was not there said: $windowRightSaid"
+            $windowRightJson = $windowRightSaid | ConvertFrom-Json
+            if (-not $windowRightJson.ok) { throw "the window-right check did not finish: $($windowRightJson.error)" }
+            if ($windowRightJson.recordStatus -ne "failed") {
+              throw "a skill whose control is not on the screen did not end failed ('$($windowRightJson.recordStatus)'), so this was not the case where the window is right and the control is missing"
+            }
+            if ($windowRightJson.recordReasonCode -ne "control-not-matched") {
+              throw "the run failed for another reason ('$($windowRightJson.recordReasonCode)': '$($windowRightJson.recordReason)')"
+            }
+            if ($windowRightJson.decisionWhyKind -ne "window-right") {
+              throw "the decision was not recorded as a window that is right ('$($windowRightJson.decisionWhyKind)'): rule '$($windowRightJson.decisionRule)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($windowRightJson.decisionControl)) {
+              throw "the record does not say which window was right: '$($windowRightJson.decisionMarkup)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($windowRightJson.decisionMarkup)) { throw "the Arabic window drew no decision line for the run at all" }
+            $windowRightOutside = $windowRightJson.decisionMarkup -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
+            if ($windowRightOutside -match "[A-Za-z]") {
+              throw "the decision line about a window that is right carries Latin that is not the target's words: '$windowRightOutside' (the line was '$($windowRightJson.decisionMarkup)')"
+            }
+            foreach ($marked in ($windowRightJson.decisionMarkup | Select-String -Pattern '<bdi[^>]*>([\s\S]*?)</bdi>' -AllMatches).Matches) {
+              $inside = ($marked.Groups[1].Value -replace '<[^>]*>', '').Trim()
+              if ([string]::IsNullOrWhiteSpace($inside)) { continue }
+              $windowRightOwn = @($windowRightJson.decisionControl, $windowRightJson.decisionScreen, $windowRightJson.decisionWhere) | Where-Object { $_ }
+              if ($windowRightOwn -notcontains $inside) {
+                throw "the decision line marks '$inside' as the target's own words, and the record does not hold it (it holds: $($windowRightOwn -join ', ')): '$($windowRightJson.decisionMarkup)'"
+              }
+            }
+            if ($windowRightJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($windowRightJson.decisionMarkup)'" }
+            Assert-DecisionWords $windowRightJson "فالنافذة صحيحة" @("حيث سجّلتها المهارة", "داخل نافذتها", "بمعرّف الأتمتة", "بالاسم والنوع", "تماماً حيث")
+            Say "a window that was right while its control was missing said '$($windowRightJson.decisionMarkup)' in the Arabic window"
+
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
             # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
             # because that is where their sign-ins live. That divergence is the price of the fix, so it is tested here:
@@ -2141,7 +2185,8 @@ jobs:
               @{ what = "a control found by its id";            flag = "--selfbyid";        code = "by-id" },
               @{ what = "a control found by its name";          flag = "--selfbyname";      code = "by-name" },
               @{ what = "a control no longer where it was recorded"; flag = "--selfmoved";   code = "screen-moved" },
-              @{ what = "a window that moved around its control"; flag = "--selfwindowmoved"; code = "window-moved" }
+              @{ what = "a window that moved around its control"; flag = "--selfwindowmoved"; code = "window-moved" },
+              @{ what = "a window that is right and a control that is not there"; flag = "--selfwindowright"; code = "window-right" }
             )
             foreach ($leg in $secondPass) {
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))
