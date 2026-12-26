@@ -96,14 +96,6 @@ jobs:
           # and say how long it took - the same rule the recorder follows when it clicks.
           # Is this skill on a timetable, according to Windows rather than according to us? schtasks' exit code is the
           # answer: 0 means the task is there, anything else means it is not.
-          # A leg leaves the machine as it found it. A Dastur still running from an earlier leg holds the WebView2 profile
-          # directory, and the next instance then loads no page at all - which reads as a run that never finished and is
-          # nothing to do with what that leg checks. That happened once (cd2fb0c) and cost a run; this is where it cannot
-          # happen again. Notepad is left alone here because several legs open it on purpose before the app starts.
-          function Stop-Leftovers {
-            Get-Process Dastur -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-            Start-Sleep -Milliseconds 300
-          }
           function Test-DasturTask([string]$id) {
             & schtasks /Query /TN "Dastur\$id" *> $null
             return ($LASTEXITCODE -eq 0)
@@ -254,7 +246,6 @@ jobs:
 
             $choiceOne = Join-Path $env:RUNNER_TEMP "selftest-startup-one"
             Remove-Item "$choiceOne.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $choiceProc = Start-Process -FilePath $exe -ArgumentList "--shown", $choiceOne -PassThru
             if (-not (Wait-Until { Test-Path "$choiceOne.json" } "the first window after the install to draw" -TimeoutMs 90000 -PollMs 500)) {
               if (-not $choiceProc.HasExited) { $choiceProc.Kill() }
@@ -277,7 +268,6 @@ jobs:
             if (-not (Test-Path $startup)) { throw "this check's own setup failed: it could not put the shortcut back, so there is nothing to undo" }
             $choiceTwo = Join-Path $env:RUNNER_TEMP "selftest-startup-two"
             Remove-Item "$choiceTwo.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $offProc = Start-Process -FilePath $exe -ArgumentList "--shown", $choiceTwo -PassThru
             if (-not (Wait-Until { Test-Path "$choiceTwo.json" } "the window after the repair to draw" -TimeoutMs 90000 -PollMs 500)) {
               if (-not $offProc.HasExited) { $offProc.Kill() }
@@ -295,7 +285,6 @@ jobs:
             Remove-Item $startup -Force -ErrorAction SilentlyContinue
             $choiceThree = Join-Path $env:RUNNER_TEMP "selftest-startup-three"
             Remove-Item "$choiceThree.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $onProc = Start-Process -FilePath $exe -ArgumentList "--shown", $choiceThree -PassThru
             if (-not (Wait-Until { Test-Path "$choiceThree.json" } "the window after the upgrade to draw" -TimeoutMs 90000 -PollMs 500)) {
               if (-not $onProc.HasExited) { $onProc.Kill() }
@@ -323,7 +312,7 @@ jobs:
             # to prevent, so the minimum is proved rather than assumed.
             $floor = Join-Path $env:RUNNER_TEMP "selftest-floor"
             Remove-Item "$floor.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $floor, "--size", "400x300" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $floor, "--size", "400x300" | Out-Null
             $deadline = (Get-Date).AddSeconds(170)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$floor.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$floor.json")) { throw "the window never wrote its report when asked for 400x300" }
@@ -341,7 +330,7 @@ jobs:
             $proof = Join-Path $env:RUNNER_TEMP "selftest.png"
             $report = "$proof.json"
             Remove-Item $report -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $proof | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $proof | Out-Null
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path $report)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $report)) { throw "the app never wrote its selftest report" }
@@ -387,7 +376,7 @@ jobs:
             Set-Content -Path (Join-Path $bigHistory "$bigSkillId.jsonl") -Value $bigLines -Encoding UTF8
             $bigShot = Join-Path $env:RUNNER_TEMP "selftest-big-history.png"
             Remove-Item "$bigShot.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $bigShot | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $bigShot | Out-Null
             $bigDeadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $bigDeadline -and -not (Test-Path "$bigShot.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$bigShot.json")) { throw "the app never wrote its report with $bigCount runs in the history" }
@@ -412,7 +401,7 @@ jobs:
             $env:DASTUR_LIBRARY = $crashLib
             $crashShot = Join-Path $env:RUNNER_TEMP "selftest-crash.png"
             Remove-Item "$crashShot.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $crashShot, "--crash-on-purpose" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $crashShot, "--crash-on-purpose" | Out-Null
             $crashDeadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $crashDeadline -and -not (Test-Path "$crashShot.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$crashShot.json")) { throw "the app never wrote its report after a fault thrown on purpose, so the window did not survive it" }
@@ -449,7 +438,7 @@ jobs:
               $viewShot = Join-Path $env:RUNNER_TEMP "selftest-$view.png"
               $viewReport = "$viewShot.json"
               Remove-Item $viewReport -ErrorAction SilentlyContinue
-              Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $viewShot, "--view", $view | Out-Null
+              Start-Process -FilePath $exe -ArgumentList "--selftest", $viewShot, "--view", $view | Out-Null
               $viewDeadline = (Get-Date).AddSeconds(150)
               while ((Get-Date) -lt $viewDeadline -and -not (Test-Path $viewReport)) { Start-Sleep -Seconds 2 }
               if (-not (Test-Path $viewReport)) { throw "the app never wrote its $view report" }
@@ -467,7 +456,7 @@ jobs:
             $arabicShot = Join-Path $env:RUNNER_TEMP "selftest-arabic.png"
             $arabicReport = "$arabicShot.json"
             Remove-Item $arabicReport -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $arabicShot, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $arabicShot, "--lang", "ar" | Out-Null
             $arabicDeadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $arabicDeadline -and -not (Test-Path $arabicReport)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $arabicReport)) { throw "the app never wrote its Arabic report" }
@@ -483,7 +472,7 @@ jobs:
             $freshShot = Join-Path $env:RUNNER_TEMP "selftest-fresh-arabic.png"
             $freshReport = "$freshShot.json"
             Remove-Item $freshReport -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $freshShot, "--machine-lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $freshShot, "--machine-lang", "ar" | Out-Null
             $freshDeadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $freshDeadline -and -not (Test-Path $freshReport)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $freshReport)) { throw "the app never wrote the report for a fresh install on an Arabic machine" }
@@ -503,7 +492,7 @@ jobs:
             $env:DASTUR_LIBRARY = $arFirstLib
             $arFirstShot = Join-Path $env:RUNNER_TEMP "selftest-arabic-first.png"
             Remove-Item "$arFirstShot.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $arFirstShot, "--machine-lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $arFirstShot, "--machine-lang", "ar" | Out-Null
             $arFirstDeadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $arFirstDeadline -and -not (Test-Path "$arFirstShot.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$arFirstShot.json")) { throw "the app never wrote the report for a fresh library on an Arabic machine" }
@@ -602,7 +591,7 @@ jobs:
             $trayShot = Join-Path $env:RUNNER_TEMP "selftest-tray.png"
             $trayReport = "$trayShot.json"
             Remove-Item $trayReport -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--tray", $trayShot | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--tray", $trayShot | Out-Null
             $trayDeadline = (Get-Date).AddSeconds(90)
             while ((Get-Date) -lt $trayDeadline -and -not (Test-Path $trayReport)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $trayReport)) {
@@ -724,7 +713,7 @@ jobs:
             $env:DASTUR_LIBRARY = $watchLib
             $watch = Join-Path $env:RUNNER_TEMP "selftest-watch"
             Remove-Item "$watch.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfwatch", $watch | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfwatch", $watch | Out-Null
             $deadline = (Get-Date).AddSeconds(120)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$watch.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$watch.json")) { throw "the app never wrote its watch report" }
@@ -751,7 +740,7 @@ jobs:
             Remove-Item $positionReport -ErrorAction SilentlyContinue
             # In Arabic, so the note and the button are read in the language a person on an Arabic Windows reads them:
             # the token the compiler records is what makes that possible, and the English sentence is what it must not be.
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfposition", $position, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfposition", $position, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(300)
             while ((Get-Date) -lt $deadline -and -not (Test-Path $positionReport)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $positionReport)) { throw "the app never wrote the report for the position check" }
@@ -840,7 +829,7 @@ jobs:
             $live = Join-Path $env:RUNNER_TEMP "selftest-live.png"
             $liveReport = "$live.json"
             Remove-Item $liveReport -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $live, "--live" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $live, "--live" | Out-Null
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path $liveReport)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $liveReport)) { throw "the app never wrote its live selftest report" }
@@ -914,7 +903,7 @@ jobs:
             # that never finished. That is what happened on cd2fb0c: pageLoaded false, stateMs 2, a Notepad in front.
             Get-Process Dastur -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $panelAr, "--panel-after-run", "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $panelAr, "--panel-after-run", "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(240)
             while ((Get-Date) -lt $deadline -and -not (Test-Path $panelArReport)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $panelArReport)) { throw "the app never wrote the report for the finished run in the Arabic window" }
@@ -981,7 +970,7 @@ jobs:
             $gaveUpReport = "$gaveUp.json"
             Remove-Item $gaveUpReport -ErrorAction SilentlyContinue
             Remove-Item "$gaveUp.timeout.png" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $gaveUp, "--panel-after-run", "--lang", "ar", "--capture-budget-seconds", "1" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $gaveUp, "--panel-after-run", "--lang", "ar", "--capture-budget-seconds", "1" | Out-Null
             $deadline = (Get-Date).AddSeconds(90)
             while ((Get-Date) -lt $deadline -and -not (Test-Path $gaveUpReport)) { Start-Sleep -Seconds 1 }
             if (-not (Test-Path $gaveUpReport)) { throw "the app did not write its give-up record within 90 seconds of a one-second budget" }
@@ -1007,7 +996,7 @@ jobs:
             $liveAr = Join-Path $env:RUNNER_TEMP "selftest-live-ar.png"
             $liveArReport = "$liveAr.json"
             Remove-Item $liveArReport -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $liveAr, "--live", "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $liveAr, "--live", "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path $liveArReport)) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path $liveArReport)) { throw "the app never wrote its Arabic live selftest report" }
@@ -1107,7 +1096,7 @@ jobs:
             $edit = Join-Path $env:RUNNER_TEMP "selftest-edit"
             Remove-Item "$edit.json" -ErrorAction SilentlyContinue
             Remove-Item "$edit.png" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfedit", $edit | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfedit", $edit | Out-Null
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$edit.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$edit.json")) { throw "the app never wrote its edit report" }
@@ -1181,7 +1170,7 @@ jobs:
             } -ArgumentList $stubPort
             Start-Sleep -Seconds 2
             if ($stub.State -ne "Running") { throw "the stub model did not start, so the Test button's yes cannot be proved: $($stub.State)" }
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfask", $ask, "--stub-model", "http://127.0.0.1:$stubPort/v1" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfask", $ask, "--stub-model", "http://127.0.0.1:$stubPort/v1" | Out-Null
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$ask.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$ask.json")) { throw "the app never wrote its ask report" }
@@ -1307,7 +1296,7 @@ jobs:
             $update = Join-Path $env:RUNNER_TEMP "selftest-update"
             Remove-Item "$update.json" -ErrorAction SilentlyContinue
             Remove-Item "$update.png" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfupdate", $update, "--update-url", $release | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfupdate", $update, "--update-url", $release | Out-Null
             $deadline = (Get-Date).AddSeconds(170)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$update.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$update.json")) { throw "the app never wrote its update report" }
@@ -1346,7 +1335,7 @@ jobs:
             $updateAr = Join-Path $env:RUNNER_TEMP "selftest-update-ar"
             Remove-Item "$updateAr.json" -ErrorAction SilentlyContinue
             Remove-Item "$updateAr.png" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfupdate", $updateAr, "--update-url", $release, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfupdate", $updateAr, "--update-url", $release, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(170)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$updateAr.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$updateAr.json")) { throw "the Arabic window never wrote its update report" }
@@ -1391,7 +1380,7 @@ jobs:
 
             $teach = Join-Path $env:RUNNER_TEMP "selftest-teach"
             Remove-Item "$teach.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfteach", $teach | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfteach", $teach | Out-Null
             $deadline = (Get-Date).AddSeconds(260)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$teach.json")) { Start-Sleep -Seconds 3 }
             if (-not (Test-Path "$teach.json")) { throw "the app never wrote its teach report" }
@@ -1441,7 +1430,7 @@ jobs:
             Say "starting a lesson in the Arabic window and doing nothing at all"
             $refuse = Join-Path $env:RUNNER_TEMP "selftest-refuse"
             Remove-Item "$refuse.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfrefuse", $refuse, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfrefuse", $refuse, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(180)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$refuse.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$refuse.json")) { throw "the app never wrote its refusal report" }
@@ -1472,7 +1461,7 @@ jobs:
             Say "ending a run with a ceiling no run can meet, in the Arabic window"
             $ceiling = Join-Path $env:RUNNER_TEMP "selftest-ceiling"
             Remove-Item "$ceiling.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfceiling", $ceiling, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfceiling", $ceiling, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(220)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$ceiling.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$ceiling.json")) { throw "the app never wrote its ceiling report" }
@@ -1503,7 +1492,7 @@ jobs:
             Say "asking the Arabic window to rename a skill whose file is held open"
             $save = Join-Path $env:RUNNER_TEMP "selftest-save"
             Remove-Item "$save.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfsave", $save, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfsave", $save, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$save.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$save.json")) { throw "the app never wrote its save report" }
@@ -1532,7 +1521,7 @@ jobs:
             Say "asking the Arabic window what it would tell someone about a run that failed while they were away"
             $notify = Join-Path $env:RUNNER_TEMP "selftest-notify"
             Remove-Item "$notify.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfnotify", $notify, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfnotify", $notify, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$notify.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$notify.json")) { throw "the app never wrote its notification report" }
@@ -1552,7 +1541,7 @@ jobs:
             Say "running a skill whose window never comes, in the Arabic window"
             $windowFail = Join-Path $env:RUNNER_TEMP "selftest-window-fail"
             Remove-Item "$windowFail.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfwindowfail", $windowFail, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfwindowfail", $windowFail, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(200)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$windowFail.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$windowFail.json")) { throw "the app never wrote its window-failure report" }
@@ -1604,7 +1593,7 @@ jobs:
             Say "running a skill whose own check fails, in the Arabic window"
             $assert = Join-Path $env:RUNNER_TEMP "selftest-assert"
             Remove-Item "$assert.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfassert", $assert, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfassert", $assert, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(220)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$assert.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$assert.json")) { throw "the app never wrote its assertion report" }
@@ -1649,7 +1638,7 @@ jobs:
             Say "running a skill whose check looks for a control that is not there, in the Arabic window"
             $present = Join-Path $env:RUNNER_TEMP "selftest-present"
             Remove-Item "$present.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfpresent", $present, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfpresent", $present, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(220)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$present.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$present.json")) { throw "the app never wrote its presence-check report" }
@@ -1690,7 +1679,7 @@ jobs:
             Say "running a skill whose check looks for words the control does not hold, in the Arabic window"
             $text = Join-Path $env:RUNNER_TEMP "selftest-text"
             Remove-Item "$text.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftext", $text, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftext", $text, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(220)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$text.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$text.json")) { throw "the app never wrote its text-check report" }
@@ -1727,7 +1716,7 @@ jobs:
             Say "running a skill whose check looks for a window that is not open, in the Arabic window"
             $windowAssert = Join-Path $env:RUNNER_TEMP "selftest-windowassert"
             Remove-Item "$windowAssert.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfwindowassert", $windowAssert, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfwindowassert", $windowAssert, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(220)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$windowAssert.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$windowAssert.json")) { throw "the app never wrote its window-check report" }
@@ -1773,7 +1762,7 @@ jobs:
             Say "running a skill whose check asks whether a program is running, in the Arabic window"
             $process = Join-Path $env:RUNNER_TEMP "selftest-process"
             Remove-Item "$process.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfprocess", $process, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfprocess", $process, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(220)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$process.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$process.json")) { throw "the app never wrote its process-check report" }
@@ -1810,7 +1799,7 @@ jobs:
             Say "running a skill whose check asks whether a file is there, in the Arabic window"
             $fileCheck = Join-Path $env:RUNNER_TEMP "selftest-file"
             Remove-Item "$fileCheck.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selffile", $fileCheck, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selffile", $fileCheck, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(220)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$fileCheck.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$fileCheck.json")) { throw "the app never wrote its file-check report" }
@@ -1848,7 +1837,7 @@ jobs:
             Say "running a skill whose control nearly matches one on the screen, in the Arabic window"
             $near = Join-Path $env:RUNNER_TEMP "selftest-near"
             Remove-Item "$near.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfnear", $near, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfnear", $near, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(240)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$near.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$near.json")) { throw "the app never wrote its near-miss report" }
@@ -1889,7 +1878,7 @@ jobs:
             Say "running a skill whose control is exactly where it was recorded, in the Arabic window"
             $where = Join-Path $env:RUNNER_TEMP "selftest-where"
             Remove-Item "$where.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfwhere", $where, "--lang", "ar" | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfwhere", $where, "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(240)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$where.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$where.json")) { throw "the app never wrote its where-recorded report" }
@@ -1933,7 +1922,7 @@ jobs:
             $env:DASTUR_LIBRARY = $skills
             $bg = Join-Path $env:RUNNER_TEMP "selftest-background"
             Remove-Item "$bg.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selfbackground", $bg | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selfbackground", $bg | Out-Null
             # The check now includes a run deliberately cut off by its ceiling and the wait for the card to say so,
             # which is another 20 seconds on top of the three runs it already makes.
             $deadline = (Get-Date).AddSeconds(300)
@@ -2239,7 +2228,6 @@ jobs:
             if (Test-DasturTask "notepad-note") { throw "the timetable was not taken away, so putting it back would prove nothing" }
             $shown = Join-Path $env:RUNNER_TEMP "selftest-shown"
             Remove-Item "$shown.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $proc = Start-Process -FilePath $exe -ArgumentList "--shown", $shown -PassThru
             $deadline = (Get-Date).AddSeconds(60)
             while ((Get-Date) -lt $deadline) {
@@ -2474,7 +2462,6 @@ jobs:
             Remove-Item $bogusLibrary -Recurse -Force -ErrorAction SilentlyContinue
             $noLib = Join-Path $env:RUNNER_TEMP "selftest-no-library"
             Remove-Item "$noLib.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $noLibProc = Start-Process -FilePath $exe -ArgumentList $bogusLibrary, "--shown", $noLib -PassThru
             if (-not (Wait-Until { Test-Path "$noLib.json" } "the window to say the folder is not there" -TimeoutMs 60000 -PollMs 500)) {
               if (-not $noLibProc.HasExited) { $noLibProc.Kill() }
@@ -2530,7 +2517,6 @@ jobs:
             Say "the same missing folder, in the Arabic window"
             $noLibAr = Join-Path $env:RUNNER_TEMP "selftest-no-library-ar"
             Remove-Item "$noLibAr.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $noLibArProc = Start-Process -FilePath $exe -ArgumentList $bogusLibrary, "--shown", $noLibAr, "--lang", "ar" -PassThru
             if (-not (Wait-Until { Test-Path "$noLibAr.json" } "the Arabic window to say the folder is not there" -TimeoutMs 60000 -PollMs 500)) {
               if (-not $noLibArProc.HasExited) { $noLibArProc.Kill() }
@@ -2577,7 +2563,6 @@ jobs:
             Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\last-library.txt") -Force -ErrorAction SilentlyContinue
             $firstLook = Join-Path $env:RUNNER_TEMP "selftest-note-one"
             Remove-Item "$firstLook.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $firstProc = Start-Process -FilePath $exe -ArgumentList $noteOne, "--shown", $firstLook -PassThru
             if (-not (Wait-Until { Test-Path "$firstLook.json" } "the first library to draw" -TimeoutMs 90000 -PollMs 500)) {
               if (-not $firstProc.HasExited) { $firstProc.Kill() }
@@ -2592,7 +2577,6 @@ jobs:
 
             $secondLook = Join-Path $env:RUNNER_TEMP "selftest-note-two"
             Remove-Item "$secondLook.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $secondProc = Start-Process -FilePath $exe -ArgumentList $noteTwo, "--shown", $secondLook -PassThru
             if (-not (Wait-Until { Test-Path "$secondLook.json" } "the second library to draw" -TimeoutMs 90000 -PollMs 500)) {
               if (-not $secondProc.HasExited) { $secondProc.Kill() }
@@ -2661,7 +2645,6 @@ jobs:
 
             $missedLook = Join-Path $env:RUNNER_TEMP "selftest-missed"
             Remove-Item "$missedLook.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $missedProc = Start-Process -FilePath $exe -ArgumentList $missedLib, "--shown", $missedLook -PassThru
             if (-not (Wait-Until { Test-Path "$missedLook.json" } "the window on the library with the missed run to draw" -TimeoutMs 90000 -PollMs 500)) {
               if (-not $missedProc.HasExited) { $missedProc.Kill() }
@@ -2711,7 +2694,6 @@ jobs:
             # back every time the window opens is a warning people learn to close without reading.
             $missedAgain = Join-Path $env:RUNNER_TEMP "selftest-missed-again"
             Remove-Item "$missedAgain.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $againProc = Start-Process -FilePath $exe -ArgumentList $missedLib, "--shown", $missedAgain -PassThru
             if (-not (Wait-Until { Test-Path "$missedAgain.json" } "the second window on the missed run to draw" -TimeoutMs 90000 -PollMs 500)) {
               if (-not $againProc.HasExited) { $againProc.Kill() }
@@ -2737,7 +2719,6 @@ jobs:
             Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\missed-runs.json") -Force -ErrorAction SilentlyContinue
             $missedArLook = Join-Path $env:RUNNER_TEMP "selftest-missed-ar"
             Remove-Item "$missedArLook.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $missedArProc = Start-Process -FilePath $exe -ArgumentList $missedLib, "--shown", $missedArLook, "--lang", "ar" -PassThru
             if (-not (Wait-Until { Test-Path "$missedArLook.json" } "the Arabic window on the missed run to draw" -TimeoutMs 90000 -PollMs 500)) {
               if (-not $missedArProc.HasExited) { $missedArProc.Kill() }
@@ -2790,7 +2771,6 @@ jobs:
             Remove-Item (Join-Path $env:LOCALAPPDATA "Dastur\missed-runs.json") -Force -ErrorAction SilentlyContinue
             $missedRanLook = Join-Path $env:RUNNER_TEMP "selftest-missed-ran"
             Remove-Item "$missedRanLook.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $missedRanProc = Start-Process -FilePath $exe -ArgumentList $missedLib, "--shown", $missedRanLook -PassThru
             if (-not (Wait-Until { Test-Path "$missedRanLook.json" } "the window on the timetable Windows ran to draw" -TimeoutMs 90000 -PollMs 500)) {
               if (-not $missedRanProc.HasExited) { $missedRanProc.Kill() }
@@ -2844,7 +2824,6 @@ jobs:
 
             $movedReport = Join-Path $env:RUNNER_TEMP "selftest-moved"
             Remove-Item "$movedReport.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $movedProc = Start-Process -FilePath $exe -ArgumentList $movedTo, "--shown", $movedReport -PassThru
             if (-not (Wait-Until { Test-Path "$movedReport.json" } "the window to open the library where it is now" -TimeoutMs 90000 -PollMs 500)) {
               if (-not $movedProc.HasExited) { $movedProc.Kill() }
@@ -3057,7 +3036,6 @@ jobs:
             $noWeb = Join-Path $env:RUNNER_TEMP "selftest-no-webview"
             Remove-Item "$noWeb.json" -ErrorAction SilentlyContinue
             $env:WEBVIEW2_BROWSER_EXECUTABLE_FOLDER = $noBrowser
-            Stop-Leftovers
             $noWebProc = Start-Process -FilePath $exe -ArgumentList "--shown", $noWeb -PassThru
             $toldUs = Wait-Until { Test-Path "$noWeb.json" } "the window to say what is missing" -TimeoutMs 90000 -PollMs 500
             Remove-Item Env:\WEBVIEW2_BROWSER_EXECUTABLE_FOLDER -ErrorAction SilentlyContinue
@@ -3165,7 +3143,6 @@ jobs:
             $savedPlace = Get-Content $placement -Raw | ConvertFrom-Json
             $back = Join-Path $env:RUNNER_TEMP "selftest-placement"
             Remove-Item "$back.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers
             $backProc = Start-Process -FilePath $exe -ArgumentList "--shown", $back -PassThru
             if (-not (Wait-Until { Test-Path "$back.json" } "the window to draw after the reinstall" -TimeoutMs 120000 -PollMs 500)) {
               throw "the reinstalled app never drew a window, so where it comes back to could not be read"
@@ -3198,7 +3175,7 @@ jobs:
 
             $againProof = Join-Path $env:RUNNER_TEMP "selftest-reinstall.png"
             Remove-Item "$againProof.json" -ErrorAction SilentlyContinue
-            Stop-Leftovers; Start-Process -FilePath $exe -ArgumentList "--selftest", $againProof | Out-Null
+            Start-Process -FilePath $exe -ArgumentList "--selftest", $againProof | Out-Null
             $againDeadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $againDeadline -and -not (Test-Path "$againProof.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$againProof.json")) { throw "the app never wrote its report after the reinstall" }
