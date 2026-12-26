@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/3c13a47ff47cd267fa6e03e0875b4129e7bb22ec/run.json for 3c13a47ff47cd267fa6e03e0875b4129e7bb22ec; the root says the newest run ended as 'failed @ 3c13a47 (checks/assertion-nocode)'
