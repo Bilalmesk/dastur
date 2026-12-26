@@ -1932,16 +1932,16 @@ jobs:
             if ($byIdOutside -match "[A-Za-z]") {
               throw "the decision line about a control found by its id carries Latin that is not the target's words: '$byIdOutside' (the line was '$($byIdJson.decisionMarkup)')"
             }
-            # A control can be identified by an id alone, and an id of digits has nothing in it that needs marking - so the
-            # rule is not "always mark something", it is "mark exactly what is the target's". A line whose own values carry
-            # Latin must mark them; a line whose values carry none must not mark anything.
-            $byIdOwn = @($byIdJson.decisionControl, $byIdJson.decisionScreen) | Where-Object { $_ }
-            $byIdLatin = @($byIdOwn | Where-Object { $_ -match "[A-Za-z]" })
-            if ($byIdLatin.Count -gt 0 -and $byIdJson.decisionMarkup -notmatch '<bdi[^>]*dir="ltr"') {
-              throw "the decision line names '$($byIdLatin -join ', ')', which is the target's own Latin, and marks none of it as the target's: '$($byIdJson.decisionMarkup)'"
-            }
-            if ($byIdLatin.Count -eq 0 -and $byIdJson.decisionMarkup -match '<bdi[^>]*dir="ltr"') {
-              throw "the decision line marks something as the target's, and everything it names is the window's own words or a number: '$($byIdJson.decisionMarkup)'"
+            # What may be marked, and what may not be outside a mark. Not every value in the record appears in every
+            # sentence - the by-id one names the control and not the screen - so the rule cannot be "mark everything the
+            # record holds". It is: nothing of ours outside the marks, and nothing inside them that is not the target's.
+            foreach ($marked in ($byIdJson.decisionMarkup | Select-String -Pattern '<bdi[^>]*>([\s\S]*?)</bdi>' -AllMatches).Matches) {
+              $inside = ($marked.Groups[1].Value -replace '<[^>]*>', '').Trim()
+              if ([string]::IsNullOrWhiteSpace($inside)) { continue }
+              $byIdOwn = @($byIdJson.decisionControl, $byIdJson.decisionScreen, $byIdJson.decisionWhere) | Where-Object { $_ }
+              if ($byIdOwn -notcontains $inside) {
+                throw "the decision line marks '$inside' as the target's own words, and the record does not hold it (it holds: $($byIdOwn -join ', ')): '$($byIdJson.decisionMarkup)'"
+              }
             }
             if ($byIdJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($byIdJson.decisionMarkup)'" }
             Say "a control found by its id said '$($byIdJson.decisionMarkup)' in the Arabic window"
