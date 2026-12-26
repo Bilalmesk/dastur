@@ -1810,6 +1810,47 @@ jobs:
             }
             Say "a check about a file that is not there said '$($fileJson.reasonText)' in the Arabic window"
 
+            # The second step-failure kind, driven on purpose: a control that nearly matched. The sample's own control with
+            # one letter more in its name, so the nearest thing on the screen really is the control the skill was written
+            # for - and the sentence has to name it in the window's language, not in the English the engine built.
+            Say "running a skill whose control nearly matches one on the screen, in the Arabic window"
+            $near = Join-Path $env:RUNNER_TEMP "selftest-near"
+            Remove-Item "$near.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfnear", $near, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$near.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$near.json")) { throw "the app never wrote its near-miss report" }
+            $nearSaid = Get-Content "$near.json" -Raw
+            Say "the window whose control nearly matched said: $nearSaid"
+            $nearJson = $nearSaid | ConvertFrom-Json
+            if (-not $nearJson.ok) { throw "the near-miss check did not finish: $($nearJson.error)" }
+            # The precondition, before a word of the sentence: the run failed, it failed as a near miss, and there really
+            # was a nearest control on the screen. A leg that reads a sentence it did not earn proves nothing.
+            if ($nearJson.recordStatus -ne "failed") {
+              throw "a skill whose control nearly matched did not fail: '$($nearJson.recordStatus)' - '$($nearJson.recordReason)'"
+            }
+            if ($nearJson.recordReasonCode -ne "control-not-matched") {
+              throw "the failure was not recorded as a control that nearly matched ('$($nearJson.recordReasonCode)'): '$($nearJson.recordReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($nearJson.recordNearestName) -and [string]::IsNullOrWhiteSpace($nearJson.recordNearestId)) {
+              throw "the record does not say what the nearest control was, so the sentence cannot name it: '$($nearJson.recordReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($nearJson.reasonText)) { throw "there is no reason under the red verdict for a control that nearly matched" }
+            if ($nearJson.reasonHasBdi -ne "true") { throw "the target's own words in the reason are not marked as their own direction: '$($nearJson.reasonHtml)'" }
+            if ($nearJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a control that nearly matched carries English that is not the target's words: '$($nearJson.reasonOutsideBdi)'" }
+            if ($nearJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($nearJson.reasonText)'" }
+            $nearOurs = @(@($nearJson.recordNearestName, $nearJson.recordNearestId, $nearJson.recordNearestProcess, $nearJson.recordWindow) | Where-Object { $_ })
+            foreach ($marked in ($nearJson.reasonMarked -split " \| ")) {
+              if ([string]::IsNullOrWhiteSpace($marked)) { continue }
+              if ($nearOurs -notcontains $marked) {
+                throw "the reason marks '$marked' as the target's own words, and it is not one of them (the record has: $($nearOurs -join ', ')): '$($nearJson.reasonHtml)'"
+              }
+            }
+            if ($nearJson.reasonIsTheTables -ne "true") {
+              throw "the reason about a control that nearly matched is not the sentence the window's own table renders: it said '$($nearJson.reasonText)' and the table renders '$($nearJson.reasonExpectedText)'"
+            }
+            Say "a control that nearly matched said '$($nearJson.reasonText)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.

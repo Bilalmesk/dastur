@@ -231,6 +231,8 @@ public sealed class MainForm : Form
     private readonly string? _processTo;
     private bool _fileDone;
     private readonly string? _fileTo;
+    private bool _nearDone;
+    private readonly string? _nearTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -240,7 +242,7 @@ public sealed class MainForm : Form
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
-        string? windowAssertTo = null, string? processTo = null, string? fileTo = null)
+        string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -267,6 +269,7 @@ public sealed class MainForm : Form
         _windowAssertTo = windowAssertTo;
         _processTo = processTo;
         _fileTo = fileTo;
+        _nearTo = nearTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -869,6 +872,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_nearTo is not null && !_nearDone)
+                {
+                    _nearDone = true;
+                    var nearTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    nearTimer.Tick += async (_, _) =>
+                    {
+                        nearTimer.Stop();
+                        nearTimer.Dispose();
+                        await ProveNearAsync(_nearTo);
+                    };
+                    nearTimer.Start();
                 }
 
                 if (_fileTo is not null && !_fileDone)
@@ -2617,6 +2633,126 @@ public sealed class MainForm : Form
         report["reasonMarked"] = string.Join(" | ", marked);
         report["reasonIsTheTables"] = Str("expectedText").Length > 0 && Str("text") == Str("expectedText");
         return report;
+    }
+
+    /// <summary>
+    /// The second step-failure kind, driven on purpose: a control that nearly matched and did not reach the bar. The
+    /// skill is the sample with its own control made nearly right - one letter more in the name - so the nearest thing on
+    /// the screen really is the control the skill was written for, and the sentence has to name it in the window's own
+    /// language rather than in the English sentence the engine built.
+    /// </summary>
+    private async Task ProveNearAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var (seededNow, seedingSaid) = Dastur.Windows.SampleSeeder.Seed(_library, overwrite: true, budget: TimeSpan.FromSeconds(20), language: _lang);
+            report["seededNow"] = seededNow;
+            report["seedingSaid"] = seedingSaid;
+            var source = _library.List().FirstOrDefault(sk => string.Equals(sk.Id, Dastur.Core.Library.SampleSkill.Id, StringComparison.OrdinalIgnoreCase));
+            var step = source?.Steps.LastOrDefault(st => st.Target is not null);
+            if (source is null || step?.Target is null)
+            {
+                report["ok"] = false;
+                report["error"] = "the shelf has no sample skill with a control in it, so there is nothing to nearly match";
+            }
+            else
+            {
+                var id = "near-check-" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                var nearly = new Dastur.Core.Model.ElementTarget
+                {
+                    Process = step.Target.Process,
+                    ControlType = step.Target.ControlType,
+                    AutomationId = step.Target.AutomationId,
+                    ClassName = step.Target.ClassName,
+                    Name = (step.Target.Name ?? "") + "e",
+                    LastBounds = step.Target.LastBounds,
+                };
+                report["nearlyName"] = nearly.Name;
+                var copy = new Dastur.Core.Model.Skill
+                {
+                    Id = id,
+                    Name = source.Name + " (near miss)",
+                    RecordedAt = DateTimeOffset.Now,
+                    RecordedOn = source.RecordedOn,
+                    Parameters = source.Parameters,
+                    Steps = new List<Dastur.Core.Model.Step>(source.Steps),
+                    Assertions = source.Assertions,
+                    Origin = source.Origin,
+                };
+                var index = copy.Steps.FindIndex(st => ReferenceEquals(st, step));
+                if (index < 0) index = copy.Steps.Count - 1;
+                copy.Steps[index] = new Dastur.Core.Model.Step
+                {
+                    Index = step.Index,
+                    Kind = step.Kind,
+                    Text = step.Text,
+                    Target = nearly,
+                    TimeoutMs = 6000,
+                    WindowTitle = step.WindowTitle,
+                };
+                _library.Save(copy);
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                await Task.Delay(500);
+                var name = JsonSerializer.Serialize(copy.Name);
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                    " const c = cards.find((x) => (x.innerText || '').includes(" + name + "));" +
+                    " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+                await Task.Delay(600);
+
+                var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(id) + "})");
+                var waited = 0;
+                Dastur.Core.History.RunRecord? record = null;
+                while (waited < 120_000)
+                {
+                    await Task.Delay(500);
+                    waited += 500;
+                    record = history.Read(id).LastOrDefault();
+                    if (record is not null) break;
+                }
+                report["recordWaitedMs"] = waited;
+                report["recordStatus"] = record?.Status ?? "";
+                report["recordReasonCode"] = record?.ReasonCode ?? "";
+                report["recordReason"] = Trim(record?.Reason ?? "", 300);
+                report["recordNearestKind"] = record?.ReasonInfo?.NearestKind ?? "";
+                report["recordNearestName"] = record?.ReasonInfo?.NearestName ?? "";
+                report["recordNearestId"] = record?.ReasonInfo?.NearestId ?? "";
+                report["recordNearestProcess"] = record?.ReasonInfo?.NearestProcess ?? "";
+                report["recordWindow"] = record?.ReasonInfo?.Window ?? "";
+
+                var forPage = 0;
+                Dictionary<string, object?> read = new();
+                while (forPage < 30_000)
+                {
+                    await Task.Delay(500);
+                    forPage += 500;
+                    read = await ReadReasonAsync(id);
+                    if ((read["reasonText"] as string ?? "").Length > 0) break;
+                }
+                report["cardWaitedMs"] = forPage;
+                foreach (var pair in read) report[pair.Key] = pair.Value;
+                try { _library.Delete(id); } catch { }
+                report["ok"] = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Quit();
     }
 
     /// <summary>
