@@ -379,7 +379,7 @@ const theirs = (text) => {
   if (!words) return "";
   // Only what is actually left to right is marked as such. An Arabic name in an Arabic sentence needs no marking, and
   // marking it would push it the wrong way.
-  return /[A-Za-z]/.test(words) ? `<bdi dir="ltr">${esc(words)}</bdi>` : esc(words);
+  return esc(words);
 };
 // A number the reader's eye can find, in the page's own shape for numbers: digits, left to right, marked as a number.
 const num = (value) => (value === null || value === undefined ? "" : `<span class="num ltr">${esc(String(value))}</span>`);
