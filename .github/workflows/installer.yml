@@ -1875,6 +1875,21 @@ jobs:
             # The first decision kind, driven on purpose: a control found exactly where the skill recorded it. Its sentence
             # names two things at once - the position and the screen - so it is the one that shows the shape holds when a
             # decision line carries more than a name.
+            # One reader for the words every decision kind draws, used by all of them. The other checks in a leg ask
+            # whether the line is Arabic, whether its marks are the target's, and which rule the record says decided; none
+            # of them can tell the right words from the wrong words. This one does: the line carries this kind's own
+            # clause and none of another kind's.
+            function Assert-DecisionWords($json, $own, $others) {
+              if (-not $json.decisionMarkup.Contains($own)) {
+                throw "the decision line for '$($json.decisionWhyKind)' does not carry its own words ('$own'): '$($json.decisionMarkup)'"
+              }
+              foreach ($other in $others) {
+                if ($json.decisionMarkup.Contains($other)) {
+                  throw "the decision line for '$($json.decisionWhyKind)' carries another kind's words ('$other'): '$($json.decisionMarkup)'"
+                }
+              }
+            }
+
             Say "running a skill whose control is exactly where it was recorded, in the Arabic window"
             $where = Join-Path $env:RUNNER_TEMP "selftest-where"
             Remove-Item "$where.json" -ErrorAction SilentlyContinue
@@ -1905,6 +1920,7 @@ jobs:
               throw "the decision line names a control and a screen and marks neither as the target's: '$($whereJson.decisionMarkup)'"
             }
             if ($whereJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($whereJson.decisionMarkup)'" }
+            Assert-DecisionWords $whereJson "تماماً حيث" @("بمعرّف الأتمتة", "بالاسم والنوع", "داخل نافذتها")
             Say "a control found where it was recorded said '$($whereJson.decisionMarkup)' in the Arabic window"
 
             # The other way a control is recognised: by the id Windows gives it. No recorded place, so the position rule
@@ -1944,6 +1960,7 @@ jobs:
               }
             }
             if ($byIdJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($byIdJson.decisionMarkup)'" }
+            Assert-DecisionWords $byIdJson "بمعرّف الأتمتة" @("بالاسم والنوع", "تماماً حيث", "داخل نافذتها")
             Say "a control found by its id said '$($byIdJson.decisionMarkup)' in the Arabic window"
 
             # The third way a control is recognised: by its name and type, on a screen that is not the one the skill was
@@ -1980,6 +1997,7 @@ jobs:
               }
             }
             if ($byNameJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($byNameJson.decisionMarkup)'" }
+            Assert-DecisionWords $byNameJson "بالاسم والنوع" @("بمعرّف الأتمتة", "تماماً حيث", "داخل نافذتها")
             Say "a control found by its name said '$($byNameJson.decisionMarkup)' in the Arabic window"
 
             # The fourth way: the recorded place cannot be trusted, because the window moved after the skill was recorded
@@ -2023,6 +2041,7 @@ jobs:
               }
             }
             if ($movedJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($movedJson.decisionMarkup)'" }
+            Assert-DecisionWords $movedJson "حيث سجّلتها المهارة" @("داخل نافذتها", "بمعرّف الأتمتة", "بالاسم والنوع", "تماماً حيث")
             Say "a control no longer where it was recorded said '$($movedJson.decisionMarkup)' in the Arabic window"
 
             # The fifth way: the window moved and the control is still the same distance inside it. The anchor is what
@@ -2068,6 +2087,7 @@ jobs:
             if (-not $windowMovedJson.decisionMarkup.Contains("داخل نافذتها")) {
               throw "the decision line does not say the control is inside its window, which is what this kind means: '$($windowMovedJson.decisionMarkup)'"
             }
+            Assert-DecisionWords $windowMovedJson "داخل نافذتها" @("حيث سجّلتها المهارة", "بمعرّف الأتمتة", "بالاسم والنوع", "تماماً حيث")
             Say "a window that moved around an unmoved control said '$($windowMovedJson.decisionMarkup)' in the Arabic window"
 
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
