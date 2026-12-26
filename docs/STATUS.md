@@ -3405,18 +3405,20 @@ was already in the history, so the leg took the newest record for that id withou
 reported one kind's failure as another's, and its break proved nothing for the same reason. Both are fixed by an id per
 run, and it is a rule now rather than a fix, because the next person to copy a leg will copy the id too.
 
-### The five kinds, each with a proof and a break
+### The seven kinds, each with a proof and a break
 
 
 A kind is not done when the sentence renders. It is done when a run drives the failure in an Arabic window, reads the
 line the window leaves, and a break makes that same run go red at the assertion the break is named for. The rows below
-are the five that exist so far; the other assertion kinds still carry the engine's English sentence.
+are the seven that exist so far; the other assertion kinds still carry the engine's English sentence.
 
 | kind | code | what the proof drives | what the break does, and where it must go red |
 | --- | --- | --- | --- |
 | a control that is not on the screen | `control-not-visible`, `control-not-matched` | a step looking for a control nothing on the screen resembles | `checks/reason-no-bdi` puts the target's own words into the Arabic sentence unmarked - red at "the target's own words in the reason are not marked as their own direction" |
 | a window that never came | `window-not-present` | a skill waiting for a window that is open nowhere | `checks/windowfail-english` sends the failure back to the engine's English sentence - red at the assertion that the record carries a code the window has a sentence for |
 | a program that is not running | `program-not-running` | a skill naming a program that is not installed | `checks/programnotrunning-english` does the same - red at the same assertion |
+| a check that did not find its words | `assertion-text` | the sample skill with a check for a text the editor will not hold, so the field really does hold something else | `checks/text-english` puts an English word in the Arabic sentence - red at "carries English that is not the target's words": `... فلم تجده (text)، والذي فيه ...` |
+| a check that found no window | `assertion-window` | the sample skill with a check for a window named `a window that is not open` - the kind with no place at all, since a window check names a title and nothing else | `checks/window-assert-english` puts an English word in the Arabic sentence - red at the same assertion: `... فلم تكن مفتوحة (window)، ...` |
 | a check that found nothing | `assertion-present` | the sample skill with one more check that asks for an `Edit` named `no-such-control-for-the-check` in notepad, which is not on the screen - the one kind with a place and no values | `checks/present-nocode` records that failure without its code - red at "the failure was not recorded as a check that found nothing (''): 'Edit \"no-such-control-for-the-check\" in notepad is not present'"` |
 | a check that failed | `assertion-value` | the sample skill, seeded by the check itself, with one more check added that wants a value the field will not hold | `checks/assertion-english` puts an English word in the Arabic sentence - red at "carries English that is not the target's words": `... وكانت تتوقّع  (expected)`. `checks/assertion-nocode` records the failure without its code - red at "the failure was not recorded as a check that failed (''): 'value is ... expected ...'". `checks/assertion-ourword` marks our own word for the kind of control as the target's - red at "the reason marks 'document' as the target's own words, and it is not one of them (the record has: Text Editor, 15, notepad, a value the field will not hold)" |
 
@@ -3427,12 +3429,14 @@ The sentences these runs left, in the words the windows said them:
 - a program that is not running: `البرنامج no-such-program-for-the-check لا يعمل، فلم تظهر نافذته. افتحه، أو تأكّد أن المهارة تسمّي البرنامج الذي تستعمله`
 - a check that failed: `تحقّقت المهارة من مستند Text Editor #15 في notepad، فوجدت ملاحظة بتاريخ 2026-12-26، وكانت تتوقّع a value the field will not hold`
 - a check that found nothing: `بحثت المهارة عن حقل no-such-control-for-the-check في notepad فلم تجده على الشاشة`
+- a check that did not find its words: `في مستند Text Editor #15 في notepad بحثت المهارة عن a text the field will not contain فلم تجده، والذي فيه ملاحظة بتاريخ 2026-12-26`
+- a check that found no window: `بحثت المهارة عن نافذة باسم a window that is not open فلم تكن مفتوحة، والنوافذ على الشاشة Untitled - Notepad, دستور, تثبيت - Dastur 0.1.0, ...`
 
 The fourth kind is the only one where both halves of the sentence are the target's own words, and it is the first where
 the record had to carry them: `wanted` and `saw` are fields on the record, the page formats them, and the engine's own
-sentence is left to the log. Two assertion kinds are converted on purpose, one at a time, and the rest still carry the
-engine's sentence: the shape had to prove itself on the one with two values, and then on the one with none, before four
-more sentences existed. The fifth kind also says what its own failure is not: a check that asks whether a control is
+sentence is left to the log. Four assertion kinds are converted, one at a time, and the rest still carry the engine's
+sentence: the shape proved itself on the one with two values, then on the one with none, then on the one whose two values
+are the skill's own, then on the one with no place at all. The fifth kind also says what its own failure is not: a check that asks whether a control is
 there has no values, and the leg asserts that the record carries none - a record with values would mean the leg had read
 some other failure's sentence.
 
