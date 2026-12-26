@@ -3616,6 +3616,26 @@ recognised, and one about remembering. What that means for a person: when a run 
 can say which of the seven reasons it was, in Arabic, with the target's own names marked inside the sentence rather than
 translated.
 
+### The wait, said out loud
+
+The decision layer's only visible consequence, until now, was a run that sat still. When the window is right and the control has
+not appeared, the engine looks again for the step's timeout, and for those seconds the window said only "قيد التشغيل" with the
+skill's name - the same thing it says for a run that is about to finish. A person watching had no way to tell "working" from
+"waiting", and the program knew the difference the whole time.
+
+The engine now reports the wait, and the window says what it is waiting for, with the window's own name marked inside the
+sentence (`94c8d59`):
+
+`قيد التشغيل where it was recorded 043208 · النافذة «Untitled - Notepad» على الشاشة، ننتظر العنصر أن يظهر`
+
+The skill's name stays as it was; the waiting sentence is cleared the moment a step reports, because a sentence that outlives its
+wait is worse than no sentence at all.
+
+It cost two reds, and the second is the same mistake this project keeps making in a new place: the leg judged the whole running
+box, which also carries the skill's name, so an English skill name read as words of ours outside the marks. The rules now apply to
+the waiting sentence itself. The first red was simpler: the check never waited, because it gave the step no window title and the
+policy went straight to the model.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
