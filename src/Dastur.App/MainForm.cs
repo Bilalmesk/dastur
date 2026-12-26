@@ -6297,6 +6297,13 @@ public sealed class MainForm : Form
             DecisionLineSays = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const l = document.querySelector('.panel .decision .says');" +
                 " return l ? l.innerText.replace(/\\s+/g,' ').trim() : 'no decision line'; })()"), 200);
+            // Every decision line as the page drew it, markup and all, so a check can see which words were marked as the
+            // target's and which were not - the rule name and the sentence under it are both ours and must be Arabic.
+            DecisionMarkup = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const items = [...document.querySelectorAll('.panel .decision')];" +
+                " return items.map((li) => { const s = li.querySelector('.says'); const small = li.querySelector('small');" +
+                "   return ((s ? s.innerHTML : '') + ' ' + (small ? small.innerHTML : '')).replace(/\\s+/g, ' ').trim(); })" +
+                " .join(' ||| '); })()"), 900);
 
             LatinInArabic = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const bad = []; const ar = strings.ar;" +
@@ -6485,6 +6492,7 @@ public sealed class MainForm : Form
 
     /// <summary>How many decision lines the panel has, and the first one's words: a count of zero is a read of nothing.</summary>
     public string DecisionLines { get; private set; } = "";
+    public string DecisionMarkup { get; private set; } = "";
 
     /// <summary>What the page asked its strings table for, and what it did not find: "ok:&lt;asked&gt;" or "bad:...".</summary>
     public string StringsAudit { get; private set; } = "";

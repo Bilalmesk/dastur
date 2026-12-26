@@ -358,6 +358,7 @@ internal static class Program
                       ",\"templateAuditProbe\":\"" + Escape(form.TemplateAuditProbe) + "\"" +
                       ",\"decisionLines\":\"" + Escape(form.DecisionLines) + "\"" +
                       ",\"decisionLineSays\":\"" + Escape(form.DecisionLineSays) + "\"" +
+                      ",\"decisionMarkup\":\"" + Escape(form.DecisionMarkup) + "\"" +
                       ",\"panelRunSaid\":\"" + Escape(form.PanelRunSaid) + "\"" +
                       ",\"panelRunWaitMs\":" + form.PanelRunWaitMs +
                       ",\"panelChosen\":\"" + Escape(form.PanelChosen) + "\"" +

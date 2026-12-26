@@ -914,6 +914,23 @@ jobs:
             $decidedLines = [int]$panelArJson.decisionLines
             # The check's own setup, before its answer: the card it ran had never run, so its panel had no decision line
             # to find. If it had one, the count after the run is a line left over from something else and proves nothing.
+            # Every decision line the window drew, markup and all: the rule name and the sentence under it are our words
+            # and must be the table's, and the only Latin allowed in the line is inside a mark that says "this is the
+            # target's". A raw rule id or an English sentence both show up here as Latin outside a mark.
+            $decisionLines = ($panelArJson.decisionMarkup -split " \|\|\| ") | Where-Object { $_.Trim() }
+            if (-not $decisionLines -or $decisionLines.Count -lt 1) {
+              throw "the Arabic window drew no decision line at all, so nothing here says what a decision looks like in it: '$($panelArJson.decisionMarkup)'"
+            }
+            foreach ($line in $decisionLines) {
+              $outsideMarks = $line -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
+              if ($outsideMarks -match "[A-Za-z]") {
+                throw "a decision line in the Arabic window carries Latin that is not the target's words: '$outsideMarks' (the line was '$line')"
+              }
+              if ($line -notmatch '<bdi[^>]*dir="ltr"') {
+                throw "a decision line in the Arabic window marks nothing as the target's, though it names a control or a screen: '$line'"
+              }
+            }
+            Say "the Arabic window drew $($decisionLines.Count) decision line(s), each in the window's words with only the target's own inside the marks"
             if ($panelArJson.panelLinesBeforeRun -ne "0") {
               throw "the card this check ran showed $($panelArJson.panelLinesBeforeRun) decision line(s) before the run, so the count after it would not be this run's"
             }
