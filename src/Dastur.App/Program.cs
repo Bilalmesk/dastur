@@ -46,6 +46,7 @@ internal static class Program
         var ceilingTo = Arg(args, "--selfceiling");
         var saveTo = Arg(args, "--selfsave");
         var notifyTo = Arg(args, "--selfnotify");
+        var windowFailTo = Arg(args, "--selfwindowfail");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -85,7 +86,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo);
 
         if (editTo is not null)
         {
@@ -151,6 +152,18 @@ internal static class Program
                 form.Quit();
             };
             watchTimeout.Start();
+        }
+
+        if (windowFailTo is not null)
+        {
+            var windowFailTimeout = new System.Windows.Forms.Timer { Interval = 180_000 };
+            windowFailTimeout.Tick += (_, _) =>
+            {
+                windowFailTimeout.Stop();
+                File.WriteAllText(windowFailTo + ".json", "{\"ok\":false,\"error\":\"the window-failure check did not finish within 180 seconds\"}");
+                form.Quit();
+            };
+            windowFailTimeout.Start();
         }
 
         if (notifyTo is not null)

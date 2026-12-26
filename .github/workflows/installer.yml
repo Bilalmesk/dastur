@@ -1504,6 +1504,36 @@ jobs:
             if ([int]$notifyJson.toldTwice -ne 0) { throw "the same failure was told again on the next look: '$($notifyJson.said)'" }
             Say "the tray would say '$($notifyJson.shown)' in the Arabic window, and says it once"
 
+            # The second failure kind: the program is open and its window never came. The skill waits for a window Dastur
+            # itself does not show - its window is titled in Arabic on an Arabic machine - so the wait is real, the
+            # program is running, and the reason is the second sentence rather than the first.
+            Say "running a skill whose window never comes, in the Arabic window"
+            $windowFail = Join-Path $env:RUNNER_TEMP "selftest-window-fail"
+            Remove-Item "$windowFail.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfwindowfail", $windowFail, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(200)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$windowFail.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$windowFail.json")) { throw "the app never wrote its window-failure report" }
+            $windowFailSaid = Get-Content "$windowFail.json" -Raw
+            Say "the window whose window never came said: $windowFailSaid"
+            $windowFailJson = $windowFailSaid | ConvertFrom-Json
+            if (-not $windowFailJson.ok) { throw "the window-failure check did not finish: $($windowFailJson.error)" }
+            if ($windowFailJson.recordStatus -ne "failed") {
+              throw "a skill waiting for a window that never comes did not fail: '$($windowFailJson.recordStatus)' - '$($windowFailJson.recordReason)'"
+            }
+            if ($windowFailJson.recordReasonCode -ne "window-not-present") {
+              throw "the failure was not recorded as a window that did not appear ('$($windowFailJson.recordReasonCode)'): '$($windowFailJson.recordReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($windowFailJson.reasonText)) { throw "there is no reason under the red verdict for a window that never came" }
+            if ($windowFailJson.reasonHasBdi -ne "true") { throw "the window's own name in the reason is not marked as its own direction: '$($windowFailJson.reasonHtml)'" }
+            if ($windowFailJson.reasonOutsideBdi -match "[A-Za-z]{3,}") { throw "the reason about a window that never came carries English that is not the target's words: '$($windowFailJson.reasonOutsideBdi)'" }
+            if ($windowFailJson.reasonHtml -notmatch 'class="num ltr"') { throw "the wait in the reason is not formatted by the window: '$($windowFailJson.reasonHtml)'" }
+            if ($windowFailJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($windowFailJson.reasonText)'" }
+            if ($windowFailJson.reasonIsTheTables -ne "true") {
+              throw "the reason about a window that never came is not the sentence the window's own table renders: it said '$($windowFailJson.reasonText)' and the table renders '$($windowFailJson.reasonExpectedText)'"
+            }
+            Say "a window that never came said '$($windowFailJson.reasonText)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.

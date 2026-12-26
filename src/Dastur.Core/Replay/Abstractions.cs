@@ -193,6 +193,9 @@ public sealed class FailureReason
 
     /// <summary>How long the step waited for it.</summary>
     public int? WaitMs { get; set; }
+
+    /// <summary>The program the window belongs to, as the skill named it. Never translated.</summary>
+    public string Program { get; set; } = "";
 }
 
 public sealed class RunResult

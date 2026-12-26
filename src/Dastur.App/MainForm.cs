@@ -217,6 +217,8 @@ public sealed class MainForm : Form
     private readonly string? _saveTo;
     private bool _notifyDone;
     private readonly string? _notifyTo;
+    private bool _windowFailDone;
+    private readonly string? _windowFailTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -224,7 +226,8 @@ public sealed class MainForm : Form
         string? trayTo = null, string? stubModel = null, int? observeGapMs = null, string? machineLang = null,
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
-        string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null)
+        string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
+        string? windowFailTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -244,6 +247,7 @@ public sealed class MainForm : Form
         _ceilingTo = ceilingTo;
         _saveTo = saveTo;
         _notifyTo = notifyTo;
+        _windowFailTo = windowFailTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -846,6 +850,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_windowFailTo is not null && !_windowFailDone)
+                {
+                    _windowFailDone = true;
+                    var windowFailTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    windowFailTimer.Tick += async (_, _) =>
+                    {
+                        windowFailTimer.Stop();
+                        windowFailTimer.Dispose();
+                        await ProveWindowFailAsync(_windowFailTo);
+                    };
+                    windowFailTimer.Start();
                 }
 
                 if (_notifyTo is not null && !_notifyDone)
@@ -2456,6 +2473,126 @@ public sealed class MainForm : Form
     /// The input is synthesised with SendInput, which is what a hand produces as far as the hook can tell; the run
     /// after it is the proof that what was recorded is a skill and not a list of events.
     /// </summary>
+    /// <summary>
+    /// The reason under a red verdict, read from the screen and from the window's own table at once: the words a person
+    /// sees, the words the table renders from the record, and what is left of the line once the target's own words are
+    /// taken out. Shared by every failure kind, so each proof asserts the same things about its own sentence.
+    /// </summary>
+    private async Task<Dictionary<string, object?>> ReadReasonAsync(string skillId)
+    {
+        var report = new Dictionary<string, object?>();
+        var raw = await _web.CoreWebView2.ExecuteScriptAsync(
+            "(() => {" +
+            " const s = (state.skills || []).find((x) => x.id === " + JsonSerializer.Serialize(skillId) + ");" +
+            " const code = (s && s.reasonCode) || '';" +
+            " const r = (s && s.reasonArgs) || null;" +
+            " const f = code && typeof t === 'function' ? t()[code] : null;" +
+            " const expected = (typeof f === 'function' && r) ? f(r) : '';" +
+            " const el = document.querySelector('.card.sel .why') || document.querySelector('.panel .why');" +
+            " const html = el ? el.innerHTML : '';" +
+            " const text = el ? el.textContent : '';" +
+            " const outside = html.replace(/<bdi[^>]*>[\\s\\S]*?<\\/bdi>/g, '').replace(/<[^>]*>/g, '');" +
+            " const box = document.createElement('div'); box.innerHTML = expected;" +
+            " const expectedText = box.textContent || '';" +
+            " return JSON.stringify({ code: code, expectedText: expectedText, html: html, text: text," +
+            "   outside: outside, hasBdi: /<bdi[^>]*dir=\"ltr\"/.test(html) }); })()");
+        using var parsed = JsonDocument.Parse(JsonSerializer.Deserialize<string>(raw) ?? "{}");
+        var root = parsed.RootElement;
+        string Str(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+            ? v.GetString() ?? "" : "";
+        report["reasonCode"] = Str("code");
+        report["reasonText"] = Trim(Str("text"), 400);
+        report["reasonHtml"] = Trim(Str("html"), 600);
+        report["reasonOutsideBdi"] = Trim(Str("outside"), 400);
+        report["reasonExpectedText"] = Trim(Str("expectedText"), 400);
+        report["reasonHasBdi"] = root.TryGetProperty("hasBdi", out var bdi) && bdi.ValueKind == JsonValueKind.True
+            ? "true" : "false";
+        report["reasonIsTheTables"] = Str("expectedText").Length > 0 && Str("text") == Str("expectedText");
+        return report;
+    }
+
+    /// <summary>
+    /// The second failure kind: the program is open and its window never came. A skill that waits for a window Dastur
+    /// itself does not show - the window of this app in an Arabic window is titled in Arabic - is run the way the window
+    /// runs it, and the line under the red verdict is read the same way the first kind's is.
+    /// </summary>
+    private async Task ProveWindowFailAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var id = "window-fail-check";
+            var skill = new Dastur.Core.Model.Skill { Id = id, Name = "a window that never comes" };
+            skill.Steps.Add(new Dastur.Core.Model.Step
+            {
+                Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.WindowPresent, Value = "Dastur" },
+                TimeoutMs = 2000,
+            });
+            skill.Assertions.Add(new Dastur.Core.Model.Assertion
+            {
+                Kind = Dastur.Core.Model.AssertionKind.WindowPresent, Value = "Dastur",
+            });
+            _library.Save(skill);
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            await WaitForPage("String(document.querySelectorAll('.card').length)", v => v.Trim('"') is not ("0" or "-1"), 10_000);
+
+            var name = JsonSerializer.Serialize(skill.Name);
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                " const c = cards.find((x) => (x.innerText || '').includes(" + name + "));" +
+                " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+            await Task.Delay(600);
+
+            var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(id) + "})");
+            var waited = 0;
+            Dastur.Core.History.RunRecord? record = null;
+            while (waited < 120_000)
+            {
+                await Task.Delay(500);
+                waited += 500;
+                record = history.Read(id).LastOrDefault();
+                if (record is not null) break;
+            }
+            report["recordWaitedMs"] = waited;
+            report["recordStatus"] = record?.Status ?? "";
+            report["recordReasonCode"] = record?.ReasonCode ?? "";
+            report["recordReason"] = Trim(record?.Reason ?? "", 300);
+
+            var forPage = 0;
+            Dictionary<string, object?> read = new();
+            while (forPage < 30_000)
+            {
+                await Task.Delay(500);
+                forPage += 500;
+                read = await ReadReasonAsync(id);
+                if ((read["reasonText"] as string ?? "").Length > 0) break;
+            }
+            report["cardWaitedMs"] = forPage;
+            foreach (var pair in read) report["reason" + pair.Key[6..]] = pair.Value;
+
+            try { _library.Delete(id); } catch { }
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Quit();
+    }
+
     /// <summary>
     /// The tray is where a person meets Dastur when they are not looking at it, and its sentences are drawn by Windows:
     /// there is no page to ask. This writes a failure the way a scheduled run would, asks the window what it would tell
@@ -5080,54 +5217,10 @@ public sealed class MainForm : Form
                     report["tableButton"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                         "(typeof t === 'function' ? (t()['runByPosition'] || '') : '')"), 60);
 
-                    // The reason under the red verdict, which is the sentence a person reads when a step cannot find
-                    // its control. It is built by the page from the record's code and parameters: our numbers formatted
-                    // here, the target's words kept as they came and marked as their own direction. What this reads is
-                    // the line on the screen, and the same line rendered from the record by the page's own table, so a
-                    // sentence written anywhere else cannot pass as the table's.
-                    var whySaid = await _web.CoreWebView2.ExecuteScriptAsync(
-                        "(() => {" +
-                        " const s = (state.skills || []).find((x) => x.id === 'position-check');" +
-                        " const r = (s && s.reasonArgs) || null;" +
-                        " const f = (typeof t === 'function') ? t()['control-not-visible'] : null;" +
-                        " const expected = (typeof f === 'function' && r) ? f(r) : '';" +
-                        " const el = document.querySelector('.card.sel .why') || document.querySelector('.panel .why');" +
-                        " const html = el ? el.innerHTML : '';" +
-                        " const text = el ? el.textContent : '';" +
-                        // Everything the target's words are not: the bdi elements go, and so does every tag, because
-                        // "class=\"num ltr\"" is English letters that nobody reads.
-                        " const outside = html.replace(/<bdi[^>]*>[\\s\\S]*?<\\/bdi>/g, '').replace(/<[^>]*>/g, '');" +
-                        " const box = document.createElement('div'); box.innerHTML = expected;" +
-                        " const expectedText = box.textContent || '';" +
-                        " return JSON.stringify({ expected: expected, expectedText: expectedText, html: html, text: text," +
-                        "   outside: outside, hasBdi: /<bdi[^>]*dir=\"ltr\"/.test(html), args: r }); })()");
-                    var whyJson = whySaid;
-                    try
-                    {
-                        using var parsed = JsonDocument.Parse(JsonSerializer.Deserialize<string>(whySaid) ?? "{}");
-                        var root = parsed.RootElement;
-                        string Str(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
-                            ? v.GetString() ?? "" : "";
-                        report["reasonCode"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
-                            "(() => { const s = (state.skills || []).find((x) => x.id === 'position-check');" +
-                            " return (s && s.reasonCode) || ''; })()"), 40);
-                        report["reasonText"] = Trim(Str("text"), 400);
-                        report["reasonHtml"] = Trim(Str("html"), 600);
-                        report["reasonExpected"] = Trim(Str("expected"), 600);
-                        // A JSON boolean, not a string: reading it as one made a marked sentence look unmarked, and
-                        // the check went red on main for the check's own fault.
-                        report["reasonHasBdi"] = root.TryGetProperty("hasBdi", out var bdi) && bdi.ValueKind == JsonValueKind.True
-                            ? "true" : "false";
-                        report["reasonOutsideBdi"] = Trim(Str("outside"), 400);
-                        // Compared as words, not as markup: the browser re-serialises attributes, and what is being
-                        // proved is that the sentence on the screen is the one the table renders from the record.
-                        report["reasonExpectedText"] = Trim(Str("expectedText"), 400);
-                        report["reasonIsTheTables"] = Str("expectedText").Length > 0 && Str("text") == Str("expectedText");
-                    }
-                    catch (Exception ex)
-                    {
-                        report["reasonRead"] = "unreadable: " + ex.Message;
-                    }
+                    // The reason under the red verdict: the sentence a person reads when a step cannot find its
+                    // control. Read by the same reader every failure kind uses, so a kind cannot assert less than the
+                    // others by accident.
+                    foreach (var pair in await ReadReasonAsync("position-check")) report[pair.Key] = pair.Value;
 
                     // The same skill again, with the switch: the message the button posts.
                     await _web.CoreWebView2.ExecuteScriptAsync(

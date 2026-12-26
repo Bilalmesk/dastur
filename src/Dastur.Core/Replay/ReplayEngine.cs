@@ -67,6 +67,9 @@ public sealed class ReplayEngine
                 return Finish(skill, outcomes, null, start, ctx, paused: true,
                     detail: $"you stopped it before step {step.Index + 1}");
 
+            // A failure belongs to the step that produced it: the reason the window is told must be this step's, not one
+            // left by a step that failed and was then run another way.
+            ctx.Failure = null;
             var stepStart = _clock.NowMs;
             var (status, detail) = Execute(skill, step, values, options, ctx);
             var outcome = new StepOutcome
@@ -250,7 +253,7 @@ public sealed class ReplayEngine
                 return (StepStatus.Ok, "launched");
 
             case StepKind.Wait:
-                return ExecuteWait(step, timeout, options);
+                return ExecuteWait(step, timeout, options, ctx);
 
             case StepKind.Keys:
             {
@@ -328,7 +331,7 @@ public sealed class ReplayEngine
         }
     }
 
-    private (StepStatus Status, string Detail) ExecuteWait(Step step, int timeout, RunOptions options)
+    private (StepStatus Status, string Detail) ExecuteWait(Step step, int timeout, RunOptions options, Context ctx)
     {
         var wait = step.Wait ?? new WaitFor { Kind = WaitKind.Delay, Value = "0" };
         switch (wait.Kind)
@@ -344,7 +347,17 @@ public sealed class ReplayEngine
                 // A window cannot appear for a program that is not running, and a person whose skill was written
                 // against a program that is closed, renamed or uninstalled needs to be told which of those it is.
                 var program = LaunchTrouble.Program(wait.Value);
-                return (StepStatus.Failed, _desktop.ProcessRunning(wait.Value ?? "")
+                var running = _desktop.ProcessRunning(wait.Value ?? "");
+                // Two different situations, and the person is told which: the program is open and its window did not
+                // come, or the program is not running at all. The second is the one where the fix is to open it.
+                ctx.Failure = new FailureReason
+                {
+                    Code = running ? "window-not-present" : "program-not-running",
+                    Window = wait.Value ?? "",
+                    Program = program,
+                    WaitMs = running ? timeout : null,
+                };
+                return (StepStatus.Failed, running
                     ? shown.Describe("", $"the window \"{wait.Value}\" did not appear within {timeout} ms")
                     : $"{program} is not running, so its window never appeared - open it, or check that the skill names the program you use");
             }
