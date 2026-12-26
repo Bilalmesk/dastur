@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/2a77517c5ca8db5292b351531e0ee5183e720fc4/run.json for 2a77517c5ca8db5292b351531e0ee5183e720fc4; the root says the newest run ended as 'failed @ 2a77517 (checks/decision-why-class)'
