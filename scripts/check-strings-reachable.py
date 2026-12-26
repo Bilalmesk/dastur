@@ -56,6 +56,21 @@ def control_types(text):
     return found
 
 
+def decision_kinds():
+    """The rules and why-kinds the policy can name, read from the one list that defines them."""
+    path = ROOT / "src" / "Dastur.Core" / "Policy" / "DecisionKinds.cs"
+    if not path.exists():
+        sys.exit("check-strings-reachable: the program has no DecisionKinds list, so the window's words for decisions cannot be checked")
+    source = path.read_text(encoding="utf-8")
+    found = {}
+    for name in ("Rules", "Whys"):
+        block = re.search(r"string\[\] " + name + r"\s*=\s*\{(.*?)\};", source, re.S)
+        if not block:
+            sys.exit(f"check-strings-reachable: DecisionKinds has no {name} list")
+        found[name] = re.findall(r'"([^"]+)"', block.group(1))
+    return found
+
+
 def kinds_in_program():
     """The control kinds the program can send, read from the one list that defines them."""
     path = ROOT / "src" / "Dastur.Core" / "Replay" / "ControlKinds.cs"
@@ -170,8 +185,25 @@ def main():
             "controlKindGaps": kind_gaps,
         }, ensure_ascii=False))
 
+    # And the fifth: a rule that can decide a step, or a why-kind the policy can name, with no words in the window. A
+    # rule id printed raw is the same fault as a sentence in English, and it is what the tables are here to prevent.
+    decisions = decision_kinds()
+    rule_maps = re.findall(r"ruleName: \(id\) => \((\{.*?\})\)\[id\]", text)
+    decision_gaps = []
+    if len(rule_maps) != 2:
+        decision_gaps.append(f"the page has {len(rule_maps)} rule-name maps, and there should be one per language")
+    for rule in decisions["Rules"]:
+        for index, table in enumerate(rule_maps):
+            if not re.search(r"\b" + re.escape(rule) + r"\s*:", table):
+                decision_gaps.append(f"rule '{rule}' is missing from rule map {index + 1}")
+    for why in decisions["Whys"]:
+        if not re.search(r'case\s+"' + re.escape(why) + r'"', text):
+            decision_gaps.append(f"why-kind '{why}' has no sentence case in the page")
     if kind_gaps:
         sys.exit("check-strings-reachable: the window has no word for a kind of control it can be handed: " + "; ".join(kind_gaps))
+
+    if decision_gaps:
+        sys.exit("check-strings-reachable: the window has no words for a decision it can be handed: " + "; ".join(decision_gaps))
 
     print(f"check-strings-reachable: read {len(en)} key(s) from both tables and {len(named)} the page asks for by name; "
           f"{len((produced - named) & en)} more are produced as tokens by the program; {len(unreachable)} reachable by "

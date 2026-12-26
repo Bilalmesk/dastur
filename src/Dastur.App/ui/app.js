@@ -181,7 +181,10 @@ const strings = {
     // A step that looked for its control and found nothing. It replaces the found line rather than following it.
     noControlMatched: "no control matched",
     // The five rule names in the decision line under a run. The ids are the engine's, and they are the same words.
-    ruleName: (id) => ({ geometry: "geometry", description: "description", window: "window", shape: "shape", model: "model" })[id] || id,
+    // The rules that can decide a step, in the window's language. A rule the table does not know is said as a rule
+    // rather than printed as its id: a raw token on screen is the fault this whole line of work is about.
+    ruleName: (id) => ({ geometry: "geometry", description: "description", window: "window", shape: "shape", model: "model" })[id] || t().ruleOther,
+    ruleOther: "a rule",
     stepOpen: (p) => `open ${p}`,
     stepPress: (c, w) => `press ${c}${w}`,
     stepFocus: (c, w) => `put the cursor in ${c}${w}`,
@@ -207,6 +210,7 @@ const strings = {
     whyByName: (c, s) => `${c} was found by name and type on ${s}`,
     whyWindowRight: (w) => `the window ${w} is on screen, so the window is right and the control is not visible yet`,
     whyLearnedBefore: (why, when, who) => `this screen has been worked out before: ${why} (learned ${when} from ${who})`,
+    whyUnknown: "this step was decided, and the window has no words for why: the log has it",
   },
   ar: {
     dir: "rtl",
@@ -370,7 +374,8 @@ const strings = {
     inProgram: (p) => ` في ${p}`,
     foundAt: (at, size) => `عند <span class="ltr num">${esc(at)}</span> بحجم <span class="ltr num">${esc(size)}</span>`,
     noControlMatched: "لم يجد عنصرًا مطابقًا",
-    ruleName: (id) => ({ geometry: "الموضع", description: "الوصف", window: "النافذة", shape: "الشكل", model: "النموذج" })[id] || id,
+    ruleName: (id) => ({ geometry: "الموضع", description: "الوصف", window: "النافذة", shape: "الشكل", model: "النموذج" })[id] || t().ruleOther,
+    ruleOther: "قاعدة",
     stepOpen: (p) => `افتح ${p}`,
     stepPress: (c, w) => `اضغط ${c}${w}`,
     stepFocus: (c, w) => `ضع المؤشر في ${c}${w}`,
@@ -394,6 +399,7 @@ const strings = {
     whyByName: (c, s) => `وُجد ${c} بالاسم والنوع على ${s}`,
     whyWindowRight: (w) => `النافذة ${w} على الشاشة، فالنافذة صحيحة والعنصر لم يظهر بعد`,
     whyLearnedBefore: (why, when, who) => `عُرفت هذه الشاشة من قبل: ${why} (تعلّمها في ${when} من ${who})`,
+    whyUnknown: "اتُّخذ قرار في هذه الخطوة، وليست في النافذة كلمات تقول لماذا: التفصيل في السجل",
   },
 };
 
@@ -772,7 +778,10 @@ function whySaid(d) {
     case "learned-before":
       // What the model said is quoted, not translated, and isolated: it is English prose inside an Arabic sentence.
       return L.whyLearnedBefore(lit(w.learnedWhy || ""), lit(w.learnedOn || ""), lit(w.consultant || ""));
-    default: return esc(d.reason);
+    // A record from before this layer existed has no kind at all, and keeps the engine's sentence: that is honest
+    // history, and the window says nothing false about it. A kind this table does not know is a different thing - the
+    // program sent something the window cannot say - and it says so rather than printing English at a person.
+    default: return L.whyUnknown;
   }
 }
 
