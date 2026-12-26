@@ -2542,6 +2542,12 @@ public sealed class MainForm : Form
             // card was a taught skill whose window had been closed - so the run stopped at its first step, before any
             // check of its own ever ran. The sample is the one skill this check can be sure has a control on a machine
             // it just installed on, and it opens the program it types into itself.
+            // The shelf this check gets is whatever the legs before it left behind, and one of them had already taken the
+            // sample away. The sample is written again here, the way the installer writes it, so the check brings its own
+            // subject instead of hoping the shelf still holds one.
+            var (seededNow, seedingSaid) = Dastur.Windows.SampleSeeder.Seed(_library, budget: TimeSpan.FromSeconds(15), language: _lang);
+            report["seededNow"] = seededNow;
+            report["seedingSaid"] = seedingSaid;
             var source = _library.List().FirstOrDefault(sk => string.Equals(sk.Id, Dastur.Core.Library.SampleSkill.Id, StringComparison.OrdinalIgnoreCase));
             if (source is null)
             {
