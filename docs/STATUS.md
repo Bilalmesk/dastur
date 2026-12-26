@@ -3372,6 +3372,47 @@ rather than a record (a step's own phrasing, a decision's reason, the phrases th
 feeding those a made-up word reports faults that are not there: the first version did exactly that, twice. So a hole in
 one of those would still be found only by a check that drives that sentence, which is why every failure kind gets one.
 
+### The four kinds, each with a proof and a break
+
+A kind is not done when the sentence renders. It is done when a run drives the failure in an Arabic window, reads the
+line the window leaves, and a break makes that same run go red at the assertion the break is named for. The rows below
+are the four that exist so far; the other assertion kinds still carry the engine's English sentence.
+
+| kind | code | what the proof drives | what the break does, and where it must go red |
+| --- | --- | --- | --- |
+| a control that is not on the screen | `control-not-visible`, `control-not-matched` | a step looking for a control nothing on the screen resembles | `checks/selfwindow` writes the sentence from the engine instead of the table - red at "the reason is not the sentence the window's own table renders" |
+| a window that never came | `window-not-present` | a skill waiting for a window that is open nowhere | `checks/windowfail-english` puts English in the Arabic sentence - red at "carries English that is not the target's words" |
+| a program that is not running | `program-not-running` | a skill naming a program that is not installed | `checks/programnotrunning-english` puts English in the Arabic sentence - red at the same assertion |
+| a check that failed | `assertion-value` | the sample skill, seeded by the check itself, with one more check added that wants a value the field will not hold | `checks/assertion-english` puts an English word in the Arabic sentence - red at "carries English that is not the target's words"; `checks/assertion-nocode` records the failure without its code - red at "the failure was not recorded as a check that failed" |
+
+The sentences these runs left, in the words the windows said them:
+
+- a control that is not on the screen: `notepad على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته 5000 مللي ثانية، ولم يكن على الشاشة ما يشبهه.`
+- a window that never came: `لم تظهر نافذة PING خلال 2000 مللي ثانية. تأكّد أن البرنامج مفتوح، وأن المهارة تسمّي النافذة التي تستعملها`
+- a program that is not running: `البرنامج no-such-program-for-the-check لا يعمل، فلم تظهر نافذته. افتحه، أو تأكّد أن المهارة تسمّي البرنامج الذي تستعمله`
+- a check that failed: `تحقّقت المهارة من Document "Text Editor" #15 .Edit in notepad، فوجدت ملاحظة بتاريخ 2026-12-26، وكانت تتوقّع a value the field will not hold`
+
+The fourth kind is the only one where both halves of the sentence are the target's own words, and it is the first where
+the record had to carry them: `wanted` and `saw` are fields on the record, the page formats them, and the engine's own
+sentence is left to the log. The one assertion kind is converted on purpose - the shape had to prove itself on one
+before five more sentences existed.
+
+### The fourth kind's proof went red three times, and every time the fault was the check's
+
+Worth the space, because it is the same mistake three times in a row and the parent's rule is what caught it.
+
+1. The proof took whichever skill sat first on the shelf. By the time it ran, that was a taught skill whose window had
+   been closed, so the run stopped at its first step and never reached a check of its own. The leg's own first assertion
+   said so: `the failure was not recorded as a check that failed (''): could not find Edit ... nothing matched ...`.
+2. It then asked for the sample by id - and an earlier leg had taken the sample off the shelf, so there was nothing
+   whose control it could ask about.
+3. It then seeded the sample itself, and the seeder refused: a shelf that already holds a skill gets nothing added. So
+   the check was told there was nothing to add and then complained there was nothing there.
+
+The fix that held: seed the sample over whatever the shelf holds, because this check is not surveying the shelf, it needs
+one known subject. Three red runs on main, three new commits on top, no rewrite, and each one named the check as the
+fault rather than the program.
+
 ## A leg asserts its precondition first
 
 Three times in one night a check was green or red for a reason that had nothing to do with what it was named for:

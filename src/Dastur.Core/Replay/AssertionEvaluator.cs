@@ -25,43 +25,58 @@ public static class AssertionEvaluator
                 continue;
             }
 
-            var (ok, detail, wanted, saw, where) = Check(assertion, value!, resolver, desktop);
+            var checked_ = Check(assertion, value!, resolver, desktop);
             results.Add(new AssertionOutcome
             {
                 Assertion = assertion.Describe(),
-                Ok = ok,
-                Detail = detail,
+                Ok = checked_.Ok,
+                Detail = checked_.Detail,
                 // A code only where the window has a sentence for it. A kind without one keeps the engine's sentence,
                 // which is the honest state of it rather than a token nothing can say.
-                Code = assertion.Kind == AssertionKind.ElementValue && !ok ? "assertion-value" : null,
-                Wanted = wanted,
-                Saw = saw,
-                Where = where,
+                Code = assertion.Kind == AssertionKind.ElementValue && !checked_.Ok ? "assertion-value" : null,
+                Wanted = checked_.Wanted,
+                Saw = checked_.Saw,
+                Where = checked_.Where,
+                WhereKind = checked_.WhereKind,
+                WhereName = checked_.WhereName,
+                WhereId = checked_.WhereId,
+                WhereProcess = checked_.WhereProcess,
             });
         }
         return results;
     }
 
-    private static (bool Ok, string Detail, string? Wanted, string? Saw, string? Where) Check(
-        Assertion assertion, string value, IElementResolver resolver, IDesktop desktop)
+    /// <summary>
+    /// What one check found. The place it looked is here twice on purpose: as the engine's English sentence for the log,
+    /// and in parts - the control's kind as a token the window has a word for, and the target's own names - so the
+    /// window can say it in its own language without a word of ours in it.
+    /// </summary>
+    private sealed record Checked(bool Ok, string Detail, string? Wanted, string? Saw, string? Where,
+        string WhereKind = "", string WhereName = "", string WhereId = "", string WhereProcess = "");
+
+    private static Checked Check(Assertion assertion, string value, IElementResolver resolver, IDesktop desktop)
     {
+        static Checked At(bool ok, string detail, string? wanted, string? saw, ElementTarget target) =>
+            new(ok, detail, wanted, saw, target.Describe(),
+                ControlKinds.Token(target.ControlType), target.Name ?? "", target.AutomationId ?? "", target.Process ?? "");
+
         switch (assertion.Kind)
         {
             case AssertionKind.WindowPresent:
                 return resolver.WindowPresent(value)
-                    ? (true, $"window \"{value}\" is on screen", value, null, "the window")
-                    : (false, $"no window matching \"{value}\"; open windows: {string.Join(", ", resolver.WindowTitles())}",
+                    ? new(true, $"window \"{value}\" is on screen", value, null, "the window")
+                    : new(false, $"no window matching \"{value}\"; open windows: {string.Join(", ", resolver.WindowTitles())}",
                         value, string.Join(", ", resolver.WindowTitles()), "the window");
 
             case AssertionKind.ProcessRunning:
                 return desktop.ProcessRunning(value)
-                    ? (true, $"{value} is running", value, null, "the program")
-                    : (false, $"{value} is not running", value, null, "the program");
+                    ? new(true, $"{value} is running", value, null, "the program")
+                    : new(false, $"{value} is not running", value, null, "the program");
 
             case AssertionKind.FileExists:
                 return desktop.FileExists(value)
-                    ? (true, $"{value} exists", value, null, "the file")
-                    : (false, $"{value} does not exist", value, null, "the file");
+                    ? new(true, $"{value} exists", value, null, "the file")
+                    : new(false, $"{value} does not exist", value, null, "the file");
 
             case AssertionKind.TextPresent:
             {
@@ -69,41 +84,41 @@ public static class AssertionEvaluator
                 {
                     var found = Targeting.ElementMatcher.Choose(assertion.Target, resolver.Find(assertion.Target));
                     if (found.Status != Targeting.MatchStatus.Unique || found.Element is null)
-                        return (false, $"{assertion.Target.Describe()} not found: {found.Detail}", value, null, assertion.Target.Describe());
+                        return At(false, $"{assertion.Target.Describe()} not found: {found.Detail}", value, null, assertion.Target);
                     var text = resolver.TextOf(found.Element) ?? "";
                     return text.Contains(value, StringComparison.Ordinal)
-                        ? (true, "text present", value, text, assertion.Target.Describe())
-                        : (false, $"{assertion.Target.Describe()} reads \"{Trim(text)}\", which does not contain \"{value}\"",
-                            value, text, assertion.Target.Describe());
+                        ? At(true, "text present", value, text, assertion.Target)
+                        : At(false, $"{assertion.Target.Describe()} reads \"{Trim(text)}\", which does not contain \"{value}\"",
+                            value, text, assertion.Target);
                 }
                 foreach (var title in resolver.WindowTitles())
                     if (title.Contains(value, StringComparison.Ordinal))
-                        return (true, $"\"{value}\" appears in window \"{title}\"", value, title, "the window title");
-                return (false, $"\"{value}\" is not in any window title", value, null, "the window title");
+                        return new(true, $"\"{value}\" appears in window \"{title}\"", value, title, "the window title");
+                return new(false, $"\"{value}\" is not in any window title", value, null, "the window title");
             }
 
             case AssertionKind.ElementPresent:
             {
-                if (assertion.Target is null) return (false, "element assertion has no target", null, null, null);
+                if (assertion.Target is null) return new(false, "element assertion has no target", null, null, null);
                 return resolver.IsPresent(assertion.Target)
-                    ? (true, "element present", null, null, assertion.Target.Describe())
-                    : (false, $"{assertion.Target.Describe()} is not present", null, null, assertion.Target.Describe());
+                    ? At(true, "element present", null, null, assertion.Target)
+                    : At(false, $"{assertion.Target.Describe()} is not present", null, null, assertion.Target);
             }
 
             case AssertionKind.ElementValue:
             {
-                if (assertion.Target is null) return (false, "value assertion has no target", null, null, null);
+                if (assertion.Target is null) return new(false, "value assertion has no target", null, null, null);
                 var found = Targeting.ElementMatcher.Choose(assertion.Target, resolver.Find(assertion.Target));
                 if (found.Status != Targeting.MatchStatus.Unique || found.Element is null)
-                    return (false, $"{assertion.Target.Describe()} not found: {found.Detail}", value, null, assertion.Target.Describe());
+                    return At(false, $"{assertion.Target.Describe()} not found: {found.Detail}", value, null, assertion.Target);
                 var current = resolver.ValueOf(found.Element) ?? "";
                 return string.Equals(current, value, StringComparison.Ordinal)
-                    ? (true, "value matches", value, current, assertion.Target.Describe())
-                    : (false, $"value is \"{Trim(current)}\", expected \"{value}\"", value, current, assertion.Target.Describe());
+                    ? At(true, "value matches", value, current, assertion.Target)
+                    : At(false, $"value is \"{Trim(current)}\", expected \"{value}\"", value, current, assertion.Target);
             }
 
             default:
-                return (false, $"unknown assertion {assertion.Kind}", null, null, null);
+                return new(false, $"unknown assertion {assertion.Kind}", null, null, null);
         }
     }
 

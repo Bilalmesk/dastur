@@ -36,6 +36,38 @@ def tables(text):
     return found
 
 
+def control_types(text):
+    """The word each table has for each kind of control, read properly rather than by line.
+
+    The tables are written a few words to a line, so the general key reader above sees only the first of each line. This
+    one reads the whole map, because a kind of control with no word in one language is a word of ours showing up in a
+    sentence that is supposed to be in the window's language.
+    """
+    found = {}
+    for lang, body in re.findall(r"\n  (\w+): \{(.*?)\n  \}", text, re.S):
+        block = re.search(r"\n\s*controlType: \{(.*?)\}", body, re.S)
+        if not block:
+            found[lang] = {}
+            continue
+        words = {}
+        for key, value in re.findall(r'\s*"?([A-Za-z0-9_-]+)"?\s*:\s*"([^"]*)"', block.group(1)):
+            words[key] = value
+        found[lang] = words
+    return found
+
+
+def kinds_in_program():
+    """The control kinds the program can send, read from the one list that defines them."""
+    path = ROOT / "src" / "Dastur.Core" / "Replay" / "ControlKinds.cs"
+    if not path.exists():
+        sys.exit("check-strings-reachable: the program has no ControlKinds list, so the window's words for them cannot be checked")
+    source = path.read_text(encoding="utf-8")
+    block = re.search(r"public static readonly string\[\] All\s*=\s*\{(.*?)\};", source, re.S)
+    if not block:
+        sys.exit("check-strings-reachable: ControlKinds has no All list")
+    return re.findall(r'"([^"]+)"', block.group(1))
+
+
 def main():
     listing = "--list" in sys.argv
     text = PAGE.read_text(encoding="utf-8")
@@ -105,6 +137,20 @@ def main():
         for m in re.finditer(r'(?:NoteCode|ReasonCode|reasonCode|Code)\s*=\s*"([^"]+)"', source):
             codes.add(m.group(1))
     unknown_codes = sorted(codes - en)
+
+    # And the fourth: a kind of control the program can name, with no word for it in one of the tables. The page falls
+    # back to a generic word rather than English, but a kind that has a name of its own should be said with it.
+    kinds = kinds_in_program()
+    words = control_types(text)
+    kind_gaps = []
+    for lang in ("en", "ar"):
+        table = words.get(lang, {})
+        for kind in kinds:
+            if not table.get(kind):
+                kind_gaps.append(f"{lang}:{kind}")
+        for kind in table:
+            if kind not in kinds:
+                kind_gaps.append(f"{lang}:{kind} is in the table and not in the program's list")
     if listing:
         print(json.dumps({
             "keys": len(en),
@@ -115,7 +161,12 @@ def main():
             "missing": missing,
             "codes": sorted(codes),
             "unknownCodes": unknown_codes,
+            "controlKinds": kinds,
+            "controlKindGaps": kind_gaps,
         }, ensure_ascii=False))
+
+    if kind_gaps:
+        sys.exit("check-strings-reachable: the window has no word for a kind of control it can be handed: " + "; ".join(kind_gaps))
 
     print(f"check-strings-reachable: read {len(en)} key(s) from both tables and {len(named)} the page asks for by name; "
           f"{len((produced - named) & en)} more are produced as tokens by the program; {len(unreachable)} reachable by "

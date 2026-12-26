@@ -128,6 +128,10 @@ public sealed class ReplayEngine
                 Wanted = failed.Wanted ?? "",
                 Saw = failed.Saw ?? "",
                 Where = failed.Where ?? "",
+                WhereKind = failed.WhereKind ?? "",
+                WhereName = failed.WhereName ?? "",
+                WhereId = failed.WhereId ?? "",
+                WhereProcess = failed.WhereProcess ?? "",
             };
         }
         return Finish(skill, outcomes, assertionOutcomes, start, ctx, paused: false,

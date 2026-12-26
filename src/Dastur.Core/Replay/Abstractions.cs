@@ -201,8 +201,18 @@ public sealed class FailureReason
     public string Wanted { get; set; } = "";
     public string Saw { get; set; } = "";
 
-    /// <summary>What was looked at: a control, a file, a window. The target's words.</summary>
+    /// <summary>What was looked at, as one English sentence. Kept for the log, never shown in a window.</summary>
     public string Where { get; set; } = "";
+
+    /// <summary>
+    /// What was looked at, in parts, so the window can say it in its own language: the kind of control as a token the
+    /// table has a word for, and the target's own names - the control's name, its automation id and the program's name,
+    /// exactly as they came. Nothing here is a sentence we wrote.
+    /// </summary>
+    public string WhereKind { get; set; } = "";
+    public string WhereName { get; set; } = "";
+    public string WhereId { get; set; } = "";
+    public string WhereProcess { get; set; } = "";
 }
 
 public sealed class RunResult
@@ -266,4 +276,10 @@ public sealed class AssertionOutcome
     public string? Wanted { get; set; }
     public string? Saw { get; set; }
     public string? Where { get; set; }
+
+    /// <summary>The same place in parts: the control's kind as a token, and the target's own names.</summary>
+    public string? WhereKind { get; set; }
+    public string? WhereName { get; set; }
+    public string? WhereId { get; set; }
+    public string? WhereProcess { get; set; }
 }

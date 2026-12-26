@@ -2510,8 +2510,13 @@ public sealed class MainForm : Form
             " const outside = html.replace(/<bdi[^>]*>[\\s\\S]*?<\\/bdi>/g, '').replace(/<[^>]*>/g, '');" +
             " const box = document.createElement('div'); box.innerHTML = expected;" +
             " const expectedText = box.textContent || '';" +
+            // Every stretch of words the page marked as somebody else's direction. A check that reads them can say
+            // whether the marking is being used to carry our own words past it, which is the one hole a check that only
+            // looks outside the marks cannot see.
+            " const marked = [...html.matchAll(/<bdi[^>]*>([\\s\\S]*?)<\\/bdi>/g)].map((m) => {" +
+            "   const d = document.createElement('div'); d.innerHTML = m[1]; return (d.textContent || '').trim(); });" +
             " return JSON.stringify({ code: code, expectedText: expectedText, html: html, text: text," +
-            "   outside: outside, hasBdi: /<bdi[^>]*dir=\"ltr\"/.test(html) }); })()");
+            "   outside: outside, marked: marked, hasBdi: /<bdi[^>]*dir=\"ltr\"/.test(html) }); })()");
         using var parsed = JsonDocument.Parse(JsonSerializer.Deserialize<string>(raw) ?? "{}");
         var root = parsed.RootElement;
         string Str(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
@@ -2523,6 +2528,12 @@ public sealed class MainForm : Form
         report["reasonExpectedText"] = Trim(Str("expectedText"), 400);
         report["reasonHasBdi"] = root.TryGetProperty("hasBdi", out var bdi) && bdi.ValueKind == JsonValueKind.True
             ? "true" : "false";
+        var marked = new List<string>();
+        if (root.TryGetProperty("marked", out var markedList) && markedList.ValueKind == JsonValueKind.Array)
+            foreach (var item in markedList.EnumerateArray())
+                if (item.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(item.GetString()))
+                    marked.Add(item.GetString()!);
+        report["reasonMarked"] = string.Join(" | ", marked);
         report["reasonIsTheTables"] = Str("expectedText").Length > 0 && Str("text") == Str("expectedText");
         return report;
     }
@@ -2609,6 +2620,10 @@ public sealed class MainForm : Form
                     report["recordReasonCode"] = record?.ReasonCode ?? "";
                     report["recordWanted"] = record?.ReasonInfo?.Wanted ?? "";
                     report["recordSaw"] = record?.ReasonInfo?.Saw ?? "";
+                    report["recordWhereKind"] = record?.ReasonInfo?.WhereKind ?? "";
+                    report["recordWhereName"] = record?.ReasonInfo?.WhereName ?? "";
+                    report["recordWhereId"] = record?.ReasonInfo?.WhereId ?? "";
+                    report["recordWhereProcess"] = record?.ReasonInfo?.WhereProcess ?? "";
                     report["recordReason"] = Trim(record?.Reason ?? "", 300);
 
                     var forPage = 0;

@@ -42,9 +42,21 @@ const strings = {
     theWindow: "the window",
     thatControl: "that control",
     nothingThere: "nothing",
+    // The kinds of control the window can name. Windows calls a control by a type - Document, Edit, Button - and that
+    // word is ours, not the target's: the target gave us its names, and nothing else. A type with no word here is said
+    // as a generic control rather than in English, and the sweep fails when the program can send a type this lacks.
+    controlType: {
+      document: "document", edit: "field", button: "button", window: "window", pane: "pane", menu: "menu",
+      "menu-item": "menu item", list: "list", "list-item": "list item", text: "text", "check-box": "check box",
+      "combo-box": "list box", hyperlink: "link", tab: "tab", "tab-item": "tab", tree: "tree", "tree-item": "item",
+      slider: "slider", image: "image", group: "group", table: "table", "data-item": "row", "tool-bar": "toolbar",
+      "scroll-bar": "scroll bar", "split-button": "button", "title-bar": "title bar", header: "header",
+      "header-item": "header", "progress-bar": "progress bar", custom: "control",
+    },
+    controlTypeOther: "control",
     "window-not-present": (a) => `${theirs(a.window || t().theWindow)} did not appear within ${num(a.waitMs)} ms. Check that the program is open, and that the skill names the window you use`,
     "program-not-running": (a) => `${theirs(a.program || a.window)} is not running, so its window never appeared. Open it, or check that the skill names the program you use`,
-    "assertion-value": (a) => `the skill checked what ${theirs(a.where || t().thatControl)} holds, and it is not what the skill says it should be: it holds ${theirs(a.saw || t().nothingThere)}, and the skill expected ${theirs(a.wanted)}`,
+    "assertion-value": (a) => `the skill checked what ${at(a)} holds, and it is not what the skill says it should be: it holds ${theirs(a.saw || t().nothingThere)}, and the skill expected ${theirs(a.wanted)}`,
     goneTitle: "There is no folder at this address, so Dastur did not open a library.",
     goneSub: "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur without one to use the library in your own profile, or start it with the folder your skills are in.",
     noDecisionsNeeded: "Nothing had to be decided: every step did what the skill says.",
@@ -226,9 +238,18 @@ const strings = {
     theWindow: "النافذة المطلوبة",
     thatControl: "ذلك العنصر",
     nothingThere: "لا شيء",
+    controlType: {
+      document: "مستند", edit: "حقل", button: "زر", window: "نافذة", pane: "لوحة", menu: "قائمة",
+      "menu-item": "عنصر قائمة", list: "قائمة", "list-item": "عنصر قائمة", text: "نص", "check-box": "مربّع اختيار",
+      "combo-box": "قائمة منسدلة", hyperlink: "رابط", tab: "تبويب", "tab-item": "تبويب", tree: "شجرة", "tree-item": "عنصر",
+      slider: "شريط تمرير", image: "صورة", group: "مجموعة", table: "جدول", "data-item": "عنصر بيانات", "tool-bar": "شريط أدوات",
+      "scroll-bar": "شريط تمرير", "split-button": "زر", "title-bar": "شريط العنوان", header: "ترويسة",
+      "header-item": "ترويسة", "progress-bar": "شريط تقدّم", custom: "عنصر",
+    },
+    controlTypeOther: "عنصر",
     "window-not-present": (a) => `لم تظهر نافذة ${theirs(a.window || t().theWindow)} خلال ${num(a.waitMs)} مللي ثانية. تأكّد أن البرنامج مفتوح، وأن المهارة تسمّي النافذة التي تستعملها`,
     "program-not-running": (a) => `البرنامج ${theirs(a.program || a.window)} لا يعمل، فلم تظهر نافذته. افتحه، أو تأكّد أن المهارة تسمّي البرنامج الذي تستعمله`,
-    "assertion-value": (a) => `تحقّقت المهارة من ${theirs(a.where || t().thatControl)}، فوجدت ${theirs(a.saw || t().nothingThere)}، وكانت تتوقّع ${theirs(a.wanted)}`,
+    "assertion-value": (a) => `تحقّقت المهارة من ${at(a)}، فوجدت ${theirs(a.saw || t().nothingThere)}، وكانت تتوقّع ${theirs(a.wanted)}`,
     goneTitle: "لا يوجد مجلد في هذا العنوان، فلم يفتح دستور مكتبة.",
     goneSub: "لم يُنشأ شيء هناك ولم يُحذف شيء. إن كانت مهاراتك في مجلد آخر، فافتح دستور بلا مجلد لتستخدم المكتبة في ملفك الشخصي، أو شغّله على المجلد الذي فيه مهاراتك.",
     noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
@@ -393,6 +414,16 @@ const theirs = (text) => {
 };
 // A number the reader's eye can find, in the page's own shape for numbers: digits, left to right, marked as a number.
 const num = (value) => (value === null || value === undefined ? "" : `<span class="num ltr">${esc(String(value))}</span>`);
+// What a check looked at, said in the window's language: the table's word for the kind of control, then the target's
+// own names and nothing else. The record carries the parts, never this sentence - the word for "document" is ours and
+// comes from the table, while "Text Editor" and "notepad" are the target's and stay exactly as they came.
+const at = (a) => {
+  const kind = ((t().controlType || {})[a.whereKind]) || t().controlTypeOther || "";
+  const name = a.whereName ? ` ${theirs(a.whereName)}` : "";
+  const id = a.whereId ? ` ${num("#" + a.whereId)}` : "";
+  const program = a.whereProcess ? t().inProgram(theirs(a.whereProcess)) : "";
+  return `${kind}${name}${id}${program}`.trim() || t().thatControl;
+};
 
 // Why a run ended, in the window's language. A code with parameters wins when the table has one: the page formats the
 // numbers and keeps the target's words as they came. A record written before any of this has only the sentence, and a

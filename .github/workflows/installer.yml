@@ -1583,7 +1583,19 @@ jobs:
             }
             if ([string]::IsNullOrWhiteSpace($assertJson.reasonText)) { throw "there is no reason under the red verdict for a check that failed" }
             if ($assertJson.reasonHasBdi -ne "true") { throw "the control's own words in the reason are not marked as their own direction: '$($assertJson.reasonHtml)'" }
-            if ($assertJson.reasonOutsideBdi -match "[A-Za-z]{3,}") { throw "the reason about a check that failed carries English that is not the control's words: '$($assertJson.reasonOutsideBdi)'" }
+            # Any Latin at all outside the marked words, not just a run of three letters: our own word for the kind of
+            # control - "document" - is English too, and the weaker form let it through.
+            if ($assertJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a check that failed carries English that is not the target's words: '$($assertJson.reasonOutsideBdi)'" }
+            # And the marked words are the target's or the skill's, nothing else: the marking is not a way to carry our
+            # own English past a check that only looks outside it.
+            $ours = @($assertJson.recordWhereName, $assertJson.recordWhereId, $assertJson.recordWhereProcess, $assertJson.recordWanted) | Where-Object { $_ }
+            foreach ($marked in ($assertJson.reasonMarked -split " \| ")) {
+              if ([string]::IsNullOrWhiteSpace($marked)) { continue }
+              if ($ours -notcontains $marked) {
+                throw "the reason marks '$marked' as the target's own words, and it is not one of them (the record has: $($ours -join ', ')): '$($assertJson.reasonHtml)'"
+              }
+            }
+            if (-not $assertJson.recordWhereKind) { throw "the record does not say what kind of control was checked, so the sentence cannot say it in the window's language: '$($assertJson.recordReason)'" }
             if ($assertJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($assertJson.reasonText)'" }
             if ($assertJson.reasonIsTheTables -ne "true") {
               throw "the reason about a check that failed is not the sentence the window's own table renders: it said '$($assertJson.reasonText)' and the table renders '$($assertJson.reasonExpectedText)'"
