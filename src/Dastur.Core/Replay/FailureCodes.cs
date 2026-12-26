@@ -17,4 +17,5 @@ public static class FailureCodes
     public const string AssertionPresent = "assertion-present";
     public const string AssertionText = "assertion-text";
     public const string AssertionWindow = "assertion-window";
+    public const string AssertionProcess = "assertion-process";
 }

@@ -1716,6 +1716,43 @@ jobs:
             }
             Say "a check that found no window said '$($windowAssertJson.reasonText)' in the Arabic window"
 
+            # The eighth failure kind: a check that asked whether a program is running and it is not. One value, the
+            # program's name as the skill wrote it, and nothing to see.
+            Say "running a skill whose check asks whether a program is running, in the Arabic window"
+            $process = Join-Path $env:RUNNER_TEMP "selftest-process"
+            Remove-Item "$process.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfprocess", $process, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(220)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$process.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$process.json")) { throw "the app never wrote its process-check report" }
+            $processSaid = Get-Content "$process.json" -Raw
+            Say "the window whose check found its program not running said: $processSaid"
+            $processJson = $processSaid | ConvertFrom-Json
+            if (-not $processJson.ok) { throw "the process check did not finish: $($processJson.error)" }
+            if ($processJson.recordStatus -ne "failed") {
+              throw "a skill whose check found its program not running did not fail: '$($processJson.recordStatus)' - '$($processJson.recordReason)'"
+            }
+            if ($processJson.recordReasonCode -ne "assertion-process") {
+              throw "the failure was not recorded as a check about a program ('$($processJson.recordReasonCode)'): '$($processJson.recordReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($processJson.recordWanted)) { throw "the record does not say which program the check asked about: '$($processJson.recordReason)'" }
+            if (-not [string]::IsNullOrWhiteSpace($processJson.recordSaw)) { throw "a check that asks whether a program runs has nothing to see, and this record carries '$($processJson.recordSaw)'" }
+            if ([string]::IsNullOrWhiteSpace($processJson.reasonText)) { throw "there is no reason under the red verdict for a check about a program" }
+            if ($processJson.reasonHasBdi -ne "true") { throw "the program's own name in the reason is not marked as its own direction: '$($processJson.reasonHtml)'" }
+            if ($processJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a program that is not running carries English that is not the target's words: '$($processJson.reasonOutsideBdi)'" }
+            if ($processJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($processJson.reasonText)'" }
+            $processOurs = @($processJson.recordWhereName, $processJson.recordWhereId, $processJson.recordWhereProcess, $processJson.recordWanted) | Where-Object { $_ }
+            foreach ($marked in ($processJson.reasonMarked -split " \| ")) {
+              if ([string]::IsNullOrWhiteSpace($marked)) { continue }
+              if ($processOurs -notcontains $marked) {
+                throw "the reason marks '$marked' as words that are not ours to mark (the record has: $($processOurs -join ', ')): '$($processJson.reasonHtml)'"
+              }
+            }
+            if ($processJson.reasonIsTheTables -ne "true") {
+              throw "the reason about a program that is not running is not the sentence the window's own table renders: it said '$($processJson.reasonText)' and the table renders '$($processJson.reasonExpectedText)'"
+            }
+            Say "a check about a program that is not running said '$($processJson.reasonText)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.
