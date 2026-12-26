@@ -2521,17 +2521,30 @@ public sealed class MainForm : Form
         var report = new Dictionary<string, object?>();
         try
         {
+            // A program that is running, and a window name that is not any of its windows: Notepad's window is called
+            // "Untitled - Notepad", so a skill that waits for the window "notepad.exe" waits for something that will
+            // never be there while the program itself is plainly open. That is the situation, not a simulation of it.
+            var notepad = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe")
+            {
+                UseShellExecute = true,
+            });
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            while (started.ElapsedMilliseconds < 20_000 &&
+                   System.Diagnostics.Process.GetProcessesByName("notepad").Length == 0)
+                await Task.Delay(250);
+            report["notepadStarted"] = System.Diagnostics.Process.GetProcessesByName("notepad").Length > 0;
+
             var id = "window-fail-check";
             var skill = new Dastur.Core.Model.Skill { Id = id, Name = "a window that never comes" };
             skill.Steps.Add(new Dastur.Core.Model.Step
             {
                 Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
-                Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.WindowPresent, Value = "Dastur" },
+                Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.WindowPresent, Value = "notepad.exe" },
                 TimeoutMs = 2000,
             });
             skill.Assertions.Add(new Dastur.Core.Model.Assertion
             {
-                Kind = Dastur.Core.Model.AssertionKind.WindowPresent, Value = "Dastur",
+                Kind = Dastur.Core.Model.AssertionKind.WindowPresent, Value = "notepad.exe",
             });
             _library.Save(skill);
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
@@ -2574,6 +2587,7 @@ public sealed class MainForm : Form
             foreach (var pair in read) report["reason" + pair.Key[6..]] = pair.Value;
 
             try { _library.Delete(id); } catch { }
+            try { if (notepad is { HasExited: false }) notepad.Kill(); } catch { }
             report["ok"] = true;
         }
         catch (Exception ex)
