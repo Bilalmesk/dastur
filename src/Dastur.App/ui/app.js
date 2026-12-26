@@ -764,9 +764,12 @@ function whySaid(d) {
   const w = d.why;
   if (!w || !w.kind) return esc(d.reason);
   const L = t();
-  const control = w.control ? q(lit(w.control)) : L.it;
-  const where = w.where ? lit(w.where) : "";
-  const screen = w.screen ? lit(w.screen) : "";
+  // The target's own words, marked the way the rest of the window marks them: as their own direction with bdi, not with a
+  // class that forces left-to-right without isolating it. The why sentences were the last place still using the class, and
+  // the leg that reads them found it - the words were Latin outside a mark the check could see.
+  const control = w.control ? q(theirs(w.control)) : L.it;
+  const where = w.where ? theirs(w.where) : "";
+  const screen = w.screen ? theirs(w.screen) : "";
   switch (w.kind) {
     case "where-recorded": return L.whyWhereRecorded(control, where, screen);
     case "window-moved": return L.whyWindowMoved(control, where, screen);
@@ -774,10 +777,10 @@ function whySaid(d) {
     case "by-id": return L.whyById(control);
     case "by-name": return L.whyByName(control, screen);
     // The window's own title is what is on screen, so it is passed through rather than translated.
-    case "window-right": return L.whyWindowRight(q(lit(w.control || "")));
+    case "window-right": return L.whyWindowRight(q(theirs(w.control || "")));
     case "learned-before":
       // What the model said is quoted, not translated, and isolated: it is English prose inside an Arabic sentence.
-      return L.whyLearnedBefore(lit(w.learnedWhy || ""), lit(w.learnedOn || ""), lit(w.consultant || ""));
+      return L.whyLearnedBefore(theirs(w.learnedWhy || ""), theirs(w.learnedOn || ""), theirs(w.consultant || ""));
     // A record from before this layer existed has no kind at all, and keeps the engine's sentence: that is honest
     // history, and the window says nothing false about it. A kind this table does not know is a different thing - the
     // program sent something the window cannot say - and it says so rather than printing English at a person.
