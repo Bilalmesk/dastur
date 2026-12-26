@@ -1,0 +1,1 @@
+passed: check-published: ci-installer-evidence holds runs/8c9407efbbd974fa57fda699aa84544ff865e17d/run.json for 8c9407efbbd974fa57fda699aa84544ff865e17d; the root says the newest run ended as 'failed @ 8c9407e (checks/decision-raw-rule)'
