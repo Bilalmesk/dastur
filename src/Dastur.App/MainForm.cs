@@ -225,6 +225,8 @@ public sealed class MainForm : Form
     private readonly string? _presentTo;
     private bool _textDone;
     private readonly string? _textTo;
+    private bool _windowAssertDone;
+    private readonly string? _windowAssertTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -233,7 +235,8 @@ public sealed class MainForm : Form
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
-        string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null)
+        string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
+        string? windowAssertTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -257,6 +260,7 @@ public sealed class MainForm : Form
         _assertTo = assertTo;
         _presentTo = presentTo;
         _textTo = textTo;
+        _windowAssertTo = windowAssertTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -859,6 +863,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_windowAssertTo is not null && !_windowAssertDone)
+                {
+                    _windowAssertDone = true;
+                    var windowAssertTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    windowAssertTimer.Tick += async (_, _) =>
+                    {
+                        windowAssertTimer.Stop();
+                        windowAssertTimer.Dispose();
+                        await ProveAssertAsync(_windowAssertTo, mode: "window");
+                    };
+                    windowAssertTimer.Start();
                 }
 
                 if (_textTo is not null && !_textDone)
@@ -2643,6 +2660,11 @@ public sealed class MainForm : Form
                             Kind = Dastur.Core.Model.AssertionKind.TextPresent,
                             Target = step.Target,
                             Value = "a text the field will not contain",
+                        },
+                        "window" => new Dastur.Core.Model.Assertion
+                        {
+                            Kind = Dastur.Core.Model.AssertionKind.WindowPresent,
+                            Value = "a window that is not open",
                         },
                         _ => new Dastur.Core.Model.Assertion
                         {

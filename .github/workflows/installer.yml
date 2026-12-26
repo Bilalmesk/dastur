@@ -1680,6 +1680,42 @@ jobs:
             }
             Say "a check that did not find its words said '$($textJson.reasonText)' in the Arabic window"
 
+            # The seventh failure kind: a check that asked for a window by name and there is no such window. The window's
+            # title is the skill's own words and the list that follows is what Windows actually had open.
+            Say "running a skill whose check looks for a window that is not open, in the Arabic window"
+            $windowAssert = Join-Path $env:RUNNER_TEMP "selftest-windowassert"
+            Remove-Item "$windowAssert.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfwindowassert", $windowAssert, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(220)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$windowAssert.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$windowAssert.json")) { throw "the app never wrote its window-check report" }
+            $windowAssertSaid = Get-Content "$windowAssert.json" -Raw
+            Say "the window whose check found no window said: $windowAssertSaid"
+            $windowAssertJson = $windowAssertSaid | ConvertFrom-Json
+            if (-not $windowAssertJson.ok) { throw "the window check did not finish: $($windowAssertJson.error)" }
+            if ($windowAssertJson.recordStatus -ne "failed") {
+              throw "a skill whose check asked for a window that is not open did not fail: '$($windowAssertJson.recordStatus)' - '$($windowAssertJson.recordReason)'"
+            }
+            if ($windowAssertJson.recordReasonCode -ne "assertion-window") {
+              throw "the failure was not recorded as a check that found no window ('$($windowAssertJson.recordReasonCode)'): '$($windowAssertJson.recordReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($windowAssertJson.recordWanted)) { throw "the record does not say which window the check asked for: '$($windowAssertJson.recordReason)'" }
+            if ([string]::IsNullOrWhiteSpace($windowAssertJson.reasonText)) { throw "there is no reason under the red verdict for a check that found no window" }
+            if ($windowAssertJson.reasonHasBdi -ne "true") { throw "the words in the reason are not marked as their own direction: '$($windowAssertJson.reasonHtml)'" }
+            if ($windowAssertJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a check that found no window carries English that is not the target's words: '$($windowAssertJson.reasonOutsideBdi)'" }
+            if ($windowAssertJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($windowAssertJson.reasonText)'" }
+            $windowAssertOurs = @($windowAssertJson.recordWhereName, $windowAssertJson.recordWhereId, $windowAssertJson.recordWhereProcess, $windowAssertJson.recordWanted, $windowAssertJson.recordSaw) | Where-Object { $_ }
+            foreach ($marked in ($windowAssertJson.reasonMarked -split " \| ")) {
+              if ([string]::IsNullOrWhiteSpace($marked)) { continue }
+              if ($windowAssertOurs -notcontains $marked) {
+                throw "the reason marks '$marked' as words that are not ours to mark (the record has: $($windowAssertOurs -join ', ')): '$($windowAssertJson.reasonHtml)'"
+              }
+            }
+            if ($windowAssertJson.reasonIsTheTables -ne "true") {
+              throw "the reason about a check that found no window is not the sentence the window's own table renders: it said '$($windowAssertJson.reasonText)' and the table renders '$($windowAssertJson.reasonExpectedText)'"
+            }
+            Say "a check that found no window said '$($windowAssertJson.reasonText)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.
