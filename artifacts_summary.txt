@@ -1,5 +1,5 @@
-commit: 439c86877489c00156661c9746fd024a100ef1f4
-at: 2026-12-26T03:10:02Z
+commit: 5eb22632eeb605fa89cebf141ee35f1cd8f5a0ad
+at: 2026-12-26T03:11:59Z
 
 == ask-install.txt
 Chocolatey v2.8.0
@@ -15,6 +15,10 @@ Chocolatey installed 0/1 packages.
 Warnings:
  - InnoSetup - InnoSetup v6.7.1 already installed.
  Use --force to reinstall, specify a version to install, or try upgrade.
+
+Enjoy using Chocolatey? Explore more amazing features to take your
+experience to the next level at
+ https://chocolatey.org/compare
 Inno Setup 6 Command-Line Compiler
 Copyright (C) 1997-2026 Jordan Russell. All rights reserved.
 Portions Copyright (C) 2000-2026 Martijn Laan. All rights reserved.
@@ -94,22 +98,20 @@ Creating setup files
    Compressing: D:\a\dastur\dastur\installer\..\publish\app\coreclr.dll
    Compressing: D:\a\dastur\dastur\installer\..\publish\app\createdump.exe
    Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.Core.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.Core.pdb
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.deps.json
-   Compressing: D:\a\dastur\dastur\installer
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Das
 == ask-proof.txt
-the ask took 42922 ms in total over 4 step(s); the slowest step was 144 ms (bar 1500 ms, measured 56-70 ms)
-the window offers to run what it kept: shown:put-your-text-into-the-body-field-and-press-save-note-1798254568
+the ask took 67718 ms in total over 4 step(s); the slowest step was 140 ms (bar 1500 ms, measured 56-70 ms)
+the window offers to run what it kept: shown:put-your-text-into-the-body-field-and-press-save-note-1798254687
 pressing Run showed the shelf after 1 ms: ask-hidden,skills-shown
 the panel after pressing Run is about: Put your text into the body field and press Save note
-the Ask step list the window drew: 1 click "Save note" in Dastur.TestTarget 51 ms 2 click "Save note" in Dastur.TestTarget 47 ms 3 type "hello from the window" into "Body" in Dastur.TestTarget 144 ms 4 click "Save note" in Dastur.TestTarget 49 ms
-the picture of the Ask view: D:\a\_temp\selftest-ask-model-answered.png (165903 bytes)
+the Ask step list the window drew: 1 click "Save note" in Dastur.TestTarget 45 ms 2 click "Save note" in Dastur.TestTarget 52 ms 3 type "hello from the window" into "Body" in Dastur.TestTarget 140 ms 4 click "Save note" in Dastur.TestTarget 53 ms
+the picture of the Ask view: D:\a\_temp\selftest-ask-model-answered.png (166152 bytes)
 
 == ask-publish.txt
   Determining projects to restore...
-  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 13.11 sec).
-  Restored D:\a\dastur\dastur\src\Dastur.Windows\Dastur.Windows.csproj (in 13.16 sec).
-  Restored D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj (in 13.16 sec).
+  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 14.9 sec).
+  Restored D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj (in 14.96 sec).
+  Restored D:\a\dastur\dastur\src\Dastur.Windows\Dastur.Windows.csproj (in 14.96 sec).
 D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(324,49): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
 D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(329,40): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
 D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(418,60): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
@@ -120,35 +122,38 @@ D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(231,81): warning CS8604: Pos
 D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(236,79): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
   Dastur.Core -> D:\a\dastur\dastur\src\Dastur.Core\bin\Release\net9.0\Dastur.Core.dll
   Dastur.Windows -> D:\a\dastur\dastur\src\Dastur.Windows\bin\Release\net9.0-windows\Dastur.Windows.dll
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(2616,24): warning CS1998: This async method lacks 'await' operators and will run synchronously. Consider using the 'await' operator to await non-blocking API calls, or 'await Task.Run(...)' to do CPU-bound work on a background thread. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(2998,38): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(3011,38): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(3555,33): warning CS8604: Possible null reference argument for parameter 'skill' in 'RunRecord SkillHistory.Append(Skill skill, RunResult result, DateTimeOffset startedAt, string machine, IReadOnlyDictionary<int, string>? evidence = null, string? runId = null, string trigger = "manual")'. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(3665,46): warning CS8604: Possible null reference argument for parameter 'jsonQuoted' in 'string MainForm.Trim(string jsonQuoted, int max)'. [D:\a\d
+D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(2676,24): warning CS1998: This async method lacks 'await' operators and will run synchronously. Consider using the 'await' operator to await non-blocking API calls, or 'await Task.Run(...)' to do CPU-bound work on a background thread. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
+D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(3058,38): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
+D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(3071,38): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
+D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(3615,33): warning CS8604: Possible null reference argument for parameter 'skill' in 'RunRecord SkillHistory.Append(Skill skill, RunResult result, DateTimeOffset startedAt, string machine, IReadOnlyDictionary<int, string>? evidence = null, string? runId = null, string trigger = "manual")'. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
+D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(3725,46): warning CS8604: Possible null reference argument for parameter 'jsonQuoted' in 'string MainForm.Trim(string jsonQuoted, int max)'. [D:\a\da
 == dastur-ask-note.txt
 hello from the window
 == selftest-ask-model-answered.png
 ‰PNG
 
-   IHDR         ºº   sRGB ®Îé   gAMA  ±üa   	pHYs  Ã  ÃÇo¨d  ÿ¥IDATx^ì	˜Åùÿıÿ®$‰‰ã‘DŒ‰ñˆ1¢ñÖˆÆx%ƒÑhÑ¨1Á/<AT$x "7"*ë,×Âîrì²ÜËµ°÷É»œ*âõşŸ·gj¦úíê™İ9¾ïó|®ª®î®îé©ï·«{xvújb†ÌX“ÏÍ,ï4LÛğ|şÚ”2tÖºNaØìõné)aÎ:zanç0|Şú´â?¼†Ÿ¿1.ş³ Â7É,›r½:#
-7e$/mv¤ù—“È2±ÊwrÛÒu;½x©¸2eèë‘í#ËÊò©@nCG/¹.¹^™–ÍÈkag#¯¿±~d¹d‘¿wA1lŞz#²\¬ò²ß
-L}%™aÎ†8© a³7::kƒGŸ±ƒıàd‘ı|Õ×—i©Bj¿<Ëä;yfæš”ğôŒÕd©ŒbğôU®È²‰o²|GñÔ+Ó‚²Á È/U*ÎF^@)şa Ä·lªæL!Q!#ÅR¬zdYR„‰¾yeYY>Èmè¨óJ®K®W¦e3òz×ÙÈß€X¿²\²Èß» B>w ü,ìıbè7v ²œ,²Ÿ¯úú2-UH-ã—L1 RÚ2_"ËwRˆw0 D^8:y1L0 "Hñ ¾eS…ì0g
-‰
-)–@Ç"Exèë‘Ç]–•å³	¹ïòü—iÙŒ¼Şu6ò7 Öo,—,ò÷.(¤Ï] „£/˜fÈ>q²È~¾êëË´T!µŒ_` „B[æKdùB
-ñÎ"ã ıK#¿L©D^8‚F^èL;™Ÿ2:À ?nù^ÈNA: ;L±6/’Y6UÈs¦¨‘b)“ûÒ‘û%Ås:#·İmûe™lAò<‘i^Èºã]¾³‘×»LCşf$‹ü½K7d"˜úP2-‚AÜÇƒ£O˜&È>q²È~¾êëË´T!õ_1 dÙXåut-óLe:
-)´e¾D–ï(¤ï,2Ú _d‚X_zY6hä….ÖÅN– Èÿd/ä²‰ÖÃÈ›É,›,²cœé$*D¤˜É$ä¾tä~IñœîøÙ~Y&[ç†<Odš²îx—ïläu0Ó¿É"ïÒÙŸH¦>”L‹`õ^Ÿ»Ñ‘æ…£ÏØAÈ~p²È~¾êëË´T!5_2Å e¼Ê&‚Ú2_"ËwRˆw0 ÂÈA¬/½,4òB'‰·|RÀ ğDşø'ƒìèx!—M´FvØ¼HfÙd‘ãL'Q!"ÅŒBŠÃlˆ‰ Û&İñ³ı²L*ëìˆõÊs^ÿ2ÍYw¼Ëw6ò:˜iÈßŒd‘¿wé†ìO¤SJ¦E0ˆv/Ø ˆÇpô;ÙNÙÏW}}™–*¤Æñ€RhË|‰,ßQH!ŞY …|Gz?õË/F*_ştB^èÅ­^y÷Æğƒn?X¦2É"Å9ã•ïgùXÈ«`'Evt¼ğZFvÀ!uJdG·31m“)ÍRldRìÅ|²,ˆLlO¹Í~¶_–cÜ¾/ò;ÕÙß/¹¦í‘éé†¼şvò·$rùDë‘¿¯…[Ã-=Õ8ût10ôÑ<‘Ë‡‘ıÑXÄ»Œì×šúº²R3¤+RÈûô²l¬ò©D
-óB
-ótG
-xÆ-İ0 Òy¡K·zå…ÚÃ?"?B†<Y&Y¤8—?´^y¦|?È&ÑÎ‡ìÀxáµŒì8%B*ê”ÈjgbÚ&Sš¤xÈ4¤pso^å2±=å6ûÙ~Yqû¾ÈïTg¿ä6˜¶G¦§òúÛQÈß’XÈå­Gş¾vn}·ôTãìÓÅÀĞGóD.FöGcï2²_kêëÊ>p<HÍ®H!ïGĞË²±Ê§)Ì;
-)°Ó)à·t?À HSä….QÜê•joü8ˆüòd™d‘â\şĞzå™òı ü™D;²ã…×2²ã”©¨S";¨‰i›Li~â!ÓÂÍM¼y•ñ‘ií)Ï?Û/Ë1™ò}‘ßqÓ÷]¦§òúÛQÈß’XÈå­Gş¾vn}·ôTãìÓÅÀĞGóD.FöGcï2²_kêëÊ>p<HÍ®H!ïGĞË²±Ê§)Ì;
-)°Ó)à·t?À èdä­£joü8ˆüòd™d‘â\şĞzå™òı ü™XÙQI¯ºdÇ)RQ§DvPÓS§_ŠX}Y6ÓÂO.¶·<Ï˜Lù¾Èï¸éû.ÓÓyıÍ4äoR¢Èßã qëc¸¥§œğ3ıg_/Œ¡æ‰\>ŒìwÆ"Şed?ÚÔ·–}îxš!]‘BŞ —ec•O%R˜§+Rw4RÀ3né~H¹0aşjz¿h9M+\Ny…¡©ú¬£Òï®°‘ç-¿h%M(\ïø‚˜_öÎ@^ĞRéb,/ÔŞ.øq ~„dº©L²Hq.h½òLù~?şŒìp¤¯uÉS"¤¢N‰ì ¦¦N¿±:û²l¦!…\ls¹ÏL¦|_äwÜô}—éé†¼şfò7)häïx¢¸õ1ÜÒSAüÃ ˆÔéŠò~½,«|*‘B;]‘‚¼£‘qK÷CJ€7UX‚|JájzkÑú(×Ùç¼ o®¶ÖùÆâM/‰D~Ù;yAK¦‹±¼P{c¸àÇú’é¦2É"Å¹ü¡õÊ3åûAşø3²c‘
-¼Ö%;N‰Š:%²ƒš˜:ıRÄêìË²™†n xr±Íå>3^ß¹¼[ü›¾ï2=İ×ßLCş&üO·>†[zÊ1ˆ ±‘š!]‘BŞ —ec•O%Rh§+Rw4RÀ3né~8@ŠöD0o—TÒÌÒõ4¥`MY°Ê&Ò¥ØBø+x]Sæ-£™¥è¥U/Šü‚wòÂeº0É|ÿ¬¥asì8.ĞŒã(`¤ùcî…Şi‰ 1u„d©£ËLCvî;¹:RäÄ:²l¶óòÂ*™nâEfaê ™ƒün¤;ò»ŸîÈk:"+Eş¾wzÿÃO?Gö‡‚Döå|aÿ~qög;Ùÿ©7¤öi©Fê²D‘7ˆƒæ¦“)¶ãMïH¤O”” ÓÊjhşªJzoQ9M-XNSæ¯tõTÁëz³`½»°œæ¯ª¢¼e5¶/„üÂvòâcº É|ÿÀ ùãì…Şi‰ 1uxdG¨£ÄLCvÊ;¹:RÔÄ6²l¶·'²9ÈïFº#¿ûé¼ö§#ò·2Qäï{G¡÷?üôsd(Hd_Îaïg¶cıï \j™–j¤VK)Øƒ@|H!Ÿ()1 o¨§{?¶hßıµïùˆvìù˜vìıØš¶[púÇÔfûîlŸ-v}DÛv…?ïæÏFØªØ¹—¶îäièsë=´¥m—õyÛÎ½´x}½í!¿°…¼ø˜.@2ß?0 ‚Dş8{¡wdg"hLÙê(d'1ÓòÎFŠšXÂF–Ívâ1 @n!¿é¼¥;òÚŸÈßÊD‘¿ï…ŞÿğÓÏ‘ı¡ ‘}9_„½_œıÙAö¿ƒ@
-p©=dZª‘Z-Q¤` ñ!…|¢¤Ä (X]M[wPsÛ.ªom§Ú-mT¿mÕmİEµ­;©¦uU·„¨li§Êæ6ÚÌ4µÑ¦¦6ªhj£ÛiCÃ6ÚP¿•Ö×o£uLİ6Z[×Jåu[iMm+­©i¥Õ5­´ªº…VV·ĞŠª*ÛXGË6ÔÑªÊfZ¹¹>(İ`ûBÈ/lĞÈ‹ŒÉ,k§ó ùãÑQÈÄ ‘?Î^èÙ™S‡Gv„:
-ÙIìld';VG[–íl¤¨‰%ldÙl pC~72yJäµ?‘¿•‰"ß;
-½ÿá§Ÿ#ûCA"ûx¾0{¿8û³ƒìàR{È´T#µZ¢HÁ40 âC
-ùDI‰ğ~Ùfªß²š¶ï¤ºÖvªiÙNu­;-ñ_Íâ¦*›ÛiSÓöğodáÏ°ğßf ,üÙ °„-³Õš²ğ_]½Åş+«BâYe3-]_KekiåæFZ¾±¦,´ÿ#€üÂ¼Èx‘Ì²v` ‰üqöBï4ÈÎDĞ˜:<²#ÔQÈNbg#;Ò±:Ó²lg#EM,a#Ëf;e ¨õêÈ2 s‘ßLF^§ÒyíOGäoe¢Èß÷BïøéçÈşPÈ>/ÂŞ/ÎşlÇ ûßA ¸Ô2-ÕH­–(R°€øB>QRb ¼¹¨‚jš¶Q# [Ú©ºe{èÿ%şÛ-Xô+ñşòÿVKü¯ajÂwı«·Ğª0+øÎ%‹ÿ*ÛÔD%l l¨¥››¨l}-[`ÿÒÉ/lĞÈ‹ŒÉ,k@Èg/ôNƒìL©Ã#;B…ì$v6²#«3-ËvR¼x!—M´l ³Ä·ÿ±ÀùİÈdäu*×ştDşV&Šü}ï(ôş‡Ÿ~ì‰ìãùÂ ìıâìÏv²ÿR€Kí!ÓRÔj‰"{ĞÀ ˆ)ä%€ÑOº1…¨ªq5lİAµ[Ú©ªi;U5·QUK{h¨˜Š¦íaá¿İºãÏÂ?*şCÂßî¯„?÷¯
-÷·îúW¶ĞrKü7Ó²MMTZÑHKÖ×Pé†ZZ¾¹‘JÖVÑ¨yö/„üÂ&Š¼˜tòâÂpAî äG,äY¬3Y¶#ŞbÑ; *Í­C#;<A#;}éŠì0w6RŒx‘èré„Ã¹ˆl“În¹‰l\.›ßÙXßC=?]¯;
-y}LWäïYĞ¿k²^ù»+=h¤À…ìƒ$Šì?ìÿEpôI“Gö}Ó	©âE
-u“X—ùÜ†XH!¯+_ÇÍ ˆ)êS‰åñ¦§)ôİH‰ğÒÜõ´©®‰ê·î êæí´¹q+mnÜş‘çü¶[¨¡ş<¼‹üšVZiİİßBË™ªĞ”çy¨ÿrÆÿ!áÏwş­»ÿëiñÚêĞ(€ŠZ¼f3˜m?Áå1Qä¡£É†r! b!°bıhÉ²€
+   IHDR         ºº   sRGB ®Îé   gAMA  ±üa   	pHYs  Ã  ÃÇo¨d  ÿ¥IDATx^ì	˜Åùÿıÿ®$‰‰ã‘DŒ‰ñˆj¼5¢1^IÄ`4š@4jL Æ@A	ˆÈ€Êz Ëµ°»\Ë²\Ëµ°÷É»œ*âõşŸ·gj¦úíczfºgçø¾Ïóyzº«ºººº§§¾ß®î9èùkˆ2smR¼0«¼Ã°«Ã‹ùëeèìõÂ°9œ–ÂÜõôÒ¼aøüiÅ
+6Zx)¾`S\üga…g’Y7ävuFnÎH^.ÚbYæ^O"óÄÊßQÈº¥k=İx¥¸20ôíÈö‘yeş uHÕñ’Û’Û•Ë²y-ìhäõ7ÖoÌ—,ò÷Î/†Íß`‹Ì+¿ì7]_I.‹0wcœTĞ°9›,½ÑKŸ1EÈ~p²È~¾êëËeA!µWgò­<7km <;sM™f—G1xÆjGdŞDˆ·L™?U<óáª´à l0 $òKòÂÑÑÈ£¯À ˆ Å?€øÖ
+ÙaÎ2R,Å*GæÉ!E¸ŸèÛ‘ÇQæ•ùƒ@Ö!Uç•Ü–Ü®\–ÍÈë]G#bıÈ|É"ïüB
+ùÜ5 Xğ³°÷ŠM¿1È~p²È~¾êëËeA!µŒW2Å )´eºDæORˆw0 D^8:y1 ¤ø‡ßºA!;Ì™B¢BFŠ%Z¤÷};ò¸Ë¼26!÷]ÿrY6#¯wüˆõ[ ó%‹ü½ó)äs× aé¦²Oœ,²Ÿ¯úúrYPH-ã !¤Ğ–é™?UH!ŞQd¼ iä—)Hä…Ãoä…Îîb'Ó#€üqëh¤ÈwCv
+ÒÙaŠ…ì°¹‘ÌºA!;Ì™B¢BFŠ¥LBîK*÷KŠçtFÖİ©ş2O¶ ÏyÈenÈ²ã]¿£‘×»LCşf$‹ü½K7d"ìúPrYq–>aš ûÄÉ"ûùª¯/—…Ô7^IÄ ycå×ÑE´L³Ë“*¤Ğ–é™?UH!ŞQd´ ¿<É /±¾ô2¯ßÈ]¬‹Ìë+0 \‘?şÉ ;:nÈu-‡‘67’Y7YdÇ8ÓITˆH1“IÈ}Iå~Iñœîx©¿Ì“-ÈsC'r™²ìx×ïhäu0Ó¿É"ïÒÙŸ»>”\ÁFÔ»1|Ş&Ë27,}Æ!ûÁÉ"ûùª¯/—…Ô8^É@æqË›RhËt‰ÌŸ*¤ï(` „‘‚X_z™×oä…Noş¤€àŠüñOÙÑqC®›h9Œì°¹‘ÌºÉ";Æ™N¢BDŠ…‡Ù,A¶Mºã¥ş2OÈm¦b»òœ—ç¿\æ†,;Şõ;yÌ4äoF²Èß»tCö'‚À®%—E°ín°	`é3¦ÙNÙÏW}}¹,(¤Æñ
+€RhËt‰ÌŸ*¤ï(’B>‚ŞKùò‹òËŸNÈ]¢8•+/àîØü ÄÓ–]d‘âœqK÷²~,ä¿ÑH°“";:n¸­#;`‰D™ÙÑíHìêd·ÌRldRìÅ|2/ˆLlOYg/õ—ù§ï‹üNuô÷KÖÁ®>ryº!¯¿©Bş–ÄB®Ÿh9ò÷5U8õ1œ–µO›>š+rı0²?‹x×‘ıZ»¾®ìÇƒÔéŠò^½Ì+Ha*¤0Ow¤€gœ–{@š"/t‰âT®¼P»csÁƒÈMšÌ“,RœËZ·4»t/È&ÑÎ‡ìÀ¸á¶ì8%BeJdµ#±«“İ2/HñiHáæ$ŞÜòïdb{Ê:{©¿ÌÇ8}_äwª£¿_²võ‘ËÓyıMò·$rıDË‘¿¯©Â©á´<h¬}ºØôÑ\‘ë‡‘ıÑXÄ»ì×Úõue8¤fHW¤÷"èeŞXùƒD
+óT!vº#<ã´Ü0 Òy¡K§rå…Ú›~D~„lÒdd‘â\şĞº¥Ù¥{Aşø3‰v>dÆ·udÇ)‚(S";¨‰]ì–yAŠ‡LC
+7'ñæ–ÄG¦µ§<¼Ô_æc2åû"¿ãvßw¹<İ×ßT!Kb!×O´ùûš*œúNËƒÆÚ§‹MÍ¹~ÙE¼ëÈ~­]_WöãAj†tE
+y/‚^æ•?H¤0OR`§;RÀ3NË½  ƒ‘´T!/ÔîØ\ğã ò#d“&ó$‹çò‡Ö-Í.İòÇŸ‰Õù•Dp+Kvœ!ˆ2%²ƒšØuú¥ˆÕÙ—y3)Ü€ÿäb{ËóŒÉ”ï‹üÛ}ßåòtC^3ù›”(ò÷ØoœúNË'üL¿ÄÚ×cÓGsE®Fö;cï:²m×·–}îxš!]‘BŞ‹ —ycå)ÌÓ)ÈSğŒÓr/n LX°†>(*£é…e”WšªÏ:j¹â½Â•&ò\0¥­¢	…,_;ä—½#´ °»Ëµ;6ü8P?Br¹]d‘â\şĞº¥Ù¥{Aşø3²ÃnÛ’§D¢L‰ì ¦v~)buöeŞLC
+7à?¹ØærŸ™Lù¾Èï¸İ÷].O7äõ7Ó¿I~#ÇÅ©á´<plÄ?€ØHÍ®H!ïEĞË¼±ò‰ÚéŠä©F
+xÆi¹5 ŞZ\aò)…kèíÅ¢,Zo·á™Z¸ÆØæ[K6[¾$ùeïä-ì.ÆòBíÍ?Ô\n—'Y¤8—?´nivé^?şŒìXÛ¶dÇ)‚(S";¨é€]§_ŠX}™7ÓÂøO.¶¹ÜgÆíû"×w*#Èï¸İ÷].O7äõ7Ó¿I~#ÇÅ©á´<plÄ?€ØHÍ®H!ïEĞË¼±ò‰ÚéŠä©F
+xÆi¹’¢=ìƒw–UÒ¬’4¥`MY¸Ú$Ò¥Ø÷Cø+x[Sæ¯ Y%éİåU–/Šü‚§
+yá²»0Étï¬£asÍX.Ğ)Æòä3R„û‰ü1wCï4ÈÎ„ßØu„d)UÈe¦!;÷©@ÖAGŠœXBGæÍv^]Te —Ûñ2³(lÊ ™ƒün¤;ò»ŸîÈk:"+Eş¾§
+½ÿá¥Ÿ#ûC~"ûr°ÿ^±ögSƒìûÔR{ÈeA#uY¢ÈÄ~óÓÁÆ€Ûñ.O%RÈ'J ÀôÒZ°º’Ş_\NÓ
+ÊhÊ‚U¡¼­©+è½Eå´`uå­¨1}!ä6UÈ‹İH¦{€ŸÈg7ôNƒìLø]‡Gv„R…ì$f²S
+dt¤¨‰%ldŞl'n Nd sßtG~÷ÓyíOGäoe¢Èß÷T¡÷?¼ôsdÈOd_Î6ÂŞ+Öşljıo?\j¹,h¤VK)Øı@|H!Ÿ( K6ÖÓ®}Ÿ´ïù˜Ú÷~L;÷~B;÷}bLÛxù'ÔfÇMŸvLÛw‡?ïáÏEØ¦Øµ¶íâièsëÎ½´µm·ñyû®}´dC½é!¿°©B^|ì.@2İ;0 üDş8»¡wdgÂoì:<²#”*d'1ÓòFŠšXÂFæÍvâ1 @n!¿é¼¥;òÚŸÈßÊD‘¿ï©BïxéçÈşŸÈ¾œ'l„½W¬ıÙÔ ûß~ ¸ÔrYĞH­–(R°û€øB>Q1 
+ÖTSã¶ÔÜ¶›ê[Û©vkÕoßMuÛvSmë.ªiİIÕ-!*[Ú©²¹¶0Mm´¹©*šÚhSãÚØ°6Öo£õÛi=S·ÖÕµRyİ6Z[ÛJkkZiMM+­®n¡UÕ-´²ª…J7ÕÑŠu´º²™Vmi K6š¾òë7ò"ãF2ëšé8@şx¤
+ùƒè'òÇÙ½Ó ;~c×á‘¡T!;‰ìdÇêhË¼5±„Ì›íÀ  NÈïF&#¯Sé€¼ö§#ò·2Qäï{ªĞû^ú9²?ä'²ç	aïk65Èş·H.µ‡\4R«%Šì~ >¤O”@€J·PıÖÔ´cÕµ¶SMËªkİeˆÿjÿ[Yø3mTÙÜN››v„„#†…ÿvÃ `áÏ€!ük™mÆ”…ÿšê­†ğ_Uÿ+*›iù†Z*İTK«¶4RÙ¦zš²Èü òë7ò"ãF2ëšà'òÇÙ½Ó ;~c×á‘¡T!;‰ìHÇêLË¼5±„Ì›ít” ¶«#ó€E~72yJäµ?‘¿•‰"ßS…ŞÿğÒÏ‘ı!?‘}<OØ{¯Xû³©Aö¿ı@
+p©=ä² ‘Z-Q¤`÷ ñ!…|¢b L]\A5MÛ©‘€­íTİ²#tÇ«ÿí,ú•øÿyÇ›!ş×25á»şÕ[iu˜•|ç¿’Å•nn¢el l¬¥•[š¨tC-[hşÒÉ/¬ßÈ‹ŒÉ¬k€ŸÈg7ôNƒìLø]‡Gv„R…ì$v4²#«3-ó¦
+)^Üë&ZN6ĞQâ[Šÿ¨pG~72yJäµ?‘¿•‰"ßS…ŞÿğÒÏ‘ı!?‘}<OØ{¯Xû³©Aö¿ı@
+p©=ä² ‘Z-Q¤`÷ ñ!…|¢øb 0úI7¦p#U5n¥†m;©vk;U5í ªæ6ªjiõSÑ´#,üwwüYøGÅHøÃı•ğçáşU¡áşÆ]ÿÊ*3Ä3­ØÜD%´tC•l¬¥²-´l]šoşBÈ/l¢È‹IªÏ6ä!<b!Èbı˜É¼©`x
+Ä<£w Ô2§ìğøìô¥+²ÃÜÑH1âF¢ë¥Rç"²M:º}d©\/›ßÙXßC==]¯;
+y}LWäï™ß¿k²\ù»k¹ßHÙIÙòÙÿ‹`é“&ìû¦RÄ‹êvb]¦§Y‡XH!¯+]ÇÉ ˆ)êƒDŠòx—‰úNb ¼2om®k¢úm;©ºymiÜF[wD„ä9ÿ†j¨?ï_Í"¿¦•Vw÷·RSšò<õ/cñş|çß¸û¿©–¬«¨h %k·Ğˆ9æ\~E^R…¼H†°¹ §ùùƒëGKæM0 ÒÙî
 == selftest-ask-model.json
-{"modelConfigured":true,"viewShownAfterMs":4,"viewShown":"ask","emptyBoxSaid":0,"emptyBoxText":"Write what you want done, and name the words in quotes.","emptyBoxExample":"Put the words hello into the note and save it","goalHintBeforeTyping":0,"goalHintSaid":"Name the words in quotes, and say how you would know it worked. Then the app types those words itself and checks the result, and what worked is kept as a skill you can run again.","askGoalEmpty":"true","goalInkSameAsExample":"false","askGoalInk":"rgb(0, 0, 0) / example rgb(154, 160, 166)","modelSavedAfterMs":0,"modelLineAfterMs":1,"modelSavedName":"self-test-model","modelSavedUrl":"http://127.0.0.1:9/v1","modelSavedLine":"Saved \u00B7 Ask will use self-test-model","modelSavedToDisk":true,"modelSaveShown":true,"modelTestBadBusy":0,"modelTestBadWaitedMs":2070,"modelTestBadSaid":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadInk":"mstate bad / rgb(163, 58, 50)","askWithModelSaid":"It was not kept: I could not act on \u0022Minimize\u0022 in Dastur.TestTarget: focus failed: Member not found. (0x80020003 (DISP_E_MEMBERNOTFOUND))","askWithModelMs":110199,"askWithModelPlain":true,"modelClearedAfterMs":0,"modelClearedToDisk":true,"goal":"put the words \u0022hello from the window\u0022 into the body field and press Save note - you will know it worked when the status line says it saved","askStateBefore":"It was not kept: I could not act on \u0022Minimize\u0022 in Dastur.TestTarget: focus failed: Member not found. (0x80020003 (DISP_E_MEMBERNOTFOUND))","stopButtonWhileAsking":"shown","goalHintShown":"","askSteps":"1 click \u0022Save note\u0022 in Dastur.TestTarget 51 ms 2 click \u0022Save note\u0022 in Dastur.TestTarget 47 ms 3 type \u0022hello from the window\u0022 into \u0022Body\u0022 in Dastur.TestTarget 144 ms 4 click \u0022Save note\u0022 in Dastur.TestTarget 49 ms","windowBackMs":0,"picture":"selftest-ask-model-answered.png","ok":true,"askSaid":"Kept as \u0022Put your text into the body field and press Save note\u0022 \u00B7 2 steps","askWindowSeen":"Dastur Target / Dastur.TestTarget","askScreenSeen":"Body=hello from the window | Save note= | Saved to D:\\a\\_temp\\dastur-ask-note.txt= | ?=Dastur Target | System= | System= | Minimize= | Maximize= | Close=","askEvidence":"on screen: the ask says to look for \u0022when the status line says it saved\u0022, so the app looks for: saved, and for the words it put in quotes: \u0022hello from the window\u0022","askStepEvidence":"[{\u0022done\u0022:true,\u0022index\u0022:1,\u0022said\u0022:\u0022the words the ask put in quotes are not on the screen yet: \\\u0022hello from the window\\\u0022\u0022,\u0022screen\u0022:\u0022Edit:Body= | Button:Save note= | Text:Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt= | TitleBar:=Dastur Target | MenuBar:System= | MenuItem:System= | Button:Minimize= | Button:Maximize= | Button:Close=\u0022,\u0022window\u0022:\u0022Dastur Target\u0022},{\u0022done\u0022:true,\u0022index\u0022:2,\u0022said\u0022:\u0022the words the ask put in quotes are not on the screen yet: \\\u0022hello from the window\\\u0022\u0022,\u0022screen\u0022:\u0022Edit:Body= | Button:Save note= | Text:Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt= | TitleBar:=Dastur Target | MenuBar:System= | MenuItem:System= | Button:Minimize= | Button:Maximize= | Button:Close=\u0022,\u0022window\u0022:\u0022Dastur Target\u0022},{\u0022done\u0022:true,\u0022index\u0022:3,\u0022said\u0022:\u0022\u0022,\u0022screen\u0022:\u0022\u0022,\u0022window\u0022:\u0022\u0022},{\u0022done\u0022:true,\u0022index\u0022:4,\u0022said\u0022:\u0022\\\u0022saved\\\u0022 in Text \\\u0022Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt\\\u0022 #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows \\\u0022Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt\\\u0022\u0022,\u0022screen\u0022:\u0022Edit:Body=hello from the window | Button:Save note= | Text:Saved to D:\\\\a\\\\_temp\
+{"modelConfigured":true,"viewShownAfterMs":4,"viewShown":"ask","emptyBoxSaid":1,"emptyBoxText":"Write what you want done, and name the words in quotes.","emptyBoxExample":"Put the words hello into the note and save it","goalHintBeforeTyping":0,"goalHintSaid":"Name the words in quotes, and say how you would know it worked. Then the app types those words itself and checks the result, and what worked is kept as a skill you can run again.","askGoalEmpty":"true","goalInkSameAsExample":"false","askGoalInk":"rgb(0, 0, 0) / example rgb(154, 160, 166)","modelSavedAfterMs":0,"modelLineAfterMs":1,"modelSavedName":"self-test-model","modelSavedUrl":"http://127.0.0.1:9/v1","modelSavedLine":"Saved \u00B7 Ask will use self-test-model","modelSavedToDisk":true,"modelSaveShown":true,"modelTestBadBusy":0,"modelTestBadWaitedMs":2077,"modelTestBadSaid":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadInk":"mstate bad / rgb(163, 58, 50)","askWithModelSaid":"It was not kept: the same step was taken three times without anything changing: click \u0022Save note\u0022 in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: the ask does not say how to tell it worked, so the app cannot check it by itself.","askWithModelMs":73067,"askWithModelPlain":true,"modelClearedAfterMs":0,"modelClearedToDisk":true,"goal":"put the words \u0022hello from the window\u0022 into the body field and press Save note - you will know it worked when the status line says it saved","askStateBefore":"It was not kept: the same step was taken three times without anything changing: click \u0022Save note\u0022 in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part","stopButtonWhileAsking":"shown","goalHintShown":"","askSteps":"1 click \u0022Save note\u0022 in Dastur.TestTarget 45 ms 2 click \u0022Save note\u0022 in Dastur.TestTarget 52 ms 3 type \u0022hello from the window\u0022 into \u0022Body\u0022 in Dastur.TestTarget 140 ms 4 click \u0022Save note\u0022 in Dastur.TestTarget 53 ms","windowBackMs":0,"picture":"selftest-ask-model-answered.png","ok":true,"askSaid":"Kept as \u0022Put your text into the body field and press Save note\u0022 \u00B7 2 steps","askWindowSeen":"Dastur Target / Dastur.TestTarget","askScreenSeen":"Body=hello from the window | Save note= | Saved to D:\\a\\_temp\\dastur-ask-note.txt= | ?=Dastur Target | System= | System= | Minimize= | Maximize= | Close=","askEvidence":"on screen: the ask says to look for \u0022when the status line says it saved\u0022, so the app looks for: saved, and for the words it put in quotes: \u0022hello from the window\u0022","askStepEvidence":"[{\u0022done\u0022:true,\u0022index\u0022:1,\u0022said\u0022:\u0022the words the ask put in quotes are not on the screen yet: \\\u0022hello from the window\\\u0022\u0022,\u0022screen\u0022:\u0022Edit:Body= | Button:Save note= | Text:Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt= | TitleBar:=Dastur Target | MenuBar:System= | MenuItem:System= | Button:Minimize= | Button:Maximize= | Button:Close=\u0022,\u0022window\u0022:\u0022Dastur Target\u0022},{\u0022done\u0022:true,\u0022index\u0022:2,\u0022said\u0022:\u0022the words the ask put in quotes are not on the screen yet: \\\u0022hello from the window\\\u0022\u0022,\u0022screen\u0022:\u0022Edit:Body= | Button:Save note= | Text:Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt= | TitleBar:=Dastur Target | MenuBar:System= | MenuItem:System= | Button:Minimize= | Button:Maximize= | Button:Close=\u0022,\u0022window\u0022:\u0022Dastur Target\u0022},{\u0022done\u0022:true,\u0022index\u0022:3,\u0022said\u0022:\u0022\u0022,\u0022screen\u0022:\u0022\u0022,\u0022window\u0022:\u0022\u0022},{\u0022done\u0022:true,\u0022index\u0022:4,\u0022said\u0022:\u0022\\\u0022saved\\\u0022 in Text \\\u0022Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt\\\u0022 #status .WindowsForms10.Static.app.0.20428
