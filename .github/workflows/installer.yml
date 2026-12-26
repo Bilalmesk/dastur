@@ -1946,6 +1946,42 @@ jobs:
             if ($byIdJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($byIdJson.decisionMarkup)'" }
             Say "a control found by its id said '$($byIdJson.decisionMarkup)' in the Arabic window"
 
+            # The third way a control is recognised: by its name and type, on a screen that is not the one the skill was
+            # recorded on. No id to decide it first and no recorded place, so this is the only rule left.
+            Say "running a skill whose control is found by its name and type, in the Arabic window"
+            $byName = Join-Path $env:RUNNER_TEMP "selftest-byname"
+            Remove-Item "$byName.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfbyname", $byName, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$byName.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$byName.json")) { throw "the app never wrote its by-name report" }
+            $byNameSaid = Get-Content "$byName.json" -Raw
+            Say "the window whose control was found by its name said: $byNameSaid"
+            $byNameJson = $byNameSaid | ConvertFrom-Json
+            if (-not $byNameJson.ok) { throw "the by-name check did not finish: $($byNameJson.error)" }
+            if ($byNameJson.recordStatus -notin @("verified", "verified-healed")) {
+              throw "a skill whose control is found by its name did not run: '$($byNameJson.recordStatus)'"
+            }
+            if ($byNameJson.decisionWhyKind -ne "by-name") {
+              throw "the decision was not recorded as a control found by name and type ('$($byNameJson.decisionWhyKind)'): rule '$($byNameJson.decisionRule)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($byNameJson.decisionControl)) { throw "the record does not say which control was found: '$($byNameJson.decisionMarkup)'" }
+            if ([string]::IsNullOrWhiteSpace($byNameJson.decisionMarkup)) { throw "the Arabic window drew no decision line for the run at all" }
+            $byNameOutside = $byNameJson.decisionMarkup -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
+            if ($byNameOutside -match "[A-Za-z]") {
+              throw "the decision line about a control found by name carries Latin that is not the target's words: '$byNameOutside' (the line was '$($byNameJson.decisionMarkup)')"
+            }
+            foreach ($marked in ($byNameJson.decisionMarkup | Select-String -Pattern '<bdi[^>]*>([\s\S]*?)</bdi>' -AllMatches).Matches) {
+              $inside = ($marked.Groups[1].Value -replace '<[^>]*>', '').Trim()
+              if ([string]::IsNullOrWhiteSpace($inside)) { continue }
+              $byNameOwn = @($byNameJson.decisionControl, $byNameJson.decisionScreen, $byNameJson.decisionWhere) | Where-Object { $_ }
+              if ($byNameOwn -notcontains $inside) {
+                throw "the decision line marks '$inside' as the target's own words, and the record does not hold it (it holds: $($byNameOwn -join ', ')): '$($byNameJson.decisionMarkup)'"
+              }
+            }
+            if ($byNameJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($byNameJson.decisionMarkup)'" }
+            Say "a control found by its name said '$($byNameJson.decisionMarkup)' in the Arabic window"
+
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
             # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
             # because that is where their sign-ins live. That divergence is the price of the fix, so it is tested here:
@@ -1994,7 +2030,8 @@ jobs:
               @{ what = "a check about a file";                flag = "--selffile";         code = "assertion-file" },
               @{ what = "a control that nearly matched";       flag = "--selfnear";         code = "control-not-matched" },
               @{ what = "a control found where it was recorded"; flag = "--selfwhere";      code = "where-recorded" },
-              @{ what = "a control found by its id";            flag = "--selfbyid";        code = "by-id" }
+              @{ what = "a control found by its id";            flag = "--selfbyid";        code = "by-id" },
+              @{ what = "a control found by its name";          flag = "--selfbyname";      code = "by-name" }
             )
             foreach ($leg in $secondPass) {
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))

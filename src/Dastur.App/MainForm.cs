@@ -238,6 +238,8 @@ public sealed class MainForm : Form
     private readonly string? _whereTo;
     private bool _byIdDone;
     private readonly string? _byIdTo;
+    private bool _byNameDone;
+    private readonly string? _byNameTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -248,7 +250,7 @@ public sealed class MainForm : Form
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
-        string? whereTo = null, bool selfTest = false, string? byIdTo = null)
+        string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -278,6 +280,7 @@ public sealed class MainForm : Form
         _nearTo = nearTo;
         _whereTo = whereTo;
         _byIdTo = byIdTo;
+        _byNameTo = byNameTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -888,6 +891,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_byNameTo is not null && !_byNameDone)
+                {
+                    _byNameDone = true;
+                    var byNameTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    byNameTimer.Tick += async (_, _) =>
+                    {
+                        byNameTimer.Stop();
+                        byNameTimer.Dispose();
+                        await ProveWhereAsync(_byNameTo, mode: "byname");
+                    };
+                    byNameTimer.Start();
                 }
 
                 if (_byIdTo is not null && !_byIdDone)
@@ -2762,6 +2778,7 @@ public sealed class MainForm : Form
                 // where it was, and by the id Windows gives it. The id one has no recorded place, so the position rule
                 // cannot answer and the id rule is the only one left.
                 var byId = mode == "byid";
+                var byName = mode == "byname";
                 if (byId && string.IsNullOrEmpty(editor.Target.AutomationId))
                 {
                     report["ok"] = false;
@@ -2774,9 +2791,11 @@ public sealed class MainForm : Form
                     Process = editor.Target.Process,
                     ControlType = editor.Target.ControlType,
                     Name = byId ? null : editor.Target.Name,
-                    AutomationId = editor.Target.AutomationId,
+                    // By name means by name and type: no id, because an id would decide it first, and no recorded place,
+                    // because the position rule only answers on the screen the skill was recorded on.
+                    AutomationId = byId || byName ? null : editor.Target.AutomationId,
                     ClassName = byId ? null : editor.Target.ClassName,
-                    LastBounds = byId ? null : bounds,
+                    LastBounds = byId || byName ? null : bounds,
                 };
                 var skill = new Dastur.Core.Model.Skill
                 {
@@ -2789,8 +2808,8 @@ public sealed class MainForm : Form
                         Windows = Environment.OSVersion.VersionString,
                         // A by-id decision must not be reachable through the position rule, and that rule only answers
                         // when the screen is the one the skill was recorded on.
-                        ScreenWidth = byId ? 0 : screen.Width,
-                        ScreenHeight = byId ? 0 : screen.Height,
+                        ScreenWidth = byId || byName ? 0 : screen.Width,
+                        ScreenHeight = byId || byName ? 0 : screen.Height,
                         DpiScale = 1,
                     },
                     // No launch step: the Notepad this check measured is the one the run must find the control in. A launch
