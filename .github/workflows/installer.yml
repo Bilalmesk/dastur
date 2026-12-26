@@ -1907,6 +1907,39 @@ jobs:
             if ($whereJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($whereJson.decisionMarkup)'" }
             Say "a control found where it was recorded said '$($whereJson.decisionMarkup)' in the Arabic window"
 
+            # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
+            # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
+            # because that is where their sign-ins live. That divergence is the price of the fix, so it is tested here:
+            # two plain launches, no switches at all, and the second one has to find what the first one left.
+            Say "opening the app the way a person does, twice, to see the second one keep the first one's profile"
+            $profileDir = Join-Path $env:LOCALAPPDATA "Dastur\webview"
+            Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
+            $plainOne = Start-Process -FilePath $exe -PassThru
+            if (-not (Wait-Until { Test-Path $profileDir } "the first plain launch to make its profile directory" -TimeoutMs 60000 -PollMs 250)) {
+              throw "opening the app the way a person does made no profile directory at $profileDir, so there is nothing for a second launch to keep"
+            }
+            if (-not (Wait-Until { $plainOne.MainWindowHandle -ne 0 } "the first plain launch to put a window on screen" -TimeoutMs 60000 -PollMs 250)) {
+              throw "the first plain launch never put a window on screen"
+            }
+            $marker = Join-Path $profileDir "kept-across-launches.txt"
+            Set-Content -Path $marker -Value "written by the first launch's session" -Encoding UTF8
+            if (-not $plainOne.HasExited) { $plainOne.Kill() }
+            [void](Wait-Until { $plainOne.HasExited } "the first plain launch to end" -TimeoutMs 20000 -PollMs 250)
+            Start-Sleep -Seconds 1
+            $plainTwo = Start-Process -FilePath $exe -PassThru
+            if (-not (Wait-Until { $plainTwo.MainWindowHandle -ne 0 } "the second plain launch to put a window on screen" -TimeoutMs 60000 -PollMs 250)) {
+              throw "the second plain launch never put a window on screen"
+            }
+            if (-not (Test-Path $marker)) {
+              throw "the second plain launch did not keep the profile directory the first one made: '$marker' is gone, so a person would sign in again every time"
+            }
+            $keptText = Get-Content $marker -Raw
+            if ($keptText -notmatch "first launch") { throw "the marker in the profile directory was not the one the first launch's session wrote: '$keptText'" }
+            if (-not $plainTwo.HasExited) { $plainTwo.Kill() }
+            [void](Wait-Until { $plainTwo.HasExited } "the second plain launch to end" -TimeoutMs 20000 -PollMs 250)
+            Remove-Item $marker -Force -ErrorAction SilentlyContinue
+            Say "two plain launches used the same profile directory '$profileDir', and the second one found what the first one left there"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.
