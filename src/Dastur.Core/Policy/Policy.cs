@@ -280,7 +280,10 @@ public sealed class WindowRule : IPolicyRule
         context.WindowOnScreen
             ? new Decision(Name, PolicyOutcome.Act, 0.6,
                 $"\"{context.Step.WindowTitle}\" is on screen, so the window is right and the control is not visible yet",
-                Why: new WhyShape("window-right", Screen: context.Step.WindowTitle ?? ""))
+                // The window's title goes in the control slot, because that is the name this sentence says out loud and the
+            // page marks it as words that are not ours. In the screen slot it left the sentence with a hole where a name
+            // should be: "the window  is on screen".
+            Why: new WhyShape("window-right", Control: context.Step.WindowTitle ?? ""))
             : null;
 }
 
