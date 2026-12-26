@@ -196,6 +196,13 @@ public sealed class FailureReason
 
     /// <summary>The program the window belongs to, as the skill named it. Never translated.</summary>
     public string Program { get; set; } = "";
+
+    /// <summary>What an assertion wanted, and what it saw instead. The target's words, never translated.</summary>
+    public string Wanted { get; set; } = "";
+    public string Saw { get; set; } = "";
+
+    /// <summary>What was looked at: a control, a file, a window. The target's words.</summary>
+    public string Where { get; set; } = "";
 }
 
 public sealed class RunResult
@@ -249,4 +256,14 @@ public sealed class AssertionOutcome
     public string Assertion { get; set; } = "";
     public bool Ok { get; set; }
     public string? Detail { get; set; }
+
+    /// <summary>
+    /// What kind of check this was, as a token the window can say in its language, and the two things a person needs to
+    /// act on it: what was wanted and what was seen. Both are the target application's own words - a value in a field, a
+    /// control's name - so they are never translated, only marked as their own direction.
+    /// </summary>
+    public string? Code { get; set; }
+    public string? Wanted { get; set; }
+    public string? Saw { get; set; }
+    public string? Where { get; set; }
 }

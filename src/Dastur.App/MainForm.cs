@@ -219,6 +219,8 @@ public sealed class MainForm : Form
     private readonly string? _notifyTo;
     private bool _windowFailDone;
     private readonly string? _windowFailTo;
+    private bool _assertDone;
+    private readonly string? _assertTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -227,7 +229,7 @@ public sealed class MainForm : Form
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
-        string? windowFailTo = null)
+        string? windowFailTo = null, string? assertTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -248,6 +250,7 @@ public sealed class MainForm : Form
         _saveTo = saveTo;
         _notifyTo = notifyTo;
         _windowFailTo = windowFailTo;
+        _assertTo = assertTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -850,6 +853,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_assertTo is not null && !_assertDone)
+                {
+                    _assertDone = true;
+                    var assertTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    assertTimer.Tick += async (_, _) =>
+                    {
+                        assertTimer.Stop();
+                        assertTimer.Dispose();
+                        await ProveAssertAsync(_assertTo);
+                    };
+                    assertTimer.Start();
                 }
 
                 if (_windowFailTo is not null && !_windowFailDone)
@@ -2509,6 +2525,113 @@ public sealed class MainForm : Form
             ? "true" : "false";
         report["reasonIsTheTables"] = Str("expectedText").Length > 0 && Str("text") == Str("expectedText");
         return report;
+    }
+
+    /// <summary>
+    /// The fourth failure kind: an assertion that failed. The skill did its steps and then checked what it had done, and
+    /// what it found was not what it expected - the one failure where both halves of the sentence are the target's own
+    /// words: what it wanted and what it saw. The check copies the shelf's skill, adds that check with a value the field
+    /// will not hold, runs it the way the window runs it, and reads the line under the red verdict.
+    /// </summary>
+    private async Task ProveAssertAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var source = _library.List().FirstOrDefault();
+            if (source is null)
+            {
+                report["ok"] = false;
+                report["error"] = "there was no skill on the shelf to check";
+            }
+            else
+            {
+                var step = source.Steps.LastOrDefault(st => st.Target is not null);
+                if (step?.Target is null)
+                {
+                    report["ok"] = false;
+                    report["error"] = "no step in this skill has a control to check";
+                }
+                else
+                {
+                    var id = "assert-check";
+                    var copy = new Dastur.Core.Model.Skill
+                    {
+                        Id = id,
+                        Name = source.Name + " (assertion check)",
+                        RecordedAt = DateTimeOffset.Now,
+                        RecordedOn = source.RecordedOn,
+                        Parameters = source.Parameters,
+                        Steps = source.Steps,
+                        Assertions = source.Assertions,
+                        Origin = source.Origin,
+                    };
+                    copy.Assertions.Add(new Dastur.Core.Model.Assertion
+                    {
+                        Kind = Dastur.Core.Model.AssertionKind.ElementValue,
+                        Target = step.Target,
+                        Value = "قيمة لن تكون في الحقل",
+                    });
+                    _library.Save(copy);
+                    Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                    await Task.Delay(500);
+                    var name = JsonSerializer.Serialize(copy.Name);
+                    await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                        " const c = cards.find((x) => (x.innerText || '').includes(" + name + "));" +
+                        " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+                    await Task.Delay(600);
+
+                    var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+                    await _web.CoreWebView2.ExecuteScriptAsync(
+                        "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(id) + "})");
+                    var waited = 0;
+                    Dastur.Core.History.RunRecord? record = null;
+                    while (waited < 120_000)
+                    {
+                        await Task.Delay(500);
+                        waited += 500;
+                        record = history.Read(id).LastOrDefault();
+                        if (record is not null) break;
+                    }
+                    report["recordWaitedMs"] = waited;
+                    report["recordStatus"] = record?.Status ?? "";
+                    report["recordReasonCode"] = record?.ReasonCode ?? "";
+                    report["recordWanted"] = record?.ReasonInfo?.Wanted ?? "";
+                    report["recordSaw"] = record?.ReasonInfo?.Saw ?? "";
+                    report["recordReason"] = Trim(record?.Reason ?? "", 300);
+
+                    var forPage = 0;
+                    Dictionary<string, object?> read = new();
+                    while (forPage < 30_000)
+                    {
+                        await Task.Delay(500);
+                        forPage += 500;
+                        read = await ReadReasonAsync(id);
+                        if ((read["reasonText"] as string ?? "").Length > 0) break;
+                    }
+                    report["cardWaitedMs"] = forPage;
+                    foreach (var pair in read) report[pair.Key] = pair.Value;
+                    try { _library.Delete(id); } catch { }
+                    report["ok"] = true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Quit();
     }
 
     /// <summary>

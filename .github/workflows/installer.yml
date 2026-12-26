@@ -1557,6 +1557,39 @@ jobs:
             }
             Say "a program that is not running said '$($windowFailJson.missingText)' in the Arabic window"
 
+            # The fourth failure kind: an assertion that failed. The one failure where both halves of the sentence are
+            # the target's own words - what the skill wanted the control to hold, and what it found there.
+            Say "running a skill whose own check fails, in the Arabic window"
+            $assert = Join-Path $env:RUNNER_TEMP "selftest-assert"
+            Remove-Item "$assert.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfassert", $assert, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(220)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$assert.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$assert.json")) { throw "the app never wrote its assertion report" }
+            $assertSaid = Get-Content "$assert.json" -Raw
+            Say "the window whose own check failed said: $assertSaid"
+            $assertJson = $assertSaid | ConvertFrom-Json
+            if (-not $assertJson.ok) { throw "the assertion check did not finish: $($assertJson.error)" }
+            # The precondition first: the run has to have failed at its check, with the check's own words, before the
+            # sentence is read at all.
+            if ($assertJson.recordStatus -ne "failed") {
+              throw "a skill whose own check fails did not fail: '$($assertJson.recordStatus)' - '$($assertJson.recordReason)'"
+            }
+            if ($assertJson.recordReasonCode -ne "assertion-value") {
+              throw "the failure was not recorded as a check that failed ('$($assertJson.recordReasonCode)'): '$($assertJson.recordReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($assertJson.recordSaw)) {
+              throw "the record does not say what the control held, so the sentence cannot say it either: '$($assertJson.recordReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($assertJson.reasonText)) { throw "there is no reason under the red verdict for a check that failed" }
+            if ($assertJson.reasonHasBdi -ne "true") { throw "the control's own words in the reason are not marked as their own direction: '$($assertJson.reasonHtml)'" }
+            if ($assertJson.reasonOutsideBdi -match "[A-Za-z]{3,}") { throw "the reason about a check that failed carries English that is not the control's words: '$($assertJson.reasonOutsideBdi)'" }
+            if ($assertJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($assertJson.reasonText)'" }
+            if ($assertJson.reasonIsTheTables -ne "true") {
+              throw "the reason about a check that failed is not the sentence the window's own table renders: it said '$($assertJson.reasonText)' and the table renders '$($assertJson.reasonExpectedText)'"
+            }
+            Say "a check that failed said '$($assertJson.reasonText)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.

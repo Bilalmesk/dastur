@@ -118,6 +118,18 @@ public sealed class ReplayEngine
         }
 
         var failed = assertionOutcomes.FirstOrDefault(a => !a.Ok);
+        // An assertion that failed is a failure like any other, and the window says it in its own language when there is
+        // a sentence for that kind of check: what was wanted, what was seen, and what was looked at.
+        if (failed?.Code is { Length: > 0 } assertionCode)
+        {
+            ctx.Failure = new FailureReason
+            {
+                Code = assertionCode,
+                Wanted = failed.Wanted ?? "",
+                Saw = failed.Saw ?? "",
+                Where = failed.Where ?? "",
+            };
+        }
         return Finish(skill, outcomes, assertionOutcomes, start, ctx, paused: false,
             detail: failed?.Detail, failedAssertion: failed);
     }
