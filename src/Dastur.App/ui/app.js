@@ -36,9 +36,10 @@ const strings = {
       "This control tells Windows nothing about itself, so it cannot be found by name: it can only be replayed where it was recorded.",
     "nothing-recorded": "Nothing was recorded. Do the task once in the window you are working in, then stop the lesson.",
     ceiling: "The run was ended because it stopped responding: a step never came back. The steps below show where it was.",
-    "control-not-visible": (a) => `${theirs(a.window)} is on screen, so the window is right and the control is not visible yet; it did not appear within ${num(a.waitMs)} ms, and nothing on the screen looked like it`,
-    "control-not-matched": (a) => `${theirs(a.window)} is on screen, so the window is right and the control is not visible yet; it did not appear within ${num(a.waitMs)} ms. The closest thing on the screen was ${theirs(a.nearest)}, and it only reached ${num(a.nearestScore)} of the ${num(a.neededScore)} it needs`,
+    "control-not-visible": (a) => `${theirs(a.window || t().theWindow)} is on screen, so the window is right and the control is not visible yet; it did not appear within ${num(a.waitMs)} ms, and nothing on the screen looked like it`,
+    "control-not-matched": (a) => `${theirs(a.window || t().theWindow)} is on screen, so the window is right and the control is not visible yet; it did not appear within ${num(a.waitMs)} ms. The closest thing on the screen was ${theirs(a.nearest)}, and it only reached ${num(a.nearestScore)} of the ${num(a.neededScore)} it needs`,
     "save-failed": "That could not be saved. The folder your library is in could not be written to - it may be open in another program, read-only, or full.",
+    theWindow: "the window",
     goneTitle: "There is no folder at this address, so Dastur did not open a library.",
     goneSub: "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur without one to use the library in your own profile, or start it with the folder your skills are in.",
     noDecisionsNeeded: "Nothing had to be decided: every step did what the skill says.",
@@ -214,9 +215,10 @@ const strings = {
       "لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.",
     "nothing-recorded": "لم يُسجَّل شيء. نفّذ المهمة مرة واحدة في النافذة التي تعمل عليها، ثم أوقف التسجيل.",
     ceiling: "أُنهي التشغيل لأنه توقّف عن الاستجابة: خطوة لم تُكمل عملها. الخطوات أدناه تُبيّن أين توقّف.",
-    "control-not-visible": (a) => `${theirs(a.window)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية، ولم يكن على الشاشة ما يشبهه.`,
-    "control-not-matched": (a) => `${theirs(a.window)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية. أقرب ما وُجد ${theirs(a.nearest)}، ولم يبلغ من التشابه إلا ${num(a.nearestScore)} من ${num(a.neededScore)} لازمة.`,
+    "control-not-visible": (a) => `${theirs(a.window || t().theWindow)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية، ولم يكن على الشاشة ما يشبهه.`,
+    "control-not-matched": (a) => `${theirs(a.window || t().theWindow)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية. أقرب ما وُجد ${theirs(a.nearest)}، ولم يبلغ من التشابه إلا ${num(a.nearestScore)} من ${num(a.neededScore)} لازمة.`,
     "save-failed": "لم تُحفظ التسمية. تعذّرت الكتابة في المجلد الذي فيه مكتبتك: قد يكون مفتوحًا في برنامج آخر، أو للقراءة فقط، أو ممتلئًا.",
+    theWindow: "النافذة المطلوبة",
     goneTitle: "لا يوجد مجلد في هذا العنوان، فلم يفتح دستور مكتبة.",
     goneSub: "لم يُنشأ شيء هناك ولم يُحذف شيء. إن كانت مهاراتك في مجلد آخر، فافتح دستور بلا مجلد لتستخدم المكتبة في ملفك الشخصي، أو شغّله على المجلد الذي فيه مهاراتك.",
     noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
@@ -372,7 +374,13 @@ const missingKeys = new Set();
 // The target application's words inside one of our sentences: a window title, a control's name. They stay exactly as
 // they came - translating them would make the sentence wrong rather than Arabic - and they are marked as their own
 // direction, because an English run inside an Arabic sentence otherwise drags the punctuation and the words around it.
-const theirs = (text) => (text ? `<bdi dir="ltr">${esc(String(text))}</bdi>` : "");
+const theirs = (text) => {
+  const words = String(text || "");
+  if (!words) return "";
+  // Only what is actually left to right is marked as such. An Arabic name in an Arabic sentence needs no marking, and
+  // marking it would push it the wrong way.
+  return /[A-Za-z]/.test(words) ? `<bdi dir="ltr">${esc(words)}</bdi>` : esc(words);
+};
 // A number the reader's eye can find, in the page's own shape for numbers: digits, left to right, marked as a number.
 const num = (value) => (value === null || value === undefined ? "" : `<span class="num ltr">${esc(String(value))}</span>`);
 

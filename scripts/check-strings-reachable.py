@@ -58,7 +58,11 @@ def main():
     # search that does not remove the definitions counts every such key as used by the line that defines it - which is
     # how a dead key could hide simply by being spelled with a hyphen.
     outside = re.sub(r"const strings = \{.*?\n\};", "", text, flags=re.S)
-    any_use = set(re.findall(r"\.([A-Za-z0-9_]+)\b", outside))
+    # A property access is looked for in the whole page, tables included: one sentence template asking the table for
+    # another string (t().theWindow) is a use, and a definition never reads as a property access.
+    any_use = set(re.findall(r"\.([A-Za-z0-9_]+)\b", text))
+    # A quoted literal is looked for outside the tables only, or a key with a hyphen in its name would count as its own
+    # user.
     any_use |= set(re.findall(r"['\"]([A-Za-z0-9_-]+)['\"]", outside))
     # "Does the page ask for a sentence that is not there?" is answered strictly, because the broad set includes every
     # property the page touches (.length, .textContent) and a key is only missing if the page asked the table for it by

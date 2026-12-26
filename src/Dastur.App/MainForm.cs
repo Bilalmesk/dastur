@@ -5094,7 +5094,9 @@ public sealed class MainForm : Form
                         " const el = document.querySelector('.card.sel .why') || document.querySelector('.panel .why');" +
                         " const html = el ? el.innerHTML : '';" +
                         " const text = el ? el.textContent : '';" +
-                        " const outside = html.replace(/<bdi[^>]*>[\\s\\S]*?<\\/bdi>/g, '');" +
+                        // Everything the target's words are not: the bdi elements go, and so does every tag, because
+                        // "class=\"num ltr\"" is English letters that nobody reads.
+                        " const outside = html.replace(/<bdi[^>]*>[\\s\\S]*?<\\/bdi>/g, '').replace(/<[^>]*>/g, '');" +
                         " const box = document.createElement('div'); box.innerHTML = expected;" +
                         " const expectedText = box.textContent || '';" +
                         " return JSON.stringify({ expected: expected, expectedText: expectedText, html: html, text: text," +
