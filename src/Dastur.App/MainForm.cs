@@ -2809,9 +2809,11 @@ public sealed class MainForm : Form
                         Machine = "this PC",
                         Windows = Environment.OSVersion.VersionString,
                         // A by-id decision must not be reachable through the position rule, and that rule only answers
-                        // when the screen is the one the skill was recorded on.
-                        ScreenWidth = byId || byName ? 0 : screen.Width,
-                        ScreenHeight = byId || byName ? 0 : screen.Height,
+                        // when the screen is the one the skill was recorded on. By name keeps a screen, because the
+                        // sentence says which screen the control was found on and a zero would put "0x0" in it: it
+                        // records a screen that is not this one, which is the situation the rule exists for.
+                        ScreenWidth = byId ? 0 : byName ? 1280 : screen.Width,
+                        ScreenHeight = byId ? 0 : byName ? 1024 : screen.Height,
                         DpiScale = 1,
                     },
                     // No launch step: the Notepad this check measured is the one the run must find the control in. A launch
