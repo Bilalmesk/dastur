@@ -1982,6 +1982,49 @@ jobs:
             if ($byNameJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($byNameJson.decisionMarkup)'" }
             Say "a control found by its name said '$($byNameJson.decisionMarkup)' in the Arabic window"
 
+            # The fourth way: the recorded place cannot be trusted, because the window moved after the skill was recorded
+            # and the skill carries no anchor inside its window. The screen is unchanged, so the control has to be found
+            # again on the screen the skill knows.
+            Say "running a skill whose control is no longer where it was recorded, in the Arabic window"
+            $moved = Join-Path $env:RUNNER_TEMP "selftest-moved"
+            Remove-Item "$moved.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfmoved", $moved, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$moved.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$moved.json")) { throw "the app never wrote its moved-window report" }
+            $movedSaid = Get-Content "$moved.json" -Raw
+            Say "the window whose control had moved said: $movedSaid"
+            $movedJson = $movedSaid | ConvertFrom-Json
+            if (-not $movedJson.ok) { throw "the moved-window check did not finish: $($movedJson.error)" }
+            if ($movedJson.windowMoved -ne "yes") {
+              throw "the notepad window did not move, so the case where the control is not where the skill put it was not driven ('$($movedJson.windowMoved)')"
+            }
+            if ($movedJson.recordStatus -notin @("verified", "verified-healed")) {
+              throw "a skill whose control is no longer where it was recorded did not run: '$($movedJson.recordStatus)'"
+            }
+            if ($movedJson.decisionWhyKind -ne "screen-moved") {
+              throw "the decision was not recorded as a control found again on the same screen ('$($movedJson.decisionWhyKind)'): rule '$($movedJson.decisionRule)'"
+            }
+            if ($movedJson.runFoundAt -eq $movedJson.recordedAt) {
+              throw "the run found the control exactly where the skill recorded it ($($movedJson.recordedAt)), so this was not the case where the recorded place cannot be trusted"
+            }
+            if ([string]::IsNullOrWhiteSpace($movedJson.decisionControl)) { throw "the record does not say which control was found: '$($movedJson.decisionMarkup)'" }
+            if ([string]::IsNullOrWhiteSpace($movedJson.decisionMarkup)) { throw "the Arabic window drew no decision line for the run at all" }
+            $movedOutside = $movedJson.decisionMarkup -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
+            if ($movedOutside -match "[A-Za-z]") {
+              throw "the decision line about a control found again carries Latin that is not the target's words: '$movedOutside' (the line was '$($movedJson.decisionMarkup)')"
+            }
+            foreach ($marked in ($movedJson.decisionMarkup | Select-String -Pattern '<bdi[^>]*>([\s\S]*?)</bdi>' -AllMatches).Matches) {
+              $inside = ($marked.Groups[1].Value -replace '<[^>]*>', '').Trim()
+              if ([string]::IsNullOrWhiteSpace($inside)) { continue }
+              $movedOwn = @($movedJson.decisionControl, $movedJson.decisionScreen, $movedJson.decisionWhere) | Where-Object { $_ }
+              if ($movedOwn -notcontains $inside) {
+                throw "the decision line marks '$inside' as the target's own words, and the record does not hold it (it holds: $($movedOwn -join ', ')): '$($movedJson.decisionMarkup)'"
+              }
+            }
+            if ($movedJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($movedJson.decisionMarkup)'" }
+            Say "a control no longer where it was recorded said '$($movedJson.decisionMarkup)' in the Arabic window"
+
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
             # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
             # because that is where their sign-ins live. That divergence is the price of the fix, so it is tested here:
@@ -2031,7 +2074,8 @@ jobs:
               @{ what = "a control that nearly matched";       flag = "--selfnear";         code = "control-not-matched" },
               @{ what = "a control found where it was recorded"; flag = "--selfwhere";      code = "where-recorded" },
               @{ what = "a control found by its id";            flag = "--selfbyid";        code = "by-id" },
-              @{ what = "a control found by its name";          flag = "--selfbyname";      code = "by-name" }
+              @{ what = "a control found by its name";          flag = "--selfbyname";      code = "by-name" },
+              @{ what = "a control no longer where it was recorded"; flag = "--selfmoved";   code = "screen-moved" }
             )
             foreach ($leg in $secondPass) {
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))

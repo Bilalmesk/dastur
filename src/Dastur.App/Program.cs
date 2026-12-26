@@ -57,6 +57,7 @@ internal static class Program
         var whereTo = Arg(args, "--selfwhere");
         var byIdTo = Arg(args, "--selfbyid");
         var byNameTo = Arg(args, "--selfbyname");
+        var movedTo = Arg(args, "--selfmoved");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -101,7 +102,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo);
 
         if (editTo is not null)
         {
@@ -167,6 +168,18 @@ internal static class Program
                 form.Quit();
             };
             watchTimeout.Start();
+        }
+
+        if (movedTo is not null)
+        {
+            var movedTimeout = new System.Windows.Forms.Timer { Interval = 200_000 };
+            movedTimeout.Tick += (_, _) =>
+            {
+                movedTimeout.Stop();
+                File.WriteAllText(movedTo + ".json", "{\"ok\":false,\"error\":\"the moved-window check did not finish within 200 seconds\"}");
+                form.Quit();
+            };
+            movedTimeout.Start();
         }
 
         if (byNameTo is not null)

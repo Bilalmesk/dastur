@@ -240,6 +240,8 @@ public sealed class MainForm : Form
     private readonly string? _byIdTo;
     private bool _byNameDone;
     private readonly string? _byNameTo;
+    private bool _movedDone;
+    private readonly string? _movedTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -250,7 +252,8 @@ public sealed class MainForm : Form
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
-        string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null)
+        string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
+        string? movedTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -281,6 +284,7 @@ public sealed class MainForm : Form
         _whereTo = whereTo;
         _byIdTo = byIdTo;
         _byNameTo = byNameTo;
+        _movedTo = movedTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -891,6 +895,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_movedTo is not null && !_movedDone)
+                {
+                    _movedDone = true;
+                    var movedTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    movedTimer.Tick += async (_, _) =>
+                    {
+                        movedTimer.Stop();
+                        movedTimer.Dispose();
+                        await ProveWhereAsync(_movedTo, mode: "moved");
+                    };
+                    movedTimer.Start();
                 }
 
                 if (_byNameTo is not null && !_byNameDone)
@@ -2764,6 +2781,21 @@ public sealed class MainForm : Form
                 }
                 report["settledAfterMs"] = deadline - DateTime.UtcNow;
                 if (settled is null) editor = null;
+                if (settled is not null && mode == "moved")
+                {
+                    // The place is recorded first and the window moves after, so the skill holds the place the control
+                    // used to be at while the screen it was recorded on has not changed. That is the case where the
+                    // recorded place cannot be trusted and the control has to be found again.
+                    var shifted = resolver.MoveWindowOf(editor!, 40, 30);
+                    report["windowMoved"] = shifted ? "yes" : "no";
+                    if (!shifted)
+                    {
+                        report["ok"] = false;
+                        report["error"] = "the notepad window would not move, so the case where the control is not where the skill put it cannot be driven here";
+                        return;
+                    }
+                    await Task.Delay(1200);
+                }
             }
             if (editor?.Target.LastBounds is not { } bounds)
             {
@@ -2779,6 +2811,7 @@ public sealed class MainForm : Form
                 // cannot answer and the id rule is the only one left.
                 var byId = mode == "byid";
                 var byName = mode == "byname";
+                var moved = mode == "moved";
                 if (byId && string.IsNullOrEmpty(editor.Target.AutomationId))
                 {
                     report["ok"] = false;

@@ -55,6 +55,37 @@ public sealed class UiaResolver : IElementResolver, IDisposable
     private IEnumerable<AutomationElement> CandidateWindows(ElementTarget want) => Windows(want.Process);
 
     /// <summary>Walks up from a control to its window and reads that window's rectangle.</summary>
+    /// <summary>
+    /// Moves the window a control lives in, so a check can drive the case where the control is not where the skill put
+    /// it. It says whether it moved anything: a check that silently did nothing would go on to assert about a window that
+    /// never moved.
+    /// </summary>
+    public bool MoveWindowOf(FoundElement element, int dx, int dy)
+    {
+        if (element.Handle is not AutomationElement node) return false;
+
+        for (var i = 0; i < 12; i++)
+        {
+            var type = Uia.Safe(() => node.Properties.ControlType.ValueOrDefault);
+            if (type == ControlType.Window)
+            {
+                var b = Uia.Safe(() => node.Properties.BoundingRectangle.ValueOrDefault);
+                if (b.Width <= 0 || b.Height <= 0) return false;
+                var pattern = Uia.Safe(() => node.Patterns.Transform.PatternOrDefault);
+                if (pattern is null) return false;
+                if (!Uia.Safe(() => pattern.CanMove.ValueOrDefault)) return false;
+                try { pattern.Move(b.X + dx, b.Y + dy); } catch { return false; }
+                return true;
+            }
+
+            var parent = Uia.Safe(() => node.Parent);
+            if (parent is null) return false;
+            node = parent;
+        }
+
+        return false;
+    }
+
     public Bounds? WindowBoundsOf(FoundElement element)
     {
         if (element.Handle is not AutomationElement node) return null;
