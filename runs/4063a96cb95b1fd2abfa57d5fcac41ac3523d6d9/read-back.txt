@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/4063a96cb95b1fd2abfa57d5fcac41ac3523d6d9/run.json for 4063a96cb95b1fd2abfa57d5fcac41ac3523d6d9; the root says the newest run ended as 'failed @ 4063a96 (checks/decision-windowright-case)'
