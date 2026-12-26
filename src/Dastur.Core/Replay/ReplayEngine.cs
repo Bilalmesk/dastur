@@ -356,7 +356,7 @@ public sealed class ReplayEngine
                 // come, or the program is not running at all. The second is the one where the fix is to open it.
                 ctx.Failure = new FailureReason
                 {
-                    Code = running ? "window-not-present" : "program-not-running",
+                    Code = running ? "" : "program-not-running",
                     Window = wait.Value ?? "",
                     Program = program,
                     WaitMs = running ? timeout : null,
