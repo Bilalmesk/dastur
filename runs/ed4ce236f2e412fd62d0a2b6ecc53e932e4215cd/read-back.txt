@@ -1,0 +1,1 @@
+passed: check-published: ci-installer-evidence holds runs/ed4ce236f2e412fd62d0a2b6ecc53e932e4215cd/run.json for ed4ce236f2e412fd62d0a2b6ecc53e932e4215cd; the root says the newest run ended as 'failed @ ed4ce23 (checks/text-english)'
