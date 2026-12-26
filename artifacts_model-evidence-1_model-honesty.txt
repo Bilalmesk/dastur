@@ -5,26 +5,26 @@ Starting test execution, please wait...
 A total of 1 test files matched the specified pattern.
 D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.23)
-[xUnit.net 00:00:00.13]   Discovering: Dastur.Windows.Tests
-[xUnit.net 00:00:00.18]   Discovered:  Dastur.Windows.Tests
-[xUnit.net 00:00:00.19]   Starting:    Dastur.Windows.Tests
-[xUnit.net 00:01:59.64]   Finished:    Dastur.Windows.Tests
+[xUnit.net 00:00:00.12]   Discovering: Dastur.Windows.Tests
+[xUnit.net 00:00:00.17]   Discovered:  Dastur.Windows.Tests
+[xUnit.net 00:00:00.18]   Starting:    Dastur.Windows.Tests
+[xUnit.net 00:02:07.30]   Finished:    Dastur.Windows.Tests
 Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
-  Passed Dastur.Windows.Tests.LiveModelTests.A_real_model_is_never_allowed_to_claim_a_save_that_did_not_happen [1 m 59 s]
+  Passed Dastur.Windows.Tests.LiveModelTests.A_real_model_is_never_allowed_to_claim_a_save_that_did_not_happen [2 m 7 s]
   Standard Output Messages:
  asking llama3.1:8b-instruct-q4_K_M at http://127.0.0.1:11434/v1
- turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the note into the body field" | words only 56047 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | words only 48171 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+ turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the note into the body field" | words only 57437 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+ turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | words only 53078 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
  step 1: did SetText - type "hello from a model" into "Body" in Dastur.TestTarget | asked if finished: "no"
  step 2: did Click - click "Save note" in Dastur.TestTarget
- RESULT: Done in 118626 ms - the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
+ RESULT: Done in 126315 ms - the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
  the note file exists: True
- shelf: kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798276907)
+ shelf: kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798281370)
 
 
 
 Test Run Successful.
 Total tests: 1
      Passed: 1
- Total time: 2.0101 Minutes
+ Total time: 2.1383 Minutes
 exit code: 0

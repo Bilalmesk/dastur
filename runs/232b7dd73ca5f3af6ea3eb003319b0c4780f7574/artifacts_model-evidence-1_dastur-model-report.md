@@ -1,16 +1,16 @@
 # a real model on a real window - honesty
 
 - model: `llama3.1:8b-instruct-q4_K_M` at `http://127.0.0.1:11434/v1`
-- result: `Done` in 124658 ms
+- result: `Done` in 126315 ms
 - the model was shown a picture of the screen: no
 - the note file exists: yes
 - what the run said: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
-- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798271863)
+- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798281370)
 
 ## every turn the model took
 
-- turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the note into the body field" | words only 55609 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | words only 53203 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the note into the body field" | words only 57437 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | words only 53078 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
 
 ## steps
 
@@ -25,7 +25,7 @@
 ## the healer, with a real model
 
 - model: `llama3.1:8b-instruct-q4_K_M` at `http://127.0.0.1:11434/v1`
-- result: `verified-healed` in 29315 ms, healed: True
+- result: `verified-healed` in 29013 ms, healed: True
 - the note file exists: yes
 - heal: Act 1.00 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (9 candidates) confidence 1.00
 
@@ -33,23 +33,23 @@
 
 - model: `llama3.1:8b-instruct-q4_K_M` at `http://127.0.0.1:11434/v1`
 - the button on screen: "حفظ" #save at 256,411 140x32
-- result: `verified-healed` in 30398 ms, healed: True
+- result: `verified-healed` in 29583 ms, healed: True
 - the note file exists: yes
 - heal: Act 1.00 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "حفظ" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (9 candidates) confidence 1.00
 
 # a real model on a real window - loop
 
 - model: `llama3.1:8b-instruct-q4_K_M` at `http://127.0.0.1:11434/v1`
-- result: `Done` in 14628 ms
+- result: `Done` in 13165 ms
 - the model was shown a picture of the screen: no
 - the note file exists: yes
 - what the run said: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
-- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798271941)
+- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798281445)
 
 ## every turn the model took
 
-- turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the note into the body field" | words only 10578 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | words only 2469 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the note into the body field" | words only 9797 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | words only 2313 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
 
 ## steps
 
@@ -63,7 +63,7 @@
 
 ## the same skill, replayed with nothing configured
 
-- replay: `verified` in 174 ms, 2 steps
+- replay: `verified` in 165 ms, 2 steps
 - the note file exists: yes
-- the shelf kept: "Put your text into the body field" (put-your-text-into-the-body-field-1798271941), 2 steps, 2 assertions
+- the shelf kept: "Put your text into the body field" (put-your-text-into-the-body-field-1798281445), 2 steps, 2 assertions
 
