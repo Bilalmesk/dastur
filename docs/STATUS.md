@@ -3462,6 +3462,23 @@ where the leg asserts the record carries no "saw" at all, because there is nothi
 there has no values, and the leg asserts that the record carries none - a record with values would mean the leg had read
 some other failure's sentence.
 
+### The first decision kind, and what it cost to drive it
+
+A decision line is our words with the target's inside them: the rule that decided, how sure it was, and a sentence naming
+the control, the place and the screen. The sentence for a control found exactly where the skill recorded it now has a run
+behind it (`1bacc52`):
+
+`1 · الموضع · 99% «Text Editor» عند 34,77 على 1024x768، تماماً حيث وضعتها المهارة`
+
+"الموضع" is the rule's name from the table, the control's name and the screen are marked as the target's, and the
+position is a number the page formatted.
+
+Getting there took three attempts, and each was the fixture's fault, caught by the leg's own precondition: it recorded a
+place from a minimised window and then opened a second Notepad somewhere else; then from a window still settling; then it
+read the place twice, kept it only when the two reads agreed, and recorded the Notepad it measured - with no launch step,
+so the run found the control in the window the check had looked at. The report now carries both numbers, the recorded
+place and the place the run found, because "the window moved" with no numbers is a red leg nobody can act on.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
