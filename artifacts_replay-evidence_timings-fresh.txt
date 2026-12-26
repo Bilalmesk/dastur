@@ -7,24 +7,24 @@ D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Wi
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.23)
 [xUnit.net 00:00:00.10]   Discovering: Dastur.Windows.Tests
 [xUnit.net 00:00:00.15]   Discovered:  Dastur.Windows.Tests
-[xUnit.net 00:00:00.16]   Starting:    Dastur.Windows.Tests
-[xUnit.net 00:00:01.08]   Finished:    Dastur.Windows.Tests
+[xUnit.net 00:00:00.15]   Starting:    Dastur.Windows.Tests
+[xUnit.net 00:00:01.05]   Finished:    Dastur.Windows.Tests
 Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
-  Passed Dastur.Windows.Tests.EndToEndTests.A_skill_recorded_in_another_run_replays_here [846 ms]
+  Passed Dastur.Windows.Tests.EndToEndTests.A_skill_recorded_in_another_run_replays_here [827 ms]
   Standard Output Messages:
  replaying save a note, recorded on runnervm8z2it
- attempt 1 step 0: launch D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.TestTarget.exe -> ok in 65 ms
- attempt 1 step 1: wait WindowPresent Dastur Target -> ok in 234 ms
- attempt 1 step 2: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 259 ms
- attempt 1 step 3: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 82 ms
- attempt 1: REPLAY TOTAL ON A FRESH MACHINE: 714 ms (299 ms waiting for the window, 415 ms of work) - within the bar
+ attempt 1 step 0: launch D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.TestTarget.exe -> ok in 61 ms
+ attempt 1 step 1: wait WindowPresent Dastur Target -> ok in 213 ms
+ attempt 1 step 2: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 263 ms
+ attempt 1 step 3: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 79 ms
+ attempt 1: REPLAY TOTAL ON A FRESH MACHINE: 685 ms (274 ms waiting for the window, 411 ms of work) - within the bar
  the bars are 1.5x a measured run: 2365 ms total, 861 ms of work
- attempts: attempt 1: 714 ms total, 415 ms of work, verified
+ attempts: attempt 1: 685 ms total, 411 ms of work, verified
 
 
 
 Test Run Successful.
 Total tests: 1
      Passed: 1
- Total time: 1.9904 Seconds
+ Total time: 2.0306 Seconds
 exit code: 0
