@@ -2545,7 +2545,7 @@ public sealed class MainForm : Form
             // The shelf this check gets is whatever the legs before it left behind, and one of them had already taken the
             // sample away. The sample is written again here, the way the installer writes it, so the check brings its own
             // subject instead of hoping the shelf still holds one.
-            var (seededNow, seedingSaid) = Dastur.Windows.SampleSeeder.Seed(_library, budget: TimeSpan.FromSeconds(15), language: _lang);
+            var (seededNow, seedingSaid) = Dastur.Windows.SampleSeeder.Seed(_library, overwrite: true, budget: TimeSpan.FromSeconds(20), language: _lang);
             report["seededNow"] = seededNow;
             report["seedingSaid"] = seedingSaid;
             var source = _library.List().FirstOrDefault(sk => string.Equals(sk.Id, Dastur.Core.Library.SampleSkill.Id, StringComparison.OrdinalIgnoreCase));
