@@ -86,6 +86,16 @@ public sealed class UiaResolver : IElementResolver, IDisposable
         return false;
     }
 
+    /// <summary>
+    /// The title of the first visible window a program owns. This is the same list the engine reads when it asks whether a
+    /// step's window is on screen, so a check that asks this question sees what the run will see.
+    /// </summary>
+    public string? WindowTitleOf(string process) =>
+        Win32Windows.Visible()
+            .Where(w => string.Equals(Win32Windows.ProcessNameOf(w.Pid), process, StringComparison.OrdinalIgnoreCase))
+            .Select(w => w.Title)
+            .FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
+
     public Bounds? WindowBoundsOf(FoundElement element)
     {
         if (element.Handle is not AutomationElement node) return null;

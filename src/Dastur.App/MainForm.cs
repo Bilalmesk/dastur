@@ -2822,13 +2822,7 @@ public sealed class MainForm : Form
                     // The same list the engine reads when it asks whether the step's window is on screen: the visible
                     // windows Windows reports, filtered to the program the skill is about. Reading it from anywhere else
                     // would let the check pass while the run saw a different list.
-                    windowTitle = Dastur.Windows.Win32Windows.Visible()
-                        .Where(w => string.Equals(
-                            Dastur.Windows.Win32Windows.ProcessNameOf(w.Pid),
-                            Dastur.Core.Library.SampleSkill.Process,
-                            StringComparison.OrdinalIgnoreCase))
-                        .Select(w => w.Title)
-                        .FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
+                    windowTitle = resolver.WindowTitleOf(Dastur.Core.Library.SampleSkill.Process);
                 }
                 if (settled is not null && mode == "windowmoved")
                 {
