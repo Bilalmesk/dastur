@@ -3371,3 +3371,21 @@ The audit that generalises the hole - every sentence built from a record, render
 rather than a record (a step's own phrasing, a decision's reason, the phrases that are joined into a sentence), because
 feeding those a made-up word reports faults that are not there: the first version did exactly that, twice. So a hole in
 one of those would still be found only by a check that drives that sentence, which is why every failure kind gets one.
+
+## A leg asserts its precondition first
+
+Three times in one night a check was green or red for a reason that had nothing to do with what it was named for:
+
+- a unit test that passed with the fix taken out, because the fixture never produced the failure it was named for;
+- the same test's second version, where the step took the policy's Stop path, which never sets a reason at all;
+- a skill that "waited for a window that never came" and verified, because the window it waited for did exist.
+
+So it is a rule now, not a repair: **before a leg reads a word of a sentence, it asserts that the failure it names
+actually happened.** The window leg asserts the program is running and the run did fail; the program leg asserts the
+program really is absent; the ceiling leg asserts the record carries the token; the save leg asserts it had a file to
+hold open; the refusal leg asserts the window said something new; the position leg asserts the first run failed before it
+reads the note and the reason under it.
+
+The rule is not a check - nothing fails a run for breaking it - and that is the honest limit of it. What makes it stick
+is that every leg now has the assertion written out in the same words, so the next one has something to copy rather than
+something to remember.
