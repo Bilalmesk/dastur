@@ -1,0 +1,1 @@
+passed: check-published: ci-installer-evidence holds runs/bf8ac3f34c689c52c97ea11d22c233a497409d7a/run.json for bf8ac3f34c689c52c97ea11d22c233a497409d7a; the root says the newest run ended as 'passed @ bf8ac3f (checks/decision-screenmoved-case)'
