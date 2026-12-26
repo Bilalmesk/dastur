@@ -1868,6 +1868,41 @@ jobs:
             }
             Say "a control that nearly matched said '$($nearJson.reasonText)' in the Arabic window"
 
+            # The first decision kind, driven on purpose: a control found exactly where the skill recorded it. Its sentence
+            # names two things at once - the position and the screen - so it is the one that shows the shape holds when a
+            # decision line carries more than a name.
+            Say "running a skill whose control is exactly where it was recorded, in the Arabic window"
+            $where = Join-Path $env:RUNNER_TEMP "selftest-where"
+            Remove-Item "$where.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfwhere", $where, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$where.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$where.json")) { throw "the app never wrote its where-recorded report" }
+            $whereSaid = Get-Content "$where.json" -Raw
+            Say "the window whose control was where it was recorded said: $whereSaid"
+            $whereJson = $whereSaid | ConvertFrom-Json
+            if (-not $whereJson.ok) { throw "the where-recorded check did not finish: $($whereJson.error)" }
+            # The precondition: the run finished, it decided, and the decision really was the one this kind is about. A leg
+            # that reads a line from a decision of another kind proves nothing about this one.
+            if ($whereJson.recordStatus -notin @("verified", "verified-healed")) {
+              throw "a skill whose control was exactly where it was recorded did not run: '$($whereJson.recordStatus)'"
+            }
+            if ($whereJson.decisionWhyKind -ne "where-recorded") {
+              throw "the decision was not recorded as a control found where it was recorded ('$($whereJson.decisionWhyKind)'): rule '$($whereJson.decisionRule)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($whereJson.decisionWhere)) { throw "the record does not say where the control was, so the sentence cannot say it: '$($whereJson.decisionMarkup)'" }
+            if ([string]::IsNullOrWhiteSpace($whereJson.decisionScreen)) { throw "the record does not say which screen it was on, and this sentence names both: '$($whereJson.decisionMarkup)'" }
+            if ([string]::IsNullOrWhiteSpace($whereJson.decisionMarkup)) { throw "the Arabic window drew no decision line for the run at all" }
+            $whereOutside = $whereJson.decisionMarkup -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
+            if ($whereOutside -match "[A-Za-z]") {
+              throw "the decision line about a control found where it was recorded carries Latin that is not the target's words: '$whereOutside' (the line was '$($whereJson.decisionMarkup)')"
+            }
+            if ($whereJson.decisionMarkup -notmatch '<bdi[^>]*dir="ltr"') {
+              throw "the decision line names a control and a screen and marks neither as the target's: '$($whereJson.decisionMarkup)'"
+            }
+            if ($whereJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($whereJson.decisionMarkup)'" }
+            Say "a control found where it was recorded said '$($whereJson.decisionMarkup)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.

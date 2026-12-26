@@ -233,6 +233,8 @@ public sealed class MainForm : Form
     private readonly string? _fileTo;
     private bool _nearDone;
     private readonly string? _nearTo;
+    private bool _whereDone;
+    private readonly string? _whereTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -242,7 +244,8 @@ public sealed class MainForm : Form
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
-        string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null)
+        string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
+        string? whereTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -270,6 +273,7 @@ public sealed class MainForm : Form
         _processTo = processTo;
         _fileTo = fileTo;
         _nearTo = nearTo;
+        _whereTo = whereTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -872,6 +876,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_whereTo is not null && !_whereDone)
+                {
+                    _whereDone = true;
+                    var whereTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    whereTimer.Tick += async (_, _) =>
+                    {
+                        whereTimer.Stop();
+                        whereTimer.Dispose();
+                        await ProveWhereAsync(_whereTo);
+                    };
+                    whereTimer.Start();
                 }
 
                 if (_nearTo is not null && !_nearDone)
@@ -2633,6 +2650,155 @@ public sealed class MainForm : Form
         report["reasonMarked"] = string.Join(" | ", marked);
         report["reasonIsTheTables"] = Str("expectedText").Length > 0 && Str("text") == Str("expectedText");
         return report;
+    }
+
+    /// <summary>
+    /// The first decision kind, driven on purpose: a control found exactly where the skill recorded it. The sentence for
+    /// it names two things at once - the position and the screen - and it only appears when the screen is the one the
+    /// skill was recorded on, so the fixture writes a skill recorded on this screen with the editor's real bounds.
+    /// </summary>
+    private async Task ProveWhereAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        System.Diagnostics.Process? opened = null;
+        try
+        {
+            opened = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe")
+            {
+                UseShellExecute = true,
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Minimized,
+            });
+            Dastur.Core.Targeting.FoundElement? editor = null;
+            using (var resolver = new Dastur.Windows.UiaResolver())
+            {
+                var deadline = DateTime.UtcNow.AddSeconds(25);
+                while (DateTime.UtcNow < deadline && editor is null)
+                {
+                    foreach (var controlType in new[] { "Document", "Edit" })
+                    {
+                        var found = resolver.Find(new Dastur.Core.Model.ElementTarget
+                        {
+                            Process = Dastur.Core.Library.SampleSkill.Process,
+                            ControlType = controlType,
+                        });
+                        editor = found.FirstOrDefault(f => f.Target.IsIdentifiable);
+                        if (editor is not null) break;
+                    }
+                    if (editor is null) await Task.Delay(500);
+                }
+            }
+            if (editor?.Target.LastBounds is not { } bounds)
+            {
+                report["ok"] = false;
+                report["error"] = "no editor control with a place on the screen could be found in notepad, so there is nothing to record a position for";
+            }
+            else
+            {
+                var id = "where-check-" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                var screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+                var target = new Dastur.Core.Model.ElementTarget
+                {
+                    Process = editor.Target.Process,
+                    ControlType = editor.Target.ControlType,
+                    Name = editor.Target.Name,
+                    AutomationId = editor.Target.AutomationId,
+                    ClassName = editor.Target.ClassName,
+                    LastBounds = bounds,
+                };
+                var skill = new Dastur.Core.Model.Skill
+                {
+                    Id = id,
+                    Name = "where it was recorded " + id[^6..],
+                    RecordedAt = DateTimeOffset.Now,
+                    RecordedOn = new Dastur.Core.Model.RecordedOn
+                    {
+                        Machine = "this PC",
+                        Windows = Environment.OSVersion.VersionString,
+                        ScreenWidth = screen.Width,
+                        ScreenHeight = screen.Height,
+                        DpiScale = 1,
+                    },
+                    Steps =
+                    {
+                        new Dastur.Core.Model.Step { Index = 0, Kind = Dastur.Core.Model.StepKind.Launch, Text = "notepad.exe", TimeoutMs = 15000 },
+                        new Dastur.Core.Model.Step
+                        {
+                            Index = 1, Kind = Dastur.Core.Model.StepKind.SetText, Text = "where it was recorded",
+                            Target = target, TimeoutMs = 8000,
+                        },
+                    },
+                };
+                report["recordedAt"] = $"{bounds.X},{bounds.Y}";
+                report["recordedScreen"] = $"{screen.Width}x{screen.Height}";
+                _library.Save(skill);
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                await Task.Delay(500);
+                var name = JsonSerializer.Serialize(skill.Name);
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                    " const c = cards.find((x) => (x.innerText || '').includes(" + name + "));" +
+                    " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+                await Task.Delay(600);
+
+                var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(id) + "})");
+                var waited = 0;
+                Dastur.Core.History.RunRecord? record = null;
+                while (waited < 120_000)
+                {
+                    await Task.Delay(500);
+                    waited += 500;
+                    record = history.Read(id).LastOrDefault();
+                    if (record is not null) break;
+                }
+                report["recordWaitedMs"] = waited;
+                report["recordStatus"] = record?.Status ?? "";
+                var decision = record?.Decisions.FirstOrDefault();
+                report["decisionRule"] = decision?.Rule ?? "";
+                report["decisionWhyKind"] = decision?.Why?.Kind ?? "";
+                report["decisionControl"] = decision?.Why?.Control ?? "";
+                report["decisionWhere"] = decision?.Why?.Where ?? "";
+                report["decisionScreen"] = decision?.Why?.Screen ?? "";
+                report["decisionCount"] = record?.Decisions.Count ?? 0;
+
+                var forPage = 0;
+                var markup = "";
+                while (forPage < 30_000)
+                {
+                    await Task.Delay(500);
+                    forPage += 500;
+                    markup = JsonSerializer.Deserialize<string>(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const li = document.querySelector('.card.sel .decision') || document.querySelector('.panel .decision');" +
+                        " if (!li) return JSON.stringify(''); const s = li.querySelector('.says'); const small = li.querySelector('small');" +
+                        " return JSON.stringify(((s ? s.innerHTML : '') + ' ' + (small ? small.innerHTML : '')).replace(/\\s+/g, ' ').trim()); })()")) ?? "";
+                    if (markup.Length > 0) break;
+                }
+                report["cardWaitedMs"] = forPage;
+                report["decisionMarkup"] = Trim(markup, 500);
+                try { _library.Delete(id); } catch { }
+                report["ok"] = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+        finally
+        {
+            try { if (opened is { HasExited: false }) opened.Kill(); } catch { }
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+
+        Quit();
     }
 
     /// <summary>

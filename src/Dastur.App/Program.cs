@@ -54,6 +54,7 @@ internal static class Program
         var processTo = Arg(args, "--selfprocess");
         var fileTo = Arg(args, "--selffile");
         var nearTo = Arg(args, "--selfnear");
+        var whereTo = Arg(args, "--selfwhere");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -93,7 +94,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo);
 
         if (editTo is not null)
         {
@@ -159,6 +160,18 @@ internal static class Program
                 form.Quit();
             };
             watchTimeout.Start();
+        }
+
+        if (whereTo is not null)
+        {
+            var whereTimeout = new System.Windows.Forms.Timer { Interval = 200_000 };
+            whereTimeout.Tick += (_, _) =>
+            {
+                whereTimeout.Stop();
+                File.WriteAllText(whereTo + ".json", "{\"ok\":false,\"error\":\"the where-recorded check did not finish within 200 seconds\"}");
+                form.Quit();
+            };
+            whereTimeout.Start();
         }
 
         if (nearTo is not null)
