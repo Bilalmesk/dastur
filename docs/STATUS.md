@@ -3446,6 +3446,29 @@ where the leg asserts the record carries no "saw" at all, because there is nothi
 there has no values, and the leg asserts that the record carries none - a record with values would mean the leg had read
 some other failure's sentence.
 
+### A sentence that had never been on a screen
+
+The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
+existed since the first kind was written, and it had never appeared: the matcher scored the best candidate, found it short
+of the bar, and threw it away with the failure, so the engine's "there was something close" code was unreachable and every
+near miss was reported as "nothing on the screen looked like it".
+
+The leg found it, and only because it asserts its precondition: the fixture verified when it was supposed to fail, and
+chasing that led to the matcher rather than to the check. The best candidate now comes back with the failure - still not a
+match, since `Element` stays null unless the status is `Unique`, so nothing can be clicked on the strength of a near miss -
+and a unit test pins both halves.
+
+The sentence, from the run that drove it (`0f2d3ad`):
+
+`notepad على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته 6000 مللي ثانية. أقرب ما وُجد مستند Text Editor #15 في notepad، ولم يبلغ من التشابه إلا 45 من 60 لازمة.`
+
+"مستند" and "في" are the table's words for the kind of control and the program, and only "Text Editor", "15" and
+"notepad" are the target's, marked as theirs. Before this the nearest control was an English description - "Document
+"Text Editor" #15 .Edit in notepad" - marked as if it were the target's words.
+
+The fixture is the sample's own control with a name the real one contains ("Text" inside "Text Editor") and no automation
+id: with the id it matched outright, and with a name that is not a substring it scored nothing at all.
+
 ### A list of the target's names is a list, not a sentence
 
 The sentence about a window that is not open named the open windows as one comma-joined string, and the page marked that
