@@ -1940,6 +1940,43 @@ jobs:
             Remove-Item $marker -Force -ErrorAction SilentlyContinue
             Say "two plain launches used the same profile directory '$profileDir', and the second one found what the first one left there"
 
+            # The second pass. A leg that leaves something behind passes once and fails the next thing that needs what it
+            # left, so one pass is not proof that a leg is clean - the suite is green only when it runs twice on the same
+            # machine. These are the legs that start the app, which are the ones that can leave a process, a profile or a
+            # window behind, and each is asked the same question the second time: did it produce its failure, and does the
+            # sentence it left carry our words only from the table.
+            Say "running the app legs a second time, on the same machine, with nothing cleaned up between them"
+            $secondPass = @(
+              @{ what = "a check that failed";                 flag = "--selfassert";       code = "assertion-value" },
+              @{ what = "a check that found nothing";          flag = "--selfpresent";      code = "assertion-present" },
+              @{ what = "a check that did not find its words"; flag = "--selftext";         code = "assertion-text" },
+              @{ what = "a check that found no window";        flag = "--selfwindowassert"; code = "assertion-window" },
+              @{ what = "a check about a program";             flag = "--selfprocess";      code = "assertion-process" },
+              @{ what = "a check about a file";                flag = "--selffile";         code = "assertion-file" },
+              @{ what = "a control that nearly matched";       flag = "--selfnear";         code = "control-not-matched" },
+              @{ what = "a control found where it was recorded"; flag = "--selfwhere";      code = "where-recorded" }
+            )
+            foreach ($leg in $secondPass) {
+              $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))
+              Remove-Item "$again.json" -ErrorAction SilentlyContinue
+              Start-Process -FilePath $exe -ArgumentList $leg.flag, $again, "--lang", "ar" | Out-Null
+              $deadline = (Get-Date).AddSeconds(240)
+              while ((Get-Date) -lt $deadline -and -not (Test-Path "$again.json")) { Start-Sleep -Seconds 2 }
+              if (-not (Test-Path "$again.json")) { throw "the second pass: $($leg.what) wrote no report at all - a leg that worked once and not twice is a leg that left something behind" }
+              $againJson = (Get-Content "$again.json" -Raw) | ConvertFrom-Json
+              if (-not $againJson.ok) { throw "the second pass: $($leg.what) did not finish: $($againJson.error)" }
+              $gotCode = if ($againJson.recordReasonCode) { $againJson.recordReasonCode } else { $againJson.decisionWhyKind }
+              if ($gotCode -ne $leg.code) {
+                throw "the second pass: $($leg.what) came out as '$gotCode' and not '$($leg.code)' - the same leg on the same machine has to produce the same failure twice"
+              }
+              $againOutside = if ($againJson.reasonOutsideBdi) { $againJson.reasonOutsideBdi } else { $againJson.decisionMarkup -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', '' }
+              if ($againOutside -match "[A-Za-z]") {
+                throw "the second pass: $($leg.what) left a sentence carrying Latin that is not the target's words: '$againOutside'"
+              }
+              Say "second pass: $($leg.what) again came out as '$gotCode', and its sentence still carries only the table's words outside the marks"
+            }
+            Say "the app legs ran twice on this machine with nothing cleaned up between the passes, and the second pass produced every failure the first one did"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.
