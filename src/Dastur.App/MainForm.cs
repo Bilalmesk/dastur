@@ -236,6 +236,8 @@ public sealed class MainForm : Form
     private readonly string? _nearTo;
     private bool _whereDone;
     private readonly string? _whereTo;
+    private bool _byIdDone;
+    private readonly string? _byIdTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -246,7 +248,7 @@ public sealed class MainForm : Form
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
-        string? whereTo = null, bool selfTest = false)
+        string? whereTo = null, bool selfTest = false, string? byIdTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -275,6 +277,7 @@ public sealed class MainForm : Form
         _fileTo = fileTo;
         _nearTo = nearTo;
         _whereTo = whereTo;
+        _byIdTo = byIdTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -885,6 +888,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_byIdTo is not null && !_byIdDone)
+                {
+                    _byIdDone = true;
+                    var byIdTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    byIdTimer.Tick += async (_, _) =>
+                    {
+                        byIdTimer.Stop();
+                        byIdTimer.Dispose();
+                        await ProveWhereAsync(_byIdTo, mode: "byid");
+                    };
+                    byIdTimer.Start();
                 }
 
                 if (_whereTo is not null && !_whereDone)
@@ -2678,7 +2694,7 @@ public sealed class MainForm : Form
     /// it names two things at once - the position and the screen - and it only appears when the screen is the one the
     /// skill was recorded on, so the fixture writes a skill recorded on this screen with the editor's real bounds.
     /// </summary>
-    private async Task ProveWhereAsync(string path)
+    private async Task ProveWhereAsync(string path, string mode = "where")
     {
         var report = new Dictionary<string, object?>();
         System.Diagnostics.Process? opened = null;
@@ -2742,14 +2758,25 @@ public sealed class MainForm : Form
             {
                 var id = "where-check-" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 var screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+                // Two decisions are driven by this one switch, and they are the two ways a control is recognised: by
+                // where it was, and by the id Windows gives it. The id one has no recorded place, so the position rule
+                // cannot answer and the id rule is the only one left.
+                var byId = mode == "byid";
+                if (byId && string.IsNullOrEmpty(editor.Target.AutomationId))
+                {
+                    report["ok"] = false;
+                    report["error"] = "the editor in notepad has no automation id on this machine, so the by-id decision cannot be driven here";
+                }
+                else
+                {
                 var target = new Dastur.Core.Model.ElementTarget
                 {
                     Process = editor.Target.Process,
                     ControlType = editor.Target.ControlType,
-                    Name = editor.Target.Name,
+                    Name = byId ? null : editor.Target.Name,
                     AutomationId = editor.Target.AutomationId,
-                    ClassName = editor.Target.ClassName,
-                    LastBounds = bounds,
+                    ClassName = byId ? null : editor.Target.ClassName,
+                    LastBounds = byId ? null : bounds,
                 };
                 var skill = new Dastur.Core.Model.Skill
                 {
@@ -2760,8 +2787,10 @@ public sealed class MainForm : Form
                     {
                         Machine = "this PC",
                         Windows = Environment.OSVersion.VersionString,
-                        ScreenWidth = screen.Width,
-                        ScreenHeight = screen.Height,
+                        // A by-id decision must not be reachable through the position rule, and that rule only answers
+                        // when the screen is the one the skill was recorded on.
+                        ScreenWidth = byId ? 0 : screen.Width,
+                        ScreenHeight = byId ? 0 : screen.Height,
                         DpiScale = 1,
                     },
                     // No launch step: the Notepad this check measured is the one the run must find the control in. A launch
@@ -2831,6 +2860,7 @@ public sealed class MainForm : Form
                 report["decisionMarkup"] = Trim(markup, 500);
                 try { _library.Delete(id); } catch { }
                 report["ok"] = true;
+                }
             }
         }
         catch (Exception ex)

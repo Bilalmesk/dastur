@@ -1907,6 +1907,37 @@ jobs:
             if ($whereJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($whereJson.decisionMarkup)'" }
             Say "a control found where it was recorded said '$($whereJson.decisionMarkup)' in the Arabic window"
 
+            # The other way a control is recognised: by the id Windows gives it. No recorded place, so the position rule
+            # cannot answer and this is the only decision left - which is what makes it the second kind worth driving.
+            Say "running a skill whose control is found by its automation id, in the Arabic window"
+            $byId = Join-Path $env:RUNNER_TEMP "selftest-byid"
+            Remove-Item "$byId.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfbyid", $byId, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$byId.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$byId.json")) { throw "the app never wrote its by-id report" }
+            $byIdSaid = Get-Content "$byId.json" -Raw
+            Say "the window whose control was found by its id said: $byIdSaid"
+            $byIdJson = $byIdSaid | ConvertFrom-Json
+            if (-not $byIdJson.ok) { throw "the by-id check did not finish: $($byIdJson.error)" }
+            if ($byIdJson.recordStatus -notin @("verified", "verified-healed")) {
+              throw "a skill whose control is found by its id did not run: '$($byIdJson.recordStatus)'"
+            }
+            if ($byIdJson.decisionWhyKind -ne "by-id") {
+              throw "the decision was not recorded as a control found by its id ('$($byIdJson.decisionWhyKind)'): rule '$($byIdJson.decisionRule)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($byIdJson.decisionControl)) { throw "the record does not say which control was found: '$($byIdJson.decisionMarkup)'" }
+            if ([string]::IsNullOrWhiteSpace($byIdJson.decisionMarkup)) { throw "the Arabic window drew no decision line for the run at all" }
+            $byIdOutside = $byIdJson.decisionMarkup -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
+            if ($byIdOutside -match "[A-Za-z]") {
+              throw "the decision line about a control found by its id carries Latin that is not the target's words: '$byIdOutside' (the line was '$($byIdJson.decisionMarkup)')"
+            }
+            if ($byIdJson.decisionMarkup -notmatch '<bdi[^>]*dir="ltr"') {
+              throw "the decision line names a control and marks nothing as the target's: '$($byIdJson.decisionMarkup)'"
+            }
+            if ($byIdJson.decisionMarkup -match "\s{2,}") { throw "the decision line has a hole in it where a value should be: '$($byIdJson.decisionMarkup)'" }
+            Say "a control found by its id said '$($byIdJson.decisionMarkup)' in the Arabic window"
+
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
             # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
             # because that is where their sign-ins live. That divergence is the price of the fix, so it is tested here:
