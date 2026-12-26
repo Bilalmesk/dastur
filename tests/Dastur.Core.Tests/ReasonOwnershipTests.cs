@@ -89,7 +89,11 @@ public class ReasonOwnershipTests
         var result = engine.Run(skill, new Dictionary<string, string>(), new RunOptions { AllowCoordinateFallback = true });
 
         Assert.False(result.Verified);
-        Assert.Null(result.ReasonInfo);
+        // The step left no reason behind: it ran by position, which is what the fallback is for. The reason on this run is
+        // the check's - a failed assertion now says which kind of check it was and what it wanted - and that is the point:
+        // the only failure here is the check, so the check is what the run names.
+        Assert.Equal(FailureCodes.AssertionWindow, result.ReasonCode);
+        Assert.Equal("a window that is not there", result.ReasonInfo?.Wanted);
         Assert.NotEqual("control-not-visible", result.ReasonCode);
     }
 
