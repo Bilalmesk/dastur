@@ -1,1 +1,1 @@
-check-strings-reachable: the window has no words for a decision it can be handed: why-kind 'by-id' has no sentence case in the page
+check-strings-reachable: read 180 key(s) from both tables and 150 the page asks for by name; 30 more are produced as tokens by the program; 0 reachable by nothing; 0 asked for and not in the tables; 14 code(s) the program sends, 0 of them unknown to the tables
