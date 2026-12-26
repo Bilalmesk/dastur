@@ -2591,7 +2591,11 @@ public sealed class MainForm : Form
                 }
                 else
                 {
-                    var id = "assert-check";
+                    // A name nobody has run before. Both checks shared one id, so the second leg read the first leg's
+                    // record - it was in the history already, and the leg took the newest record for that id without
+                    // waiting for its own. It reported the value check's failure as the presence check's, which is a
+                    // green-looking proof of the wrong thing.
+                    var id = (present ? "present-check-" : "assert-check-") + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                     var copy = new Dastur.Core.Model.Skill
                     {
                         Id = id,
