@@ -894,6 +894,11 @@ jobs:
             $panelAr = Join-Path $env:RUNNER_TEMP "selftest-panel-ar.png"
             $panelArReport = "$panelAr.json"
             Remove-Item $panelArReport -ErrorAction SilentlyContinue
+            # Nothing of ours left in front of the window: the legs before this one each open Notepad through the sample
+            # skill, and a Notepad left in the foreground keeps the run from drawing its panel - which the leg then reports
+            # as a run that never finished rather than as the mess it is.
+            Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
             Start-Process -FilePath $exe -ArgumentList "--selftest", $panelAr, "--panel-after-run", "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(240)
             while ((Get-Date) -lt $deadline -and -not (Test-Path $panelArReport)) { Start-Sleep -Seconds 2 }
@@ -901,6 +906,11 @@ jobs:
             $panelArSaid = Get-Content $panelArReport -Raw
             Say "the Arabic window after a finished run said: $panelArSaid"
             $panelArJson = $panelArSaid | ConvertFrom-Json
+            # The report itself first: a report that says the window gave up has no counts in it, and reading them as
+            # zero would turn "the check never ran" into "the panel had nothing to say".
+            if (-not $panelArJson.pageLoaded -or $panelArJson.error) {
+              throw "the Arabic window did not draw the finished run at all: '$($panelArJson.error)' (it gave up on $($panelArJson.gaveUpOn), foreground '$($panelArJson.foreground)')"
+            }
             $decidedLines = [int]$panelArJson.decisionLines
             # The check's own setup, before its answer: the card it ran had never run, so its panel had no decision line
             # to find. If it had one, the count after the run is a line left over from something else and proves nothing.

@@ -182,8 +182,18 @@ public sealed class FailureReason
     /// <summary>The target's window title, as Windows reported it. Never translated.</summary>
     public string Window { get; set; } = "";
 
-    /// <summary>The nearest control that was on the screen, as the target describes it. Never translated.</summary>
+    /// <summary>The nearest control that was on the screen, as one English sentence. Kept for the log.</summary>
     public string Nearest { get; set; } = "";
+
+    /// <summary>
+    /// The same nearest control in parts, so the window can name it in its own language: the kind of control as a token
+    /// the table has a word for, and the target's own names. The sentence we build from the parts is ours, and it does not
+    /// belong inside a mark that says "these are the target's words".
+    /// </summary>
+    public string NearestKind { get; set; } = "";
+    public string NearestName { get; set; } = "";
+    public string NearestId { get; set; } = "";
+    public string NearestProcess { get; set; } = "";
 
     /// <summary>How well that nearest control matched, out of 100.</summary>
     public double? NearestScore { get; set; }
