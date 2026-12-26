@@ -18,6 +18,7 @@ public sealed class SkillRunner
 
     public RunResult Run(Skill skill, IReadOnlyDictionary<string, string>? values = null, string trigger = "app",
         IHealer? healer = null, bool evidence = false, Action<StepOutcome>? onStep = null, Func<bool>? shouldStop = null,
+        Action<int, string?>? onWaiting = null,
         int ceilingMs = RunCeiling.DefaultMs, bool allowCoordinates = false)
     {
         var parameters = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -72,6 +73,7 @@ public sealed class SkillRunner
                     lastStep = $"step {step.Index + 1} ({step.Step})";
                     onStep?.Invoke(step);
                 },
+                OnWaiting = (index, window) => onWaiting?.Invoke(index, window),
             }),
             ceilingMs,
             () => lastStep.Length > 0 ? lastStep : null,

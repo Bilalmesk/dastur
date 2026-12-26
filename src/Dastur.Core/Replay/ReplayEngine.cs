@@ -447,6 +447,7 @@ public sealed class ReplayEngine
             case PolicyOutcome.Act:
                 // A rule that was not sure said to look again. Bring the window forward first - that is what the
                 // rule meant - then give it the step's own timeout, then carry on to asking rather than failing.
+                options.OnWaiting?.Invoke(step.Index, step.WindowTitle);
                 if (step.WindowTitle is { Length: > 0 } windowTitle)
                     _resolver.FocusWindow(windowTitle);
 

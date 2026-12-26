@@ -125,6 +125,13 @@ public sealed class RunOptions
     public Action<StepOutcome>? OnStep { get; set; }
 
     /// <summary>
+    /// Called when a step is about to wait for a control that is not there yet, with the step and the window it belongs
+    /// to. A run that spends seconds looking again is doing something a person cannot see, and "running" is not an
+    /// explanation of a wait the program itself understands.
+    /// </summary>
+    public Action<int, string?>? OnWaiting { get; set; }
+
+    /// <summary>
     /// Fills a generative slot at run time. Without one, a run that needs a written answer stops before it
     /// touches anything and says exactly what it needs, instead of typing last week's words again.
     /// </summary>

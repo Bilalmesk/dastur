@@ -144,6 +144,7 @@ const strings = {
     whenCleared: "No longer runs on its own",
     needsModifier: "Add Ctrl, Alt or Shift",
     running: "Running...",
+    waitingFor: (w) => `the window ${w} is on screen, waiting for the control to appear`,
     ran: (status, ms) => `ran: ${status} in ${ms} ms`,
     notRun: "Not run yet",
     justNow: "just now",
@@ -344,6 +345,7 @@ const strings = {
     whenCleared: "لم تعد تعمل وحدها",
     needsModifier: "أضف Ctrl أو Alt أو Shift",
     running: "قيد التشغيل...",
+    waitingFor: (w) => `النافذة ${w} على الشاشة، ننتظر العنصر أن يظهر`,
     ran: (status, ms) => `تم التشغيل: ${status} في ${ms} مللي ثانية`,
     notRun: "لم تُشغَّل بعد",
     justNow: "الآن",
@@ -413,6 +415,9 @@ let selected = null;
 // Which skill is running right now, so its card says so: a run started from a key or from outside the window sends its
 // steps too, and the card is where a person looks for "what is happening".
 let runningId = null;
+// What the run is waiting for, when it is waiting for something: the window it can see and the control it cannot. Cleared
+// as soon as the wait ends, because a sentence that outlives its wait is worse than no sentence.
+let waitingFor = null;
 
 // Every string the page asks for is recorded as it is asked for, and every one the table does not have is kept
 // separately: a computed lookup like t()[skill.status] falls back to the raw token, so a status or a note the table
@@ -1383,6 +1388,13 @@ function renderRunning() {
   }
   box.hidden = false;
   box.innerHTML = `<span class="dot running"></span><span>${esc(t().running.replace(/\.+$/, ""))} ${esc(skill.name)}</span>`;
+  // The wait is the only time a run can sit still for seconds, and the program knows why it is sitting still.
+  if (waitingFor && waitingFor.window) {
+    const said = document.createElement("span");
+    said.className = "waiting";
+    said.innerHTML = ` \u00b7 ${t().waitingFor(theirs(waitingFor.window))}`;
+    box.append(said);
+  }
   box.title = skill.name;
   box.onclick = () => {
     const at = (state.skills || []).findIndex((s) => s.id === runningId);
@@ -1772,7 +1784,15 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     if (message.kept && window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
   }
 
+  if (message?.type === "waiting") {
+    if (message.id && message.id !== runningId) { runningId = message.id; }
+    waitingFor = { window: message.window || "", index: message.index };
+    renderRunning();
+  }
+
   if (message?.type === "step") {
+    // The wait is over the moment a step reports: the control appeared, or the run gave up on it.
+    waitingFor = null;
     // The card of the skill that is running says so, whichever way the run was started.
     if (message.id && message.id !== runningId) {
       runningId = message.id;

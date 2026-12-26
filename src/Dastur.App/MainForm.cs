@@ -248,6 +248,8 @@ public sealed class MainForm : Form
     private readonly string? _windowRightTo;
     private bool _learnedDone;
     private readonly string? _learnedTo;
+    private bool _waitingDone;
+    private readonly string? _waitingTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -259,7 +261,8 @@ public sealed class MainForm : Form
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
-        string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null, string? learnedTo = null)
+        string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null, string? learnedTo = null,
+        string? waitingTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -294,6 +297,7 @@ public sealed class MainForm : Form
         _windowMovedTo = windowMovedTo;
         _windowRightTo = windowRightTo;
         _learnedTo = learnedTo;
+        _waitingTo = waitingTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -904,6 +908,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_waitingTo is not null && !_waitingDone)
+                {
+                    _waitingDone = true;
+                    var waitingTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    waitingTimer.Tick += async (_, _) =>
+                    {
+                        waitingTimer.Stop();
+                        waitingTimer.Dispose();
+                        await ProveWhereAsync(_waitingTo, mode: "waiting");
+                    };
+                    waitingTimer.Start();
                 }
 
                 if (_learnedTo is not null && !_learnedDone)
@@ -1893,6 +1910,13 @@ public sealed class MainForm : Form
                     shape = stepShapes.TryGetValue(step.Index, out var shape) ? shape : null,
                     ok = step.Ok,
                     ms = step.ElapsedMs,
+                }))),
+                onWaiting: (index, window) => BeginInvoke(new Action(() => Post(new
+                {
+                    type = "waiting",
+                    id,
+                    index,
+                    window = window ?? "",
                 }))),
                 ceilingMs: ceilingMs, allowCoordinates: allowCoordinates);
             // A run that stood aside for one already going says so in its own words: the status word would read
@@ -2886,7 +2910,8 @@ public sealed class MainForm : Form
                 var moved = mode == "moved" || mode == "windowmoved";
                 // The sixth kind: the window is on screen and the control it wants is not there at all, so the decision is
                 // taken on low confidence and the engine looks again before it gives up.
-                var absent = mode == "windowright" || mode == "learned";
+                var absent = mode == "windowright" || mode == "learned" || mode == "waiting";
+                var waiting = mode == "waiting";
                 var learned = mode == "learned";
                 if (byId && string.IsNullOrEmpty(editor.Target.AutomationId))
                 {
@@ -2939,7 +2964,7 @@ public sealed class MainForm : Form
                             Index = 0, Kind = Dastur.Core.Model.StepKind.SetText, Text = "where it was recorded",
                             Target = target,
                             WindowTitle = absent ? windowTitle : null,
-                            TimeoutMs = absent ? 4000 : 8000,
+                            TimeoutMs = waiting ? 9000 : absent ? 4000 : 8000,
                         },
                     },
                 };
@@ -2994,6 +3019,17 @@ public sealed class MainForm : Form
                 var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
                 await _web.CoreWebView2.ExecuteScriptAsync(
                     "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(id) + "})");
+                if (waiting)
+                {
+                    // What the window says while the run waits for a control that is not there yet. This is the only
+                    // moment a run sits still, and the only moment the program knows why.
+                    await Task.Delay(1500);
+                    var boxSaid = JsonSerializer.Deserialize<string>(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const b = document.getElementById('running');" +
+                        " if (!b || b.hidden) return JSON.stringify('');" +
+                        " return JSON.stringify(b.innerHTML.replace(/\\s+/g, ' ').trim()); })()")) ?? "";
+                    report["waitingBox"] = Trim(boxSaid, 400);
+                }
                 var waited = 0;
                 Dastur.Core.History.RunRecord? record = null;
                 while (waited < 120_000)

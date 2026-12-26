@@ -2169,6 +2169,40 @@ jobs:
             Assert-DecisionWords $learnedJson "عُرفت هذه الشاشة من قبل" @("فالنافذة صحيحة", "حيث سجّلتها المهارة", "داخل نافذتها", "بمعرّف الأتمتة", "بالاسم والنوع", "تماماً حيث")
             Say "a screen worked out before said '$($learnedJson.decisionMarkup)' in the Arabic window"
 
+            # The wait. The only decision that makes a run sit still is the window-right one, and while it sits still the
+            # window used to say only that the skill was running - the same thing it says for a run that is about to finish.
+            # This leg reads the window's own box a second and a half into that wait.
+            Say "running a skill that has to wait for a control, and reading what the window says while it waits"
+            $waiting = Join-Path $env:RUNNER_TEMP "selftest-waiting"
+            Remove-Item "$waiting.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfwaiting", $waiting, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$waiting.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$waiting.json")) { throw "the app never wrote its waiting report" }
+            $waitingSaid = Get-Content "$waiting.json" -Raw
+            Say "the window said this while it waited: $waitingSaid"
+            $waitingJson = $waitingSaid | ConvertFrom-Json
+            if (-not $waitingJson.ok) { throw "the waiting check did not finish: $($waitingJson.error)" }
+            if ([string]::IsNullOrWhiteSpace($waitingJson.waitingBox)) {
+              throw "the window showed no running box at all while the run waited, so there is nothing to read: '$($waitingJson.waitingBox)'"
+            }
+            if ($waitingJson.recordStatus -ne "failed") {
+              throw "the run this leg reads did not end failed ('$($waitingJson.recordStatus)'), so it was not the wait this leg is about"
+            }
+            if (-not $waitingJson.waitingBox.Contains("ننتظر")) {
+              throw "the window says only that the skill is running, not what it is waiting for: '$($waitingJson.waitingBox)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($waitingJson.windowTitle)) { throw "the check did not record which window it was waiting on" }
+            if (-not $waitingJson.waitingBox.Contains(">" + $waitingJson.windowTitle + "<")) {
+              throw "the window's own name is not marked inside the sentence the window shows while it waits: '$($waitingJson.waitingBox)'"
+            }
+            $waitingOutside = $waitingJson.waitingBox -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
+            if ($waitingOutside -match "[A-Za-z]") {
+              throw "the waiting sentence carries Latin that is not the target's words: '$waitingOutside' (the box was '$($waitingJson.waitingBox)')"
+            }
+            if ($waitingJson.waitingBox -match "\s{2,}") { throw "the waiting sentence has a hole in it where a value should be: '$($waitingJson.waitingBox)'" }
+            Say "while it waited, the window said '$($waitingJson.waitingBox)'"
+
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
             # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
             # because that is where their sign-ins live. That divergence is the price of the fix, so it is tested here:
@@ -2222,7 +2256,8 @@ jobs:
               @{ what = "a control no longer where it was recorded"; flag = "--selfmoved";   code = "screen-moved" },
               @{ what = "a window that moved around its control"; flag = "--selfwindowmoved"; code = "window-moved" },
               @{ what = "a window that is right and a control that is not there"; flag = "--selfwindowright"; code = "control-not-visible"; why = "window-right" },
-              @{ what = "a screen worked out before"; flag = "--selflearned"; code = "learned-before" }
+              @{ what = "a screen worked out before"; flag = "--selflearned"; code = "learned-before" },
+              @{ what = "a window that says what it is waiting for"; flag = "--selfwaiting"; code = "control-not-visible"; why = "window-right" }
             )
             foreach ($leg in $secondPass) {
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))
