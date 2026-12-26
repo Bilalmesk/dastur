@@ -2209,6 +2209,40 @@ jobs:
             if ($waitingPart -match "\s{2,}") { throw "the waiting sentence has a hole in it where a value should be: '$waitingPart'" }
             Say "while it waited, the window said '$($waitingJson.waitingBox)'"
 
+            # What a person is told about the two things they can do when a step fails. Until now the step offered two buttons
+            # and said nothing about either: one teaches the skill the control you point at, the other clicks where the skill
+            # recorded it even though the screen has changed - which can touch something else entirely.
+            Say "reading what the window says beside the two things a failed step offers, in the Arabic window"
+            $help = Join-Path $env:RUNNER_TEMP "selftest-help"
+            Remove-Item "$help.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfhelp", $help, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$help.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$help.json")) { throw "the app never wrote its failed-step help report" }
+            $helpSaid = Get-Content "$help.json" -Raw
+            Say "the failed step said this about its two buttons: $helpSaid"
+            $helpJson = $helpSaid | ConvertFrom-Json
+            if (-not $helpJson.ok) { throw "the failed-step help check did not finish: $($helpJson.error)" }
+            if ($helpJson.recordStatus -ne "failed") {
+              throw "the run this leg reads did not fail ('$($helpJson.recordStatus)'), so no failed step was on the screen to explain"
+            }
+            if ([string]::IsNullOrWhiteSpace($helpJson.failedHelp)) {
+              throw "the failed step offers its two buttons with nothing saying what either does"
+            }
+            foreach ($named in @("«اختر له»", "«شغّلها بموضعها»")) {
+              if (-not $helpJson.failedHelp.Contains($named)) {
+                throw "the sentence beside the failed step does not name $named, so a person is still choosing between two buttons with no explanation: '$($helpJson.failedHelp)'"
+              }
+            }
+            if ($helpJson.failedHelp -match "[A-Za-z]") {
+              throw "the sentence beside the failed step carries Latin, and it is our sentence rather than a control's name: '$($helpJson.failedHelp)'"
+            }
+            if ($helpJson.failedHelp -match "\s{2,}") { throw "the sentence beside the failed step has a hole in it where a value should be: '$($helpJson.failedHelp)'" }
+            if (-not $helpJson.failedHelp.Contains("قد تصيب غير العنصر")) {
+              throw "the sentence does not say what running it by position can cost, which is the whole reason it needs one: '$($helpJson.failedHelp)'"
+            }
+            Say "beside its two buttons, the failed step said '$($helpJson.failedHelp)'"
+
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
             # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
             # because that is where their sign-ins live. That divergence is the price of the fix, so it is tested here:
@@ -2263,7 +2297,8 @@ jobs:
               @{ what = "a window that moved around its control"; flag = "--selfwindowmoved"; code = "window-moved" },
               @{ what = "a window that is right and a control that is not there"; flag = "--selfwindowright"; code = "control-not-visible"; why = "window-right" },
               @{ what = "a screen worked out before"; flag = "--selflearned"; code = "learned-before" },
-              @{ what = "a window that says what it is waiting for"; flag = "--selfwaiting"; code = "control-not-visible"; why = "window-right" }
+              @{ what = "a window that says what it is waiting for"; flag = "--selfwaiting"; code = "control-not-visible"; why = "window-right" },
+              @{ what = "a failed step that explains its two buttons"; flag = "--selfhelp"; code = "control-not-visible"; why = "window-right" }
             )
             foreach ($leg in $secondPass) {
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))

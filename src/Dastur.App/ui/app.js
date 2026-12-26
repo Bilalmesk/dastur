@@ -109,6 +109,7 @@ const strings = {
     // skill, because a run cannot be resumed halfway, and it is offered on the step that stopped rather than as a
     // setting, because that is where a person finds out they need it.
     runByPosition: "Run it by position",
+    failedStepHelp: "\"Pick for it\" teaches the skill the control you point at. \"Run it by position\" clicks where the skill recorded it even if the screen has changed, so it may touch something else.",
     picking: "Click the control this step should use.",
     pickedWhat: (what) => `You picked ${what}.`,
     pickedUse: "Use this",
@@ -310,6 +311,7 @@ const strings = {
     foundIt: (what) => `وجد ${what}`,
     pickFor: "أشِر إلى العنصر",
     runByPosition: "شغّلها بموضعها",
+    failedStepHelp: "«اختر له» تجعل المهارة تتعلّم العنصر الذي تشير إليه. «شغّلها بموضعها» تنقر حيث سجّلتها المهارة ولو تغيّرت الشاشة، فقد تصيب غير العنصر.",
     picking: "انقر العنصر الذي يجب أن تستخدمه هذه الخطوة.",
     pickedWhat: (what) => `اخترت ${what}.`,
     pickedUse: "استخدم هذا",
@@ -892,7 +894,10 @@ function panel(skill) {
       }${s.picture ? `<button class="btn quiet shot" data-step="${s.index - 1}">${esc(t().stepPicture)}</button>` : ""}${
         s.ms > 0 ? `<small class="num ltr">${s.ms} ms</small>` : ""}${
         failed ? `<button class="btn quiet pick" data-step="${s.index - 1}">${esc(t().pickFor)}</button>` +
-                 `<button class="btn quiet position" data-step="${s.index - 1}">${esc(t().runByPosition)}</button>` : ""
+                 `<button class="btn quiet position" data-step="${s.index - 1}">${esc(t().runByPosition)}</button>` +
+                 // Two buttons that do different things to the person's desktop, and until now neither said what it would
+                 // do or what it would cost. The sentence is under both, because it is about choosing between them.
+                 `<small class="helped">${esc(t().failedStepHelp)}</small>` : ""
       }</div>
     </div>`;
   }).join("");

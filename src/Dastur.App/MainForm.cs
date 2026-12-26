@@ -250,6 +250,8 @@ public sealed class MainForm : Form
     private readonly string? _learnedTo;
     private bool _waitingDone;
     private readonly string? _waitingTo;
+    private bool _helpDone;
+    private readonly string? _helpTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -262,7 +264,7 @@ public sealed class MainForm : Form
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
         string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null, string? learnedTo = null,
-        string? waitingTo = null)
+        string? waitingTo = null, string? helpTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -298,6 +300,7 @@ public sealed class MainForm : Form
         _windowRightTo = windowRightTo;
         _learnedTo = learnedTo;
         _waitingTo = waitingTo;
+        _helpTo = helpTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -908,6 +911,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_helpTo is not null && !_helpDone)
+                {
+                    _helpDone = true;
+                    var helpTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    helpTimer.Tick += async (_, _) =>
+                    {
+                        helpTimer.Stop();
+                        helpTimer.Dispose();
+                        await ProveWhereAsync(_helpTo, mode: "help");
+                    };
+                    helpTimer.Start();
                 }
 
                 if (_waitingTo is not null && !_waitingDone)
@@ -2910,8 +2926,10 @@ public sealed class MainForm : Form
                 var moved = mode == "moved" || mode == "windowmoved";
                 // The sixth kind: the window is on screen and the control it wants is not there at all, so the decision is
                 // taken on low confidence and the engine looks again before it gives up.
-                var absent = mode == "windowright" || mode == "learned" || mode == "waiting";
+                var absent = mode == "windowright" || mode == "learned" || mode == "waiting" || mode == "help";
                 var waiting = mode == "waiting";
+                // The help beside the two buttons a failed step offers: the one place a person decides what to do next.
+                var help = mode == "help";
                 var learned = mode == "learned";
                 if (byId && string.IsNullOrEmpty(editor.Target.AutomationId))
                 {
@@ -3071,6 +3089,14 @@ public sealed class MainForm : Form
                     if (markup.Length > 0) break;
                 }
                 report["cardWaitedMs"] = forPage;
+                if (help)
+                {
+                    var helped = JsonSerializer.Deserialize<string>(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const h = document.querySelector('.step.failed .helped');" +
+                        " if (!h) return JSON.stringify('');" +
+                        " return JSON.stringify(h.innerHTML.replace(/\\s+/g, ' ').trim()); })()")) ?? "";
+                    report["failedHelp"] = Trim(helped, 400);
+                }
                 report["decisionMarkup"] = Trim(markup, 500);
                 try { _library.Delete(id); } catch { }
                 report["ok"] = true;
