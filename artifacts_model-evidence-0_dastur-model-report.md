@@ -1,17 +1,17 @@
 # a real model on a real window - honesty
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
-- result: `Done` in 85737 ms
+- result: `Done` in 61662 ms
 - the model was shown a picture of the screen: no
 - the note file exists: yes
 - what the run said: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
-- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798271805)
+- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798273022)
 
 ## every turn the model took
 
-- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 25016 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 27172 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 26297 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 18031 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 19453 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 19000 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
 
 ## steps
 
@@ -28,7 +28,7 @@
 ## the healer, with a real model
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
-- result: `verified-healed` in 13712 ms, healed: True
+- result: `verified-healed` in 9835 ms, healed: True
 - the note file exists: yes
 - heal: Act 0.95 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (9 candidates) confidence 0.95
 
@@ -36,24 +36,24 @@
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
 - the button on screen: "حفظ" #save at 256,411 140x32
-- result: `verified-healed` in 12154 ms, healed: True
+- result: `verified-healed` in 8975 ms, healed: True
 - the note file exists: yes
 - heal: Act 0.95 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "حفظ" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (9 candidates) confidence 0.95
 
 # a real model on a real window - loop
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
-- result: `Done` in 13135 ms
+- result: `Done` in 11907 ms
 - the model was shown a picture of the screen: no
 - the note file exists: yes
 - what the run said: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
-- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798271847)
+- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798273056)
 
 ## every turn the model took
 
-- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 3891 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 3954 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 3985 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 3609 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3672 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3625 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
 
 ## steps
 
@@ -69,8 +69,8 @@
 
 ## the same skill, replayed with nothing configured
 
-- replay: `verified` in 166 ms, 2 steps
+- replay: `verified` in 125 ms, 2 steps
 - the note file exists: yes
-- the shelf kept: "Put your text into the body field" (put-your-text-into-the-body-field-1798271847), 2 steps, 2 assertions
+- the shelf kept: "Put your text into the body field" (put-your-text-into-the-body-field-1798273056), 2 steps, 2 assertions
 - what the skill does not contain: 2 step(s) were left out of this skill because the app refused them: click "Save note" in Dastur.TestTarget while the words the ask quoted were not on screen yet; click "Save note" in Dastur.TestTarget while the words the ask quoted were not on screen yet
 
