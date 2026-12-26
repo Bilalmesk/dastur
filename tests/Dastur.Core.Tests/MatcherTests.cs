@@ -95,4 +95,23 @@ public class MatcherTests
         Assert.Equal(MatchStatus.Unique, match.Status);
         Assert.Equal("ToolBar", match.Element!.Target.Path[0].ControlType);
     }
+
+    [Fact]
+    public void A_control_that_nearly_matched_is_named_even_though_it_is_not_a_match()
+    {
+        // The sentence a person reads when their control was one word off has to be able to name what was nearly there.
+        // It could not: the best candidate came back with a failure but the matcher threw it away, so every near miss was
+        // reported as "nothing on the screen looked like it" - and the sentence for the other case could never appear.
+        var want = new ElementTarget { Process = "notepad", ControlType = "Document", Name = "Text" };
+        var have = new ElementTarget { Process = "notepad", ControlType = "Document", Name = "Text Editor" };
+
+        var match = ElementMatcher.Choose(want, new[] { Found(have) });
+
+        Assert.Equal(MatchStatus.None, match.Status);
+        Assert.NotNull(match.Best);
+        Assert.Equal("Text Editor", match.Best!.Element.Target.Name);
+        Assert.True(match.Best.Score > 0 && match.Best.Score < ElementMatcher.AcceptThreshold);
+        // And it is still not a match: nothing may be clicked on the strength of a near miss.
+        Assert.Null(match.Element);
+    }
 }

@@ -40,7 +40,11 @@ public static class ElementMatcher
 
         var best = scored[0];
         if (best.Score < AcceptThreshold)
-            return new MatchResult(MatchStatus.None, null, scored,
+            // The best candidate comes back with the failure. It is not a match - Element is null unless the status is
+            // Unique, so nothing can be clicked by mistake - but the caller can say what nearly matched. Without it, a
+            // person whose control was one word off was told that nothing on the screen looked like it, which is a worse
+            // answer than the truth and the sentence for it could never appear at all.
+            return new MatchResult(MatchStatus.None, best, scored,
                 $"closest was {best.Element.Target.Describe()} at {best.Score:0} (needs {AcceptThreshold:0})");
 
         if (scored.Count > 1 && best.Score - scored[1].Score < UniqueMargin)

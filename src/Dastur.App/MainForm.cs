@@ -2659,13 +2659,15 @@ public sealed class MainForm : Form
             else
             {
                 var id = "near-check-" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                // A word the control's own name contains, and no automation id: an id would match outright, and a name
+                // that is not a substring scores nothing at all. This lands between the two - close, and not close
+                // enough - which is the only place the "nearly matched" sentence exists.
                 var nearly = new Dastur.Core.Model.ElementTarget
                 {
                     Process = step.Target.Process,
                     ControlType = step.Target.ControlType,
-                    AutomationId = step.Target.AutomationId,
                     ClassName = step.Target.ClassName,
-                    Name = (step.Target.Name ?? "") + "e",
+                    Name = "Text",
                     LastBounds = step.Target.LastBounds,
                 };
                 report["nearlyName"] = nearly.Name;
