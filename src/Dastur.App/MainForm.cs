@@ -2793,7 +2793,9 @@ public sealed class MainForm : Form
                     Name = byId ? null : editor.Target.Name,
                     // By name means by name and type: no id, because an id would decide it first, and no recorded place,
                     // because the position rule only answers on the screen the skill was recorded on.
-                    AutomationId = byId || byName ? null : editor.Target.AutomationId,
+                    // By id keeps the id and drops everything else, so the id is the only rule that can answer. By name
+                    // drops the id, so a name and a type is all the matcher has left.
+                    AutomationId = byName ? null : editor.Target.AutomationId,
                     ClassName = byId ? null : editor.Target.ClassName,
                     LastBounds = byId || byName ? null : bounds,
                 };
