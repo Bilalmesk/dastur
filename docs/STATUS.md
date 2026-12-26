@@ -3506,6 +3506,23 @@ settled on is about the line: nothing of ours outside the marks, and nothing ins
 That rule is written into the legs for the kinds after this one, so a new kind cannot borrow the record's fields for its
 sentence and pass.
 
+### The third decision kind: a control found by its name and type
+
+When a skill carries no automation id and was recorded on a screen that is not this one, neither the place nor the id can
+answer, and name and type is what is left. The run that drove it (`490c6a9`):
+
+`1 · الوصف · 85% وُجد «Text Editor» بالاسم والنوع على 1024x768`
+
+The rule's name comes from the table, the control and the screen are the target's own and are marked, and the certainty is
+the rule's own 85% - lower than the id's 95%, because a name is good evidence and an id is nearly certain.
+
+Two things went wrong on the way, and both are worth keeping. The first was the fixture: it recorded a screen of zero by
+zero so the position rule could not answer, and the sentence would then have said the control was found on `0x0`, a screen
+that does not exist. It records a real screen that is not this one instead, which is the situation the rule is for. The
+second was worse and the suite caught it on main: the by-name mode and the by-id mode were written as one expression, so
+the by-id fixture lost its id and the run that had been found by its id stopped at the model. The by-id leg failed and said
+which rule had decided instead, which is the whole argument for having the leg.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
