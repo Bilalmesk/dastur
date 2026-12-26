@@ -420,7 +420,10 @@ const num = (value) => (value === null || value === undefined ? "" : `<span clas
 const at = (a) => {
   const kind = ((t().controlType || {})[a.whereKind]) || t().controlTypeOther || "";
   const name = a.whereName ? ` ${theirs(a.whereName)}` : "";
-  const id = a.whereId ? ` ${num("#" + a.whereId)}` : "";
+  // The automation id is the target's too, and a real one is often Latin - "Edit1", "btnSend" - so it is marked the
+  // way the name is, and the record's own values include it. A number like 15 needs no marking, and gets none: the
+  // marking is only for what actually runs left to right.
+  const id = a.whereId ? ` #${theirs(a.whereId)}` : "";
   const program = a.whereProcess ? t().inProgram(theirs(a.whereProcess)) : "";
   return `${kind}${name}${id}${program}`.trim() || t().thatControl;
 };

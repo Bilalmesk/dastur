@@ -3417,6 +3417,13 @@ The sweep grew with it: every kind of control in `ControlKinds.All` must have a 
 word fails the sweep rather than falling back to English. Taking one word out proved it - `the window has no word for a
 kind of control it can be handed: ar:edit`.
 
+The automation id is the target's as well, and it is decided the same way: marked like the name, and one of the record's
+own values for the purpose of the "marked words must be the target's" assertion. The reason it needed deciding is that
+the id in this run - `15` - carries no Latin, so it passes unmarked and nothing complains; a real one like `Edit1` or
+`btnSend` does carry Latin, and the line would then either fail a correct sentence or need the marking to accept an id.
+The proof's own subject has the numeric id, so the Latin-id path is carried by the same `theirs()` rule the name already
+goes through, and it gets driven end to end by the next kind, whose subject is the test target's `Body` field (`#body`).
+
 ### The fourth kind's proof went red three times, and every time the fault was the check's
 
 Worth the space, because it is the same mistake three times in a row and the parent's rule is what caught it.
