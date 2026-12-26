@@ -2148,6 +2148,7 @@ what the check said. The installer job runs on those branches for exactly this r
 | a sentence is put in both tables that nothing asks for (`checks/dead-string`) | `FAILED: check-strings-reachable: nothing in the program asks for or produces neverAsked - a sentence nobody can see is a sentence somebody will believe is on screen` |
 | a sentence the page asks for is taken out of both tables (`checks/missing-string`) | `FAILED: the English window asked its strings table for something it does not have, or for almost nothing: 'bad:in Arabic only: stopRun | asked for and not in the table: stopRun'` - the runtime audit naming the key, which is the direction a person meets as a raw token |
 | the failure notification goes back to English in every language (`checks/notify-english`) | `FAILED: the notification on an Arabic window carries English ('did,not,work,its,schedule'): 'لم تنجح مهارة | مهارة الفحص did not work on its schedule'` - the Arabic title and the Arabic skill name with an English sentence between them, which is the shape the fault takes |
+| the target's own words go into the Arabic sentence unmarked (`checks/reason-no-bdi`) | `FAILED: the target's own words in the reason are not marked as their own direction, so an English name inside the Arabic sentence breaks the line: 'notepad على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته <span class="num ltr">5000</span> مللي ثانية، ولم يكن على الشاشة ما يشبهه.'` |
 
 The second pass of two of them is the part worth keeping. The first Ask mutation was red but on the wrong assertion: with
 the press removed, the leg read the line the *previous* leg had left on screen, found the word "kept" in it, and took it
@@ -3326,3 +3327,47 @@ The break for it took two attempts and the first one is worth recording: it did 
 build step rather than at the check. **Red for the wrong reason is worth nothing as a proof** - the second version forces
 the English sentence in the Arabic path and fails at the assertion that names the English, which is what the row above
 quotes.
+
+## The reason under a red verdict, said by the window
+
+The line a person reads when a step cannot find its control was an English paragraph built in two places: the policy
+said why the control was expected there, and the engine appended the wait and the closest match, with the target's own
+names embedded in it. An Arabic window printed the lot, under a red verdict in Arabic - which is the clearest statement
+of the fault this whole line of work is about.
+
+It is the first failure kind, and the shape for the rest. The record carries the failure as data: a code and the fields
+the sentence needs. The window says it - our numbers formatted by the page, the target's words kept exactly as they came
+and marked with `<bdi dir="ltr">` so an English control name inside an Arabic sentence does not drag the line around it,
+and a number that is a number. The English sentence is still built for the log and for every record written before this
+existed.
+
+There are two codes, because they are two situations: nothing on the screen looked like the control, or something nearly
+did and did not reach the bar. The first attempt was one sentence with a hole where the nearest control would go -
+`أقرب ما وُجد  بدرجة  والمطلوب 60` - and a gap in a sentence reads as a broken program rather than as a failure explained.
+
+What the proof asserts, in the words of the assertions: the failure recorded as one of those two kinds, a reason present
+at all, the target's words marked as their own direction, no English outside them, the numbers formatted by the window,
+no two spaces together where a value should be, and the words on the screen identical to the sentence the window's own
+table renders from the record. That last one is the strongest: a sentence written anywhere but the table cannot pass as
+the table's.
+
+### Two ways a red proves nothing
+
+Both happened while building this one kind, and both are worth a line each rather than a shrug.
+
+- **A break that does not compile is red for the wrong reason.** The first attempt at one of these breaks left two
+  variables with the same name, so the run went red at the build step. It proves nothing about the check, and it was
+  re-pushed rather than counted.
+- **A check that fails to parse what it reads is red for its own fault.** This one read a JSON boolean as a string, so a
+  correctly marked sentence looked unmarked, and main went red for the check rather than the program. The next version
+  of the same check then stripped the `<bdi>` elements and looked for English in what was left, which still held
+  `class="num ltr"` - three Latin letters in an attribute nobody reads. Both were the check's fault, both were said out
+  loud, and both were fixed before the kind was called done.
+
+### What the template audit does not cover
+
+The audit that generalises the hole - every sentence built from a record, rendered with a value in every place - reads
+**two** templates today, one per failure kind, and its floor is two. It does not read the templates that take words
+rather than a record (a step's own phrasing, a decision's reason, the phrases that are joined into a sentence), because
+feeding those a made-up word reports faults that are not there: the first version did exactly that, twice. So a hole in
+one of those would still be found only by a check that drives that sentence, which is why every failure kind gets one.
