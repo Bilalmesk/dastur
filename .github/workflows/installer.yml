@@ -1520,7 +1520,7 @@ jobs:
             if (-not $windowFailJson.ok) { throw "the window-failure check did not finish: $($windowFailJson.error)" }
             # The check's own setup first: the program has to be running, or the failure this is about is a different one
             # and the sentence it reads would be the other sentence.
-            if (-not $windowFailJson.notepadStarted) {
+            if (-not $windowFailJson.hiddenStarted) {
               throw "the program the check waits for never started, so this proves nothing about a window that does not come: '$($windowFailJson.recordReason)'"
             }
             if ($windowFailJson.recordStatus -ne "failed") {

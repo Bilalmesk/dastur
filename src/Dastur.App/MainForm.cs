@@ -2521,30 +2521,33 @@ public sealed class MainForm : Form
         var report = new Dictionary<string, object?>();
         try
         {
-            // A program that is running, and a window name that is not any of its windows: Notepad's window is called
-            // "Untitled - Notepad", so a skill that waits for the window "notepad.exe" waits for something that will
-            // never be there while the program itself is plainly open. That is the situation, not a simulation of it.
-            var notepad = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe")
+            // A program that is running with no window at all, and a skill that waits for its window. A program with a
+            // visible window cannot be used here: the resolver counts a window as present if it belongs to the program
+            // the name points at, so "notepad.exe" finds Notepad's window however it is titled. A console program run
+            // without a window is the real shape of this failure - something is running, and the window a person expects
+            // from it will never be there.
+            var hidden = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ping", "-n 60 127.0.0.1")
             {
-                UseShellExecute = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
             });
             var started = System.Diagnostics.Stopwatch.StartNew();
             while (started.ElapsedMilliseconds < 20_000 &&
-                   System.Diagnostics.Process.GetProcessesByName("notepad").Length == 0)
+                   System.Diagnostics.Process.GetProcessesByName("PING").Length == 0)
                 await Task.Delay(250);
-            report["notepadStarted"] = System.Diagnostics.Process.GetProcessesByName("notepad").Length > 0;
+            report["hiddenStarted"] = System.Diagnostics.Process.GetProcessesByName("PING").Length > 0;
 
             var id = "window-fail-check";
             var skill = new Dastur.Core.Model.Skill { Id = id, Name = "a window that never comes" };
             skill.Steps.Add(new Dastur.Core.Model.Step
             {
                 Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
-                Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.WindowPresent, Value = "notepad.exe" },
+                Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.WindowPresent, Value = "PING" },
                 TimeoutMs = 2000,
             });
             skill.Assertions.Add(new Dastur.Core.Model.Assertion
             {
-                Kind = Dastur.Core.Model.AssertionKind.WindowPresent, Value = "notepad.exe",
+                Kind = Dastur.Core.Model.AssertionKind.WindowPresent, Value = "PING",
             });
             _library.Save(skill);
             Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
@@ -2587,7 +2590,7 @@ public sealed class MainForm : Form
             foreach (var pair in read) report["reason" + pair.Key[6..]] = pair.Value;
 
             try { _library.Delete(id); } catch { }
-            try { if (notepad is { HasExited: false }) notepad.Kill(); } catch { }
+            try { if (hidden is { HasExited: false }) hidden.Kill(); } catch { }
 
             // The other window failure: the program is not on this machine at all, so its window was never going to come.
             // A person meets this when the program was renamed, moved or uninstalled - the fix is to open it, and the
