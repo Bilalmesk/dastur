@@ -2685,8 +2685,12 @@ public sealed class MainForm : Form
             Dastur.Core.Targeting.FoundElement? editor = null;
             using (var resolver = new Dastur.Windows.UiaResolver())
             {
+                // The place is read twice and has to agree with itself: a window that has just opened is still settling,
+                // and a place read mid-animation is a place the run will not find the control at. That is exactly how the
+                // first version of this check recorded a position the control had already left.
+                Dastur.Core.Model.Bounds? settled = null;
                 var deadline = DateTime.UtcNow.AddSeconds(25);
-                while (DateTime.UtcNow < deadline && editor is null)
+                while (DateTime.UtcNow < deadline && settled is null)
                 {
                     foreach (var controlType in new[] { "Document", "Edit" })
                     {
@@ -2698,8 +2702,27 @@ public sealed class MainForm : Form
                         editor = found.FirstOrDefault(f => f.Target.IsIdentifiable);
                         if (editor is not null) break;
                     }
-                    if (editor is null) await Task.Delay(500);
+                    if (editor?.Target.LastBounds is not { } now) { await Task.Delay(400); continue; }
+                    await Task.Delay(700);
+                    var again = editor;
+                    foreach (var controlType in new[] { "Document", "Edit" })
+                    {
+                        var found = resolver.Find(new Dastur.Core.Model.ElementTarget
+                        {
+                            Process = Dastur.Core.Library.SampleSkill.Process,
+                            ControlType = controlType,
+                        });
+                        var same = found.FirstOrDefault(f => f.Target.IsIdentifiable);
+                        if (same is not null) { again = same; break; }
+                    }
+                    if (again?.Target.LastBounds is { } second && second.X == now.X && second.Y == now.Y)
+                    {
+                        editor = again;
+                        settled = second;
+                    }
                 }
+                report["settledAfterMs"] = deadline - DateTime.UtcNow;
+                if (settled is null) editor = null;
             }
             if (editor?.Target.LastBounds is not { } bounds)
             {
