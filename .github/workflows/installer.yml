@@ -1643,6 +1643,43 @@ jobs:
             }
             Say "a check that found nothing said '$($presentJson.reasonText)' in the Arabic window"
 
+            # The sixth failure kind: a check that looked for words in a control and did not find them. Two values, and
+            # both of them the skill's own: what it looked for, and what the control actually reads.
+            Say "running a skill whose check looks for words the control does not hold, in the Arabic window"
+            $text = Join-Path $env:RUNNER_TEMP "selftest-text"
+            Remove-Item "$text.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selftext", $text, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(220)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$text.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$text.json")) { throw "the app never wrote its text-check report" }
+            $textSaid = Get-Content "$text.json" -Raw
+            Say "the window whose check did not find its words said: $textSaid"
+            $textJson = $textSaid | ConvertFrom-Json
+            if (-not $textJson.ok) { throw "the text check did not finish: $($textJson.error)" }
+            if ($textJson.recordStatus -ne "failed") {
+              throw "a skill whose check did not find its words did not fail: '$($textJson.recordStatus)' - '$($textJson.recordReason)'"
+            }
+            if ($textJson.recordReasonCode -ne "assertion-text") {
+              throw "the failure was not recorded as a check that did not find its words ('$($textJson.recordReasonCode)'): '$($textJson.recordReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($textJson.recordWanted)) { throw "the record does not say what the check looked for: '$($textJson.recordReason)'" }
+            if ([string]::IsNullOrWhiteSpace($textJson.recordSaw)) { throw "the record does not say what the control reads, so the sentence cannot say it either: '$($textJson.recordReason)'" }
+            if ([string]::IsNullOrWhiteSpace($textJson.reasonText)) { throw "there is no reason under the red verdict for a check that did not find its words" }
+            if ($textJson.reasonHasBdi -ne "true") { throw "the words in the reason are not marked as their own direction: '$($textJson.reasonHtml)'" }
+            if ($textJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a check that did not find its words carries English that is not the target's words: '$($textJson.reasonOutsideBdi)'" }
+            if ($textJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($textJson.reasonText)'" }
+            $textOurs = @($textJson.recordWhereName, $textJson.recordWhereId, $textJson.recordWhereProcess, $textJson.recordWanted, $textJson.recordSaw) | Where-Object { $_ }
+            foreach ($marked in ($textJson.reasonMarked -split " \| ")) {
+              if ([string]::IsNullOrWhiteSpace($marked)) { continue }
+              if ($textOurs -notcontains $marked) {
+                throw "the reason marks '$marked' as words that are not ours to mark (the record has: $($textOurs -join ', ')): '$($textJson.reasonHtml)'"
+              }
+            }
+            if ($textJson.reasonIsTheTables -ne "true") {
+              throw "the reason about a check that did not find its words is not the sentence the window's own table renders: it said '$($textJson.reasonText)' and the table renders '$($textJson.reasonExpectedText)'"
+            }
+            Say "a check that did not find its words said '$($textJson.reasonText)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.

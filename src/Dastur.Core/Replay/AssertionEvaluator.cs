@@ -37,6 +37,7 @@ public static class AssertionEvaluator
                 {
                     AssertionKind.ElementValue => FailureCodes.AssertionValue,
                     AssertionKind.ElementPresent => FailureCodes.AssertionPresent,
+                    AssertionKind.TextPresent => FailureCodes.AssertionText,
                     _ => null,
                 } : null,
                 Wanted = checked_.Wanted,

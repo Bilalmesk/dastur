@@ -3372,7 +3372,41 @@ rather than a record (a step's own phrasing, a decision's reason, the phrases th
 feeding those a made-up word reports faults that are not there: the first version did exactly that, twice. So a hole in
 one of those would still be found only by a check that drives that sentence, which is why every failure kind gets one.
 
+## How a proof is written
+
+Every kind gets the same three things - a proof that drives it in an Arabic window, a break that makes the proof go red,
+and the row in the table below - and the two rules come before the template, because both of them cost a red on main
+tonight.
+
+### A leg asserts its precondition first
+
+Four times in one night a check was green or red for a reason that had nothing to do with what it was named for:
+
+- a unit test that passed with the fix taken out, because the fixture never produced the failure it was named for;
+- the same test's second version, where the step took the policy's Stop path, which never sets a reason at all;
+- a skill that "waited for a window that never came" and verified, because the window it waited for did exist;
+- a leg that reported a value check's failure as a presence check's, because both wrote their skill under the same id and
+  it read the earlier run's record.
+
+So it is a rule now, not a repair: **before a leg reads a word of a sentence, it asserts that the failure it names
+actually happened.** The window leg asserts the program is running and the run did fail; the program leg asserts the
+program really is absent; the ceiling leg asserts the record carries the token; the save leg asserts it had a file to
+hold open; the refusal leg asserts the window said something new; the position leg asserts the first run failed before it
+reads the note and the reason under it.
+
+The rule is not a check - nothing fails a run for breaking it - and that is the honest limit of it. What makes it stick
+is that every leg now has the assertion written out in the same words, so the next one has something to copy rather than
+something to remember.
+
+### Every leg writes its skill under an id nobody has run before
+
+The value check and the presence check shared the id `assert-check`, and the second leg read the first leg's record: it
+was already in the history, so the leg took the newest record for that id without waiting for a run of its own. It
+reported one kind's failure as another's, and its break proved nothing for the same reason. Both are fixed by an id per
+run, and it is a rule now rather than a fix, because the next person to copy a leg will copy the id too.
+
 ### The five kinds, each with a proof and a break
+
 
 A kind is not done when the sentence renders. It is done when a run drives the failure in an Arabic window, reads the
 line the window leaves, and a break makes that same run go red at the assertion the break is named for. The rows below
@@ -3444,21 +3478,3 @@ Worth the space, because it is the same mistake three times in a row and the par
 The fix that held: seed the sample over whatever the shelf holds, because this check is not surveying the shelf, it needs
 one known subject. Three red runs on main, three new commits on top, no rewrite, and each one named the check as the
 fault rather than the program.
-
-## A leg asserts its precondition first
-
-Three times in one night a check was green or red for a reason that had nothing to do with what it was named for:
-
-- a unit test that passed with the fix taken out, because the fixture never produced the failure it was named for;
-- the same test's second version, where the step took the policy's Stop path, which never sets a reason at all;
-- a skill that "waited for a window that never came" and verified, because the window it waited for did exist.
-
-So it is a rule now, not a repair: **before a leg reads a word of a sentence, it asserts that the failure it names
-actually happened.** The window leg asserts the program is running and the run did fail; the program leg asserts the
-program really is absent; the ceiling leg asserts the record carries the token; the save leg asserts it had a file to
-hold open; the refusal leg asserts the window said something new; the position leg asserts the first run failed before it
-reads the note and the reason under it.
-
-The rule is not a check - nothing fails a run for breaking it - and that is the honest limit of it. What makes it stick
-is that every leg now has the assertion written out in the same words, so the next one has something to copy rather than
-something to remember.

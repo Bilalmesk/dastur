@@ -15,4 +15,5 @@ public static class FailureCodes
     public const string ProgramNotRunning = "program-not-running";
     public const string AssertionValue = "assertion-value";
     public const string AssertionPresent = "assertion-present";
+    public const string AssertionText = "assertion-text";
 }
