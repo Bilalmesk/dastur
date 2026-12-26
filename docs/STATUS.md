@@ -3380,22 +3380,42 @@ are the four that exist so far; the other assertion kinds still carry the engine
 
 | kind | code | what the proof drives | what the break does, and where it must go red |
 | --- | --- | --- | --- |
-| a control that is not on the screen | `control-not-visible`, `control-not-matched` | a step looking for a control nothing on the screen resembles | `checks/selfwindow` writes the sentence from the engine instead of the table - red at "the reason is not the sentence the window's own table renders" |
-| a window that never came | `window-not-present` | a skill waiting for a window that is open nowhere | `checks/windowfail-english` puts English in the Arabic sentence - red at "carries English that is not the target's words" |
-| a program that is not running | `program-not-running` | a skill naming a program that is not installed | `checks/programnotrunning-english` puts English in the Arabic sentence - red at the same assertion |
-| a check that failed | `assertion-value` | the sample skill, seeded by the check itself, with one more check added that wants a value the field will not hold | `checks/assertion-english` puts an English word in the Arabic sentence - red at "carries English that is not the target's words"; `checks/assertion-nocode` records the failure without its code - red at "the failure was not recorded as a check that failed" |
+| a control that is not on the screen | `control-not-visible`, `control-not-matched` | a step looking for a control nothing on the screen resembles | `checks/reason-no-bdi` puts the target's own words into the Arabic sentence unmarked - red at "the target's own words in the reason are not marked as their own direction" |
+| a window that never came | `window-not-present` | a skill waiting for a window that is open nowhere | `checks/windowfail-english` sends the failure back to the engine's English sentence - red at the assertion that the record carries a code the window has a sentence for |
+| a program that is not running | `program-not-running` | a skill naming a program that is not installed | `checks/programnotrunning-english` does the same - red at the same assertion |
+| a check that failed | `assertion-value` | the sample skill, seeded by the check itself, with one more check added that wants a value the field will not hold | `checks/assertion-english` puts an English word in the Arabic sentence - red at "carries English that is not the target's words": `... وكانت تتوقّع  (expected)`. `checks/assertion-nocode` records the failure without its code - red at "the failure was not recorded as a check that failed (''): 'value is ... expected ...'". `checks/assertion-ourword` marks our own word for the kind of control as the target's - red at "the reason marks 'document' as the target's own words, and it is not one of them (the record has: Text Editor, 15, notepad, a value the field will not hold)" |
 
 The sentences these runs left, in the words the windows said them:
 
 - a control that is not on the screen: `notepad على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته 5000 مللي ثانية، ولم يكن على الشاشة ما يشبهه.`
 - a window that never came: `لم تظهر نافذة PING خلال 2000 مللي ثانية. تأكّد أن البرنامج مفتوح، وأن المهارة تسمّي النافذة التي تستعملها`
 - a program that is not running: `البرنامج no-such-program-for-the-check لا يعمل، فلم تظهر نافذته. افتحه، أو تأكّد أن المهارة تسمّي البرنامج الذي تستعمله`
-- a check that failed: `تحقّقت المهارة من Document "Text Editor" #15 .Edit in notepad، فوجدت ملاحظة بتاريخ 2026-12-26، وكانت تتوقّع a value the field will not hold`
+- a check that failed: `تحقّقت المهارة من مستند Text Editor #15 في notepad، فوجدت ملاحظة بتاريخ 2026-12-26، وكانت تتوقّع a value the field will not hold`
 
 The fourth kind is the only one where both halves of the sentence are the target's own words, and it is the first where
 the record had to carry them: `wanted` and `saw` are fields on the record, the page formats them, and the engine's own
 sentence is left to the log. The one assertion kind is converted on purpose - the shape had to prove itself on one
 before five more sentences existed.
+
+### Our words and theirs, in the same phrase
+
+The first version of that sentence read `تحقّقت المهارة من Document "Text Editor" #15 .Edit in notepad` - and two of
+those words were ours. "Document" is our name for a kind of control and "in" is our connective; only "Text Editor" and
+"notepad" came from the target. That is the same fault as a rendered sentence in a record, one layer down, and it was
+inside the marking that was supposed to protect the line from English.
+
+So the record carries the parts: `whereKind` is a token the window's table has a word for (`document` becomes `مستند`),
+and `whereName`, `whereId` and `whereProcess` are the target's own names exactly as they came. The connective comes from
+the table too. Only the target's names - and the Latin a skill itself expected - go inside `bdi`.
+
+The proof's assertion was tightened in the same pass, because it had passed for a weaker reason than its name: it now
+fails on **any** Latin outside the marked words rather than on a run of three letters, and every marked stretch must
+equal one of the record's own values, so the marking cannot carry our words past the check. `checks/assertion-ourword`
+is the break that proves it, and it fails the way it should.
+
+The sweep grew with it: every kind of control in `ControlKinds.All` must have a word in both tables, and a kind with no
+word fails the sweep rather than falling back to English. Taking one word out proved it - `the window has no word for a
+kind of control it can be handed: ar:edit`.
 
 ### The fourth kind's proof went red three times, and every time the fault was the check's
 
