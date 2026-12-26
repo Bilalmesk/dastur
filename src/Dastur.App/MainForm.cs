@@ -2819,12 +2819,16 @@ public sealed class MainForm : Form
                 {
                     // The window the step belongs to, by the name Windows gives it, so the sentence can say which window
                     // is on screen while the control it wants is not there.
-                    var windows = resolver.Find(new Dastur.Core.Model.ElementTarget
-                    {
-                        Process = Dastur.Core.Library.SampleSkill.Process,
-                        ControlType = "Window",
-                    });
-                    windowTitle = windows.FirstOrDefault(w => !string.IsNullOrWhiteSpace(w.Target.Name))?.Target.Name;
+                    // The same list the engine reads when it asks whether the step's window is on screen: the visible
+                    // windows Windows reports, filtered to the program the skill is about. Reading it from anywhere else
+                    // would let the check pass while the run saw a different list.
+                    windowTitle = Dastur.Windows.Win32Windows.Visible()
+                        .Where(w => string.Equals(
+                            Dastur.Windows.Win32Windows.ProcessNameOf(w.Pid),
+                            Dastur.Core.Library.SampleSkill.Process,
+                            StringComparison.OrdinalIgnoreCase))
+                        .Select(w => w.Title)
+                        .FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
                 }
                 if (settled is not null && mode == "windowmoved")
                 {
@@ -2929,6 +2933,7 @@ public sealed class MainForm : Form
                     },
                 };
                 report["recordedAt"] = $"{bounds.X},{bounds.Y}";
+                report["windowTitle"] = windowTitle ?? "";
                 report["recordedScreen"] = $"{screen.Width}x{screen.Height}";
                 _library.Save(skill);
                 Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
