@@ -2193,14 +2193,20 @@ jobs:
               throw "the window says only that the skill is running, not what it is waiting for: '$($waitingJson.waitingBox)'"
             }
             if ([string]::IsNullOrWhiteSpace($waitingJson.windowTitle)) { throw "the check did not record which window it was waiting on" }
-            if (-not $waitingJson.waitingBox.Contains(">" + $waitingJson.windowTitle + "<")) {
-              throw "the window's own name is not marked inside the sentence the window shows while it waits: '$($waitingJson.waitingBox)'"
+            # The rules below are about the waiting sentence, not about the whole box: the box also carries the skill's name,
+            # and the skill's name is the person's own words, not ours. A check that judged the box would be judging the skill.
+            $waitingPart = [regex]::Match($waitingJson.waitingBox, '<span class="waiting">([\s\S]*?)</span>').Groups[1].Value
+            if ([string]::IsNullOrWhiteSpace($waitingPart)) {
+              throw "the box says the skill is running but carries no waiting sentence at all: '$($waitingJson.waitingBox)'"
             }
-            $waitingOutside = $waitingJson.waitingBox -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
+            if (-not $waitingPart.Contains(">" + $waitingJson.windowTitle + "<")) {
+              throw "the window's own name is not marked inside the waiting sentence: '$waitingPart'"
+            }
+            $waitingOutside = $waitingPart -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', ''
             if ($waitingOutside -match "[A-Za-z]") {
-              throw "the waiting sentence carries Latin that is not the target's words: '$waitingOutside' (the box was '$($waitingJson.waitingBox)')"
+              throw "the waiting sentence carries Latin that is not the target's words: '$waitingOutside' (the sentence was '$waitingPart')"
             }
-            if ($waitingJson.waitingBox -match "\s{2,}") { throw "the waiting sentence has a hole in it where a value should be: '$($waitingJson.waitingBox)'" }
+            if ($waitingPart -match "\s{2,}") { throw "the waiting sentence has a hole in it where a value should be: '$waitingPart'" }
             Say "while it waited, the window said '$($waitingJson.waitingBox)'"
 
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
