@@ -2678,7 +2678,9 @@ public sealed class MainForm : Form
             opened = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe")
             {
                 UseShellExecute = true,
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Minimized,
+                // A normal window, not a minimised one: the place this check reads has to be the place the run will find
+                // the control at, and a minimised window reports a place that changes the moment it is restored.
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Normal,
             });
             Dastur.Core.Targeting.FoundElement? editor = null;
             using (var resolver = new Dastur.Windows.UiaResolver())
@@ -2730,12 +2732,14 @@ public sealed class MainForm : Form
                         ScreenHeight = screen.Height,
                         DpiScale = 1,
                     },
+                    // No launch step: the Notepad this check measured is the one the run must find the control in. A launch
+                    // step opened a second window somewhere else, and the decision came out as "the screen moved" - which
+                    // is the honest answer to the wrong question.
                     Steps =
                     {
-                        new Dastur.Core.Model.Step { Index = 0, Kind = Dastur.Core.Model.StepKind.Launch, Text = "notepad.exe", TimeoutMs = 15000 },
                         new Dastur.Core.Model.Step
                         {
-                            Index = 1, Kind = Dastur.Core.Model.StepKind.SetText, Text = "where it was recorded",
+                            Index = 0, Kind = Dastur.Core.Model.StepKind.SetText, Text = "where it was recorded",
                             Target = target, TimeoutMs = 8000,
                         },
                     },
