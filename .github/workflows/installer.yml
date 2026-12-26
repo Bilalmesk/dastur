@@ -1704,7 +1704,10 @@ jobs:
             if ($windowAssertJson.reasonHasBdi -ne "true") { throw "the words in the reason are not marked as their own direction: '$($windowAssertJson.reasonHtml)'" }
             if ($windowAssertJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a check that found no window carries English that is not the target's words: '$($windowAssertJson.reasonOutsideBdi)'" }
             if ($windowAssertJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($windowAssertJson.reasonText)'" }
-            $windowAssertOurs = @($windowAssertJson.recordWhereName, $windowAssertJson.recordWhereId, $windowAssertJson.recordWhereProcess, $windowAssertJson.recordWanted, $windowAssertJson.recordSaw) | Where-Object { $_ }
+            # Each mark is one of the target's own names. The window titles arrive as a list and are marked one at a time,
+            # so the list - not the joined sentence - is what a mark is checked against.
+            $windowAssertOurs = @($windowAssertJson.recordWhereName, $windowAssertJson.recordWhereId, $windowAssertJson.recordWhereProcess, $windowAssertJson.recordWanted) | Where-Object { $_ }
+            $windowAssertOurs += ($windowAssertJson.recordSawList -split " \| ") | Where-Object { $_ }
             foreach ($marked in ($windowAssertJson.reasonMarked -split " \| ")) {
               if ([string]::IsNullOrWhiteSpace($marked)) { continue }
               if ($windowAssertOurs -notcontains $marked) {

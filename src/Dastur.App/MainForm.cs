@@ -2746,6 +2746,9 @@ public sealed class MainForm : Form
                     report["recordWhereName"] = record?.ReasonInfo?.WhereName ?? "";
                     report["recordWhereId"] = record?.ReasonInfo?.WhereId ?? "";
                     report["recordWhereProcess"] = record?.ReasonInfo?.WhereProcess ?? "";
+                    // The same "saw" as a list, because the window's sentence marks each title on its own: a check that
+                    // compares a mark against the joined sentence would reject every correct mark.
+                    report["recordSawList"] = string.Join(" | ", record?.ReasonInfo?.SawList ?? new List<string>());
                     report["recordReason"] = Trim(record?.Reason ?? "", 300);
 
                     var forPage = 0;
