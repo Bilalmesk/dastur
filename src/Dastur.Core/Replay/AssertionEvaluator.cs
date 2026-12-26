@@ -33,7 +33,12 @@ public static class AssertionEvaluator
                 Detail = checked_.Detail,
                 // A code only where the window has a sentence for it. A kind without one keeps the engine's sentence,
                 // which is the honest state of it rather than a token nothing can say.
-                Code = assertion.Kind == AssertionKind.ElementValue && !checked_.Ok ? "assertion-value" : null,
+                Code = !checked_.Ok ? assertion.Kind switch
+                {
+                    AssertionKind.ElementValue => FailureCodes.AssertionValue,
+                    AssertionKind.ElementPresent => FailureCodes.AssertionPresent,
+                    _ => null,
+                } : null,
                 Wanted = checked_.Wanted,
                 Saw = checked_.Saw,
                 Where = checked_.Where,

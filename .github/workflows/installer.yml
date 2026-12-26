@@ -1602,6 +1602,47 @@ jobs:
             }
             Say "a check that failed said '$($assertJson.reasonText)' in the Arabic window"
 
+            # The fifth failure kind: a check that asked for a control that is not on the screen. It is the one with a
+            # place and no values at all, which is what it is here for - to show the shape holds when there is only a place.
+            Say "running a skill whose check looks for a control that is not there, in the Arabic window"
+            $present = Join-Path $env:RUNNER_TEMP "selftest-present"
+            Remove-Item "$present.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfpresent", $present, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(220)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$present.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$present.json")) { throw "the app never wrote its presence-check report" }
+            $presentSaid = Get-Content "$present.json" -Raw
+            Say "the window whose check found nothing said: $presentSaid"
+            $presentJson = $presentSaid | ConvertFrom-Json
+            if (-not $presentJson.ok) { throw "the presence check did not finish: $($presentJson.error)" }
+            if ($presentJson.recordStatus -ne "failed") {
+              throw "a skill whose check asks for a control that is not there did not fail: '$($presentJson.recordStatus)' - '$($presentJson.recordReason)'"
+            }
+            if ($presentJson.recordReasonCode -ne "assertion-present") {
+              throw "the failure was not recorded as a check that found nothing ('$($presentJson.recordReasonCode)'): '$($presentJson.recordReason)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($presentJson.recordWhereKind)) {
+              throw "the record does not say what kind of control was looked for: '$($presentJson.recordReason)'"
+            }
+            if (-not [string]::IsNullOrWhiteSpace($presentJson.recordWanted) -or -not [string]::IsNullOrWhiteSpace($presentJson.recordSaw)) {
+              throw "a check that asks whether a control is there has no values, and this record carries some: wanted '$($presentJson.recordWanted)', saw '$($presentJson.recordSaw)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($presentJson.reasonText)) { throw "there is no reason under the red verdict for a check that found nothing" }
+            if ($presentJson.reasonHasBdi -ne "true") { throw "the control's own words in the reason are not marked as their own direction: '$($presentJson.reasonHtml)'" }
+            if ($presentJson.reasonOutsideBdi -match "[A-Za-z]") { throw "the reason about a check that found nothing carries English that is not the target's words: '$($presentJson.reasonOutsideBdi)'" }
+            if ($presentJson.reasonText -match "\s{2,}") { throw "the reason has a hole in it where a value should be: '$($presentJson.reasonText)'" }
+            $presentOurs = @($presentJson.recordWhereName, $presentJson.recordWhereId, $presentJson.recordWhereProcess) | Where-Object { $_ }
+            foreach ($marked in ($presentJson.reasonMarked -split " \| ")) {
+              if ([string]::IsNullOrWhiteSpace($marked)) { continue }
+              if ($presentOurs -notcontains $marked) {
+                throw "the reason marks '$marked' as the target's own words, and it is not one of them (the record has: $($presentOurs -join ', ')): '$($presentJson.reasonHtml)'"
+              }
+            }
+            if ($presentJson.reasonIsTheTables -ne "true") {
+              throw "the reason about a check that found nothing is not the sentence the window's own table renders: it said '$($presentJson.reasonText)' and the table renders '$($presentJson.reasonExpectedText)'"
+            }
+            Say "a check that found nothing said '$($presentJson.reasonText)' in the Arabic window"
+
             # The test app comes back for the repair check: a failed step is repaired by pointing at the control it
             # should have used, and the control has to be on the screen for a person to point at. The background check
             # runs the app without a window of its own to open, so this one is started here and taken away after.

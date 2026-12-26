@@ -221,6 +221,8 @@ public sealed class MainForm : Form
     private readonly string? _windowFailTo;
     private bool _assertDone;
     private readonly string? _assertTo;
+    private bool _presentDone;
+    private readonly string? _presentTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -229,7 +231,7 @@ public sealed class MainForm : Form
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
-        string? windowFailTo = null, string? assertTo = null)
+        string? windowFailTo = null, string? assertTo = null, string? presentTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -251,6 +253,7 @@ public sealed class MainForm : Form
         _notifyTo = notifyTo;
         _windowFailTo = windowFailTo;
         _assertTo = assertTo;
+        _presentTo = presentTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -853,6 +856,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_presentTo is not null && !_presentDone)
+                {
+                    _presentDone = true;
+                    var presentTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    presentTimer.Tick += async (_, _) =>
+                    {
+                        presentTimer.Stop();
+                        presentTimer.Dispose();
+                        await ProveAssertAsync(_presentTo, present: true);
+                    };
+                    presentTimer.Start();
                 }
 
                 if (_assertTo is not null && !_assertDone)
@@ -2544,7 +2560,7 @@ public sealed class MainForm : Form
     /// words: what it wanted and what it saw. The check copies the shelf's skill, adds that check with a value the field
     /// will not hold, runs it the way the window runs it, and reads the line under the red verdict.
     /// </summary>
-    private async Task ProveAssertAsync(string path)
+    private async Task ProveAssertAsync(string path, bool present = false)
     {
         var report = new Dictionary<string, object?>();
         try
@@ -2587,12 +2603,26 @@ public sealed class MainForm : Form
                         Assertions = source.Assertions,
                         Origin = source.Origin,
                     };
-                    copy.Assertions.Add(new Dastur.Core.Model.Assertion
-                    {
-                        Kind = Dastur.Core.Model.AssertionKind.ElementValue,
-                        Target = step.Target,
-                        Value = "a value the field will not hold",
-                    });
+                    // Two kinds of check are proved by this one switch. The value check asks a control that is there
+                    // what it holds; the presence check asks for a control that is not there at all, which is the one
+                    // failure with a place and no values in it.
+                    copy.Assertions.Add(present
+                        ? new Dastur.Core.Model.Assertion
+                        {
+                            Kind = Dastur.Core.Model.AssertionKind.ElementPresent,
+                            Target = new Dastur.Core.Model.ElementTarget
+                            {
+                                Process = Dastur.Core.Library.SampleSkill.Process,
+                                ControlType = "Edit",
+                                Name = "no-such-control-for-the-check",
+                            },
+                        }
+                        : new Dastur.Core.Model.Assertion
+                        {
+                            Kind = Dastur.Core.Model.AssertionKind.ElementValue,
+                            Target = step.Target,
+                            Value = "a value the field will not hold",
+                        });
                     _library.Save(copy);
                     Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
                     await Task.Delay(500);

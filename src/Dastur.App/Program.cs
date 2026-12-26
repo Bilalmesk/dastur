@@ -48,6 +48,7 @@ internal static class Program
         var notifyTo = Arg(args, "--selfnotify");
         var windowFailTo = Arg(args, "--selfwindowfail");
         var assertTo = Arg(args, "--selfassert");
+        var presentTo = Arg(args, "--selfpresent");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -87,7 +88,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo);
 
         if (editTo is not null)
         {
@@ -153,6 +154,18 @@ internal static class Program
                 form.Quit();
             };
             watchTimeout.Start();
+        }
+
+        if (presentTo is not null)
+        {
+            var presentTimeout = new System.Windows.Forms.Timer { Interval = 180_000 };
+            presentTimeout.Tick += (_, _) =>
+            {
+                presentTimeout.Stop();
+                File.WriteAllText(presentTo + ".json", "{\"ok\":false,\"error\":\"the presence check did not finish within 180 seconds\"}");
+                form.Quit();
+            };
+            presentTimeout.Start();
         }
 
         if (assertTo is not null)

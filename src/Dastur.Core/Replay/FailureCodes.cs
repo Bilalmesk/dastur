@@ -1,0 +1,18 @@
+namespace Dastur.Core.Replay;
+
+/// <summary>
+/// Every code the program can send a window to say in its own language.
+///
+/// One list, so a code cannot be invented at a call site and shown to a person as a raw token: the strings sweep reads
+/// this file and fails when a table has no sentence for one of these, and the table cannot grow a sentence nothing sends.
+/// </summary>
+public static class FailureCodes
+{
+    public const string Ceiling = "ceiling";
+    public const string ControlNotVisible = "control-not-visible";
+    public const string ControlNotMatched = "control-not-matched";
+    public const string WindowNotPresent = "window-not-present";
+    public const string ProgramNotRunning = "program-not-running";
+    public const string AssertionValue = "assertion-value";
+    public const string AssertionPresent = "assertion-present";
+}

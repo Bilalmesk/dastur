@@ -127,6 +127,11 @@ def main():
     # And the third: a token the program sends to the page as a code - a note code, a reason code - that no table holds.
     # The page shows the raw token for that, which is the same fault from the program's side rather than the page's.
     codes = set()
+    # The one list of codes, so a code written at a call site with a switch expression is still seen by this sweep.
+    declared = ROOT / "src" / "Dastur.Core" / "Replay" / "FailureCodes.cs"
+    if not declared.exists():
+        sys.exit("check-strings-reachable: the program has no FailureCodes list, so the window's sentences for codes cannot be checked")
+    codes |= set(re.findall(r'public const string \w+\s*=\s*"([^"]+)"', declared.read_text(encoding="utf-8")))
     for path in SOURCES:
         if path.suffix != ".cs":
             continue
