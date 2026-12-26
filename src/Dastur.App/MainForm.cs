@@ -2538,11 +2538,15 @@ public sealed class MainForm : Form
         var report = new Dictionary<string, object?>();
         try
         {
-            var source = _library.List().FirstOrDefault();
+            // By id, not by position: the shelf carries whatever the checks before this one left on it, and the first
+            // card was a taught skill whose window had been closed - so the run stopped at its first step, before any
+            // check of its own ever ran. The sample is the one skill this check can be sure has a control on a machine
+            // it just installed on, and it opens the program it types into itself.
+            var source = _library.List().FirstOrDefault(sk => string.Equals(sk.Id, Dastur.Core.Library.SampleSkill.Id, StringComparison.OrdinalIgnoreCase));
             if (source is null)
             {
                 report["ok"] = false;
-                report["error"] = "there was no skill on the shelf to check";
+                report["error"] = "the shelf has no sample skill (" + Dastur.Core.Library.SampleSkill.Id + "), so there is nothing whose control this check could ask about";
             }
             else
             {
@@ -2570,7 +2574,7 @@ public sealed class MainForm : Form
                     {
                         Kind = Dastur.Core.Model.AssertionKind.ElementValue,
                         Target = step.Target,
-                        Value = "قيمة لن تكون في الحقل",
+                        Value = "a value the field will not hold",
                     });
                     _library.Save(copy);
                     Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
