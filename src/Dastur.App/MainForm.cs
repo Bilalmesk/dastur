@@ -52,6 +52,7 @@ public sealed class MainForm : Form
     /// and the only screen that can show them is one whose run has finished.
     /// </summary>
     private readonly bool _panelAfterRun;
+    private readonly bool _selfTest;
     private bool _captured;
     private bool _hotkeysReady;
     private HookRecorder? _teaching;
@@ -245,7 +246,7 @@ public sealed class MainForm : Form
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
         string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
-        string? whereTo = null)
+        string? whereTo = null, bool selfTest = false)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -286,6 +287,7 @@ public sealed class MainForm : Form
         _viewTo = viewTo;
         _liveDemo = liveDemo;
         _panelAfterRun = panelAfterRun;
+        _selfTest = selfTest;
         _positionTo = positionTo;
 
         Text = Brand.Name(_lang == "ar");
@@ -736,7 +738,14 @@ public sealed class MainForm : Form
 
     private async Task StartPageAsync()
     {
-        var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dastur", "webview");
+        // A check that starts several instances in a row must not have one of them block the next: a single WebView2
+        // profile directory belongs to one process at a time, and a second instance meeting it loads no page at all -
+        // which reads as a run that never finished. Under a self-test switch each process gets its own directory, so a
+        // leftover instance costs nothing. A person's own window keeps the one directory, because that is where their
+        // sign-ins and settings live.
+        var dataDir = _selfTest
+            ? Path.Combine(Path.GetTempPath(), "dastur-webview-selftest-" + Environment.ProcessId)
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dastur", "webview");
         Directory.CreateDirectory(dataDir);
         var environment = await CoreWebView2Environment.CreateAsync(null, dataDir);
 

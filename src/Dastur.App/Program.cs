@@ -83,6 +83,11 @@ internal static class Program
         // How long a pause ends one task while watching, for the check: a person waits ninety seconds between tasks
         // and a check cannot, and the number that decides it should be a setting rather than a special case in the code.
         var observeGap = Arg(args, "--observe-gap-ms") is { } gapText && int.TryParse(gapText, out var gapMs) ? gapMs : (int?)null;
+        // Every switch a check drives is a self-test, and a self-test gets its own WebView2 profile directory: one
+        // directory belongs to one process at a time, and a leftover instance from an earlier check would otherwise make
+        // the next window load no page at all.
+        var selfTest = args.Any(a => a.StartsWith("--self", StringComparison.Ordinal) ||
+                                     a is "--shown" or "--tray" or "--live" or "--panel-after-run" or "--capture-budget-seconds");
         var form = new MainForm(new SkillLibrary(root), captureTo, liveDemo, editTo, askTo, goal, teachTo, backgroundTo, watchTo, shownTo, viewTo, lang, trayTo,
             Arg(args, "--stub-model"), observeGap, machineLang, updateUrl, updateTo, crashOnPurpose,
             // The size a check asks for: a person's window is whatever their screen gives them, and the sizes nobody
@@ -94,7 +99,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest);
 
         if (editTo is not null)
         {
