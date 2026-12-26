@@ -3591,6 +3591,31 @@ entry now carries both.
 The fix for the first is worth keeping: the resolver offers the title of a program's first visible window, read from the list
 the engine reads, so a check cannot ask a different question about the same fact.
 
+### The seventh decision kind: a screen the app has worked out before
+
+The last kind, and the only one where the app is not looking at the screen at all: it has met this exact situation before, so
+the answer is remembered rather than searched for. The step's own target is not on the screen in this check, so the only way
+the run could find the control was the learned entry. The line it drew (`3cefadd`):
+
+`1 · الشكل · 88% عُرفت هذه الشاشة من قبل: «the field the note goes in» (تعلّمها في 2026-12-26 من «qwen2.5vl:3b»)`
+
+"This screen has been worked out before: the field the note goes in (learned on 2026-12-26 from qwen2.5vl:3b)." The certainty
+is the learned entry's own 88%, capped at 90% by the rule: an answer that was worked out once is good, and it is not as good
+as having seen the control.
+
+It went green on its first run, which is worth saying plainly because the six before it did not. The difference was that the
+key was computed the way the engine computes it - the same find, the same window list, the same screen - instead of being
+written down by hand or read from somewhere else. That was the lesson the previous kinds paid for, applied before the run
+rather than after it.
+
+### The decision layer, complete
+
+Seven kinds, and every one of them now has a sentence in the window's language, a check that drives it on the Windows runner,
+a break whose red has been read, and a line in this file. Four of them are about geometry, two about how a control is
+recognised, and one about remembering. What that means for a person: when a run does something they did not expect, the window
+can say which of the seven reasons it was, in Arabic, with the target's own names marked inside the sentence rather than
+translated.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
