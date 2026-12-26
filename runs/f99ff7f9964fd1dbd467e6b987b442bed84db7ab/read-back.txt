@@ -1,0 +1,1 @@
+passed: check-published: ci-installer-evidence holds runs/f99ff7f9964fd1dbd467e6b987b442bed84db7ab/run.json for f99ff7f9964fd1dbd467e6b987b442bed84db7ab; the root says the newest run ended as 'failed @ f99ff7f (checks/reason-no-bdi)'
