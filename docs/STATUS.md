@@ -3540,6 +3540,35 @@ the fixture reports whether the move happened, because a check that silently mov
 window that never moved. And the leg asserts that the run found the control somewhere other than the recorded place: that
 difference is what the kind means, so a run that found it exactly where the skill put it is a different kind and a red.
 
+### The fifth decision kind: the window moved and the control did not move inside it
+
+The surest of the answers that need working out, because it does not depend on anything being named: the window moved, and
+the control is still the same distance inside it. The run that drove it (`c414d3a`):
+
+`1 · الموضع · 97% «Text Editor» عند 8,51 داخل نافذتها، على 1024x768: تحرّكت النافذة ولم يتحرّك العنصر`
+
+The place in that sentence is the place inside the window, not on the screen, which is why the record carries it separately
+from the recorded place: 8,51 inside the window is the same control wherever the window has gone.
+
+The clause "داخل نافذتها" is also the thing that separates this kind from the one before it, and the leg asserts it for that
+reason rather than because the words are pretty.
+
+### The words a line carries, and the break that proved the legs could not see them
+
+The break for the fourth kind pointed the page's `screen-moved` case at the `window-moved` words: the decision was still
+screen-moved, the line was still Arabic, its marks were still the target's, and it said the window had moved and the control
+had not. The installer leg passed it. The strings sweep failed it, because pointing a case at another key leaves the right
+key reachable by nothing:
+
+`nothing in the program asks for or produces whyScreenMoved - a sentence nobody can see is a sentence somebody will believe is on screen`
+
+That is the sweep doing its job, and it is also the legs failing to do theirs: every check in a leg asked about the shape of
+the line, and none asked whether it was this kind's sentence. One reader now answers that for all five kinds, and each leg
+calls it with its own clause and the clauses of the others. The same break re-pushed against it (`ba08cdd`) fails in the leg
+that drove it:
+
+`the decision line for 'screen-moved' does not carry its own words ('حيث سجّلتها المهارة'): '1 · الموضع · 90% «Text Editor» عند 112,155 داخل نافذتها، على 1024x768: تحرّكت النافذة ولم يتحرّك العنصر'`
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
