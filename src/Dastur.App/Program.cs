@@ -250,6 +250,8 @@ internal static class Program
                       ",\"panelEnglish\":\"" + Escape(form.PanelEnglish) + "\"" +
                       ",\"stringsAudit\":\"" + Escape(form.StringsAudit) + "\"" +
                       ",\"stringsAuditProbe\":\"" + Escape(form.StringsAuditProbe) + "\"" +
+                      ",\"templateAudit\":\"" + Escape(form.TemplateAudit) + "\"" +
+                      ",\"templateAuditProbe\":\"" + Escape(form.TemplateAuditProbe) + "\"" +
                       ",\"decisionLines\":\"" + Escape(form.DecisionLines) + "\"" +
                       ",\"decisionLineSays\":\"" + Escape(form.DecisionLineSays) + "\"" +
                       ",\"panelRunSaid\":\"" + Escape(form.PanelRunSaid) + "\"" +

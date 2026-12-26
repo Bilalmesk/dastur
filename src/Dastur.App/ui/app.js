@@ -410,6 +410,51 @@ function stringsAuditProbe() {
   return caught ? "caught" : "missed";
 }
 
+// Every sentence the table builds from values, rendered with something in every place a value goes. A template that
+// names a field it was not given prints "undefined" or leaves a gap, and a gap in a sentence reads as a broken program
+// rather than as a failure explained - which is how "أقرب ما وُجد  بدرجة" reached a screen.
+function templateProblems() {
+  const table = t();
+  const problems = [];
+  for (const key of Object.keys(strings[lang])) {
+    const value = table[key];
+    if (typeof value !== "function") continue;
+    // Something in every place a value goes, whether the template takes one object or several words: it answers every
+    // property and turns into text when it is put in a sentence.
+    const arg = new Proxy({}, {
+      get: (_, prop) => (prop === Symbol.toPrimitive || prop === "toString" ? () => "X" : "X"),
+    });
+    let out = "";
+    try {
+      out = String(value(...Array(Math.max(1, value.length || 1)).fill(arg)));
+    } catch (e) {
+      problems.push(key + " threw when it was given values");
+      continue;
+    }
+    if (/\bundefined\b|\bNaN\b|\[object Object\]/.test(out)) problems.push(key + " prints a value it does not have");
+    else {
+      const bare = out.replace(/<[^>]*>/g, "");
+      if (/\s{2,}|^\s|\s$/.test(bare)) problems.push(key + " leaves a gap where a value should be");
+    }
+  }
+  return problems;
+}
+
+// The instrument proving itself, the way the string audit's probe does: one template with a hole in it is put in the
+// table and the audit has to name it. A probe that is not caught means a real one would not be either.
+function templateAuditProbe() {
+  strings[lang].aTemplateWithAHole = () => "one  two";
+  const caught = templateProblems().some((p) => p.startsWith("aTemplateWithAHole"));
+  delete strings[lang].aTemplateWithAHole;
+  return caught ? "caught" : "missed";
+}
+
+function templateAuditToken() {
+  const problems = templateProblems();
+  const built = Object.keys(strings[lang]).filter((k) => typeof strings[lang][k] === "function").length;
+  return problems.length ? `bad:${problems.join(" | ")}` : `ok:${built}`;
+}
+
 function stringsAuditToken() {
   const onlyEnglish = Object.keys(strings.en).filter((k) => !(k in strings.ar));
   const onlyArabic = Object.keys(strings.ar).filter((k) => !(k in strings.en));

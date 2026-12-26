@@ -863,6 +863,19 @@ jobs:
               throw "the English window asked its strings table for only $($Matches[1]) string(s), so an audit of that proves almost nothing"
             }
             Say "the running window asked for $($Matches[1]) string(s) and had every one of them"
+            # Every sentence the table builds from values, rendered with something in every place a value goes. A
+            # template that names a field it was not given prints "undefined" or leaves a gap, and a gap in a sentence
+            # reads as a broken program - which is how "أقرب ما وُجد  بدرجة" reached a screen in Arabic.
+            if ($liveJson.templateAuditProbe -ne "caught") {
+              throw "the template audit did not notice a sentence template with a hole put in the table on purpose ('$($liveJson.templateAuditProbe)'), so its clean reading proves nothing"
+            }
+            if ($liveJson.templateAudit -notmatch "^ok:([1-9][0-9]*)$") {
+              throw "the window's sentence templates do not all render with values in every place: '$($liveJson.templateAudit)'"
+            }
+            if ([int]$Matches[1] -lt 8) {
+              throw "the window rendered only $($Matches[1]) sentence template(s), so an audit of them proves almost nothing"
+            }
+            Say "the running window rendered $($Matches[1]) sentence template(s) with a value in every place, and a template with a hole was caught"
             Say "the running window is nothing wider than the view, and that measurement caught a 2000px element put in it on purpose"
 
             # The decision line, on an Arabic screen whose run has finished, and read before the live window below
@@ -982,6 +995,19 @@ jobs:
               throw "the Arabic window asked its strings table for only $stringsAsked string(s), so an audit of that proves almost nothing"
             }
             Say "the Arabic window asked for $stringsAsked string(s) and had every one of them, in both languages"
+            # The same template audit in the mirrored window: an Arabic sentence with a hole in it is the same defect,
+            # and the tables are separate, so a template can be whole in one language and broken in the other.
+            if ($liveArJson.templateAuditProbe -ne "caught") {
+              throw "the Arabic window's template audit did not notice a sentence template with a hole put in the table on purpose ('$($liveArJson.templateAuditProbe)'), so its clean reading proves nothing"
+            }
+            if ($liveArJson.templateAudit -notmatch "^ok:([1-9][0-9]*)$") {
+              throw "the Arabic window's sentence templates do not all render with values in every place: '$($liveArJson.templateAudit)'"
+            }
+            $templatesAr = [int]$Matches[1]
+            if ($templatesAr -lt 8) {
+              throw "the Arabic window rendered only $templatesAr sentence template(s), so an audit of them proves almost nothing"
+            }
+            Say "the Arabic window rendered $templatesAr sentence template(s) with a value in every place, and a template with a hole was caught"
 
             Say "the note and found lines under each step are Arabic too: $($liveArJson.panelEnglish), and the step lines are $($liveArJson.stepSentences)"
             # And the same two layout measurements in the mirrored window, with their probes. This is where the too-wide

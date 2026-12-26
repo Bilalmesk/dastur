@@ -5703,6 +5703,11 @@ public sealed class MainForm : Form
             // Arabic window with nothing anywhere saying so - the same fault as an option the help never names.
             StringsAuditProbe = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(stringsAuditProbe())"), 20);
             StringsAudit = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(stringsAuditToken())"), 300);
+            // Every sentence the table builds from values, rendered with something in every place a value goes: a
+            // template that names a field it was not given prints "undefined" or leaves a gap, and that gap is what
+            // reached a screen in Arabic as "أقرب ما وُجد  بدرجة".
+            TemplateAudit = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(templateAuditToken())"), 300);
+            TemplateAuditProbe = Trim(await _web.CoreWebView2.ExecuteScriptAsync("String(templateAuditProbe())"), 20);
 
             DecisionLines = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "String(document.querySelectorAll('.panel .decision .says').length)"), 10);
@@ -5900,6 +5905,10 @@ public sealed class MainForm : Form
 
     /// <summary>What the page asked its strings table for, and what it did not find: "ok:&lt;asked&gt;" or "bad:...".</summary>
     public string StringsAudit { get; private set; } = "";
+
+    /// <summary>Every sentence the table builds from values, and whether each one rendered whole.</summary>
+    public string TemplateAudit { get; private set; } = "";
+    public string TemplateAuditProbe { get; private set; } = "";
 
     /// <summary>"caught" when the audit noticed a string asked for on purpose that no table has.</summary>
     public string StringsAuditProbe { get; private set; } = "";
