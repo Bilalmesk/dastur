@@ -1,0 +1,1 @@
+check-strings-reachable: the window has no words for a decision it can be handed: the page has 1 rule-name maps, and there should be one per language
