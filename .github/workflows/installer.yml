@@ -1985,7 +1985,8 @@ jobs:
               @{ what = "a check about a program";             flag = "--selfprocess";      code = "assertion-process" },
               @{ what = "a check about a file";                flag = "--selffile";         code = "assertion-file" },
               @{ what = "a control that nearly matched";       flag = "--selfnear";         code = "control-not-matched" },
-              @{ what = "a control found where it was recorded"; flag = "--selfwhere";      code = "where-recorded" }
+              @{ what = "a control found where it was recorded"; flag = "--selfwhere";      code = "where-recorded" },
+              @{ what = "a control found by its id";            flag = "--selfbyid";        code = "by-id" }
             )
             foreach ($leg in $secondPass) {
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))
