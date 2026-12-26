@@ -1,0 +1,653 @@
+Chocolatey v2.8.0
+Installing the following packages:
+innosetup
+By installing, you accept licenses for the packages.
+InnoSetup v6.7.1 already installed.
+ Use --force to reinstall, specify a version to install, or try upgrade.
+
+Chocolatey installed 0/1 packages. 
+ See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
+
+Warnings:
+ - InnoSetup - InnoSetup v6.7.1 already installed.
+ Use --force to reinstall, specify a version to install, or try upgrade.
+Inno Setup 6 Command-Line Compiler
+Copyright (C) 1997-2026 Jordan Russell. All rights reserved.
+Portions Copyright (C) 2000-2026 Martijn Laan. All rights reserved.
+Portions Copyright (C) 2001-2004 Alex Yackimoff. All rights reserved.
+https://www.innosetup.com
+
+Compiler engine version: Inno Setup 6.7.1
+Non-commercial use only
+
+Preprocessing
+   Reading file: C:\Program Files (x86)\Inno Setup 6\ISPPBuiltins.iss
+Parsing [Setup] section, line 13
+Parsing [Setup] section, line 14
+Parsing [Setup] section, line 15
+Parsing [Setup] section, line 16
+Parsing [Setup] section, line 17
+Parsing [Setup] section, line 18
+Parsing [Setup] section, line 19
+Parsing [Setup] section, line 20
+Parsing [Setup] section, line 21
+Parsing [Setup] section, line 22
+Parsing [Setup] section, line 23
+Parsing [Setup] section, line 26
+Parsing [Setup] section, line 27
+Parsing [Setup] section, line 28
+Parsing [Setup] section, line 29
+Parsing [Setup] section, line 30
+Parsing [Setup] section, line 31
+Parsing [Setup] section, line 32
+Parsing [Setup] section, line 34
+Parsing [Setup] section, line 35
+Parsing [Setup] section, line 36
+Parsing [Setup] section, line 37
+Parsing [Setup] section, line 38
+Creating output directory: D:\a\dastur\dastur\dist
+Reading file (WizardImageFile)
+   Reading file: D:\a\dastur\dastur\installer\dastur-wizard.bmp
+Reading file (WizardSmallImageFile)
+   Reading file: D:\a\dastur\dastur\installer\dastur-wizard-small.bmp
+Preparing Setup program executable
+   Verification successful
+   Updating icons (Setup.e32)
+   Updating version info (Setup.e32)
+Determining language code pages
+Parsing [Languages] section, line 41
+   Reading file: C:\Program Files (x86)\Inno Setup 6\Default.isl
+Parsing [Languages] section, line 45
+   Reading file: C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl
+   Messages in script file
+Reading default messages from Default.isl
+Parsing [Languages] section, line 41
+   Reading file: C:\Program Files (x86)\Inno Setup 6\Default.isl
+Parsing [Languages] section, line 45
+   Reading file: C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl
+Parsing [LangOptions], [Messages], and [CustomMessages] sections
+   Messages in script file
+Reading [Code] section
+Parsing [Tasks] section, line 63
+Parsing [Tasks] section, line 67
+Parsing [Icons] section, line 74
+Parsing [Icons] section, line 75
+Parsing [Icons] section, line 76
+Parsing [Icons] section, line 77
+Parsing [UninstallDelete] section, line 98
+Parsing [Run] section, line 83
+Parsing [UninstallRun] section, line 94
+Parsing [Files] section, line 70
+Parsing [Files] section, line 71
+Creating setup files
+   Verification successful
+   Updating icons (Setup.exe)
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Accessibility.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clretwrc.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clrgc.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clrgcexp.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clrjit.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\coreclr.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\createdump.exe
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.Core.pdb
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.deps.json
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.exe
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\dastur.ico
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.pdb
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.runtimeconfig.json
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.Windows.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.Windows.pdb
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\FlaUI.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\FlaUI.UIA3.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\hostfxr.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\hostpolicy.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Interop.UIAutomationClient.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.CSharp.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.DiaSymReader.Native.amd64.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.VisualBasic.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.VisualBasic.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.VisualBasic.Forms.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.Web.WebView2.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.Web.WebView2.WinForms.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.Web.WebView2.Wpf.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.Win32.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.Win32.Registry.AccessControl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.Win32.Registry.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Microsoft.Win32.SystemEvents.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\mscordaccore.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\mscordaccore_amd64_amd64_9.0.2326.52216.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\mscordbi.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\mscorlib.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\mscorrc.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\msquic.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\netstandard.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.AppContext.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Buffers.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.CodeDom.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Collections.Concurrent.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Collections.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Collections.Immutable.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Collections.NonGeneric.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Collections.Specialized.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.ComponentModel.Annotations.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.ComponentModel.DataAnnotations.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.ComponentModel.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.ComponentModel.EventBasedAsync.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.ComponentModel.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.ComponentModel.TypeConverter.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Configuration.ConfigurationManager.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Configuration.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Console.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Data.Common.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Data.DataSetExtensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Data.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Design.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.Contracts.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.Debug.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.DiagnosticSource.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.EventLog.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.EventLog.Messages.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.FileVersionInfo.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.PerformanceCounter.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.Process.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.StackTrace.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.TextWriterTraceListener.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.Tools.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.TraceSource.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Diagnostics.Tracing.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.DirectoryServices.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Drawing.Common.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Drawing.Design.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Drawing.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Drawing.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Dynamic.Runtime.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Formats.Asn1.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Formats.Nrbf.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Formats.Tar.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Globalization.Calendars.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Globalization.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Globalization.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.Compression.Brotli.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.Compression.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.Compression.FileSystem.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.Compression.Native.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.Compression.ZipFile.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.FileSystem.AccessControl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.FileSystem.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.FileSystem.DriveInfo.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.FileSystem.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.FileSystem.Watcher.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.IsolatedStorage.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.MemoryMappedFiles.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.Packaging.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.Pipelines.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.Pipes.AccessControl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.Pipes.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.IO.UnmanagedMemoryStream.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Linq.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Linq.Expressions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Linq.Parallel.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Linq.Queryable.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Management.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Memory.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.Http.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.Http.Json.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.HttpListener.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.Mail.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.NameResolution.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.NetworkInformation.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.Ping.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.Quic.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.Requests.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.Security.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.ServicePoint.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.Sockets.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.WebClient.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.WebHeaderCollection.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.WebProxy.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.WebSockets.Client.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Net.WebSockets.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Numerics.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Numerics.Vectors.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.ObjectModel.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Private.CoreLib.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Private.DataContractSerialization.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Private.Uri.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Private.Windows.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Private.Xml.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Private.Xml.Linq.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Reflection.DispatchProxy.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Reflection.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Reflection.Emit.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Reflection.Emit.ILGeneration.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Reflection.Emit.Lightweight.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Reflection.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Reflection.Metadata.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Reflection.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Reflection.TypeExtensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Resources.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Resources.Reader.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Resources.ResourceManager.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Resources.Writer.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.CompilerServices.Unsafe.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.CompilerServices.VisualC.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.Handles.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.InteropServices.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.InteropServices.JavaScript.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.InteropServices.RuntimeInformation.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.Intrinsics.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.Loader.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.Numerics.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.Serialization.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.Serialization.Formatters.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.Serialization.Json.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.Serialization.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Runtime.Serialization.Xml.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.AccessControl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Claims.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.Algorithms.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.Cng.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.Csp.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.Encoding.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.OpenSsl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.Pkcs.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.ProtectedData.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.X509Certificates.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Cryptography.Xml.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Permissions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Principal.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.Principal.Windows.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Security.SecureString.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.ServiceModel.Web.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.ServiceProcess.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Text.Encoding.CodePages.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Text.Encoding.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Text.Encoding.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Text.Encodings.Web.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Text.Json.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Text.RegularExpressions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.AccessControl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.Channels.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.Overlapped.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.Tasks.Dataflow.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.Tasks.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.Tasks.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.Tasks.Parallel.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.Thread.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.ThreadPool.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Threading.Timer.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Transactions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Transactions.Local.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.ValueTuple.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Web.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Web.HttpUtility.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Windows.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Windows.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Windows.Forms.Design.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Windows.Forms.Design.Editors.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Windows.Forms.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Windows.Forms.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Xml.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Xml.Linq.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Xml.ReaderWriter.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Xml.Serialization.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Xml.XDocument.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Xml.XmlDocument.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Xml.XmlSerializer.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Xml.XPath.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\System.Xml.XPath.XDocument.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\WebView2Loader.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\WindowsBase.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\cs\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\cs\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\cs\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\cs\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\de\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\de\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\de\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\de\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\es\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\es\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\es\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\es\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\fr\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\fr\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\fr\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\fr\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\it\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\it\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\it\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\it\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ja\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ja\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ja\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ja\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ko\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ko\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ko\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ko\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\pl\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\pl\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\pl\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\pl\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\pt-BR\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\pt-BR\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\pt-BR\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\pt-BR\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ru\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ru\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ru\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ru\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\runtimes\win-x64\native\WebView2Loader.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\tr\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\tr\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\tr\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\tr\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ui\app.css
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ui\app.js
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\ui\index.html
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\zh-Hans\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\zh-Hans\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\zh-Hans\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\zh-Hans\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\zh-Hant\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\zh-Hant\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\zh-Hant\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\app\zh-Hant\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Accessibility.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\clretwrc.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\clrgc.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\clrgcexp.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\clrjit.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\coreclr.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\createdump.exe
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Dastur.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Dastur.Core.pdb
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\dastur.deps.json
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\dastur.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\dastur.exe
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\dastur.pdb
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\dastur.runtimeconfig.json
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Dastur.Windows.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Dastur.Windows.pdb
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\FlaUI.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\FlaUI.UIA3.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\hostfxr.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\hostpolicy.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Interop.UIAutomationClient.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Microsoft.CSharp.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Microsoft.DiaSymReader.Native.amd64.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Microsoft.VisualBasic.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Microsoft.VisualBasic.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Microsoft.VisualBasic.Forms.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Microsoft.Win32.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Microsoft.Win32.Registry.AccessControl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Microsoft.Win32.Registry.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\Microsoft.Win32.SystemEvents.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\mscordaccore.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\mscordaccore_amd64_amd64_9.0.2326.52216.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\mscordbi.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\mscorlib.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\mscorrc.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\msquic.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\netstandard.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.AppContext.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Buffers.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.CodeDom.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Collections.Concurrent.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Collections.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Collections.Immutable.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Collections.NonGeneric.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Collections.Specialized.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.ComponentModel.Annotations.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.ComponentModel.DataAnnotations.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.ComponentModel.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.ComponentModel.EventBasedAsync.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.ComponentModel.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.ComponentModel.TypeConverter.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Configuration.ConfigurationManager.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Configuration.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Console.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Data.Common.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Data.DataSetExtensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Data.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Design.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.Contracts.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.Debug.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.DiagnosticSource.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.EventLog.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.EventLog.Messages.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.FileVersionInfo.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.PerformanceCounter.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.Process.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.StackTrace.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.TextWriterTraceListener.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.Tools.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.TraceSource.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Diagnostics.Tracing.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.DirectoryServices.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Drawing.Common.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Drawing.Design.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Drawing.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Drawing.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Dynamic.Runtime.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Formats.Asn1.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Formats.Nrbf.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Formats.Tar.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Globalization.Calendars.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Globalization.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Globalization.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.Compression.Brotli.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.Compression.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.Compression.FileSystem.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.Compression.Native.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.Compression.ZipFile.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.FileSystem.AccessControl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.FileSystem.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.FileSystem.DriveInfo.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.FileSystem.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.FileSystem.Watcher.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.IsolatedStorage.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.MemoryMappedFiles.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.Packaging.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.Pipelines.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.Pipes.AccessControl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.Pipes.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.IO.UnmanagedMemoryStream.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Linq.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Linq.Expressions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Linq.Parallel.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Linq.Queryable.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Management.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Memory.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.Http.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.Http.Json.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.HttpListener.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.Mail.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.NameResolution.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.NetworkInformation.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.Ping.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.Quic.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.Requests.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.Security.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.ServicePoint.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.Sockets.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.WebClient.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.WebHeaderCollection.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.WebProxy.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.WebSockets.Client.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Net.WebSockets.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Numerics.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Numerics.Vectors.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.ObjectModel.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Private.CoreLib.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Private.DataContractSerialization.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Private.Uri.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Private.Windows.Core.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Private.Xml.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Private.Xml.Linq.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Reflection.DispatchProxy.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Reflection.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Reflection.Emit.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Reflection.Emit.ILGeneration.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Reflection.Emit.Lightweight.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Reflection.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Reflection.Metadata.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Reflection.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Reflection.TypeExtensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Resources.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Resources.Reader.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Resources.ResourceManager.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Resources.Writer.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.CompilerServices.Unsafe.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.CompilerServices.VisualC.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.Handles.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.InteropServices.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.InteropServices.JavaScript.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.InteropServices.RuntimeInformation.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.Intrinsics.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.Loader.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.Numerics.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.Serialization.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.Serialization.Formatters.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.Serialization.Json.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.Serialization.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Runtime.Serialization.Xml.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.AccessControl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Claims.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.Algorithms.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.Cng.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.Csp.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.Encoding.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.OpenSsl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.Pkcs.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.ProtectedData.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.X509Certificates.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Cryptography.Xml.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Permissions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Principal.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.Principal.Windows.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Security.SecureString.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.ServiceModel.Web.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.ServiceProcess.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Text.Encoding.CodePages.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Text.Encoding.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Text.Encoding.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Text.Encodings.Web.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Text.Json.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Text.RegularExpressions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.AccessControl.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.Channels.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.Overlapped.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.Tasks.Dataflow.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.Tasks.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.Tasks.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.Tasks.Parallel.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.Thread.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.ThreadPool.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Threading.Timer.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Transactions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Transactions.Local.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.ValueTuple.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Web.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Web.HttpUtility.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Windows.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Windows.Extensions.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Windows.Forms.Design.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Windows.Forms.Design.Editors.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Windows.Forms.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Windows.Forms.Primitives.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Xml.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Xml.Linq.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Xml.ReaderWriter.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Xml.Serialization.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Xml.XDocument.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Xml.XmlDocument.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Xml.XmlSerializer.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Xml.XPath.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\System.Xml.XPath.XDocument.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\WindowsBase.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\cs\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\cs\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\cs\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\cs\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\de\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\de\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\de\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\de\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\es\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\es\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\es\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\es\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\fr\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\fr\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\fr\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\fr\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\it\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\it\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\it\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\it\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ja\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ja\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ja\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ja\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ko\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ko\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ko\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ko\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\pl\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\pl\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\pl\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\pl\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\pt-BR\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\pt-BR\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\pt-BR\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\pt-BR\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ru\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ru\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ru\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\ru\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\tr\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\tr\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\tr\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\tr\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\zh-Hans\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\zh-Hans\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\zh-Hans\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\zh-Hans\System.Windows.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\zh-Hant\Microsoft.VisualBasic.Forms.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\zh-Hant\System.Windows.Forms.Design.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\zh-Hant\System.Windows.Forms.Primitives.resources.dll
+   Compressing: D:\a\dastur\dastur\installer\..\publish\cli\zh-Hant\System.Windows.Forms.resources.dll
+   Compressing Setup program executable
+   Updating version info (Setup.exe)
+   Updating manifest (Setup.exe)
+
+Warning: There are [UninstallRun] section entries without a RunOnceId parameter. By assigning a string to RunOnceId, you can ensure that a particular [UninstallRun] entry will only be executed once during uninstallation. See the "[UninstallRun]" topic in help file for more information.
+
+Successful compile (34.875 sec). Resulting Setup program filename is:
+D:\a\dastur\dastur\dist\Dastur-Setup-0.1.0.exe
