@@ -3569,6 +3569,28 @@ that drove it:
 
 `the decision line for 'screen-moved' does not carry its own words ('حيث سجّلتها المهارة'): '1 · الموضع · 90% «Text Editor» عند 112,155 داخل نافذتها، على 1024x768: تحرّكت النافذة ولم يتحرّك العنصر'`
 
+### The sixth decision kind: the window is right and the control is not there
+
+The only kind of these that acts on low confidence: the step's window is on screen and the control it wants is not there at
+all, so the policy says to look again rather than to give up, and the run ends failed only after that wait. The line it drew
+(`0f6ea83`):
+
+`1 · النافذة · 60% النافذة «Untitled - Notepad» على الشاشة، فالنافذة صحيحة والعنصر لم يظهر بعد`
+
+"The window "Untitled - Notepad" is on screen, so the window is right and the control has not appeared yet." That is a
+different thing to tell a person than "nothing on the screen looked like it", which is what the same failed run would have
+said without the window rule.
+
+It cost three reds, all on the check side, and the first two are the same mistake in different clothes. The fixture found the
+window's title in the automation tree while the engine asks the visible-window list, so the check and the run were asking
+different questions. The leg then asked its own report for the run's reason code, which the check had never written, so the
+assertion failed on a missing field rather than on anything the app did. The third was the second pass: a leg whose run ends
+failed is identified by its reason code, and this kind is identified by its why-kind, and those are two different words - the
+entry now carries both.
+
+The fix for the first is worth keeping: the resolver offers the title of a program's first visible window, read from the list
+the engine reads, so a check cannot ask a different question about the same fact.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
