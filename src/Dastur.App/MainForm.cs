@@ -2800,6 +2800,11 @@ public sealed class MainForm : Form
                 report["decisionWhere"] = decision?.Why?.Where ?? "";
                 report["decisionScreen"] = decision?.Why?.Screen ?? "";
                 report["decisionCount"] = record?.Decisions.Count ?? 0;
+                // Where the run actually found it. Without this the record says "the window moved" and gives no way to
+                // see by how much, which is the difference between a check that can be fixed and one that can only be
+                // guessed at.
+                var stepFound = record?.Steps.FirstOrDefault(st => st.Found is not null)?.Found;
+                report["runFoundAt"] = stepFound?.LastBounds is { } foundAt ? $"{foundAt.X},{foundAt.Y}" : "";
 
                 var forPage = 0;
                 var markup = "";
