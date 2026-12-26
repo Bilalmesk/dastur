@@ -3523,6 +3523,23 @@ second was worse and the suite caught it on main: the by-name mode and the by-id
 the by-id fixture lost its id and the run that had been found by its id stopped at the model. The by-id leg failed and said
 which rule had decided instead, which is the whole argument for having the leg.
 
+### The fourth decision kind: a control no longer where it was recorded
+
+The window moves after the skill is recorded, and the skill carries no anchor inside its window, so the place it holds
+cannot be trusted while the screen it was recorded on has not changed. The control has to be found again, and the run that
+drove it (`764f06f`) drew:
+
+`1 · الموضع · 90% «Text Editor» على 1024x768 حيث سجّلتها المهارة، وإن كانت النافذة قد تحرّكت`
+
+The skill recorded the control at 86,129 and the run found it at 126,159 - the fixture moved the window by 40,30 - and the
+sentence says the control is on the same screen where the skill recorded it while the window has moved. Its certainty is
+90%: below an exact place, above a bare name.
+
+Two things this kind needed that the others did not. The window is moved through the pattern the window itself offers, and
+the fixture reports whether the move happened, because a check that silently moved nothing would go on to assert about a
+window that never moved. And the leg asserts that the run found the control somewhere other than the recorded place: that
+difference is what the kind means, so a run that found it exactly where the skill put it is a different kind and a red.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
