@@ -2608,6 +2608,18 @@ public sealed class MainForm : Form
     /// sees, the words the table renders from the record, and what is left of the line once the target's own words are
     /// taken out. Shared by every failure kind, so each proof asserts the same things about its own sentence.
     /// </summary>
+    /// <summary>
+    /// The history for a skill, read while the app may be appending to it. On Windows a file another handle is writing
+    /// cannot be opened for reading, and the check that polls for a run is a second process by design - so a sharing
+    /// violation here is the shape of the read, not a fault in the run. It reads again on the next poll.
+    /// </summary>
+    private static IReadOnlyList<Dastur.Core.History.RunRecord> ReadHistoryQuietly(Dastur.Core.History.SkillHistory history, string id)
+    {
+        try { return history.Read(id); }
+        catch (IOException) { return new List<Dastur.Core.History.RunRecord>(); }
+        catch (UnauthorizedAccessException) { return new List<Dastur.Core.History.RunRecord>(); }
+    }
+
     private async Task<Dictionary<string, object?>> ReadReasonAsync(string skillId)
     {
         var report = new Dictionary<string, object?>();
@@ -2749,7 +2761,7 @@ public sealed class MainForm : Form
                 {
                     await Task.Delay(500);
                     waited += 500;
-                    record = history.Read(id).LastOrDefault();
+                    record = ReadHistoryQuietly(history, id).LastOrDefault();
                     if (record is not null) break;
                 }
                 report["recordWaitedMs"] = waited;
@@ -2878,7 +2890,7 @@ public sealed class MainForm : Form
                 {
                     await Task.Delay(500);
                     waited += 500;
-                    record = history.Read(id).LastOrDefault();
+                    record = ReadHistoryQuietly(history, id).LastOrDefault();
                     if (record is not null) break;
                 }
                 report["recordWaitedMs"] = waited;
@@ -3038,7 +3050,7 @@ public sealed class MainForm : Form
                     {
                         await Task.Delay(500);
                         waited += 500;
-                        record = history.Read(id).LastOrDefault();
+                        record = ReadHistoryQuietly(history, id).LastOrDefault();
                         if (record is not null) break;
                     }
                     report["recordWaitedMs"] = waited;
@@ -3146,7 +3158,7 @@ public sealed class MainForm : Form
             {
                 await Task.Delay(500);
                 waited += 500;
-                record = history.Read(id).LastOrDefault();
+                record = ReadHistoryQuietly(history, id).LastOrDefault();
                 if (record is not null) break;
             }
             report["recordWaitedMs"] = waited;
@@ -3439,7 +3451,7 @@ public sealed class MainForm : Form
             {
                 await Task.Delay(500);
                 waited += 500;
-                record = history.Read(id).LastOrDefault(r => r.TimedOut);
+                record = ReadHistoryQuietly(history, id).LastOrDefault(r => r.TimedOut);
                 if (record is not null) break;
             }
             report["recordWaitedMs"] = waited;
