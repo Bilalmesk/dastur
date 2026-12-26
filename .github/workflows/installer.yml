@@ -898,6 +898,10 @@ jobs:
             # skill, and a Notepad left in the foreground keeps the run from drawing its panel - which the leg then reports
             # as a run that never finished rather than as the mess it is.
             Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            # And no Dastur left from a leg before this one. A second instance cannot use the same WebView2 profile
+            # directory, so a lingering one makes this window load no page at all - which the leg then reports as a run
+            # that never finished. That is what happened on cd2fb0c: pageLoaded false, stateMs 2, a Notepad in front.
+            Get-Process Dastur -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
             Start-Process -FilePath $exe -ArgumentList "--selftest", $panelAr, "--panel-after-run", "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(240)
