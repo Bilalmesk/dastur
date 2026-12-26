@@ -418,7 +418,7 @@ const num = (value) => (value === null || value === undefined ? "" : `<span clas
 // own names and nothing else. The record carries the parts, never this sentence - the word for "document" is ours and
 // comes from the table, while "Text Editor" and "notepad" are the target's and stay exactly as they came.
 const at = (a) => {
-  const kind = ((t().controlType || {})[a.whereKind]) || t().controlTypeOther || "";
+  const kind = theirs("document");
   const name = a.whereName ? ` ${theirs(a.whereName)}` : "";
   const id = a.whereId ? ` ${num("#" + a.whereId)}` : "";
   const program = a.whereProcess ? t().inProgram(theirs(a.whereProcess)) : "";
