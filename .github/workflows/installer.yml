@@ -1710,6 +1710,11 @@ jobs:
               if ($windowAssertOurs -notcontains $marked) {
                 throw "the reason marks '$marked' as words that are not ours to mark (the record has: $($windowAssertOurs -join ', ')): '$($windowAssertJson.reasonHtml)'"
               }
+              # One title per mark. A joined list in one mark reads left to right as a whole, which pushes an Arabic
+              # title inside it the wrong way - the list has to arrive as a list.
+              if ($marked -match ", ") {
+                throw "the reason marks a list of window titles as one stretch, so an Arabic title inside it is pushed the wrong way: '$($windowAssertJson.reasonHtml)'"
+              }
             }
             if ($windowAssertJson.reasonIsTheTables -ne "true") {
               throw "the reason about a check that found no window is not the sentence the window's own table renders: it said '$($windowAssertJson.reasonText)' and the table renders '$($windowAssertJson.reasonExpectedText)'"

@@ -201,6 +201,13 @@ public sealed class FailureReason
     public string Wanted { get; set; } = "";
     public string Saw { get; set; } = "";
 
+    /// <summary>
+    /// The same "saw" as a list, when it is a list: the titles of the windows that were open, each one as it came. A
+    /// joined sentence would mark the whole run of them as one left-to-right stretch, so an Arabic title inside it would
+    /// be pushed the wrong way - each title is marked on its own instead.
+    /// </summary>
+    public List<string> SawList { get; set; } = new();
+
     /// <summary>What was looked at, as one English sentence. Kept for the log, never shown in a window.</summary>
     public string Where { get; set; } = "";
 
@@ -276,6 +283,9 @@ public sealed class AssertionOutcome
     public string? Wanted { get; set; }
     public string? Saw { get; set; }
     public string? Where { get; set; }
+
+    /// <summary>What was seen, as a list, when it is a list of the target's own names: the open window titles.</summary>
+    public List<string>? SawList { get; set; }
 
     /// <summary>The same place in parts: the control's kind as a token, and the target's own names.</summary>
     public string? WhereKind { get; set; }

@@ -42,6 +42,7 @@ const strings = {
     theWindow: "the window",
     thatControl: "that control",
     nothingThere: "nothing",
+    listSeparator: ", ",
     // The kinds of control the window can name. Windows calls a control by a type - Document, Edit, Button - and that
     // word is ours, not the target's: the target gave us its names, and nothing else. A type with no word here is said
     // as a generic control rather than in English, and the sweep fails when the program can send a type this lacks.
@@ -59,7 +60,7 @@ const strings = {
     "assertion-value": (a) => `the skill checked what ${at(a)} holds, and it is not what the skill says it should be: it holds ${theirs(a.saw || t().nothingThere)}, and the skill expected ${theirs(a.wanted)}`,
     "assertion-present": (a) => `the skill looked for ${at(a)} and it is not on the screen`,
     "assertion-text": (a) => `in ${at(a)} the skill looked for ${theirs(a.wanted)} and did not find it; what is there is ${theirs(a.saw || t().nothingThere)}`,
-    "assertion-window": (a) => `the skill looked for a window named ${theirs(a.wanted)}, and it is not open; the windows on the screen are ${theirs(a.saw || t().nothingThere)}`,
+    "assertion-window": (a) => `the skill looked for a window named ${theirs(a.wanted)}, and it is not open; the windows on the screen are ${theirList(a.sawList) || theirs(a.saw || t().nothingThere)}`,
     "assertion-process": (a) => `the skill checked whether ${theirs(a.wanted)} is running, and it is not`,
     "assertion-file": (a) => `the skill checked whether ${theirs(a.wanted)} is there, and it is not`,
     goneTitle: "There is no folder at this address, so Dastur did not open a library.",
@@ -243,6 +244,7 @@ const strings = {
     theWindow: "النافذة المطلوبة",
     thatControl: "ذلك العنصر",
     nothingThere: "لا شيء",
+    listSeparator: "، ",
     controlType: {
       document: "مستند", edit: "حقل", button: "زر", window: "نافذة", pane: "لوحة", menu: "قائمة",
       "menu-item": "عنصر قائمة", list: "قائمة", "list-item": "عنصر قائمة", text: "نص", "check-box": "مربّع اختيار",
@@ -257,7 +259,7 @@ const strings = {
     "assertion-value": (a) => `تحقّقت المهارة من ${at(a)}، فوجدت ${theirs(a.saw || t().nothingThere)}، وكانت تتوقّع ${theirs(a.wanted)}`,
     "assertion-present": (a) => `بحثت المهارة عن ${at(a)} فلم تجده على الشاشة`,
     "assertion-text": (a) => `في ${at(a)} بحثت المهارة عن ${theirs(a.wanted)} فلم تجده، والذي فيه ${theirs(a.saw || t().nothingThere)}`,
-    "assertion-window": (a) => `بحثت المهارة عن نافذة باسم ${theirs(a.wanted)} فلم تكن مفتوحة، والنوافذ على الشاشة ${theirs(a.saw || t().nothingThere)}`,
+    "assertion-window": (a) => `بحثت المهارة عن نافذة باسم ${theirs(a.wanted)} فلم تكن مفتوحة، والنوافذ على الشاشة ${theirList(a.sawList) || theirs(a.saw || t().nothingThere)}`,
     "assertion-process": (a) => `تحقّقت المهارة من أن ${theirs(a.wanted)} يعمل، فوجدته لا يعمل`,
     "assertion-file": (a) => `تحقّقت المهارة من وجود ${theirs(a.wanted)}، فلم تجده`,
     goneTitle: "لا يوجد مجلد في هذا العنوان، فلم يفتح دستور مكتبة.",
@@ -427,6 +429,13 @@ const num = (value) => (value === null || value === undefined ? "" : `<span clas
 // What a check looked at, said in the window's language: the table's word for the kind of control, then the target's
 // own names and nothing else. The record carries the parts, never this sentence - the word for "document" is ours and
 // comes from the table, while "Text Editor" and "notepad" are the target's and stay exactly as they came.
+// A list of the target's own names - the windows that were open - marked one at a time rather than as one long stretch.
+// Joining them first would put an Arabic title inside a left-to-right run and push it the wrong way.
+const theirList = (items) => {
+  const list = Array.isArray(items) ? items.filter((x) => x && String(x).length) : [];
+  if (!list.length) return "";
+  return list.map(theirs).join(t().listSeparator);
+};
 const at = (a) => {
   const kind = ((t().controlType || {})[a.whereKind]) || t().controlTypeOther || "";
   const name = a.whereName ? ` ${theirs(a.whereName)}` : "";

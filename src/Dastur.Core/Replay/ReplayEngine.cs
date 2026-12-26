@@ -132,6 +132,7 @@ public sealed class ReplayEngine
                 WhereName = failed.WhereName ?? "",
                 WhereId = failed.WhereId ?? "",
                 WhereProcess = failed.WhereProcess ?? "",
+                SawList = failed.SawList is null ? new() : new List<string>(failed.SawList),
             };
         }
         return Finish(skill, outcomes, assertionOutcomes, start, ctx, paused: false,

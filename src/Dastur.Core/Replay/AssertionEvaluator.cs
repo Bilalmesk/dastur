@@ -50,6 +50,7 @@ public static class AssertionEvaluator
                 WhereName = checked_.WhereName,
                 WhereId = checked_.WhereId,
                 WhereProcess = checked_.WhereProcess,
+                SawList = checked_.SawList is null ? new() : new List<string>(checked_.SawList),
             });
         }
         return results;
@@ -61,7 +62,8 @@ public static class AssertionEvaluator
     /// window can say it in its own language without a word of ours in it.
     /// </summary>
     private sealed record Checked(bool Ok, string Detail, string? Wanted, string? Saw, string? Where,
-        string WhereKind = "", string WhereName = "", string WhereId = "", string WhereProcess = "");
+        string WhereKind = "", string WhereName = "", string WhereId = "", string WhereProcess = "",
+        IReadOnlyList<string>? SawList = null);
 
     private static Checked Check(Assertion assertion, string value, IElementResolver resolver, IDesktop desktop)
     {
@@ -75,7 +77,7 @@ public static class AssertionEvaluator
                 return resolver.WindowPresent(value)
                     ? new(true, $"window \"{value}\" is on screen", value, null, "the window")
                     : new(false, $"no window matching \"{value}\"; open windows: {string.Join(", ", resolver.WindowTitles())}",
-                        value, string.Join(", ", resolver.WindowTitles()), "the window");
+                        value, string.Join(", ", resolver.WindowTitles()), "the window", SawList: resolver.WindowTitles().ToArray());
 
             case AssertionKind.ProcessRunning:
                 return desktop.ProcessRunning(value)
