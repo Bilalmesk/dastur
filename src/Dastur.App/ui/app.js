@@ -255,7 +255,7 @@ const strings = {
     "assertion-value": (a) => `تحقّقت المهارة من ${at(a)}، فوجدت ${theirs(a.saw || t().nothingThere)}، وكانت تتوقّع ${theirs(a.wanted)}`,
     "assertion-present": (a) => `بحثت المهارة عن ${at(a)} فلم تجده على الشاشة`,
     "assertion-text": (a) => `في ${at(a)} بحثت المهارة عن ${theirs(a.wanted)} فلم تجده، والذي فيه ${theirs(a.saw || t().nothingThere)}`,
-    "assertion-window": (a) => `بحثت المهارة عن نافذة باسم ${theirs(a.wanted)} فلم تكن مفتوحة، والنوافذ على الشاشة ${theirs(a.saw || t().nothingThere)}`,
+    "assertion-window": (a) => `بحثت المهارة عن نافذة باسم ${theirs(a.wanted)} فلم تكن مفتوحة (window)، والنوافذ على الشاشة ${theirs(a.saw || t().nothingThere)}`,
     goneTitle: "لا يوجد مجلد في هذا العنوان، فلم يفتح دستور مكتبة.",
     goneSub: "لم يُنشأ شيء هناك ولم يُحذف شيء. إن كانت مهاراتك في مجلد آخر، فافتح دستور بلا مجلد لتستخدم المكتبة في ملفك الشخصي، أو شغّله على المجلد الذي فيه مهاراتك.",
     noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
