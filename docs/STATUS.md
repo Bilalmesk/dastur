@@ -4141,3 +4141,34 @@ reads it by writing a skill with no checks and reading that heading back:
 
 Both were seen locally first, in headless Chrome, on the same page with the shelf empty and with one skill on it - the
 empty case and the case that must fail - before any runner was spent on them.
+
+The run of da8524f on the Windows runner (20:57Z) measured it in the installed app:
+
+```
+the shelf with nothing on it drew 0 card(s) after 1000 ms, said 'لا توجد مهارات بعد.',
+'أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.', and the first thing a person can press is
+'teach (1 pressable on the shelf)'
+a skill with nothing checked for says, under its checks heading: 'لا توجد تحقّقات على هذه المهارة بعد.'
+```
+
+### The next-run tail, on an Arabic screen
+
+The tail that says when a scheduled skill next runs was the app's English in this machine's date format - "next
+12/28/2026 09:15:00" - inside an Arabic line. It is now the window's own sentence built from the instant Windows
+reports, and until this leg the only screen that had read it was the English one: the table and the strings sweep
+prove a sentence exists, not that a window says it.
+
+The same fixture that renames a skill, gives it a key and a set of days now runs a second time in Arabic, on its own
+copy of the shelf, and reads the chip the page drew - the sentence, the tail, and the markup that carries the marks.
+It asserts the tail is one of the window's own bands (one and two without a numeral, three to ten the plural, eleven
+and up the singular), that no letter in it is Latin, and that a number in it is drawn inside its own-direction mark
+rather than as bare digits in an Arabic line.
+
+Seen locally first, on the real page in headless Chrome, at three distances and in both languages:
+
+```
+x · بعد 12 ساعة        x · بعد ساعتين        x · بعد 3 أيام        x · in 12 hours
+```
+
+Its own runner run is not published yet, so this paragraph is a description of the leg and not a measurement of the
+window. When the run lands, the line it printed goes here.

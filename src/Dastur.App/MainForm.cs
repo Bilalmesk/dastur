@@ -6084,6 +6084,10 @@ public sealed class MainForm : Form
                 report["weeklyStored"] = _library.ReadIndex().Schedules.TryGetValue(id, out var weekly) ? weekly : "";
                 report["weeklyOnCard"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "(() => { const c = document.querySelector('.card.sel .sched'); return c ? c.innerText : 'no schedule on the card'; })()"), 120);
+                // The same chip as the page draws it, marks and all: the tail that says when it next runs is the window's
+                // own sentence from the instant Windows reports, and its number has to keep its own direction.
+                report["weeklyOnCardMarkup"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const c = document.querySelector('.card.sel .sched'); return c ? c.innerHTML : 'no schedule on the card'; })()"), 400);
                 var scheduler = new WindowsScheduler();
                 var taskFacts = scheduler.Facts(id);
                 report["weeklyTaskDays"] = Dastur.Core.Schedules.TaskFacts.DaysLine(taskFacts.Days);

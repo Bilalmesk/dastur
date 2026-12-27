@@ -1189,6 +1189,55 @@ jobs:
               throw "a save left its temporary file behind: $($leftovers.Name -join ', ')"
             }
             Say "the library has been saved many times and has no temporary file left in it"
+
+            # The same chip in the Arabic window. The tail that says when it next runs used to be the app's English in this
+            # machine's date format, sitting inside an Arabic line; it is now the window's own sentence from the instant
+            # Windows reports, and no leg had read it on a screen - the table and the strings sweep only prove the sentence
+            # exists. The same fixture, in Arabic, on its own copy of the shelf.
+            Say "reading the schedule chip in the Arabic window"
+            $arEditLib = Join-Path $env:RUNNER_TEMP "edit-skills-ar"
+            Remove-Item $arEditLib -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path $arEditLib | Out-Null
+            Copy-Item -Path (Join-Path $PWD "samples\notepad-note.skill.json") -Destination (Join-Path $arEditLib "notepad-note.skill.json") -Force
+            Set-Content -Path (Join-Path $arEditLib "library.json") -Value $editIndex -Encoding UTF8
+            $env:DASTUR_LIBRARY = $arEditLib
+            $arEdit = Join-Path $env:RUNNER_TEMP "selftest-edit-ar"
+            Remove-Item "$arEdit.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfedit", $arEdit, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(180)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$arEdit.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$arEdit.json")) { throw "the app never wrote its Arabic edit report" }
+            $arEditJson = (Get-Content "$arEdit.json" -Raw) | ConvertFrom-Json
+            if (-not $arEditJson.ok) { throw "the Arabic edit check did not finish: $($arEditJson.error)" }
+            $arChip = [string]$arEditJson.weeklyOnCard
+            Say "the schedule chip in the Arabic window reads: '$arChip'"
+            if ($arChip -notmatch " · ") {
+              throw "the schedule chip carries no next-run tail at all, so the Arabic window does not say when the skill next runs: '$arChip'"
+            }
+            $arParts = $arChip -split " · ", 2
+            $arWhen = $arParts[0]
+            $arTail = $arParts[1]
+            if ($arWhen -match "[A-Za-z]") { throw "the schedule part of the chip carries Latin: '$arWhen'" }
+            if ($arTail -match "[A-Za-z]") {
+              throw "the next-run tail inside the Arabic chip is English, which is the fault this leg exists for: '$arTail'"
+            }
+            # The bands, as the table says them: one and two without a numeral, three to ten the plural, eleven and up the
+            # singular. A tail outside all of them is a sentence the window does not say.
+            if ($arTail -notmatch "^بعد (لحظات|دقيقة|دقيقتين|ساعة|ساعتين|يوم|يومين|[0-9]+ (دقيقة|دقائق|ساعة|ساعات|يوم|أيام))$") {
+              throw "the next-run tail is not one of the window's own sentences: '$arTail'"
+            }
+            # And a numeral in it keeps its own direction: the page draws it inside a mark, not as bare digits in an
+            # Arabic line, or the number is read right-to-left with the sentence.
+            $digits = [regex]::Matches($arTail, "[0-9]+")
+            foreach ($d in $digits) {
+              if ($arEditJson.weeklyOnCardMarkup -notmatch ('<span class="num ltr">' + [regex]::Escape($d.Value) + '</span>')) {
+                throw "the number $($d.Value) in the next-run tail is not marked as its own direction: '$($arEditJson.weeklyOnCardMarkup)'"
+              }
+            }
+            if ($digits.Count -eq 0) {
+              throw "the Arabic chip said '$arTail' with no number in it, so this run never read a marked number in the tail; the fixture's weekly time should be hours away"
+            }
+            Say "the Arabic chip said '$arWhen · $arTail', with the number marked"
             $env:DASTUR_LIBRARY = $skills
 
             # Ask, in the window, the way a person asks. With no model set up the answer has to be a sentence that
