@@ -3032,10 +3032,23 @@ public sealed class MainForm : Form
                 Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
                 await Task.Delay(500);
                 var name = JsonSerializer.Serialize(skill.Name);
-                await _web.CoreWebView2.ExecuteScriptAsync(
-                    "(() => { const cards = [...document.querySelectorAll('.card')];" +
-                    " const c = cards.find((x) => (x.innerText || '').includes(" + name + "));" +
-                    " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+                // The card has to be drawn before the run is asked for: the page renders the shelf from the state it was
+                // last sent, and a check that posts a run at a card that is not there gets no run at all - which then reads
+                // as an empty record rather than as the thing that went wrong.
+                var clicked = "";
+                for (var attempt = 0; attempt < 6 && clicked != "clicked"; attempt++)
+                {
+                    if (attempt > 0)
+                    {
+                        Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                        await Task.Delay(400);
+                    }
+                    clicked = JsonSerializer.Deserialize<string>(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                        " const c = cards.find((x) => (x.innerText || '').includes(" + name + "));" +
+                        " if (c) c.click(); return JSON.stringify(c ? 'clicked' : 'no card'); })()")) ?? "";
+                }
+                report["cardClicked"] = clicked;
                 await Task.Delay(600);
 
                 var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
@@ -3062,6 +3075,13 @@ public sealed class MainForm : Form
                     if (record is not null) break;
                 }
                 report["recordWaitedMs"] = waited;
+                if (record is null)
+                {
+                    // A check that reads an empty record and reports an empty decision is a check lying about what it saw.
+                    report["ok"] = false;
+                    report["error"] = "the run wrote no record at all, so nothing about it can be read (the card was '" + clicked + "')";
+                    return;
+                }
                 report["recordStatus"] = record?.Status ?? "";
                 var decision = record?.Decisions.FirstOrDefault();
                 report["decisionRule"] = decision?.Rule ?? "";
