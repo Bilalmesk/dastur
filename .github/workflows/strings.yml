@@ -33,6 +33,9 @@ jobs:
           failed=0
           python3 scripts/check-workflows.py > out/check-workflows.txt 2>&1 || failed=1
           python3 scripts/check-strings-reachable.py > out/check-strings-reachable.txt 2>&1 || failed=1
+          # The list a reader reviews before sentences ship has to be the list the window says: a stale list is a review of an
+          # app that no longer exists.
+          python3 scripts/arabic-list.py --check > out/check-arabic-list.txt 2>&1 || failed=1
           cat out/*.txt
           if [ "$failed" -eq 0 ]; then echo "conclusion=passed" >> "$GITHUB_OUTPUT"; else echo "conclusion=failed" >> "$GITHUB_OUTPUT"; fi
           exit "$failed"

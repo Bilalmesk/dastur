@@ -25,6 +25,9 @@ python3 scripts/check-workflows.py
 # The strings sweep runs before the build for the same reason it runs first on the runner: a key nothing asks for, or a
 # sentence the page asks for that no table holds, is cheaper to catch here than after a Windows job.
 python3 scripts/check-strings-reachable.py
+# The list a person reads before the sentences ship: if the table has moved and the list has not, the list is a document about
+# an app that no longer exists, and the next review reads sentences the window does not say.
+python3 scripts/arabic-list.py --check
 
 echo "land: building"
 "$dotnet_bin" build Dastur.sln -v minimal
