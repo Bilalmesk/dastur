@@ -356,3 +356,10 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
   .grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
   .panel{width:320px;flex:0 1 320px;min-width:280px}
 }
+
+/* The break for the narrow-window check: the sentence under a decision told never to wrap, only in the narrow layout.
+   At the default width the page's own layout audit would catch this, and a break that a different check catches proves
+   the other check rather than this one. */
+@media (max-width: 900px){
+  .assert li.decision .d small{white-space:nowrap}
+}
