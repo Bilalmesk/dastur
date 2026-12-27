@@ -3636,6 +3636,24 @@ box, which also carries the skill's name, so an English skill name read as words
 the waiting sentence itself. The first red was simpler: the check never waited, because it gave the step no window title and the
 policy went straight to the model.
 
+### What a failed step offers, and what it costs
+
+A step that stopped a run offers a person two things, and until now it offered them as two bare buttons: "اختر له" (pick the
+control for it) and "شغّلها بموضعها" (run it by position). The second clicks where the skill recorded the control even though the
+screen has changed, so it can touch something else entirely - the one place in the app where an unexplained button can cost a
+person real damage. It now says so, under both buttons, in one sentence (`bc3ff08`):
+
+`«اختر له» تجعل المهارة تتعلّم العنصر الذي تشير إليه. «شغّلها بموضعها» تنقر حيث سجّلتها المهارة ولو تغيّرت الشاشة، فقد تصيب غير العنصر.`
+
+"Pick for it" teaches the skill the control you point at. "Run it by position" clicks where the skill recorded it even if the
+screen has changed, so it may touch something else.
+
+It took four reds, and every one was a check asking a different question than the app answers - the pattern this file keeps
+recording. The sentence was right on its first run and the run was red anyway: the check read the record as empty because it had
+asked the page to run a skill whose card was not drawn yet; then, once the card was waited for, because the check never gave the
+step a window name, so the run failed for a different reason than the one whose buttons it was reading. The leg now asserts the
+situation before it reads a word, and the fixtures wait for the card and say plainly when no record was written.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
