@@ -1,1 +1,0 @@
-passed: check-published: ci-evidence holds runs/0d219f8b0cfbcbc7119fbbc1970009745bd35eaa/run.json for 0d219f8b0cfbcbc7119fbbc1970009745bd35eaa; the root says the newest run ended as 'passed @ 0d219f8 (main)'
