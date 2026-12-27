@@ -2310,10 +2310,17 @@ jobs:
             [void](Wait-Until { $plainTwo.HasExited } "the second plain launch to end" -TimeoutMs 20000 -PollMs 250)
             Remove-Item $marker -Force -ErrorAction SilentlyContinue
             Say "two plain launches used the same profile directory '$profileDir', and the second one found what the first one left there"
+            Say-DasturCount "the two plain launches"
 
             # One instance holds the hotkeys: a Dastur an earlier leg left running is the difference between a hotkey that
             # works and a hotkey that silently does not register, and from the outside those look the same. So the suite says
             # who it is closing before it presses a key, and fails loudly if one of them will not go.
+            # Which leg leaves a Dastur running is a question the proof can answer if it is asked after each of them.
+            function Say-DasturCount($after) {
+              $n = @(Get-Process Dastur -ErrorAction SilentlyContinue)
+              Say "Dastur processes still running after $after : $($n.Count)"
+            }
+
             function Clear-Dastur {
               $left = @(Get-Process Dastur -ErrorAction SilentlyContinue)
               if ($left.Count -gt 0) {
@@ -2401,6 +2408,7 @@ jobs:
             if (-not (Test-Path "$bg.json")) { throw "the app never wrote its background report" }
             $bgSaid = Get-Content "$bg.json" -Raw
             Say "background check said: $bgSaid"
+            Say-DasturCount "the background check"
             $bgJson = $bgSaid | ConvertFrom-Json
 
             # Pointing at a control by hand, end to end: the check presses the button on the panel, the window gets out of
@@ -2419,6 +2427,7 @@ jobs:
               throw "pressing the pick's own Use it did not rewrite the step: '$($bgJson.repairPickedSaid)'"
             }
             Say "pointing at a control by hand worked end to end: the flow started in $($bgJson.pickStartedAfterMs) ms, the read came back, and the offer was there after $($bgJson.pickProposalAfterMs) ms saying '$($bgJson.pickProposal)'"
+            Say-DasturCount "the pick flow"
             # The window the repair check pointed at is not needed now, and leaving it open would put a stray window in
             # every picture taken after this point.
             if (-not $repairTarget.HasExited) { $repairTarget.Kill() }
