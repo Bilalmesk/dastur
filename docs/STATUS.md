@@ -3868,3 +3868,21 @@ every marked name inside its box
 624 is the page inside a 640-wide window, which is the narrowest Dastur can be dragged on any screen, so this is the
 smallest window a person can ever put the app in - not a size chosen to make a check pass. The decision line is the
 longest of the seven, in Arabic, and the name inside it is Latin, isolated in its own direction.
+
+**The break, and what it took to make it a proof of this check rather than of another one.**
+
+The first break told the sentence under a decision never to wrap, everywhere. It went red - but at the page's own
+layout audit in the ordinary window, before the narrow leg ever ran: `div.assert holds words 269 px outside its box;
+li.decision holds words 269 px outside its box; small holds words 269 px outside its box`. That is a useful thing to
+know, because it means the audit catches clipped words at the full width, which is the width it runs at. It is not a
+proof of the narrow check, though: a break another check catches proves the other check.
+
+So the break clips the sentence only below the breakpoint, where the audit never runs and the narrow leg is the only
+thing looking. `checks/narrow-window` (cc2c54b) then failed on the narrow leg and on nothing before it:
+
+```
+FAILED: the sentence under the decision is clipped in a narrow window: it needs 143 px more than it has
+```
+
+The measurement beside it is the whole picture: head clipped 0, the name still inside its column, the page still 624
+wide - only the sentence is cut, which is the one thing this leg is for.
