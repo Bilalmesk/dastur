@@ -2901,6 +2901,10 @@ public sealed class MainForm : Form
             File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
         }
         catch { }
+
+        // The check closes what it opened: a self-test that leaves its window running holds the hotkeys, and the next leg's
+        // instance is then not primary - which looks exactly like a hotkey that does not work.
+        Quit();
     }
 
     private async Task ProveWhereAsync(string path, string mode = "where")
