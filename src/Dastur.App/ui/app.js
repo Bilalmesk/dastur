@@ -355,7 +355,9 @@ const strings = {
     // what a table of nominatives produces, and it reads wrong to anyone who speaks Arabic.
     firstRun: (steps, checks) =>
       `عند تشغيلها ستنفّذ ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${steps} خطوات` : `${steps} خطوة`}` +
-      ` ثم تتحقّق من ${checks === 1 ? "تحقّقاً واحداً" : checks === 2 ? "تحقّقين" : checks <= 10 ? `${checks} تحقّقات` : `${checks} تحقّقاً`}.`,
+      // After "من" the noun is genitive, so it is "تحقّق واحد" and not "تحقّقاً واحداً": the case belongs to the sentence, and the
+      // sentence is where it has to be right.
+      ` ثم تتحقّق من ${checks === 1 ? "تحقّق واحد" : checks === 2 ? "تحقّقين" : checks <= 10 ? `${checks} تحقّقات` : `${checks} تحقّقاً`}.`,
     justNow: "الآن",
     minutesAgo: (n) => (n === 1 ? "منذ دقيقة" : n === 2 ? "منذ دقيقتين" : n <= 10 ? `منذ ${n} دقائق` : `منذ ${n} دقيقة`),
     today: "اليوم",
