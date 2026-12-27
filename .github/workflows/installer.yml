@@ -2226,6 +2226,11 @@ jobs:
             if ($helpJson.recordStatus -ne "failed") {
               throw "the run this leg reads did not fail ('$($helpJson.recordStatus)'), so no failed step was on the screen to explain"
             }
+            # The step that failed has to be the one that offers these buttons, and that is the window-right situation: the
+            # window was right and the control was not there. A different failure would be a different set of buttons.
+            if ($helpJson.decisionWhyKind -ne "window-right") {
+              throw "the failed step this leg read was not the one that offers these two buttons ('$($helpJson.decisionWhyKind)'): rule '$($helpJson.decisionRule)'"
+            }
             if ([string]::IsNullOrWhiteSpace($helpJson.failedHelp)) {
               throw "the failed step offers its two buttons with nothing saying what either does"
             }

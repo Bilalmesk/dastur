@@ -2871,7 +2871,7 @@ public sealed class MainForm : Form
                 }
                 report["settledAfterMs"] = deadline - DateTime.UtcNow;
                 if (settled is null) editor = null;
-                if (settled is not null && (mode == "windowright" || mode == "waiting"))
+                if (settled is not null && (mode == "windowright" || mode == "waiting" || mode == "help"))
                 {
                     // The window the step belongs to, by the name Windows gives it, so the sentence can say which window
                     // is on screen while the control it wants is not there.
