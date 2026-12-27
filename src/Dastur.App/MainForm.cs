@@ -5351,6 +5351,9 @@ public sealed class MainForm : Form
             const string modelAnswer = "(document.getElementById('modelState')||{}).dataset.code || ''";
             const string modelMarkup = "(document.getElementById('modelState')||{}).innerHTML || ''";
             const string askMarkup = "(document.getElementById('askState')||{}).innerHTML || ''";
+            // Which refusal the answer was, when the run finished and nothing was kept: the sentence says it in the
+            // window's language, this says it in a word a check can read in any language.
+            const string askWhyExpr = "(document.getElementById('askState')||{}).dataset.why || ''";
 
             // The rail is pressed, not the app told to switch: the point is that the button a person presses opens the
             // view. (The app sends "view" messages to the page; it does not accept them, which is why asking it to
@@ -5495,6 +5498,11 @@ public sealed class MainForm : Form
                 if (code == "not-kept" || text.Contains("not kept", StringComparison.OrdinalIgnoreCase)) { saidWithModel = text; break; }
             }
             report["askWithModelSaid"] = saidWithModel;
+            // Read at the moment of that answer, not at the end of the check: the check asks again with no model set up,
+            // and the last answer's refusal is a different one. A check that reads the wrong answer's code is a check
+            // answering a different question, which is how this leg first failed.
+            report["askWithModelWhy"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askWhyExpr), 40);
+            report["askWithModelMarkup"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askMarkup), 400);
             report["askWithModelMs"] = modelClock.ElapsedMilliseconds;
             // What makes it a sentence for a person: no address, no port, no exception name.
             report["askWithModelPlain"] = saidWithModel.Length > 0

@@ -4033,3 +4033,17 @@ stub model answered every request with one word, so no run ever finished. A seco
 once. That finishes a run with no steps in it, which is a skill that cannot check itself, and the third Arabic leg reads
 what the window draws. The page now carries the refusal's own code on the answer line (`dataset.why`) as well as the
 answer's (`dataset.reason`), so a leg can say which refusal it read without reading either language.
+
+Two reds, read plainly.
+
+The Arabic panel leg's `pageLoaded:false` did not repeat: on e66c894 the same leg passed with the panel saying `تم التحقق`,
+`pageLoaded:true`, one decision line and every string it asked for. So that red was an instance that did not draw its page,
+not a sentence and not a commit - and the leg said what it saw (`foreground 'Untitled - Notepad'`, no page errors) rather
+than blaming the nearest thing.
+
+The promotion refusal leg then went red, and the fault was the assertion's: `the refusal the window showed was
+'ask-no-model'`. The check asks twice - once with the stub model that finishes the run, once after clearing the model to
+prove the no-model sentence - and it read the refusal of the *second* answer, which is `ask-no-model` by design. The
+refusal of the finished run was drawn correctly and then replaced. The check now reads the code and the sentence at the
+moment that answer lands, not at the end of the run: a check that reads a later answer's code is a check answering a
+different question.

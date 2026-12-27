@@ -1408,11 +1408,14 @@ jobs:
             if ($askDoneJson.askReason -ne "not-kept") {
               throw "a run the model finished at once came out as '$($askDoneJson.askReason)' and not 'not-kept', so the refusal was never reached"
             }
-            if ($askDoneJson.askWhy -notlike "promotion-*") {
-              throw "the refusal the window showed was '$($askDoneJson.askWhy)', and a run that finished but was not kept has to say which refusal it is: '$($askDoneJson.askStateMarkup)'"
+            # The refusal of the run the model finished, read at the moment it was drawn. The check asks again afterwards
+            # with no model set up, and that answer's refusal is a different one - reading the last one is how this
+            # assertion first failed, on a sentence that was right.
+            if ($askDoneJson.askWithModelWhy -notlike "promotion-*") {
+              throw "the refusal the window showed for the finished run was '$($askDoneJson.askWithModelWhy)', and a run that finished but was not kept has to say which refusal it is: '$($askDoneJson.askWithModelMarkup)'"
             }
-            Assert-Arabic "the refusal of a run that finished and was not kept" $askDoneJson.askStateMarkup
-            Say "in Arabic, a run that finished and was not kept said '$($askDoneJson.askStateMarkup)' ($($askDoneJson.askWhy))"
+            Assert-Arabic "the refusal of a run that finished and was not kept" $askDoneJson.askWithModelMarkup
+            Say "in Arabic, a run that finished and was not kept said '$($askDoneJson.askWithModelMarkup)' ($($askDoneJson.askWithModelWhy))"
 
             # Whether a newer Dastur exists, and whether the window says so. The release file is a plain JSON file the
             # app reads; here it is a file of this check's own, so the runner proves what the window does rather than
