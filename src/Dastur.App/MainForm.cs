@@ -254,6 +254,8 @@ public sealed class MainForm : Form
     private readonly string? _helpTo;
     private bool _shelfDone;
     private readonly string? _shelfTo;
+    private bool _freshDone;
+    private readonly string? _freshTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -266,7 +268,7 @@ public sealed class MainForm : Form
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
         string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null, string? learnedTo = null,
-        string? waitingTo = null, string? helpTo = null, string? shelfTo = null)
+        string? waitingTo = null, string? helpTo = null, string? shelfTo = null, string? freshTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -304,6 +306,7 @@ public sealed class MainForm : Form
         _waitingTo = waitingTo;
         _helpTo = helpTo;
         _shelfTo = shelfTo;
+        _freshTo = freshTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -914,6 +917,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_freshTo is not null && !_freshDone)
+                {
+                    _freshDone = true;
+                    var freshTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    freshTimer.Tick += async (_, _) =>
+                    {
+                        freshTimer.Stop();
+                        freshTimer.Dispose();
+                        await ProveFreshAsync(_freshTo);
+                    };
+                    freshTimer.Start();
                 }
 
                 if (_shelfTo is not null && !_shelfDone)
@@ -2904,6 +2920,57 @@ public sealed class MainForm : Form
 
         // The check closes what it opened: a self-test that leaves its window running holds the hotkeys, and the next leg's
         // instance is then not primary - which looks exactly like a hotkey that does not work.
+        Quit();
+    }
+
+    /// <summary>
+    /// The panel a person meets first: a skill that was just taught and has never run. It has no verdict, no decisions and
+    /// no reason, and the one thing it can say honestly is what it will do.
+    /// </summary>
+    private async Task ProveFreshAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        string? id = null;
+        try
+        {
+            id = "fresh-" + Guid.NewGuid().ToString("n")[..8];
+            var skill = new Dastur.Core.Model.Skill
+            {
+                Id = id,
+                Name = "a skill that has never run",
+                RecordedAt = DateTimeOffset.UtcNow,
+                RecordedOn = new Dastur.Core.Model.RecordedOn { Machine = "this PC", Windows = Environment.OSVersion.VersionString, ScreenWidth = 1024, ScreenHeight = 768, DpiScale = 1 },
+            };
+            skill.Steps.Add(new Dastur.Core.Model.Step { Index = 0, Kind = Dastur.Core.Model.StepKind.Launch, Text = "notepad.exe" });
+            skill.Steps.Add(new Dastur.Core.Model.Step { Index = 1, Kind = Dastur.Core.Model.StepKind.Wait, Text = "WindowPresent notepad" });
+            skill.Assertions.Add(new Dastur.Core.Model.Assertion { Kind = Dastur.Core.Model.AssertionKind.ProcessRunning, Value = "notepad" });
+            _library.Save(skill);
+            report["seededSteps"] = skill.Steps.Count;
+            report["seededAssertions"] = skill.Assertions.Count;
+
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            await Task.Delay(900);
+            var freshSaid = JsonSerializer.Deserialize<string>(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const f = document.querySelector('.panel .fresh');" +
+                " if (!f) return JSON.stringify('');" +
+                " return JSON.stringify(f.innerHTML.replace(/\\s+/g, ' ').trim()); })()")) ?? "";
+            report["freshSaid"] = Trim(freshSaid, 400);
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+        finally
+        {
+            if (id is not null) { try { _library.Delete(id); } catch { } }
+        }
+        try
+        {
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
         Quit();
     }
 

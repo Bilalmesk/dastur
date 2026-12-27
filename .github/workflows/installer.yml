@@ -2228,6 +2228,38 @@ jobs:
             if ($waitingPart -match "\s{2,}") { throw "the waiting sentence has a hole in it where a value should be: '$waitingPart'" }
             Say "while it waited, the window said '$($waitingJson.waitingBox)'"
 
+            # The panel a person meets first: a skill just taught, never run. It has no verdict and no reason, and the one thing
+            # it can say honestly is what it will do when they press Run.
+            Say "reading the panel of a skill that has never run, in the Arabic window"
+            $fresh = Join-Path $env:RUNNER_TEMP "selftest-fresh"
+            Remove-Item "$fresh.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selffresh", $fresh, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(180)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$fresh.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$fresh.json")) { throw "the app never wrote its fresh-skill report" }
+            $freshSaid = Get-Content "$fresh.json" -Raw
+            Say "the panel of a skill that has never run said: $freshSaid"
+            $freshJson = $freshSaid | ConvertFrom-Json
+            if (-not $freshJson.ok) { throw "the fresh-skill check did not finish: $($freshJson.error)" }
+            if ($freshJson.seededSteps -lt 1) { throw "the check wrote a skill with no steps, so there is nothing for the panel to explain" }
+            if ([string]::IsNullOrWhiteSpace($freshJson.freshSaid)) {
+              throw "the panel of a skill that has never run says nothing about what it will do: '$($freshJson.freshSaid)'"
+            }
+            if ($freshJson.freshSaid -match "[A-Za-z]") {
+              throw "the first-run sentence carries Latin, and it is our sentence rather than a control's name: '$($freshJson.freshSaid)'"
+            }
+            if ($freshJson.freshSaid -match "\s{2,}") { throw "the first-run sentence has a hole in it where a value should be: '$($freshJson.freshSaid)'" }
+            if (-not $freshJson.freshSaid.Contains("عند تشغيلها")) {
+              throw "the panel does not say what will happen when the skill is run: '$($freshJson.freshSaid)'"
+            }
+            if ($freshJson.seededAssertions -gt 0 -and -not $freshJson.freshSaid.Contains("تتحقّق")) {
+              throw "the panel does not say that the skill will check something, though it has $($freshJson.seededAssertions) check(s): '$($freshJson.freshSaid)'"
+            }
+            if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "the fresh-skill check's own window to close" -TimeoutMs 20000 -PollMs 250)) {
+              throw "the fresh-skill check left its window open, and only one instance can hold the hotkeys, so every leg after it is suspect"
+            }
+            Say "a skill that has never run said '$($freshJson.freshSaid)'"
+
             # What a person is told about the two things they can do when a step fails. Until now the step offered two buttons
             # and said nothing about either: one teaches the skill the control you point at, the other clicks where the skill
             # recorded it even though the screen has changed - which can touch something else entirely.
@@ -2366,6 +2398,7 @@ jobs:
               @{ what = "a window that is right and a control that is not there"; flag = "--selfwindowright"; code = "control-not-visible"; why = "window-right" },
               @{ what = "a screen worked out before"; flag = "--selflearned"; code = "learned-before" },
               @{ what = "a window that says what it is waiting for"; flag = "--selfwaiting"; code = "control-not-visible"; why = "window-right" },
+              @{ what = "the panel of a skill that has never run"; flag = "--selffresh"; code = "fresh" },
               @{ what = "a failed step that explains its two buttons"; flag = "--selfhelp"; code = "control-not-visible"; why = "window-right" },
               @{ what = "the order of the shelf"; flag = "--selfshelf"; code = "shelf" }
             )
@@ -2379,7 +2412,7 @@ jobs:
               if (-not (Test-Path "$again.json")) { throw "the second pass: $($leg.what) wrote no report at all - a leg that worked once and not twice is a leg that left something behind" }
               $againJson = (Get-Content "$again.json" -Raw) | ConvertFrom-Json
               if (-not $againJson.ok) { throw "the second pass: $($leg.what) did not finish: $($againJson.error)" }
-              $gotCode = if ($againJson.recordReasonCode) { $againJson.recordReasonCode } elseif ($againJson.decisionWhyKind) { $againJson.decisionWhyKind } elseif ($againJson.shelfOrder) { "shelf" } else { "" }
+              $gotCode = if ($againJson.recordReasonCode) { $againJson.recordReasonCode } elseif ($againJson.decisionWhyKind) { $againJson.decisionWhyKind } elseif ($againJson.shelfOrder) { "shelf" } elseif ($againJson.freshSaid) { "fresh" } else { "" }
               if ($gotCode -ne $leg.code) {
                 throw "the second pass: $($leg.what) came out as '$gotCode' and not '$($leg.code)' - the same leg on the same machine has to produce the same failure twice"
               }
