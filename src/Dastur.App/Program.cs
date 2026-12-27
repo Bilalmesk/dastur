@@ -65,6 +65,7 @@ internal static class Program
         var helpTo = Arg(args, "--selfhelp");
         var shelfTo = Arg(args, "--selfshelf");
         var freshTo = Arg(args, "--selffresh");
+        var narrowTo = Arg(args, "--selfnarrow");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -109,7 +110,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, freshTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, freshTo, narrowTo);
 
         if (editTo is not null)
         {
@@ -175,6 +176,18 @@ internal static class Program
                 form.Quit();
             };
             watchTimeout.Start();
+        }
+
+        if (narrowTo is not null)
+        {
+            var narrowTimeout = new System.Windows.Forms.Timer { Interval = 200_000 };
+            narrowTimeout.Tick += (_, _) =>
+            {
+                narrowTimeout.Stop();
+                File.WriteAllText(narrowTo + ".json", "{\"ok\":false,\"error\":\"the narrow-window check did not finish within 200 seconds\"}");
+                form.Quit();
+            };
+            narrowTimeout.Start();
         }
 
         if (freshTo is not null)

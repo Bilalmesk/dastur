@@ -2260,6 +2260,41 @@ jobs:
             }
             Say "a skill that has never run said '$($freshJson.freshSaid)'"
 
+            # The narrow window. A sentence that reads right and does not fit is still wrong, and the only way to see it without eyes on
+            # the screen is to ask the page for its geometry: the marked name inside its box, the line not clipped, nothing overflowing.
+            Say "reading the longest decision line in a narrow Arabic window, 480 wide"
+            $narrow = Join-Path $env:RUNNER_TEMP "selftest-narrow"
+            Remove-Item "$narrow.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfnarrow", $narrow, "--lang", "ar", "--size", "480x720" | Out-Null
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$narrow.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$narrow.json")) { throw "the app never wrote its narrow-window report" }
+            $narrowSaid = Get-Content "$narrow.json" -Raw
+            Say "the narrow window measured: $narrowSaid"
+            $narrowJson = $narrowSaid | ConvertFrom-Json
+            if (-not $narrowJson.ok) { throw "the narrow-window check did not finish: $($narrowJson.error)" }
+            if ($narrowJson.decisionWhyKind -ne "window-right") {
+              throw "the narrow window was not showing the long decision sentence ('$($narrowJson.decisionWhyKind)'), so it measured the wrong thing"
+            }
+            $narrowFit = $narrowJson.narrowSaid | ConvertFrom-Json
+            if (-not $narrowFit.found) { throw "the narrow window drew no decision line to measure" }
+            if ($narrowFit.width -gt 520) { throw "the window was $($narrowFit.width) wide, so this was not the narrow case" }
+            if ($narrowFit.lines -lt 1) { throw "the decision line has no lines at all: '$($narrowJson.narrowSaid)'" }
+            if ($narrowFit.clipped -gt 0) {
+              throw "the decision line is clipped in a narrow window: it needs $($narrowFit.clipped) px more than it has ('$($narrowJson.decisionMarkup)')"
+            }
+            if ($narrowFit.pageOverflow -gt 0) {
+              throw "the page overflows sideways in a narrow window by $($narrowFit.pageOverflow) px, so something is wider than the window: '$($narrowJson.narrowSaid)'"
+            }
+            if (@($narrowFit.marks).Count -lt 1) { throw "the decision line marks nothing, so there is no name to check for fit: '$($narrowJson.decisionMarkup)'" }
+            foreach ($mark in @($narrowFit.marks)) {
+              if ($mark.left -lt ($narrowFit.parent.left - 1) -or $mark.right -gt ($narrowFit.parent.right + 1)) {
+                throw "the name '$($mark.text)' sits outside the line's own box in a narrow window ($($mark.left)-$($mark.right) against $($narrowFit.parent.left)-$($narrowFit.parent.right)): '$($narrowJson.decisionMarkup)'"
+              }
+            }
+            Assert-DecisionWords $narrowJson "فالنافذة صحيحة" @("حيث سجّلتها المهارة", "داخل نافذتها", "بمعرّف الأتمتة", "بالاسم والنوع", "تماماً حيث")
+            Say "in a narrow window the line still fits: $($narrowFit.lines) line(s), nothing clipped, every marked name inside its box"
+
             # What a person is told about the two things they can do when a step fails. Until now the step offered two buttons
             # and said nothing about either: one teaches the skill the control you point at, the other clicks where the skill
             # recorded it even though the screen has changed - which can touch something else entirely.
@@ -2399,6 +2434,7 @@ jobs:
               @{ what = "a screen worked out before"; flag = "--selflearned"; code = "learned-before" },
               @{ what = "a window that says what it is waiting for"; flag = "--selfwaiting"; code = "control-not-visible"; why = "window-right" },
               @{ what = "the panel of a skill that has never run"; flag = "--selffresh"; code = "fresh" },
+              @{ what = "the longest decision line in a narrow window"; flag = "--selfnarrow"; code = "control-not-visible"; why = "window-right" },
               @{ what = "a failed step that explains its two buttons"; flag = "--selfhelp"; code = "control-not-visible"; why = "window-right" },
               @{ what = "the order of the shelf"; flag = "--selfshelf"; code = "shelf" }
             )

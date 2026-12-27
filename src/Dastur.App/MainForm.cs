@@ -256,6 +256,8 @@ public sealed class MainForm : Form
     private readonly string? _shelfTo;
     private bool _freshDone;
     private readonly string? _freshTo;
+    private bool _narrowDone;
+    private readonly string? _narrowTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -268,7 +270,8 @@ public sealed class MainForm : Form
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
         string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null, string? learnedTo = null,
-        string? waitingTo = null, string? helpTo = null, string? shelfTo = null, string? freshTo = null)
+        string? waitingTo = null, string? helpTo = null, string? shelfTo = null, string? freshTo = null,
+        string? narrowTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -307,6 +310,7 @@ public sealed class MainForm : Form
         _helpTo = helpTo;
         _shelfTo = shelfTo;
         _freshTo = freshTo;
+        _narrowTo = narrowTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -917,6 +921,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_narrowTo is not null && !_narrowDone)
+                {
+                    _narrowDone = true;
+                    var narrowTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    narrowTimer.Tick += async (_, _) =>
+                    {
+                        narrowTimer.Stop();
+                        narrowTimer.Dispose();
+                        await ProveWhereAsync(_narrowTo, mode: "narrow");
+                    };
+                    narrowTimer.Start();
                 }
 
                 if (_freshTo is not null && !_freshDone)
@@ -3030,7 +3047,7 @@ public sealed class MainForm : Form
                 }
                 report["settledAfterMs"] = deadline - DateTime.UtcNow;
                 if (settled is null) editor = null;
-                if (settled is not null && (mode == "windowright" || mode == "waiting" || mode == "help"))
+                if (settled is not null && (mode == "windowright" || mode == "waiting" || mode == "help" || mode == "narrow"))
                 {
                     // The window the step belongs to, by the name Windows gives it, so the sentence can say which window
                     // is on screen while the control it wants is not there.
@@ -3089,7 +3106,7 @@ public sealed class MainForm : Form
                 var moved = mode == "moved" || mode == "windowmoved";
                 // The sixth kind: the window is on screen and the control it wants is not there at all, so the decision is
                 // taken on low confidence and the engine looks again before it gives up.
-                var absent = mode == "windowright" || mode == "learned" || mode == "waiting" || mode == "help";
+                var absent = mode == "windowright" || mode == "learned" || mode == "waiting" || mode == "help" || mode == "narrow";
                 var waiting = mode == "waiting";
                 // The help beside the two buttons a failed step offers: the one place a person decides what to do next.
                 var help = mode == "help";
@@ -3272,6 +3289,24 @@ public sealed class MainForm : Form
                     if (markup.Length > 0) break;
                 }
                 report["cardWaitedMs"] = forPage;
+                if (mode == "narrow")
+                {
+                    // The line's own geometry, in numbers: whether the sentence stays inside its box in a narrow window, whether the
+                    // name inside it stays on the line, and whether anything overflows. A sentence that reads right and does not fit is
+                    // still wrong, and this is the only way to see it without eyes on the screen.
+                    var measured = JsonSerializer.Deserialize<string>(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(() => { const el = document.querySelector('.card.sel .decision .says') || document.querySelector('.panel .decision .says');" +
+                        " if (!el) return JSON.stringify({ found: false });" +
+                        " const box = el.getBoundingClientRect(); const par = el.parentElement.getBoundingClientRect();" +
+                        " const marks = [...el.querySelectorAll('bdi')].map((b) => { const r = b.getBoundingClientRect();" +
+                        " return { text: b.textContent || '', left: r.left, right: r.right, top: r.top, bottom: r.bottom }; });" +
+                        " return JSON.stringify({ found: true, lines: el.getClientRects().length," +
+                        " box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom }," +
+                        " parent: { left: par.left, right: par.right, top: par.top, bottom: par.bottom }," +
+                        " clipped: el.scrollWidth - el.clientWidth, pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth," +
+                        " width: window.innerWidth, marks }); })()")) ?? "";
+                    report["narrowSaid"] = Trim(measured, 800);
+                }
                 if (help)
                 {
                     var helped = JsonSerializer.Deserialize<string>(await _web.CoreWebView2.ExecuteScriptAsync(
