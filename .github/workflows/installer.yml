@@ -2388,6 +2388,11 @@ jobs:
               if ($leg.why -and $againJson.decisionWhyKind -ne $leg.why) {
                 throw "the second pass: $($leg.what) decided as '$($againJson.decisionWhyKind)' and not '$($leg.why)' - the same leg on the same machine has to decide the same way twice"
               }
+              # A fixture writes its report and then quits, and quitting takes a moment: waiting for its own window to go is what
+              # keeps one leg's dying process from being the next leg's "another Dastur holds the hotkeys".
+              if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "$($leg.what) to close its own window" -TimeoutMs 20000 -PollMs 250)) {
+                throw "the leg '$($leg.what)' left its window open, and only one instance can hold the hotkeys, so every leg after it is suspect"
+              }
               $againOutside = if ($againJson.reasonOutsideBdi) { $againJson.reasonOutsideBdi } else { $againJson.decisionMarkup -replace '<bdi[^>]*>[\s\S]*?</bdi>', '' -replace '<[^>]*>', '' }
               if ($againOutside -match "[A-Za-z]") {
                 throw "the second pass: $($leg.what) left a sentence carrying Latin that is not the target's words: '$againOutside'"
