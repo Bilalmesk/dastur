@@ -72,6 +72,9 @@ internal static class Program
         // A check that needs an empty shelf asks for one, rather than deleting the sample the app has just written for the
         // person it is pretending to be.
         var noSeed = args.Contains("--no-seed");
+        // A task typed in words that a model answers and the app keeps: the Ask view's success path, which no run on the
+        // runner has ever reached, because the stub model every leg uses answers the same way to every question.
+        var askKeptTo = Arg(args, "--selfaskkept");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -116,7 +119,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, freshTo, narrowTo, emptyTo, noSeed);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, freshTo, narrowTo, emptyTo, noSeed, askKeptTo);
 
         if (editTo is not null)
         {

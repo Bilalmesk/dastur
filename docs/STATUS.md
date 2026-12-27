@@ -4235,3 +4235,24 @@ the finished-run check reached 'the decision line is drawn' before the panel was
 ```
 
 So a give-up now names the await it stopped in, and the field itself is proved wired on a run that works.
+
+### The Ask view's success path: a task in words that becomes a skill
+
+The Ask view is the path a person takes first: type what you want, and the app works it out. Every leg that has ever
+read it used a stub model that answers the same thing to every question, so the flow always ended in a step that went
+wrong and nothing was kept. That proved the refusal, and it left the thing the view exists for unread - two attempts to
+make that stub finish a run both produced a failed run, and the leg said so rather than pretending.
+
+A second stub answers step by step instead: open Notepad, type into the field, then say the goal is reached. A check of
+its own asks the view for `put the words "hello" into the note` and then reads three things: the answer, the shelf, and
+the window's own state. It asserts that the answer is a kept skill and says so, that the skill's card is on the shelf
+under the name the window kept, that the kept skill has the model's steps and at least one check, that it says it came
+from the Ask view, and that the window offers to run what it just kept.
+
+What that proves is the wiring: a task in words becomes steps, the steps run in order, a finished run keeps its skill,
+and the skill arrives on the shelf with its checks and with the button that runs it. What it does not prove, and cannot,
+is that a real model produces good steps - the stub is the app's own idea of a good step, so a model that plans badly
+is outside what this leg can say anything about. The difference between "the flow works" and "the flow works with a
+model that might be wrong" is the difference between a demo and a product, and this leg only measures the first.
+
+Its own runner run is not published yet; the line it prints goes here when it lands.

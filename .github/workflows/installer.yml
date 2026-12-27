@@ -1433,6 +1433,104 @@ jobs:
             }
             Say "in Arabic, the window answered '$($askArJson.askStateMarkup)'"
 
+            # The Ask view's success path: a task in words that a model answers, that runs, and that the app keeps. Every
+            # leg above uses a stub that answers the same thing to every question, so the flow always ends in a step that
+            # goes wrong and nothing is kept - which proves the refusal and leaves the thing the view exists for unread.
+            # This stub answers step by step: open Notepad, type into the field, then say the goal is reached.
+            #
+            # What this proves is the wiring: a task in words becomes steps, the steps run in order, a finished run keeps
+            # its skill, and the skill arrives on the shelf with its checks. What it does not prove, and cannot, is that a
+            # real model produces good steps - the stub is the app's own idea of a good step, so a real model that plans
+            # badly is outside what this leg can say anything about.
+            Say "asking the Ask view for a task a model can actually finish, and reading the shelf after it"
+            $planPort = 18472
+            $plan = Start-Job -ScriptBlock {
+              param($port)
+              $listener = New-Object System.Net.HttpListener
+              $listener.Prefixes.Add("http://127.0.0.1:$port/")
+              $listener.Start()
+              $launched = $false
+              $typed = $false
+              while ($listener.IsListening) {
+                try { $context = $listener.GetContext() } catch { break }
+                $reader = New-Object System.IO.StreamReader($context.Request.InputStream)
+                $body = $reader.ReadToEnd()
+                if ($body -match 'Answer with one word') {
+                  $answer = if ($typed) { 'done' } else { 'no' }
+                } elseif (-not $launched) {
+                  $launched = $true
+                  $answer = '{"action":"launch","target":null,"text":null,"keys":null,"process":"notepad.exe","destructive":false,"confidence":0.9,"why":"open the note"}'
+                } elseif (-not $typed) {
+                  $answer = '{"action":"lost","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.5,"why":"no field on this screen"}'
+                  $m = [regex]::Match($body, '(\d+)\. (Edit|Document) name=')
+                  if ($m.Success) {
+                    $typed = $true
+                    $answer = '{"action":"setText","target":' + $m.Groups[1].Value + ',"text":"hello","keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"type the words into the note"}'
+                  }
+                } else {
+                  $answer = '{"action":"done","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"the words are in the note"}'
+                }
+                $json = '{"choices":[{"message":{"role":"assistant","content":' + (ConvertTo-Json $answer -Compress) + '}}]}'
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+                $context.Response.StatusCode = 200
+                $context.Response.ContentType = "application/json"
+                $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+                $context.Response.Close()
+              }
+            } -ArgumentList $planPort
+            Start-Sleep -Seconds 2
+            if ($plan.State -ne "Running") { throw "the step-by-step stub did not start: $($plan.State)" }
+            # Its own copy of the shelf, because this leg saves a model into the library it uses and every leg after it
+            # that expects no model would then be reading a different app.
+            $keptLib = Join-Path $env:RUNNER_TEMP "kept-skills"
+            Remove-Item $keptLib -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path $keptLib | Out-Null
+            Copy-Item -Path (Join-Path $PWD "samples\notepad-note.skill.json") -Destination (Join-Path $keptLib "notepad-note.skill.json") -Force
+            $env:DASTUR_LIBRARY = $keptLib
+            $kept = Join-Path $env:RUNNER_TEMP "selftest-kept"
+            Remove-Item "$kept.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $kept, "--stub-model", "http://127.0.0.1:$planPort/v1", "--goal", 'put the words "hello" into the note' | Out-Null
+            $deadline = (Get-Date).AddSeconds(420)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$kept.json")) { Start-Sleep -Seconds 2 }
+            Stop-Job $plan -ErrorAction SilentlyContinue
+            Remove-Job $plan -Force -ErrorAction SilentlyContinue
+            if (-not (Test-Path "$kept.json")) { throw "the app never wrote its kept-task report" }
+            $keptSaid = Get-Content "$kept.json" -Raw
+            Say "the kept-task check said: $keptSaid"
+            $keptJson = $keptSaid | ConvertFrom-Json
+            if (-not $keptJson.ok) { throw "the kept-task check did not finish: $($keptJson.error)" }
+            if ($keptJson.modelSavedAfterMs -lt 0) { throw "the model this check needs was never saved, so nothing was asked: $keptSaid" }
+            if ($keptJson.answerCode -ne "kept") {
+              throw "a task the model could finish was not kept: '$($keptJson.answerCode)' said '$($keptJson.answerSaid)' (why '$($keptJson.answerWhy)') after $($keptJson.answerWaitedMs) ms"
+            }
+            Say "the window answered '$($keptJson.answerSaid)' after $($keptJson.answerWaitedMs) ms"
+            if ($keptJson.answerSaid -notmatch "Kept as") { throw "the answer does not say the skill was kept: '$($keptJson.answerSaid)'" }
+            if ([string]::IsNullOrWhiteSpace($keptJson.keptName)) { throw "the kept skill has no name in the window's own state: $keptSaid" }
+            if ($keptJson.shelfCards -ne "1") {
+              throw "the shelf shows $($keptJson.shelfCards) card(s) after a kept task, so the skill was kept in a sentence and not on the shelf: '$($keptJson.shelfNames)'"
+            }
+            if ($keptJson.shelfNames -ne $keptJson.keptName) {
+              throw "the card on the shelf is '$($keptJson.shelfNames)' and the kept skill is '$($keptJson.keptName)'"
+            }
+            if ([int]$keptJson.keptSteps -lt 2) {
+              throw "the kept skill has $($keptJson.keptSteps) step(s), so the model's steps did not all arrive: '$($keptJson.stepsSaid)'"
+            }
+            if ([int]$keptJson.keptAssertions -lt 1) {
+              throw "the kept skill has no checks, so it cannot tell a good run from a bad one: '$keptSaid'"
+            }
+            if ($keptJson.runItShown -ne "true") {
+              throw "a kept skill did not offer the button that runs it, so the person is sent to the shelf to find what they just asked for: $($keptSaid)"
+            }
+            if ($keptJson.runItName -ne $keptJson.keptName) {
+              throw "the button that runs what was kept names '$($keptJson.runItName)' and the skill is '$($keptJson.keptName)'"
+            }
+            Say "the window offers to run '$($keptJson.runItName)', the skill it just kept"
+            if ($keptJson.keptOrigin -ne "asked") {
+              throw "the kept skill does not say it came from the Ask view: '$($keptJson.keptOrigin)'"
+            }
+            Say "the kept skill is '$($keptJson.keptName)' with $($keptJson.keptSteps) step(s) and $($keptJson.keptAssertions) check(s), from the Ask view"
+            $env:DASTUR_LIBRARY = $skills
+
             # Whether a newer Dastur exists, and whether the window says so. The release file is a plain JSON file the
             # app reads; here it is a file of this check's own, so the runner proves what the window does rather than
             # what GitHub happens to be serving. Four answers in one run: newer says so, the same version says nothing, a

@@ -259,11 +259,13 @@ public sealed class MainForm : Form
     private readonly string? _shelfTo;
     private bool _freshDone;
     private bool _emptyDone;
+    private bool _askKeptDone;
     private readonly string? _freshTo;
     private bool _narrowDone;
     private readonly string? _narrowTo;
     private readonly string? _emptyTo;
     private readonly bool _noSeed;
+    private readonly string? _askKeptTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -279,7 +281,8 @@ public sealed class MainForm : Form
         string? waitingTo = null, string? helpTo = null, string? shelfTo = null, string? freshTo = null,
         string? narrowTo = null,
         string? emptyTo = null,
-        bool noSeed = false)
+        bool noSeed = false,
+        string? askKeptTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -321,6 +324,7 @@ public sealed class MainForm : Form
         _narrowTo = narrowTo;
         _emptyTo = emptyTo;
         _noSeed = noSeed;
+        _askKeptTo = askKeptTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -944,6 +948,19 @@ public sealed class MainForm : Form
                         await ProveWhereAsync(_narrowTo, mode: "narrow");
                     };
                     narrowTimer.Start();
+                }
+
+                if (_askKeptTo is not null && !_askKeptDone)
+                {
+                    _askKeptDone = true;
+                    var keptTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    keptTimer.Tick += async (_, _) =>
+                    {
+                        keptTimer.Stop();
+                        keptTimer.Dispose();
+                        await ProveAskKeptAsync(_askKeptTo);
+                    };
+                    keptTimer.Start();
                 }
 
                 if (_emptyTo is not null && !_emptyDone)
@@ -3009,6 +3026,129 @@ public sealed class MainForm : Form
     /// The panel a person meets first: a skill that was just taught and has never run. It has no verdict, no decisions and
     /// no reason, and the one thing it can say honestly is what it will do.
     /// </summary>
+    /// <summary>
+    /// A task typed in words, answered by a model, run, and kept: the Ask view's success path.
+    ///
+    /// Every other leg asks the Ask view against a stub that answers the same thing to every question, so the flow always
+    /// ends in a step that goes wrong and nothing is kept. That proves the refusal and leaves the thing the view exists
+    /// for unread: that a task in words becomes steps, that the steps run in order, that a finished run keeps its skill,
+    /// and that the skill arrives on the shelf with its checks. This check asks it with a stub that answers step by step,
+    /// and reads the answer and the shelf rather than the answer alone - a kept skill is a card, not a sentence.
+    /// </summary>
+    private async Task ProveAskKeptAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        const string askAnswer = "(document.getElementById('askState')||{}).dataset.reason || ''";
+        const string askMarkup = "(document.getElementById('askState')||{}).innerHTML || ''";
+        const string askWhyExpr = "(document.getElementById('askState')||{}).dataset.why || ''";
+        try
+        {
+            report["lang"] = _lang ?? "";
+            report["stub"] = _stubModel ?? "";
+            if (string.IsNullOrWhiteSpace(_stubModel))
+            {
+                report["ok"] = false;
+                report["error"] = "this check needs a model to answer, and none was named";
+                File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+                Quit();
+                return;
+            }
+
+            // The model, typed and saved the way a person saves it.
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const u = document.getElementById('modelUrl'), n = document.getElementById('modelName');" +
+                " u.focus(); u.value = " + JsonSerializer.Serialize(_stubModel) + ";" +
+                " u.dispatchEvent(new Event('input', { bubbles: true }));" +
+                " n.value = 'stub-plan'; n.dispatchEvent(new Event('input', { bubbles: true }));" +
+                " document.getElementById('modelSave').click(); })()");
+            report["modelSavedAfterMs"] = await WaitUntil(
+                () => Task.FromResult(Dastur.Core.Store.ModelSettings.Load(_library.Root).IsConfigured), 20_000);
+
+            // The view a person opens to type a task: pressed, not told, because the box lives inside the page and a box
+            // in a hidden page cannot be typed into.
+            await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('navAsk').click()");
+            report["viewShownAfterMs"] = await WaitForPage(
+                "String((document.getElementById('askview')||{}).hidden === false)", v => v.Contains("true", StringComparison.Ordinal), 10_000);
+
+            var goal = _askGoal ?? "put the words hello into the note";
+            report["goal"] = goal;
+            await TypeIntoAskBox(goal);
+            await Task.Delay(700);
+            report["cardsBefore"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.querySelectorAll('#grid .card').length)"), 10);
+
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "document.getElementById('askGoal').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}))");
+
+            var waited = 0;
+            while (waited < 300_000)
+            {
+                await Task.Delay(500);
+                waited += 500;
+                var code = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askAnswer), 24);
+                if (code is "kept" or "not-kept")
+                {
+                    // Read at the moment the answer lands, not after anything else has happened: a later answer's code
+                    // standing in for this one is how a leg reports a proof it does not have.
+                    report["answerCode"] = code;
+                    report["answerSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(document.getElementById('askState')||{}).innerText || ''"), 300);
+                    report["answerMarkup"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askMarkup), 400);
+                    report["answerWhy"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askWhyExpr), 60);
+                    report["answerWaitedMs"] = waited;
+                    // The window's own next step after a kept skill: the button that runs what was just kept, rather
+                    // than sending the person to the shelf to find it.
+                    report["runItShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "String((document.getElementById('askRun')||{}).hidden === false)"), 10);
+                    report["runItName"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(document.getElementById('askRun')||{}).dataset.name || ''"), 120);
+                    break;
+                }
+            }
+            // What the run did, as the window drew it: the answer alone does not say the steps ran in order.
+            report["stepsSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.getElementById('askSteps')||{}).innerText || ''"), 800);
+
+            // And the shelf, which is where a kept skill actually is.
+            await Task.Delay(800);
+            report["shelfCards"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.querySelectorAll('#grid .card').length)"), 10);
+            report["shelfNames"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const cards = [...document.querySelectorAll('#grid .card')];" +
+                " return cards.map((c) => ((c.querySelector('h3')||{}).textContent || '').trim()).join(' | '); })()"), 300);
+            try
+            {
+                var state = JsonDocument.Parse(_bridge.State()).RootElement;
+                if (state.TryGetProperty("skills", out var skills) && skills.ValueKind == JsonValueKind.Array
+                    && skills.GetArrayLength() > 0)
+                {
+                    var kept = skills[0];
+                    report["keptName"] = kept.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : "";
+                    report["keptSteps"] = kept.TryGetProperty("steps", out var stepsProp) ? stepsProp.GetInt32() : -1;
+                    report["keptAssertions"] = kept.TryGetProperty("assertions", out var checksProp) ? checksProp.GetInt32() : -1;
+                    report["keptOrigin"] = kept.TryGetProperty("origin", out var originProp) ? originProp.GetString() : "";
+                    report["keptAsked"] = kept.TryGetProperty("asked", out var askedProp) ? askedProp.GetString() : "";
+                }
+            }
+            catch (Exception ex)
+            {
+                report["stateError"] = ex.Message;
+            }
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+        try
+        {
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+        Quit();
+    }
+
     /// <summary>
     /// The shelf with nothing on it. It is the first screen of a fresh install whose sample could not be written, and the
     /// screen after a person deletes their last skill, and nothing has ever read it. It reports what the page says, which
