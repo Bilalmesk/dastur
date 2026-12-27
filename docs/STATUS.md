@@ -3854,3 +3854,17 @@ the panel is where the sentence and the buttons are. At 624 the page is now 624,
 shelf keeps 248, and the decision still reads on one line with the name inside its column. At 948 nothing changed at
 all: the rail is 216 with its words, the panel is 392, and the shelf is 340 - the default layout is untouched, which is
 the point of measuring at the sizes nobody chose as well as the ones they did.
+
+The runner agreed with the arithmetic, and then with the fix. In the same leg, after the narrow layout:
+
+```
+window 624 wide · head 1 line, clipped 0 · sentence 1 line, clipped 0
+the name at 141-237, inside its column at 35-277
+page overflow: 0
+in a 624-wide window the decision still fits: its head on 1 line(s) and its sentence on 1, nothing clipped,
+every marked name inside its box
+```
+
+624 is the page inside a 640-wide window, which is the narrowest Dastur can be dragged on any screen, so this is the
+smallest window a person can ever put the app in - not a size chosen to make a check pass. The decision line is the
+longest of the seven, in Arabic, and the name inside it is Latin, isolated in its own direction.
