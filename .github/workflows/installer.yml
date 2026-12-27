@@ -108,6 +108,13 @@ jobs:
             if ($words -notmatch '[\u0600-\u06FF]') { throw "$what is not Arabic at all: '$words'" }
             $outside = [regex]::Replace($words, '<bdi[^>]*>.*?</bdi>', '')
             if ($outside -match '[A-Za-z]{2,}') { throw "$what has English in it: '$words'" }
+            # A mark has to say what it is: every bdi carries dir="ltr", and it is around Latin. A name drawn as part of
+            # the Arabic line reads as a different name, and a mark around our own Arabic words says the opposite of the
+            # truth about them.
+            foreach ($mark in [regex]::Matches($words, '<bdi[^>]*>(.*?)</bdi>')) {
+              if ($mark.Value -notmatch '^<bdi dir="ltr">') { throw "$what marks text without saying it is left to right: '$($mark.Value)'" }
+              if ($mark.Groups[1].Value -notmatch '[A-Za-z]') { throw "$what marks '$($mark.Groups[1].Value)' as left to right, and it is not Latin" }
+            }
           }
           function Assert-ArabicMarked($what, $said, $marked) {
             Assert-Arabic $what $said
