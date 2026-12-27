@@ -2311,6 +2311,20 @@ jobs:
             Remove-Item $marker -Force -ErrorAction SilentlyContinue
             Say "two plain launches used the same profile directory '$profileDir', and the second one found what the first one left there"
 
+            # One instance holds the hotkeys: a Dastur an earlier leg left running is the difference between a hotkey that
+            # works and a hotkey that silently does not register, and from the outside those look the same. So the suite says
+            # who it is closing before it presses a key, and fails loudly if one of them will not go.
+            function Clear-Dastur {
+              $left = @(Get-Process Dastur -ErrorAction SilentlyContinue)
+              if ($left.Count -gt 0) {
+                Say "closing $($left.Count) Dastur process(es) an earlier leg left running: $($left.Id -join ', ')"
+                $left | ForEach-Object { try { $_.Kill() } catch { } }
+                if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "the Dastur an earlier leg left to end" -TimeoutMs 20000 -PollMs 250)) {
+                  throw "a Dastur process from an earlier leg would not end, and only one instance can hold the hotkeys, so a key cannot be tested while it is running"
+                }
+              }
+            }
+
             # The second pass. A leg that leaves something behind passes once and fails the next thing that needs what it
             # left, so one pass is not proof that a leg is clean - the suite is green only when it runs twice on the same
             # machine. These are the legs that start the app, which are the ones that can leave a process, a profile or a
@@ -2337,6 +2351,7 @@ jobs:
               @{ what = "the order of the shelf"; flag = "--selfshelf"; code = "shelf" }
             )
             foreach ($leg in $secondPass) {
+              Clear-Dastur
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))
               Remove-Item "$again.json" -ErrorAction SilentlyContinue
               Start-Process -FilePath $exe -ArgumentList $leg.flag, $again, "--lang", "ar" | Out-Null
@@ -2375,6 +2390,7 @@ jobs:
             # does after teaching a skill, and a key that stops working when the window closes is worse than no key.
             Say "closing the window and pressing the key on the shelf"
             $env:DASTUR_LIBRARY = $skills
+            Clear-Dastur
             $bg = Join-Path $env:RUNNER_TEMP "selftest-background"
             Remove-Item "$bg.json" -ErrorAction SilentlyContinue
             Start-Process -FilePath $exe -ArgumentList "--selfbackground", $bg | Out-Null
