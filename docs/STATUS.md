@@ -4170,5 +4170,13 @@ Seen locally first, on the real page in headless Chrome, at three distances and 
 x · بعد 12 ساعة        x · بعد ساعتين        x · بعد 3 أيام        x · in 12 hours
 ```
 
-Its own runner run is not published yet, so this paragraph is a description of the leg and not a measurement of the
-window. When the run lands, the line it printed goes here.
+Its own run on the Windows runner (68f4762, 21:48Z) measured it in the installed app:
+
+```
+the schedule chip in the Arabic window reads: 'أيام الاثنين والخميس الساعة 09:15 · بعد 12 ساعة'
+the Arabic chip said 'أيام الاثنين والخميس الساعة 09:15 · بعد 12 ساعة', with the number marked
+```
+
+One thing the leg does not know: the bands are written into it, so a band added to the table without the leg being
+taught it would go red on a sentence that is right. That is the safe direction, and it is why the leg's failure message
+quotes the tail it read.
