@@ -4060,3 +4060,19 @@ of the Ask view has, and it is written here as weaker rather than counted with t
 The third leg is removed, and the second Arabic leg now asserts the refusal it really reaches - the run the model could
 not finish - reading both the sentence and the code at the moment that answer lands. A check that claims a proof it does
 not have is worse than no check.
+
+### Three sentences with a count in them that were not in the table at all
+
+The schedule under a skill ("every day at 09:00", "every 60 minutes", "every Monday and Thursday at 07:30") and the count
+of skills on the shelf were built by hand in the page, in Arabic, outside the table. That put them outside the list a
+person reads before the sentences ship and outside the marking rule: `كل ${every[1]} دقيقة` pasted its count in raw, and
+nobody could see it in `docs/ARABIC.md` because it was never an entry there.
+
+All of them are table entries now - `schedDaily`, `schedEvery`, `schedWeekly`, `schedDaysTwo`, `schedAnd`, `skillCount`,
+and a `dayNames` map so the day words come from the table rather than from a literal in the page - and the count and the
+clock time are marked with `num()`. Reading the list caught one of my own: `schedAnd` had no space before its word, so
+three days would have run together as `الاثنين، الثلاثاءوالجمعة`.
+
+The rule caught the last one itself: the weekly sentence was flagged until the local holding the regex match was renamed,
+because a local called `days` made the call site look like it was passing the sentence's own value straight through. The
+rule was right to be suspicious and the name was wrong.

@@ -142,6 +142,13 @@ const strings = {
     pressKeys: "Press the keys",
     removeKey: "Remove",
     neverOnItsOwn: "Only when you run it",
+    schedDaily: (at) => `every day at ${num(at)}`,
+    schedEvery: (n) => `every ${num(n)} minutes`,
+    schedWeekly: (days, at) => `every ${days} at ${num(at)}`,
+    schedDaysTwo: (a, b) => `${a} and ${b}`,
+    schedAnd: (name) => ` and ${name}`,
+    dayNames: { monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thursday: "Thursday", friday: "Friday", saturday: "Saturday", sunday: "Sunday" },
+    skillCount: (n) => `${num(n)} ${n === 1 ? "skill" : "skills"}`,
     dailyAt: "Every day",
     everyMinutes: "Every so often",
     onDays: "On certain days",
@@ -356,6 +363,13 @@ const strings = {
     pressKeys: "اضغط المفاتيح",
     removeKey: "أزِل",
     neverOnItsOwn: "عند تشغيلها فقط",
+    schedDaily: (at) => `كل يوم الساعة ${num(at)}`,
+    schedEvery: (n) => `كل ${num(n)} دقيقة`,
+    schedWeekly: (days, at) => `أيام ${days} الساعة ${num(at)}`,
+    schedDaysTwo: (a, b) => `${a} و${b}`,
+    schedAnd: (name) => ` و${name}`,
+    dayNames: { monday: "الاثنين", tuesday: "الثلاثاء", wednesday: "الأربعاء", thursday: "الخميس", friday: "الجمعة", saturday: "السبت", sunday: "الأحد" },
+    skillCount: (n) => (n === 1 ? "مهارة واحدة" : n === 2 ? "مهارتان" : n <= 10 ? `${num(n)} مهارات` : `${num(n)} مهارة`),
     dailyAt: "كل يوم",
     everyMinutes: "كل فترة",
     onDays: "في أيام معينة",
@@ -851,22 +865,22 @@ function scheduleText(skill) {
   if (!skill.schedule) return t().neverOnItsOwn;
   const at = /every day at (\d{2}:\d{2})/.exec(skill.schedule);
   const every = /every (\d+) minutes/.exec(skill.schedule);
-  const days = /every (.+?) at (\d{2}:\d{2})/.exec(skill.schedule);
-  if (lang === "ar") {
-    if (at) return `كل يوم الساعة ${at[1]}`;
-    if (every) return `كل ${every[1]} دقيقة`;
-    // The days come out of the app in English ("Monday and Thursday"), so the Arabic is built from the day tokens
-    // rather than from that sentence: a window that switches language halfway through a sentence is worse than a button
-    // left in English.
-    if (days) {
-      const ar = { monday: "الاثنين", tuesday: "الثلاثاء", wednesday: "الأربعاء", thursday: "الخميس",
-        friday: "الجمعة", saturday: "السبت", sunday: "الأحد" };
-      const names = days[1].toLowerCase().split(/,\s*| and /).map((d) => ar[d] || d);
-      const said = names.length === 1 ? names[0]
-        : names.length === 2 ? `${names[0]} و${names[1]}`
-          : names.slice(0, -1).join("، ") + " و" + names[names.length - 1];
-      return `أيام ${said} الساعة ${days[2]}`;
-    }
+  // Named "weekly" rather than "days": the table's own sentence has a parameter called days, and a local with the same
+  // name makes a call site look like it is passing the sentence's own value straight through.
+  const weekly = /every (.+?) at (\d{2}:\d{2})/.exec(skill.schedule);
+  // Said from the table, in the window's language, with the count and the clock time marked as their own direction.
+  // These three sentences used to be built here in Arabic, by hand, which is how a sentence with a count inside it came
+  // to live outside the table, where nobody could read it in the list and no rule could see it.
+  if (at) return t().schedDaily(at[1]);
+  if (every) return t().schedEvery(every[1]);
+  if (weekly) {
+    // The days come out of the app in English ("Monday and Thursday"), so they are said again from the day tokens rather
+    // than from that sentence: a window that switches language halfway through is worse than a button left in English.
+    const names = weekly[1].toLowerCase().split(/,\s*| and /).map((d) => (t().dayNames || {})[d] || d);
+    const said = names.length === 1 ? names[0]
+      : names.length === 2 ? t().schedDaysTwo(names[0], names[1])
+        : names.slice(0, -1).join(t().listSeparator || ", ") + t().schedAnd(names[names.length - 1]);
+    return t().schedWeekly(esc(said), weekly[2]);
   }
   return skill.schedule;
 }
@@ -1486,9 +1500,9 @@ function renderShelf() {
   // What he has, not where it lives: the folder is one press away, behind "Open the folder".
   const n = state.skills.length;
   // Arabic counts in bands, and one and two are said without a numeral: "مهارة واحدة", not "1 مهارة واحدة".
-  sub.textContent = lang === "en"
-    ? `${n} ${n === 1 ? "skill" : "skills"}`
-    : n === 1 ? "مهارة واحدة" : n === 2 ? "مهارتان" : n <= 10 ? `${n} مهارات` : `${n} مهارة`;
+  // The count of skills, said from the table like every other sentence with a number in it: built here it was outside
+  // the list a person reads and outside the rule that marks values, and it was the only sentence on the shelf that was.
+  sub.innerHTML = t().skillCount(n);
   const needle = (document.getElementById("find").value || "").trim().toLowerCase();
   // What the skill does, not only what it is called: a person looking for the one that saves their note types "save"
   // and expects to find it even when the skill is called something else.
