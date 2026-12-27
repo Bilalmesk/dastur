@@ -4047,3 +4047,16 @@ prove the no-model sentence - and it read the refusal of the *second* answer, wh
 refusal of the finished run was drawn correctly and then replaced. The check now reads the code and the sentence at the
 moment that answer lands, not at the end of the run: a check that reads a later answer's code is a check answering a
 different question.
+
+**The promotion refusal is not proved by a window, and the third leg is gone rather than left claiming it.**
+
+Two attempts to reach it with a stub model: the first answered `done` at once and the window said `ask-failed`, because a
+run with no steps in it is a run that failed; the second answered one harmless `wait` and then `done`, and the window said
+`ask-failed` again. A stub cannot drive a run the engine will call finished, and I am not spending more runs guessing at
+what it would take. So: the three promotion sentences are proved by three engine tests and by the strings sweep, which
+fails if the program sends a code the tables do not hold - not by a person's window. That is a weaker proof than the rest
+of the Ask view has, and it is written here as weaker rather than counted with the others.
+
+The third leg is removed, and the second Arabic leg now asserts the refusal it really reaches - the run the model could
+not finish - reading both the sentence and the code at the moment that answer lands. A check that claims a proof it does
+not have is worse than no check.
