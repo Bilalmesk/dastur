@@ -5367,7 +5367,9 @@ public sealed class MainForm : Form
             // example as though it were an error, which reads as "the words you typed were wrong" when there were none.
             await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('askGo').click()");
             // The code first, because it is the same in either language: the box was answered about being empty.
-            report["emptyBoxCode"] = await WaitForPage(askAnswer, v => v.Contains("empty", StringComparison.Ordinal), 5_000);
+            // Waited for, then read: WaitForPage answers with how long the wait took, not with what it found.
+            report["emptyBoxWaitedMs"] = await WaitForPage(askAnswer, v => v.Contains("empty", StringComparison.Ordinal), 5_000);
+            report["emptyBoxCode"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askAnswer), 24);
             report["emptyBoxSaid"] = await WaitForPage(
                 "(document.getElementById('askState')||{}).innerText || ''", v => v.Trim().Length > 5, 5_000);
             report["emptyBoxMarkup"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askMarkup), 300);

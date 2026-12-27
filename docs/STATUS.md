@@ -3921,3 +3921,9 @@ in that leg matches an English word, which is the point: the check reads codes a
 
 Still English in an Arabic window, and next: the three reasons a finished run is not kept (`PromotionResult.Reason`), which
 name the problems the replay would have had. They need codes the same way these did.
+
+The Arabic leg's first run went red on the English leg, before the Arabic one ever started, and the fault was the check's:
+`pressing Do it with an empty box was answered as '0'`. `WaitForPage` answers with how long the wait took, not with what
+it found - the existing readers beside it already read the value a second time for that reason - so the code was read
+into the report as a number of milliseconds. The wait and the read are two calls now, and the wait's own number is kept
+under a name that says it is one.
