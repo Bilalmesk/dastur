@@ -237,7 +237,7 @@ const strings = {
     assertionsTitle: "التحقّقات",
     historyTitle: "آخر التشغيلات",
     whyTitle: "لماذا اختار ذلك",
-    learnedTitle: "تعلّمها على هذه الشاشة",
+    learnedTitle: "ما عُرف على هذه الشاشة",
     noDecisions: "لا تشغيل بعد، فلم يُقرَّر شيء.",
     "no-identity":
       "لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.",
@@ -247,7 +247,7 @@ const strings = {
     ceiling: "أُنهي التشغيل لأنه توقّف عن الاستجابة: خطوة لم تُكمل عملها. الخطوات أدناه تُبيّن أين توقّف.",
     "control-not-visible": (a) => `${theirs(a.window || t().theWindow)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية، ولم يكن على الشاشة ما يشبهه.`,
     "control-not-matched": (a) => `${theirs(a.window || t().theWindow)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية. أقرب ما وُجد ${at({ whereKind: a.nearestKind, whereName: a.nearestName, whereId: a.nearestId, whereProcess: a.nearestProcess })}، ولم يبلغ من التشابه إلا ${num(a.nearestScore)} من ${num(a.neededScore)} لازمة.`,
-    "save-failed": "لم تُحفظ التسمية. تعذّرت الكتابة في المجلد الذي فيه مكتبتك: قد يكون مفتوحًا في برنامج آخر، أو للقراءة فقط، أو ممتلئًا.",
+    "save-failed": "لم يُحفظ ذلك. تعذّرت الكتابة في المجلد الذي فيه مكتبتك: قد يكون مفتوحًا في برنامج آخر، أو للقراءة فقط، أو ممتلئًا.",
     theWindow: "النافذة المطلوبة",
     thatControl: "ذلك العنصر",
     nothingThere: "لا شيء",

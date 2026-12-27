@@ -168,13 +168,13 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **failed** — فشل  ·  Failed
 - **never** — لم تُشغَّل بعد  ·  Not run yet
 - **historyTitle** — آخر التشغيلات  ·  Last runs
-- **learnedTitle** — تعلّمها على هذه الشاشة  ·  Learned on this screen
+- **learnedTitle** — ما عُرف على هذه الشاشة  ·  Learned on this screen
 - **noDecisions** — لا تشغيل بعد، فلم يُقرَّر شيء.  ·  No run yet, so nothing has been decided.
 - **"no-identity"** — لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.  ·  This control tells Windows nothing about itself, so it cannot be found by name: it can only be replayed where it was recorded.
 - **"target has no automation id, name or class; replay needs coordinates for this step"** — لا يعطي هذا العنصر ويندوز أي وصف يُهتدى به، فلا يمكن إيجاده بالاسم: لا سبيل إلى تشغيله إلا في موضعه الذي سُجّل فيه.  ·  This control tells Windows nothing about itself, so it cannot be found by name: it can only be replayed where it was recorded.
 - **"nothing-recorded"** — لم يُسجَّل شيء. نفّذ المهمة مرة واحدة في النافذة التي تعمل عليها، ثم أوقف التسجيل.  ·  Nothing was recorded. Do the task once in the window you are working in, then stop the lesson.
 - **ceiling** — أُنهي التشغيل لأنه توقّف عن الاستجابة: خطوة لم تُكمل عملها. الخطوات أدناه تُبيّن أين توقّف.  ·  The run was ended because it stopped responding: a step never came back. The steps below show where it was.
-- **"save-failed"** — لم تُحفظ التسمية. تعذّرت الكتابة في المجلد الذي فيه مكتبتك: قد يكون مفتوحًا في برنامج آخر، أو للقراءة فقط، أو ممتلئًا.  ·  That could not be saved. The folder your library is in could not be written to - it may be open in another program, read-only, or full.
+- **"save-failed"** — لم يُحفظ ذلك. تعذّرت الكتابة في المجلد الذي فيه مكتبتك: قد يكون مفتوحًا في برنامج آخر، أو للقراءة فقط، أو ممتلئًا.  ·  That could not be saved. The folder your library is in could not be written to - it may be open in another program, read-only, or full.
 - **theWindow** — النافذة المطلوبة  ·  the window
 - **thatControl** — ذلك العنصر  ·  that control
 - **nothingThere** — لا شيء  ·  nothing
