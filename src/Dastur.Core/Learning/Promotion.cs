@@ -12,6 +12,18 @@ public sealed class PromotionResult
 {
     public Skill? Skill { get; init; }
     public string Reason { get; init; } = "";
+    /// <summary>
+    /// Why nothing was kept, as a token the window's own table has a sentence for: promotion-unfinished,
+    /// promotion-nothing-replayed, promotion-cannot-check. The sentence above stays as the record of what this layer
+    /// said and as the fallback for a window whose table has no word for the code, so an Arabic window does not print
+    /// this layer's English at a person.
+    /// </summary>
+    public string ReasonCode { get; init; } = "";
+    /// <summary>
+    /// What the skill was missing, in this layer's own words. They are the run's account of itself rather than a
+    /// sentence the window wrote, so they are shown beside the sentence and not inside it.
+    /// </summary>
+    public IReadOnlyList<string> Problems { get; init; } = Array.Empty<string>();
     public bool Promoted => Skill is not null;
 }
 
@@ -29,10 +41,18 @@ public static class SkillPromoter
     public static PromotionResult Promote(AskResult result, string goal, SkillLibrary library, string? name = null)
     {
         if (result.Status != AskStatus.Done)
-            return new PromotionResult { Reason = $"the run did not finish ({result.Status}), so nothing was kept" };
+            return new PromotionResult
+            {
+                ReasonCode = "promotion-unfinished",
+                Reason = $"the run did not finish ({result.Status}), so nothing was kept",
+            };
 
         if (result.Recording is null)
-            return new PromotionResult { Reason = "the run finished but kept no record of what it did, so there is nothing to replay" };
+            return new PromotionResult
+            {
+                ReasonCode = "promotion-nothing-replayed",
+                Reason = "the run finished but kept no record of what it did, so there is nothing to replay",
+            };
 
         var skill = new SkillCompiler().Compile(result.Recording, new CompileOptions
         {
@@ -44,7 +64,12 @@ public static class SkillPromoter
 
         var problems = SkillStore.Validate(skill);
         if (problems.Count > 0)
-            return new PromotionResult { Reason = "what it did cannot check itself, so it was not kept: " + string.Join("; ", problems) };
+            return new PromotionResult
+            {
+                ReasonCode = "promotion-cannot-check",
+                Problems = problems,
+                Reason = "what it did cannot check itself, so it was not kept: " + string.Join("; ", problems),
+            };
 
         library.Save(skill);
         return new PromotionResult { Skill = skill, Reason = $"kept as \"{skill.Name}\" ({skill.Id})" };

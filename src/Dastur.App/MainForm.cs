@@ -2187,6 +2187,10 @@ public sealed class MainForm : Form
                         name = promotion.Skill?.Name ?? "",
                         steps = promotion.Skill?.Steps.Count ?? 0,
                         reason = promotion.Promoted ? "" : promotion.Reason,
+                        // Why it was not kept, as a token the window has a sentence for, and the skill's own faults
+                        // beside it: the sentence is ours, the faults are the run's account of itself.
+                        reasonCode = promotion.Promoted ? "" : promotion.ReasonCode,
+                        problems = promotion.Problems,
                         evidence = result.Evidence ?? "",
                         stepEvidence = result.Steps.Select(st => new
                         {

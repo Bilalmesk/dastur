@@ -4000,3 +4000,30 @@ Green on eb51273, with the reader fixed and nothing else changed: the Arabic leg
 checks all passed, `read 57 Arabic sentence(s) that carry a value, and 0 paste one in unmarked` among them. The commit
 after it (51b3695) is the STATUS paragraph itself, which touches no path the installer job filters on, so it has no run of
 its own - a quiet main is not a green main, and this is the case where that is the right answer rather than a worry.
+
+### The three reasons a finished run is not kept
+
+The last English a person reading Arabic meets in the Ask view is the app's own account of a run that was not kept:
+`the run did not finish (Lost), so nothing was kept`, `the run finished but kept no record of what it did`, and
+`what it did cannot check itself: ...`. They were sentences built in the engine and printed straight into the window.
+
+Each now carries a code - `promotion-unfinished`, `promotion-nothing-replayed`, `promotion-cannot-check` - and the window
+says them from its own table:
+
+```
+لم تُحفظ: لم يكتمل التشغيل.
+لم تُحفظ: اكتمل التشغيل لكنه لم يحفظ سجلاً لما فعله.
+لم تُحفظ: ما فعله لا يستطيع أن يتحقّق من نفسه.
+```
+
+The faults behind the third - the skill's own missing assertions - are sent beside the sentence rather than inside it,
+because they are the run's account of itself and not words the window wrote. The engine's English stays as the record and
+as the fallback for a code the table does not know.
+
+What proves this, and what does not: the three codes are held by three engine tests (one of them new, for the run that
+finished with nothing to replay) and by the strings sweep, which fails if a code the program sends has no table word - it
+now reads 23 codes, 0 unknown. The line that draws them is the same line the Arabic leg already reads for the `ask-*`
+codes, through the same `dataset.reason` and the same table lookup. What no run has driven is a promotion refusal in an
+Arabic window end to end, because the ask leg's stub model answers every request with one word and never finishes a run
+that could be promoted. That is the next thing to arrange, and until it exists this is proved by tests and by the sweep,
+not by a person's window.

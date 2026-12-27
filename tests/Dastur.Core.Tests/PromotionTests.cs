@@ -74,6 +74,9 @@ public class PromotionTests : IDisposable
 
         Assert.False(promotion.Promoted);
         Assert.Contains("did not finish", promotion.Reason);
+        // The token the window says it with: an Arabic window has a sentence for this code, and printing this layer's
+        // English at a person reading Arabic is the fault the codes exist to stop.
+        Assert.Equal("promotion-unfinished", promotion.ReasonCode);
         Assert.Empty(library.List());
     }
 
@@ -86,6 +89,20 @@ public class PromotionTests : IDisposable
         var promotion = SkillPromoter.Promote(waiting, Goal, library);
 
         Assert.False(promotion.Promoted);
+        Assert.Empty(library.List());
+    }
+
+    [Fact]
+    public void A_run_with_nothing_to_replay_is_refused_with_its_own_code()
+    {
+        var library = Library();
+
+        // A run that finished and recorded nothing: there is nothing to turn into a skill, and the window says which
+        // of the reasons this is rather than printing the engine's English.
+        var promotion = SkillPromoter.Promote(new AskResult { Status = AskStatus.Done, Recording = null }, Goal, library);
+
+        Assert.False(promotion.Promoted);
+        Assert.Equal("promotion-nothing-replayed", promotion.ReasonCode);
         Assert.Empty(library.List());
     }
 
@@ -107,6 +124,10 @@ public class PromotionTests : IDisposable
 
         Assert.False(promotion.Promoted);
         Assert.Contains("cannot check itself", promotion.Reason);
+        Assert.Equal("promotion-cannot-check", promotion.ReasonCode);
+        // The faults themselves are kept apart from the sentence: they are the run's account of what it did, and the
+        // window shows them beside its own sentence rather than inside it.
+        Assert.NotEmpty(promotion.Problems);
         Assert.Empty(library.List());
     }
 
