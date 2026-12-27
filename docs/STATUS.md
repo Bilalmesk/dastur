@@ -4076,3 +4076,17 @@ three days would have run together as `الاثنين، الثلاثاءوالج
 The rule caught the last one itself: the weekly sentence was flagged until the local holding the regex match was renamed,
 because a local called `days` made the call site look like it was passing the sentence's own value straight through. The
 rule was right to be suspicious and the name was wrong.
+
+The run went red on the page's own layout audit, and this time the app was wrong: `div.sets holds words 150 px outside its
+box`. The schedule chip was still drawing its sentence with `esc()`, which was right when the sentence was plain text and
+wrong the moment it carried a marked number: the mark was printed as text, `<span class="num ltr">` and all, and the chip
+grew 150 px wider than the column it sits in. The chip draws markup now, the app's own tail ("in 3 hours") is escaped where
+it is added, and the rendered chip reads:
+
+```
+أيام الاثنين، الأربعاء والجمعة الساعة 18:15 · in 3 hours
+كل يوم الساعة 09:00        كل 60 دقيقة        عند تشغيلها فقط
+```
+
+That tail is the next leak of the same kind: "in 3 hours" is the app's own English, sitting inside an Arabic line. It needs
+a code and a sentence like the others.

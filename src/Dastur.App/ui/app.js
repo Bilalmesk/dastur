@@ -990,8 +990,11 @@ function panel(skill) {
   const keyText = skill.hotkey
     ? chord(skill.hotkey) + (skill.hotkeyProblem ? " · " + t().taken : "")
     : t().setKey;
+  // The schedule is a sentence with a count and a clock time in it, and those are marked, so this is markup: the chip
+  // draws it as markup below. What the app itself wrote ("in 3 hours") is escaped where it is added, because that part
+  // is the app's words and not the table's.
   const whenText = skill.schedule
-    ? scheduleText(skill) + (skill.scheduleNext ? " · " + skill.scheduleNext : "")
+    ? scheduleText(skill) + (skill.scheduleNext ? " · " + esc(skill.scheduleNext) : "")
     : t().neverOnItsOwn;
   const sets = `<div class="sets">
       <div class="set"><span class="lab">${esc(t().keyLabel)}</span>
@@ -999,7 +1002,7 @@ function panel(skill) {
         ${skill.hotkey ? `<button class="btn quiet" id="clearKey">${esc(t().removeKey)}</button>` : ""}
       </div>
       <div class="set"><span class="lab">${esc(t().runsLabel)}</span>
-        <button class="chip" id="setWhen">${esc(whenText)}</button>
+        <button class="chip" id="setWhen">${whenText}</button>
       </div>
     </div>
     <div class="whenform" id="whenForm" hidden></div>`;
