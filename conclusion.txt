@@ -1,1 +1,1 @@
-passed @ 4c23ee9 (checks/narrow-window)
+passed @ cc2c54b (checks/narrow-window)
