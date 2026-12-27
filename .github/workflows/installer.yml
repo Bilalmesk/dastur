@@ -107,6 +107,9 @@ jobs:
             $words = [string]$said
             if ($words -notmatch '[\u0600-\u06FF]') { throw "$what is not Arabic at all: '$words'" }
             $outside = [regex]::Replace($words, '<bdi[^>]*>.*?</bdi>', '')
+            # Then the markup itself: a tag is not text. What is left after the marked names and the tags is what a person
+            # reads, and any Latin there is English inside an Arabic sentence. `class="num ltr"` is a tag, not a word.
+            $outside = [regex]::Replace($outside, '<[^>]*>', '')
             if ($outside -match '[A-Za-z]{2,}') { throw "$what has English in it: '$words'" }
             # A mark has to say what it is: every bdi carries dir="ltr", and it is around Latin. A name drawn as part of
             # the Arabic line reads as a different name, and a mark around our own Arabic words says the opposite of the
