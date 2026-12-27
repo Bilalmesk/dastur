@@ -4201,7 +4201,13 @@ Those two numbers are from the real page in headless Chrome at 640 wide, the win
 and the new one, and the assertion in the leg is red on the first and green on the second. A long Arabic task name was
 also rendered at 948 and at 640 to look at: three full-width lines at 640, where it had been nine.
 
-Its own runner run is not published yet; the line the run prints goes here when it lands.
+Its own run on the Windows runner (533877f, 23:13Z) measured it in the installed app, at the window's own narrowest:
+
+```
+in the narrow window the panel's name was given 279 px of 320 px, with 178 px of buttons beside it
+```
+
+The buttons sit on their own line there, which is the fix: the same leg on the old stylesheet measured 79 px.
 
 ### A red on main: the finished-run check gave up without saying where
 
@@ -4220,3 +4226,12 @@ throttled and a script asked of a throttled page is a step that never comes back
 Nothing in the failing run says the window was wrong: the screenshot it took shows the window alive, a card with a
 finished run's numbers on it and a decision line at 95%. What it does not show is where the check had stopped, and that
 is what this commit makes it say. The fix is on top of the red commit, not a rewrite of it.
+
+The next run (533877f, 23:13Z) is green and the same leg passed with the same stylesheet, so the red was the leg's and
+not the window's - which is what the screenshot said and the record could not. The stage field read on that green run:
+
+```
+the finished-run check reached 'the decision line is drawn' before the panel was read
+```
+
+So a give-up now names the await it stopped in, and the field itself is proved wired on a run that works.
