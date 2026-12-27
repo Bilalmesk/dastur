@@ -3927,3 +3927,10 @@ The Arabic leg's first run went red on the English leg, before the Arabic one ev
 it found - the existing readers beside it already read the value a second time for that reason - so the code was read
 into the report as a number of milliseconds. The wait and the read are two calls now, and the wait's own number is kept
 under a name that says it is one.
+
+The second red was also the check's, and it is the more interesting one: `the window said nothing after Do it`. The check
+now knew each answer by its code, and it used the code to tell a new answer from the one already on the line - but the
+model leg and the no-model leg both end `not-kept`, so the second answer looked like a leftover of the first, and the check
+waited out its patience and reported the window's silence as the fault. Two facts are needed, not one: the code says which
+answer it is, and the sentence says it is a different answer than the one that was there before. The code alone is too
+coarse; the sentence alone can only be read in the language the sentence is in.

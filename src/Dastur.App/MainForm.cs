@@ -5537,7 +5537,11 @@ public sealed class MainForm : Form
             report["askStateBefore"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.getElementById('askState')||{}).innerText || ''"), 200);
             report["askReasonBefore"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askAnswer), 24);
-            var before = (string)report["askReasonBefore"]!;
+            // Two things make a line an answer rather than a leftover: its code has to be one of the two answers, and its
+            // sentence has to be different from the one that was already there. The code alone is not enough - the model
+            // leg and this one both end "not kept", and only the sentence tells them apart - and the sentence alone is not
+            // enough either, because a check that reads sentences can only run in the language those sentences are in.
+            var before = (string)report["askStateBefore"]!;
             report["stopButtonWhileAsking"] = Trim(await AskFor(goal), 20);
 
             // A model working out a screen takes tens of seconds; the no-model answer is immediate.
@@ -5565,7 +5569,7 @@ public sealed class MainForm : Form
                 // And an answer has to be new: a line that was already there before the press is the previous leg's.
                 var code = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askAnswer), 24);
                 var answered = code is "kept" or "not-kept";
-                var finished = answered && code != before;
+                var finished = answered && !line.Equals(before, StringComparison.Ordinal);
                 if (!finished)
                 {
                     progress = line;
