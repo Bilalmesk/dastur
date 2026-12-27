@@ -99,10 +99,10 @@ jobs:
             Say "Dastur processes still running after $after : $($n.Count)"
           }
 
-          function Clear-Dastur {
+          function Clear-Dastur($before) {
             $left = @(Get-Process Dastur -ErrorAction SilentlyContinue)
             if ($left.Count -gt 0) {
-              Say "closing $($left.Count) Dastur process(es) an earlier leg left running: $($left.Id -join ', ')"
+              Say "closing $($left.Count) Dastur process(es) before $before, left running by the leg before it: $($left.Id -join ', ')"
               $left | ForEach-Object { try { $_.Kill() } catch { } }
               if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "the Dastur an earlier leg left to end" -TimeoutMs 20000 -PollMs 250)) {
                 throw "a Dastur process from an earlier leg would not end, and only one instance can hold the hotkeys, so a key cannot be tested while it is running"
@@ -2332,7 +2332,7 @@ jobs:
             # The app hands a second launch to the first, so killing the process Start-Process returned is not the same as closing
             # the app: whatever is still running was started by this leg, and this leg closes it rather than leaving it for the next
             # one to find - which is how a hotkey came to be registered by nobody.
-            Clear-Dastur
+            Clear-Dastur "the count after the two plain launches"
             Say-DasturCount "the two plain launches, after closing them"
             Say-DasturCount "the two plain launches"
 
@@ -2365,7 +2365,7 @@ jobs:
               @{ what = "the order of the shelf"; flag = "--selfshelf"; code = "shelf" }
             )
             foreach ($leg in $secondPass) {
-              Clear-Dastur
+              Clear-Dastur $leg.what
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))
               Remove-Item "$again.json" -ErrorAction SilentlyContinue
               Start-Process -FilePath $exe -ArgumentList $leg.flag, $again, "--lang", "ar" | Out-Null
@@ -2404,7 +2404,7 @@ jobs:
             # does after teaching a skill, and a key that stops working when the window closes is worse than no key.
             Say "closing the window and pressing the key on the shelf"
             $env:DASTUR_LIBRARY = $skills
-            Clear-Dastur
+            Clear-Dastur "the background check"
             $bg = Join-Path $env:RUNNER_TEMP "selftest-background"
             Remove-Item "$bg.json" -ErrorAction SilentlyContinue
             Start-Process -FilePath $exe -ArgumentList "--selfbackground", $bg | Out-Null
