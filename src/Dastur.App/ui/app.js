@@ -148,7 +148,7 @@ const strings = {
     waitingFor: (w) => `the window ${w} is on screen, waiting for the control to appear`,
     ran: (status, ms) => `ran: ${status} in ${ms} ms`,
     notRun: "Not run yet",
-    firstRun: (steps, checks) => `When you run it, it will do ${steps} and then check ${checks}.`,
+    firstRun: (steps, checks) => `When you run it, it will do ${steps === 1 ? "1 step" : steps + " steps"} and then check ${checks === 1 ? "1 check" : checks + " checks"}.`,
     justNow: "just now",
     minutesAgo: (n) => `${n} minutes ago`,
     today: "today",
@@ -351,7 +351,11 @@ const strings = {
     waitingFor: (w) => `النافذة ${w} على الشاشة، ننتظر العنصر أن يظهر`,
     ran: (status, ms) => `تم التشغيل: ${status} في ${ms} مللي ثانية`,
     notRun: "لم تُشغَّل بعد",
-    firstRun: (steps, checks) => `عند تشغيلها ستنفّذ ${steps} ثم تتحقّق من ${checks}.`,
+    // The counts are said here in the case the sentence puts them in, not in the case the shelf's badge uses: "ستنفّذ خطوتان" is
+    // what a table of nominatives produces, and it reads wrong to anyone who speaks Arabic.
+    firstRun: (steps, checks) =>
+      `عند تشغيلها ستنفّذ ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${steps} خطوات` : `${steps} خطوة`}` +
+      ` ثم تتحقّق من ${checks === 1 ? "تحقّقاً واحداً" : checks === 2 ? "تحقّقين" : checks <= 10 ? `${checks} تحقّقات` : `${checks} تحقّقاً`}.`,
     justNow: "الآن",
     minutesAgo: (n) => (n === 1 ? "منذ دقيقة" : n === 2 ? "منذ دقيقتين" : n <= 10 ? `منذ ${n} دقائق` : `منذ ${n} دقيقة`),
     today: "اليوم",
@@ -884,7 +888,7 @@ function panel(skill) {
     // A skill that has never run has no verdict, no decisions and no reason, and three empty sections read as a run that
     // said nothing. What it does have is what it will do, which is the thing a person wants to know before pressing Run.
     skill.status === "never"
-      ? `<div class="fresh">${esc(t().firstRun(t().steps(skill.steps), t().assertions(skill.assertions)))}</div>`
+      ? `<div class="fresh">${esc(t().firstRun(skill.steps, skill.assertions))}</div>`
       : ""}`;
 
   // A step that stopped the run is marked, and the step that stopped it says what it was called with: the control it

@@ -3698,6 +3698,20 @@ launch to the first.
 
 The proof is now quiet in the way that matters: no "closing N Dastur" line at all, and every count zero (`8d7a4b0`).
 
+### A skill that has never run
+
+The panel of a just-taught skill said "لم تُشغَّل بعد" and then three empty sections: no verdict, no decisions, no reason. A person meets
+that panel first, right after teaching, and three empty sections read as a run that said nothing.
+
+It now says what it will do, using the counts the app already keeps (`798b5fd`):
+
+`عند تشغيلها ستنفّذ خطوتين ثم تتحقّق من تحقّقاً واحداً.`
+
+The Arabic here needed its own forms. The shelf's badge says "خطوتان" because it is a count on its own; after "ستنفّذ" the sentence wants
+the accusative, and "ستنفّذ خطوتان" is what a table of nominatives produces and reads wrong to anyone who speaks Arabic. Two situations,
+two sets of words - the same lesson as the decision sentences, in a place where the mistake is invisible to anyone who does not speak the
+language.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
