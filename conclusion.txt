@@ -1,1 +1,1 @@
-passed @ a151a0b (main)
+passed @ cc2c54b (checks/narrow-window)
