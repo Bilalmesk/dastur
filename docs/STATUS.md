@@ -3987,3 +3987,11 @@ What is still to do: the marking is in the Arabic half only. The English sentenc
 correctly in a left-to-right line, but the two halves are now shaped differently and the next person to add a sentence
 should know which half the rule applies to. And the three `PromotionResult.Reason` sentences are still English in an
 Arabic window.
+
+The marking rule passed on the runner (`read 57 Arabic sentence(s) that carry a value, and 0 paste one in unmarked`, from
+the strings job), and the Arabic leg went red on the reader rather than on a sentence: `the Test button's yes has English
+in it: '<bdi dir="ltr">self-test-model</bdi> أجاب في <span class="num ltr">15</span> مللي ثانية، فالعنوان يعمل.'` The
+sentence is right - the name is marked, the count is a number - but the reader was looking for Latin in the markup, and
+`<span class="num ltr">` is Latin to a regular expression. A tag is not text: the reader now takes out the marked names,
+then the tags, and looks at what a person actually reads. That is the fourth red in a row whose fault was the check's, and
+the shape is the same every time - the check reading something other than what the person sees.
