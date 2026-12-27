@@ -194,6 +194,7 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **goneTitle** — لا يوجد مجلد في هذا العنوان، فلم يفتح دستور مكتبة.  ·  There is no folder at this address, so Dastur did not open a library.
 - **goneSub** — لم يُنشأ شيء هناك ولم يُحذف شيء. إن كانت مهاراتك في مجلد آخر، فافتح دستور بلا مجلد لتستخدم المكتبة في ملفك الشخصي، أو شغّله على المجلد الذي فيه مهاراتك.  ·  Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur without one to use the library in your own profile, or start it with the folder your skills are in.
 - **noDecisionsNeeded** — لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.  ·  Nothing had to be decided: every step did what the skill says.
+- **noChecks** — لا توجد تحقّقات على هذه المهارة بعد.  ·  No checks on this skill yet.
 - **nameLabel** — اسم المهارة  ·  Name this skill
 - **noRuns** — لم يُشغَّل شيء بعد.  ·  Nothing has run yet.
 - **"ask-no-model"** — لا يوجد نموذج بعد، فليس هناك ما يُسأل عنه. ضع عنواناً واسماً في الحقلين تحت الصندوق، أو علّم هذه المهارة بيدك.  ·  No model is set up yet, so there is nothing to ask. Put an address and a name in the two fields under the box, or teach this one by hand instead.

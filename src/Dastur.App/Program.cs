@@ -66,6 +66,12 @@ internal static class Program
         var shelfTo = Arg(args, "--selfshelf");
         var freshTo = Arg(args, "--selffresh");
         var narrowTo = Arg(args, "--selfnarrow");
+        // The shelf with nothing on it: the state a person meets when the sample could not be written, or after they have
+        // deleted the last skill. Nothing has ever read it.
+        var emptyTo = Arg(args, "--selfempty");
+        // A check that needs an empty shelf asks for one, rather than deleting the sample the app has just written for the
+        // person it is pretending to be.
+        var noSeed = args.Contains("--no-seed");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -110,7 +116,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, freshTo, narrowTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, freshTo, narrowTo, emptyTo, noSeed);
 
         if (editTo is not null)
         {

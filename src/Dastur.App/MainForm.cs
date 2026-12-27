@@ -258,9 +258,12 @@ public sealed class MainForm : Form
     private bool _shelfDone;
     private readonly string? _shelfTo;
     private bool _freshDone;
+    private bool _emptyDone;
     private readonly string? _freshTo;
     private bool _narrowDone;
     private readonly string? _narrowTo;
+    private readonly string? _emptyTo;
+    private readonly bool _noSeed;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -274,7 +277,9 @@ public sealed class MainForm : Form
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
         string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null, string? learnedTo = null,
         string? waitingTo = null, string? helpTo = null, string? shelfTo = null, string? freshTo = null,
-        string? narrowTo = null)
+        string? narrowTo = null,
+        string? emptyTo = null,
+        bool noSeed = false)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -314,6 +319,8 @@ public sealed class MainForm : Form
         _shelfTo = shelfTo;
         _freshTo = freshTo;
         _narrowTo = narrowTo;
+        _emptyTo = emptyTo;
+        _noSeed = noSeed;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -499,7 +506,7 @@ public sealed class MainForm : Form
             // window is up now, and the shelf shows the card when it lands. A check that photographs the page still
             // waits for it, because a picture of a shelf that is about to have a card on it proves nothing.
             var seedBeforePage = _captureTo is not null;
-            if (!checking && seedBeforePage && _missingRoot is null) await SeedIfEmptyAsync();
+            if (!checking && seedBeforePage && _missingRoot is null && !_noSeed) await SeedIfEmptyAsync();
 
             // The one thing Dastur needs that Windows may not have. It is free, it is Microsoft's, and a person can put
             // it right in a minute - so the window says so in a sentence of its own instead of showing the words the
@@ -515,7 +522,7 @@ public sealed class MainForm : Form
 
             await StartPageAsync();
 
-            if (!checking && !seedBeforePage && _missingRoot is null) await SeedIfEmptyAsync();
+            if (!checking && !seedBeforePage && _missingRoot is null && !_noSeed) await SeedIfEmptyAsync();
 
             // The watch was left on the last time the window was open, so it starts again without anyone pressing
             // anything. It is off for everyone who never turned it on.
@@ -937,6 +944,19 @@ public sealed class MainForm : Form
                         await ProveWhereAsync(_narrowTo, mode: "narrow");
                     };
                     narrowTimer.Start();
+                }
+
+                if (_emptyTo is not null && !_emptyDone)
+                {
+                    _emptyDone = true;
+                    var emptyTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    emptyTimer.Tick += async (_, _) =>
+                    {
+                        emptyTimer.Stop();
+                        emptyTimer.Dispose();
+                        await ProveEmptyAsync(_emptyTo);
+                    };
+                    emptyTimer.Start();
                 }
 
                 if (_freshTo is not null && !_freshDone)
@@ -2973,6 +2993,93 @@ public sealed class MainForm : Form
     /// The panel a person meets first: a skill that was just taught and has never run. It has no verdict, no decisions and
     /// no reason, and the one thing it can say honestly is what it will do.
     /// </summary>
+    /// <summary>
+    /// The shelf with nothing on it. It is the first screen of a fresh install whose sample could not be written, and the
+    /// screen after a person deletes their last skill, and nothing has ever read it. It reports what the page says, which
+    /// button is the first one a person can press, and whether the panel is talking about a skill that is not there.
+    /// </summary>
+    private async Task ProveEmptyAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            var waited = 0;
+            string cards = "";
+            while (waited < 10_000)
+            {
+                await Task.Delay(250);
+                waited += 250;
+                cards = await _web.CoreWebView2.ExecuteScriptAsync("String(document.querySelectorAll('#grid .card').length)");
+                if (cards.Trim('"') == "0" && waited >= 900) break;
+            }
+            report["cardsWaitedMs"] = waited;
+            report["cards"] = cards.Trim('"');
+            report["shelfSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const e = document.querySelector('#grid .empty'); return e ? e.querySelector('p').textContent.trim() : ''; })()"), 300);
+            report["hintSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const e = document.querySelector('#grid .empty .hint'); return e ? e.textContent.trim() : ''; })()"), 300);
+            report["teachSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const b = document.getElementById('teach'); return b ? b.textContent.trim() : ''; })()"), 80);
+            report["teachEnabled"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const b = document.getElementById('teach'); return b ? String(!b.disabled) : 'no-button'; })()"), 20);
+            // The first thing a person can press on the shelf itself, in the order it is laid out: on an empty shelf that has
+            // to be the button that fills it. Scoped to the shelf, not the whole window: the title bar's language button is
+            // first in the document and has nothing to do with an empty shelf, so a check over the whole window would be
+            // asking the title bar to be the answer.
+            report["firstPressable"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const all = [...document.querySelectorAll('#grid button')].filter(b => !b.disabled && b.offsetParent !== null);" +
+                " return all.length ? (all[0].id || all[0].className) + ' (' + all.length + ' pressable on the shelf)' : 'none pressable on the shelf'; })()"), 90);
+            // The panel is about the chosen skill, so with nothing on the shelf it must be about nothing: no name in its
+            // title and none of the controls that belong to a skill showing.
+            report["panelTitle"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const t2 = document.getElementById('panelTitle'); return t2 ? t2.textContent.trim() : 'no-title'; })()"), 100);
+            report["panelBodySaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const b = document.getElementById('panelBody'); return b ? b.textContent.trim() : 'no-body'; })()"), 100);
+            report["skillControlsShown"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const r = document.getElementById('rename'), d = document.getElementById('remove');" +
+                " return String(!!(r && !r.hidden) || !!(d && !d.hidden)); })()"), 20);
+            // The shelf's sentence is about the shelf, and it was also being used under a skill's Checks heading: a skill that
+            // checks nothing said "Nothing on the shelf yet." in a list about the skill. A skill with nothing checked for is
+            // the only thing that can say what a skill with nothing checked for says, so one is written here and read.
+            var bareId = "empty-" + Guid.NewGuid().ToString("n")[..8];
+            try
+            {
+                var bare = new Dastur.Core.Model.Skill
+                {
+                    Id = bareId,
+                    Name = "a skill with nothing to check",
+                    RecordedAt = DateTimeOffset.UtcNow,
+                    RecordedOn = new Dastur.Core.Model.RecordedOn { Machine = "this PC", Windows = Environment.OSVersion.VersionString, ScreenWidth = 1024, ScreenHeight = 768, DpiScale = 1 },
+                };
+                bare.Steps.Add(new Dastur.Core.Model.Step { Index = 0, Kind = Dastur.Core.Model.StepKind.Launch, Text = "notepad.exe" });
+                _library.Save(bare);
+                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                await Task.Delay(900);
+                report["checksSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const c = document.querySelector('#panelBody [data-part=checks] ul'); return c ? c.textContent.trim() : 'no-checks-section'; })()"), 200);
+                report["checksShelfCards"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "String(document.querySelectorAll('#grid .card').length)"), 10);
+            }
+            finally
+            {
+                try { _library.Delete(bareId); } catch { }
+            }
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+        try
+        {
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+        Quit();
+    }
+
     private async Task ProveFreshAsync(string path)
     {
         var report = new Dictionary<string, object?>();

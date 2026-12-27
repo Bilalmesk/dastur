@@ -4106,3 +4106,38 @@ as English and a date, at the end of a sentence that had just been said properly
 The bands are the same rule as everywhere else in this window: one and two are said without a numeral, three to ten take
 the plural, eleven and up take the singular. They are table entries, so they are in the list a person reads and under the
 rule that marks their numbers.
+
+### The first screen of a fresh install, and the sentence it borrowed
+
+A fresh install writes one sample skill, so the shelf with nothing on it is a screen a person meets only when that
+sample could not be written, or after they have deleted their last skill. Nothing had ever read it. It is now a leg of
+its own: `--selfempty` opens the window on an empty folder and `--no-seed` keeps the sample out of it, so the check asks
+for the empty shelf instead of deleting the sample the app has just written for the person it is pretending to be. The
+window then reports what a person would see - the two sentences, the button that fills the shelf, whether it is enabled,
+what the panel is talking about - and the leg reads every one of them in the Arabic window.
+
+The screen itself reads right, and the leg says so with the sentences in it:
+
+```
+لا توجد مهارات بعد.
+أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.
+[ علّم مهارة ]
+```
+
+Two things had to be got right in the check rather than in the app. "The first thing a person can press" cannot mean
+the first button in the document: that is the title bar's language button, which has nothing to do with an empty shelf,
+so the check asks the shelf itself, where the answer is `teach`. And the panel must be about nothing - no title, no
+body, no rename or remove showing - because a panel that names a skill on an empty shelf is the window saying two
+things at once.
+
+The check found one real defect while it was being written, in a skill rather than on the shelf: the checks heading of a
+skill borrowed the shelf's sentence, so a skill with nothing checked for said *"Nothing on the shelf yet."* inside a list
+about the skill, in both languages. It has its own sentence now (`noChecks`), under its own heading, and the same leg
+reads it by writing a skill with no checks and reading that heading back:
+
+```
+لا توجد تحقّقات على هذه المهارة بعد.        No checks on this skill yet.
+```
+
+Both were seen locally first, in headless Chrome, on the same page with the shelf empty and with one skill on it - the
+empty case and the case that must fail - before any runner was spent on them.

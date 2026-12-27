@@ -2335,6 +2335,67 @@ jobs:
             }
             Say "a skill that has never run said '$($freshJson.freshSaid)'"
 
+            # The shelf with nothing on it. A fresh install writes one sample skill, so a person meets this screen when that
+            # sample could not be written or after they delete their last skill - and on that screen the only thing they can
+            # do is the thing that fills it. The check asks for the empty shelf (--no-seed) instead of deleting the sample
+            # the app just wrote for the person it is pretending to be.
+            Say "reading the shelf with nothing on it, in the Arabic window"
+            $emptyLib = Join-Path $env:RUNNER_TEMP "selftest-empty-library"
+            Remove-Item $emptyLib -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Path $emptyLib -Force | Out-Null
+            $empty = Join-Path $env:RUNNER_TEMP "selftest-empty"
+            Remove-Item "$empty.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList $emptyLib, "--selfempty", $empty, "--no-seed", "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(180)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$empty.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$empty.json")) { throw "the app never wrote its empty-shelf report" }
+            $emptySaid = Get-Content "$empty.json" -Raw
+            $emptyJson = $emptySaid | ConvertFrom-Json
+            if (-not $emptyJson.ok) { throw "the empty-shelf check did not finish: $($emptyJson.error)" }
+            Say "the shelf with nothing on it drew $($emptyJson.cards) card(s) after $($emptyJson.cardsWaitedMs) ms, said '$($emptyJson.shelfSaid)', '$($emptyJson.hintSaid)', and the first thing a person can press is '$($emptyJson.firstPressable)'"
+            if ($emptyJson.cards -ne "0") {
+              throw "the shelf the check asked to be empty drew $($emptyJson.cards) card(s), so it is not reading the empty shelf at all"
+            }
+            if ([string]::IsNullOrWhiteSpace($emptyJson.shelfSaid)) { throw "an empty shelf says nothing at all, so a person is looking at a blank page" }
+            if ($emptyJson.shelfSaid -match "[A-Za-z]") { throw "the empty shelf's own sentence carries Latin: '$($emptyJson.shelfSaid)'" }
+            if ([string]::IsNullOrWhiteSpace($emptyJson.hintSaid)) { throw "the empty shelf says nothing about how to put something on it" }
+            if ($emptyJson.hintSaid -match "[A-Za-z]") { throw "the empty shelf's hint carries Latin: '$($emptyJson.hintSaid)'" }
+            if ([string]::IsNullOrWhiteSpace($emptyJson.teachSaid)) { throw "the empty shelf has no button that fills it" }
+            if ($emptyJson.teachSaid -match "[A-Za-z]") { throw "the button that fills an empty shelf carries Latin: '$($emptyJson.teachSaid)'" }
+            if ($emptyJson.teachEnabled -ne "true") {
+              throw "the only thing a person can do on an empty shelf is disabled ('$($emptyJson.teachEnabled)'), so the screen offers nothing"
+            }
+            if (-not $emptyJson.firstPressable.StartsWith("teach")) {
+              throw "the first thing a person can press on an empty shelf is '$($emptyJson.firstPressable)', not the button that fills it"
+            }
+            # The checks heading of a skill that checks nothing. It used to borrow the shelf's sentence, so a list about the
+            # skill said "Nothing on the shelf yet."
+            if ($emptyJson.checksShelfCards -ne "1") {
+              throw "the zero-check skill was written but the shelf shows $($emptyJson.checksShelfCards) card(s), so the panel being read is not its own"
+            }
+            if ([string]::IsNullOrWhiteSpace($emptyJson.checksSaid) -or $emptyJson.checksSaid -eq "no-checks-section") {
+              throw "a skill with nothing checked for has no checks section at all ('$($emptyJson.checksSaid)')"
+            }
+            if ($emptyJson.checksSaid -match "[A-Za-z]") { throw "the checks list of an unchecked skill carries Latin: '$($emptyJson.checksSaid)'" }
+            if ($emptyJson.checksSaid.Contains($emptyJson.shelfSaid)) {
+              throw "the checks list of a skill says the shelf's own sentence: '$($emptyJson.checksSaid)'"
+            }
+            Say "a skill with nothing checked for says, under its checks heading: '$($emptyJson.checksSaid)'"
+
+            if (-not [string]::IsNullOrWhiteSpace($emptyJson.panelTitle)) {
+              throw "the panel on an empty shelf is titled '$($emptyJson.panelTitle)', a skill that is not there"
+            }
+            if (-not [string]::IsNullOrWhiteSpace($emptyJson.panelBodySaid)) {
+              throw "the panel on an empty shelf says '$($emptyJson.panelBodySaid)' about a skill that is not there"
+            }
+            if ($emptyJson.skillControlsShown -ne "false") {
+              throw "the panel on an empty shelf shows the controls that belong to a skill, so they act on nothing"
+            }
+            if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "the empty-shelf check's own window to close" -TimeoutMs 20000 -PollMs 250)) {
+              throw "the empty-shelf check left its window open, and only one instance can hold the hotkeys, so every leg after it is suspect"
+            }
+            Say "an empty shelf said '$($emptyJson.shelfSaid)' and '$($emptyJson.hintSaid)', with '$($emptyJson.teachSaid)' as the first thing to press"
+
             # The narrow window. A sentence that reads right and does not fit is still wrong, and the only way to see it without eyes on
             # the screen is to ask the page for its geometry: the marked name inside its box, the line not clipped, nothing overflowing.
             # The window's own floor is 640 wide on any screen (WindowPlacement.MinimumFor), so 640 is the narrowest a person can

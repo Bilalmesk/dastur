@@ -67,6 +67,9 @@ const strings = {
     goneSub: "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur without one to use the library in your own profile, or start it with the folder your skills are in.",
     noDecisionsNeeded: "Nothing had to be decided: every step did what the skill says.",
     none: "Nothing on the shelf yet.",
+    // The shelf's sentence is about the shelf. It was being used under a skill's Checks heading as well, so a skill with
+    // nothing checked for said "Nothing on the shelf yet." in a list about the skill.
+    noChecks: "No checks on this skill yet.",
     teachHint: "Show me a task once and it becomes a skill you can run, hotkey or schedule.",
     teach: "Teach a skill",
     teachAnother: "Teach another skill",
@@ -295,6 +298,7 @@ const strings = {
     goneSub: "لم يُنشأ شيء هناك ولم يُحذف شيء. إن كانت مهاراتك في مجلد آخر، فافتح دستور بلا مجلد لتستخدم المكتبة في ملفك الشخصي، أو شغّله على المجلد الذي فيه مهاراتك.",
     noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
     none: "لا توجد مهارات بعد.",
+    noChecks: "لا توجد تحقّقات على هذه المهارة بعد.",
     teachHint: "أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.",
     teach: "علّم مهارة",
     teachAnother: "علّم مهارة أخرى",
@@ -1048,9 +1052,9 @@ function panel(skill) {
       <ul>${decisions || `<li>${esc(hasRun(skill) ? t().noDecisionsNeeded : t().noDecisions)}</li>`}</ul>
     </div>` : ""}
     ${learned ? `<div class="assert"><div class="t">${esc(t().learnedTitle)}</div><ul>${learned}</ul></div>` : ""}
-    <div class="assert">
+    <div class="assert" data-part="checks">
       <div class="t">${esc(t().assertionsTitle)}</div>
-      <ul>${assertions || `<li>${esc(t().none)}</li>`}</ul>
+      <ul>${assertions || `<li>${esc(t().noChecks)}</li>`}</ul>
     </div>
     <div class="assert">
       <div class="t">${esc(t().historyTitle)}</div>
