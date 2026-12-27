@@ -3934,3 +3934,23 @@ model leg and the no-model leg both end `not-kept`, so the second answer looked 
 waited out its patience and reported the window's silence as the fault. Two facts are needed, not one: the code says which
 answer it is, and the sentence says it is a different answer than the one that was there before. The code alone is too
 coarse; the sentence alone can only be read in the language the sentence is in.
+
+**It is green, and these are the sentences the runner read in Arabic.** Same flow as the English leg, same window,
+`--lang ar`:
+
+```
+empty box    اكتب ما تريد إنجازه، واذكر الكلمات بين علامتي تنصيص.
+guidance     أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.
+Test, no     لم يُجب شيء على هذا العنوان، فتأكد أن النموذج يعمل وأن العنوان صحيح.
+Test, yes    <bdi dir="ltr">self-test-model</bdi> أجاب في 0 مللي ثانية، فالعنوان يعمل.
+not kept     لم تُحفظ: تعثّر في خطوة منه، فتوقّف عندها.
+no model     لم تُحفظ: لا يوجد نموذج بعد، فليس هناك ما يُسأل عنه. ضع عنواناً واسماً في الحقلين تحت الصندوق، أو علّم هذه المهارة بيدك.
+```
+
+Every one of those was asserted, not just printed: the code says which answer arrived, `Assert-Arabic` says the sentence
+holds Arabic and no unmarked Latin, and the Test button's yes has to carry its name inside `bdi` and still say how long the
+answer took. The picture the leg takes of that window is `selftest-ask-ar-answered.png`.
+
+One sentence the leg does not read yet, and it is the same fault as the two this run fixed: the line under the model
+fields says `تم الحفظ · سيستخدم self-test-model`, with the name pasted in unmarked and drawn as plain text. `modelSet` is
+the next one of these, and the sweep for the rest of them is worth doing in one pass rather than one sentence per run.
