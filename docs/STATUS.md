@@ -3684,6 +3684,20 @@ The run that proved it closed one process before the key leg and one before the 
 some leg still leaves an instance behind every time, and the next thing to find is which one, because a suite that cleans up after
 itself is better than a suite that cleans up after its neighbours.
 
+### A leg waits for its own window
+
+The hotkey reds traced back to a check of mine: the shelf check wrote its report and returned without quitting, so its window stayed open
+holding the hotkeys for the rest of the pass, and the next leg's instance was not primary. Two lines of proof made that findable - the app's
+own reason travelling with the red ("another Dastur holds the hotkeys"), and the cleanup naming the leg it was cleaning up before.
+
+The rule that came out of it is the one this file has been circling all night, in its sharpest form: a leg waits for its own window to go
+before it ends. Quitting is not instant, so a fixture that writes its report and quits is still running for a moment afterwards, and the leg
+that follows it sees "another Dastur holds the hotkeys" - which is true and useless. Every leg in the second pass now waits for zero
+instances, and the shelf leg waits for its own, and the plain-launch leg closes the instance it started itself because the app hands a second
+launch to the first.
+
+The proof is now quiet in the way that matters: no "closing N Dastur" line at all, and every count zero (`8d7a4b0`).
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
