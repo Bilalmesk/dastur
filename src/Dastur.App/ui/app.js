@@ -86,20 +86,29 @@ const strings = {
     modelSavedEmpty: "Cleared",
     modelTest: "Test",
     modelTesting: "Asking...",
-    modelTestOk: (name, ms) => `${name} answered in ${ms} ms, so this address works.`,
+    modelTestOk: (name, ms) => `${theirs(name)} answered in ${ms} ms, so this address works.`,
     modelNoAnswer: "Nothing answered at that address, so check that the model is running and that the address is right.",
     modelNoName: "Give the model a name first: the address alone does not say which model to ask.",
+    modelHttp: (status) => `The address answered ${status}, so it is there but it would not answer as a model.`,
+    modelNotAModel: "The address answered, but with nothing that reads as a model's reply.",
     modelWhere: "Where one comes from: Ollama or LM Studio, on this PC. Start it, then copy the address and the model name it shows.",
     modelSet: (name) => `Ask will use ${name}`,
     modelUnset: "No model yet",
     modelHint: "Skills run without a model. Ask needs one: a server that speaks the OpenAI chat shape, on this PC or one you point it at.",
     askPlaceholder: "Put the words hello into the note and save it",
     askEmpty: "Write what you want done, and name the words in quotes.",
+    "ask-no-model": "No model is set up yet, so there is nothing to ask. Put an address and a name in the two fields under the box, or teach this one by hand instead.",
+    "ask-lost": "it no longer knew where it was on the screen, so it stopped rather than guess.",
+    "ask-gaveup": "it ran out of steps before it finished what you asked for.",
+    "ask-stuck": "it did the same thing again and again without anything changing, so it stopped.",
+    "ask-failed": "a step of it went wrong, so it stopped there.",
+    "ask-stopped": "it was stopped before it finished.",
+    "ask-needsapproval": "it stopped at a step that changes something, and it is waiting for you to say yes.",
     askGo: "Do it",
     stopping: "Stopping...",
     asking: "Working it out on the screen…",
     asked: (status, steps) => `${status} after ${steps} step(s)`,
-    keptAs: (name) => `Kept as "${name}"`,
+    keptAs: (name) => `Kept as ${q(theirs(name))}`,
     notKept: "It was not kept",
     empty: "",
     changes: "changes something",
@@ -292,20 +301,29 @@ const strings = {
     modelSavedEmpty: "أُزيل",
     modelTest: "اختبار",
     modelTesting: "جارٍ السؤال...",
-    modelTestOk: (name, ms) => `${name} أجاب في ${ms} مللي ثانية، فالعنوان يعمل.`,
+    modelTestOk: (name, ms) => `${theirs(name)} أجاب في ${ms} مللي ثانية، فالعنوان يعمل.`,
     modelNoAnswer: "لم يُجب شيء على هذا العنوان، فتأكد أن النموذج يعمل وأن العنوان صحيح.",
-    modelNoName: "أعطِ النموذج اسماً أولاً: العنوان وحده لا يقول أي نموذج تسأل.",
+    modelNoName: "أعطِ النموذج اسماً أولاً: العنوان وحده لا يقول أي نموذج تسأل عنه.",
+    modelHttp: (status) => `أجاب العنوان برمز ${status}، فهو موجود لكنه لا يجيب كما يجيب النموذج.`,
+    modelNotAModel: "أجاب العنوان، لكن بما لا يُقرأ كردّ نموذج.",
     modelWhere: "من أين يأتي النموذج: Ollama أو LM Studio على هذا الجهاز. شغّله، ثم انسخ العنوان واسم النموذج الذي يعرضه.",
     modelSet: (name) => `سيستخدم ${name}`,
     modelUnset: "لا يوجد نموذج بعد",
     modelHint: "المهارات تعمل بلا نموذج. أما اسأل فيحتاج نموذجاً: خادم يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
     askPlaceholder: "اكتب كلمة «hello» في الملاحظة ثم احفظها",
     askEmpty: "اكتب ما تريد إنجازه، واذكر الكلمات بين علامتي تنصيص.",
+    "ask-no-model": "لا يوجد نموذج بعد، فليس هناك ما يُسأل عنه. ضع عنواناً واسماً في الحقلين تحت الصندوق، أو علّم هذه المهارة بيدك.",
+    "ask-lost": "لم يعد يعرف موضعه على الشاشة، فتوقّف بدل أن يخمّن.",
+    "ask-gaveup": "نفدت خطواته قبل أن يُنجز ما طلبته.",
+    "ask-stuck": "أعاد الشيء نفسه مراراً دون أن يتغيّر شيء، فتوقّف.",
+    "ask-failed": "تعثّر في خطوة منه، فتوقّف عندها.",
+    "ask-stopped": "أُوقف قبل أن ينتهي.",
+    "ask-needsapproval": "توقّف عند خطوة تُغيّر شيئاً، وينتظر منك الموافقة.",
     askGo: "نفّذ",
     stopping: "جارٍ الإيقاف...",
     asking: "يُنجَز على الشاشة…",
     asked: (status, steps) => `${status} بعد ` + (steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${steps} خطوات` : `${steps} خطوة`),
-    keptAs: (name) => `حُفظت باسم "${name}"`,
+    keptAs: (name) => `حُفظت باسم ${q(theirs(name))}`,
     notKept: "لم تُحفظ",
     empty: "",
     changes: "يغيّر شيئًا",
@@ -1246,9 +1264,14 @@ function renderModel() {
   const status = model.configured ? t().modelSet(model.name) : t().modelUnset;
   if (modelTestNote.text) {
     line.className = "mstate" + (modelTestNote.ok ? " ok" : " bad");
-    line.textContent = modelTestNote.text;
+    // The sentence carries the model's name, marked so a Latin name stays its own direction inside an Arabic line.
+    line.innerHTML = modelTestNote.text;
+    // And the answer itself as a code, so a check in either language can say which answer it got without matching
+    // English words: the sentence is for the person, the code is for the check.
+    line.dataset.code = modelTestNote.code || "";
     return;
   }
+  line.dataset.code = "";
   line.className = "mstate" + (model.configured ? " ok" : "");
   line.textContent = modelNote ? `${modelNote} · ${status}` : status;
 
@@ -1650,9 +1673,12 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     bar.hidden = true;
     const line = document.getElementById("lastResult");
     line.className = "lastresult " + (message.kept ? "good" : "bad");
-    line.textContent = message.kept
-      ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
-      : `${t().notKept}: ${t()[message.reasonCode] || message.reason || ""}`;
+    // A marked name is markup, and a reason the table has no word for is the app's own sentence, escaped here because
+    // it is the one part of this line the window did not write.
+    line.innerHTML = message.kept
+      ? `${t().keptAs(message.name)} · ${esc(t().steps(message.steps))}`
+      : `${esc(t().notKept)}: ${esc(t()[message.reasonCode] || message.reason || "")}`;
+    line.dataset.reason = message.kept ? "kept" : "not-kept";
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
   }
 
@@ -1718,13 +1744,21 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     // The two answers a person meets most often are said in the window's own language; anything else is the app's own
     // sentence, which is honest even when it is in English.
     const said = String(message.said || "");
+    // The app sends the code when it has one, so the page does not have to recognise its own sentence in English to
+    // know which answer it is holding.
+    const code = String(message.code || "") || (message.ok ? "ok"
+      : said.includes("no model name") ? "no-name"
+        : said.includes("nothing answered at that address") ? "no-answer" : "failed");
     modelTestNote = {
       ok: !!message.ok,
+      code,
       text: message.ok
         ? t().modelTestOk(document.getElementById("modelName").value || said, message.ms)
-        : said.includes("no model name") ? t().modelNoName
-          : said.includes("nothing answered at that address") ? t().modelNoAnswer
-            : said,
+        : code === "no-name" ? t().modelNoName
+          : code === "no-answer" ? t().modelNoAnswer
+            : code === "http" ? t().modelHttp(message.status)
+              : code === "not-a-model" ? t().modelNotAModel
+                : said,
     };
     renderModel();
   }
@@ -1800,6 +1834,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     if (message.teaching) {
       state.className = "askstate";
       state.textContent = "";
+      state.dataset.reason = "teaching";
       document.getElementById("askGo").disabled = false;
       return;
     }
@@ -1812,9 +1847,12 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     // shelf with something else selected.
     runIt.dataset.name = message.kept ? (message.name ?? "") : "";
     state.className = "askstate " + (message.kept ? "good" : "bad");
-    state.textContent = message.kept
-      ? `${t().keptAs(message.name)} · ${t().steps(message.steps)}`
-      : `${t().notKept}: ${t()[message.reasonCode] || message.reason || ""}`;
+    state.innerHTML = message.kept
+      ? `${t().keptAs(message.name)} · ${esc(t().steps(message.steps))}`
+      : `${esc(t().notKept)}: ${esc(t()[message.reasonCode] || message.reason || "")}`;
+    // The answer as a code as well as a sentence: the sentence is what a person reads, the code is what a check can
+    // read in any language, so a check never has to know the words of the language the window is in.
+    state.dataset.reason = message.kept ? "kept" : "not-kept";
     document.getElementById("askGo").disabled = false;
     // Kept where the check can read it: what the app decided success would look like, and what it saw at each step.
     // Never shown - a person gets the sentence - but a run that says "not kept" has to be diagnosable from the run.
@@ -1946,7 +1984,9 @@ document.getElementById("askRun").addEventListener("click", () => {
 document.getElementById("askStop").addEventListener("click", () => {
   // The window says it is stopping rather than pretending to be finished: a person who pressed Stop is owed the
   // difference between "it stopped" and "it worked".
-  document.getElementById("askState").textContent = t().stopping;
+  const stopping = document.getElementById("askState");
+  stopping.textContent = t().stopping;
+  stopping.dataset.reason = "stopping";
   document.getElementById("askStop").hidden = true;
   if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "stop-ask" });
 });
@@ -1992,6 +2032,7 @@ document.getElementById("askGo").addEventListener("click", () => {
     // reads as "the words in the box were wrong" when there were no words.
     state.className = "askstate bad";
     state.textContent = t().askEmpty;
+    state.dataset.reason = "empty";
     document.getElementById("askGoal").focus();
     return;
   }
@@ -2000,6 +2041,7 @@ document.getElementById("askGo").addEventListener("click", () => {
   document.getElementById("askRun").hidden = true;
   state.className = "askstate";
   state.textContent = t().asking;
+  state.dataset.reason = "asking";
   document.getElementById("askGo").disabled = true;
   // A model can take minutes, and a person watching it go wrong should be able to stop it without closing the window.
   document.getElementById("askStop").hidden = false;

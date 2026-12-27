@@ -1611,6 +1611,8 @@ public sealed class MainForm : Form
                         BeginInvoke(new Action(() => Post(new
                         {
                             type = "model-tested", ok = probe.Ok, said = probe.Said, ms = probe.Ms,
+                            // Which answer this is, so the window says it in its own language rather than in English.
+                            code = probe.Code, status = probe.Status,
                         })));
                     }
                     catch { }
@@ -2027,6 +2029,10 @@ public sealed class MainForm : Form
                 Post(new
                 {
                     type = "asked", kept = false,
+                    // A token the window has a sentence for, so an Arabic window does not show this in English. The
+                    // sentence below stays as the record of what the app said, and as the fallback for a window whose
+                    // table has no word for the code.
+                    reasonCode = "ask-no-model",
                     reason = "no model is set up yet, so there is nothing to ask. Put an address and a name in the two fields "
                              + "under the box, or teach this one by hand instead",
                 });
@@ -2135,6 +2141,17 @@ public sealed class MainForm : Form
                         Post(new
                         {
                             type = "asked", kept = false,
+                            // The kind of stopping, as a token: the window says what happened in its own language rather
+                            // than printing this layer's English at a person reading Arabic. Six kinds, one word each.
+                            reasonCode = result.Status switch
+                            {
+                                Dastur.Core.Ask.AskStatus.Lost => "ask-lost",
+                                Dastur.Core.Ask.AskStatus.GaveUp => "ask-gaveup",
+                                Dastur.Core.Ask.AskStatus.Stuck => "ask-stuck",
+                                Dastur.Core.Ask.AskStatus.NeedsApproval => "ask-needsapproval",
+                                Dastur.Core.Ask.AskStatus.Stopped => "ask-stopped",
+                                _ => "ask-failed",
+                            },
                             // The sentence, not a status word in front of it: the window already says it was not kept,
                             // and "failed: " before a sentence a person can act on only makes it look like a crash.
                             reason = result.Message ?? "it stopped",
@@ -5321,6 +5338,15 @@ public sealed class MainForm : Form
         {
             var configured = AskModelOptions.Load(_library.Root).IsConfigured;
             report["modelConfigured"] = configured;
+            // Which language this window was in, so the leg that reads it can say that the Arabic run was Arabic.
+            report["lang"] = _lang ?? "";
+            // The answers of the two lines this check waits on, as codes as well as sentences. The sentence is what a
+            // person reads; the code is what this check reads, so it can say which answer arrived without knowing the
+            // words of the language the window is in. Without that, this check could only ever run an English window.
+            const string askAnswer = "(document.getElementById('askState')||{}).dataset.reason || ''";
+            const string modelAnswer = "(document.getElementById('modelState')||{}).dataset.code || ''";
+            const string modelMarkup = "(document.getElementById('modelState')||{}).innerHTML || ''";
+            const string askMarkup = "(document.getElementById('askState')||{}).innerHTML || ''";
 
             // The rail is pressed, not the app told to switch: the point is that the button a person presses opens the
             // view. (The app sends "view" messages to the page; it does not accept them, which is why asking it to
@@ -5340,8 +5366,11 @@ public sealed class MainForm : Form
             // An empty box is answered about the empty box. Pressing Do it with nothing in it used to print the
             // example as though it were an error, which reads as "the words you typed were wrong" when there were none.
             await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('askGo').click()");
+            // The code first, because it is the same in either language: the box was answered about being empty.
+            report["emptyBoxCode"] = await WaitForPage(askAnswer, v => v.Contains("empty", StringComparison.Ordinal), 5_000);
             report["emptyBoxSaid"] = await WaitForPage(
                 "(document.getElementById('askState')||{}).innerText || ''", v => v.Trim().Length > 5, 5_000);
+            report["emptyBoxMarkup"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askMarkup), 300);
             report["emptyBoxText"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.getElementById('askState')||{}).innerText || ''"), 200);
             report["emptyBoxExample"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
@@ -5403,6 +5432,8 @@ public sealed class MainForm : Form
             report["modelTestBadBusy"] = await WaitForPage(testBusy, v => v.Contains("true", StringComparison.Ordinal), 5_000);
             report["modelTestBadWaitedMs"] = await WaitForPage(testBusy, v => v.Contains("false", StringComparison.Ordinal), 40_000);
             report["modelTestBadSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(modelState), 200);
+            report["modelTestBadCode"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(modelAnswer), 24);
+            report["modelTestBadMarkup"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(modelMarkup), 400);
             report["modelTestBadInk"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(() => { const el = document.getElementById('modelState');" +
                 " return el.className + ' / ' + getComputedStyle(el).color; })()"), 60);
@@ -5423,6 +5454,8 @@ public sealed class MainForm : Form
                 report["modelTestGoodBusy"] = await WaitForPage(testBusy, v => v.Contains("true", StringComparison.Ordinal), 5_000);
                 report["modelTestGoodWaitedMs"] = await WaitForPage(testBusy, v => v.Contains("false", StringComparison.Ordinal), 40_000);
                 report["modelTestGoodSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(modelState), 200);
+                report["modelTestGoodCode"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(modelAnswer), 24);
+                report["modelTestGoodMarkup"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(modelMarkup), 400);
                 report["modelTestGoodOk"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "String(document.getElementById('modelState').className.indexOf('ok') >= 0)"), 10);
                 // Back to the address that answers nothing, unsaved, so the rest of this check still runs against a model
@@ -5452,7 +5485,8 @@ public sealed class MainForm : Form
                 waitedWithModel += 250;
                 var text = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "(document.getElementById('askState')||{}).innerText || ''"), 400);
-                if (text.Contains("not kept", StringComparison.OrdinalIgnoreCase)) { saidWithModel = text; break; }
+                var code = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askAnswer), 24);
+                if (code == "not-kept" || text.Contains("not kept", StringComparison.OrdinalIgnoreCase)) { saidWithModel = text; break; }
             }
             report["askWithModelSaid"] = saidWithModel;
             report["askWithModelMs"] = modelClock.ElapsedMilliseconds;
@@ -5500,7 +5534,8 @@ public sealed class MainForm : Form
             // sentence, found the word "kept" in it, and failed on a different assertion than the one that was true.
             report["askStateBefore"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.getElementById('askState')||{}).innerText || ''"), 200);
-            var before = (string)report["askStateBefore"]!;
+            report["askReasonBefore"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askAnswer), 24);
+            var before = (string)report["askReasonBefore"]!;
             report["stopButtonWhileAsking"] = Trim(await AskFor(goal), 20);
 
             // A model working out a screen takes tens of seconds; the no-model answer is immediate.
@@ -5526,7 +5561,9 @@ public sealed class MainForm : Form
 
                 // "Kept as \"...\"" and "It was not kept: ..." are both answers; "Working it out on the screen" is not.
                 // And an answer has to be new: a line that was already there before the press is the previous leg's.
-                var finished = line.Contains("kept", StringComparison.OrdinalIgnoreCase) && !line.Equals(before, StringComparison.Ordinal);
+                var code = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askAnswer), 24);
+                var answered = code is "kept" or "not-kept";
+                var finished = answered && code != before;
                 if (!finished)
                 {
                     progress = line;
@@ -5534,6 +5571,8 @@ public sealed class MainForm : Form
                 }
 
                 said = line;
+                report["askReason"] = code;
+                report["askStateMarkup"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askMarkup), 400);
                 break;
             }
 

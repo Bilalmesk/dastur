@@ -51,7 +51,12 @@ public sealed class AskModelOptions
 /// quietly answering from the control list.
 /// </summary>
 /// <summary>What one Test press found: whether the endpoint answered as a model, what it said, and how long it took.</summary>
-public sealed record ModelProbe(bool Ok, string Said, long Ms, string? Trouble = null);
+/// <param name="Code">Which answer this is, as a token the window's own table has a sentence for: ok, no-name,
+/// no-answer, http, not-a-model. The window says the sentence; the code is what a check reads, so a check never has to
+/// know the words of the language the window is in, and an Arabic window is not left with an English answer.</param>
+/// <param name="Status">The HTTP status the address answered with, when there was one: the sentence for an address that
+/// answers but not as a model names it.</param>
+public sealed record ModelProbe(bool Ok, string Said, long Ms, string? Trouble = null, string Code = "", int Status = 0);
 
 public sealed record ModelCall(bool SawTheScreen, long LatencyMs, int Status, bool AskedAgainWithoutThePicture, string? Note);
 
@@ -215,7 +220,7 @@ public sealed class AskModel
     /// </summary>
     public ModelProbe Probe()
     {
-        if (!_options.IsConfigured) return new ModelProbe(false, "no model name was given, so there is nothing to ask", 0);
+        if (!_options.IsConfigured) return new ModelProbe(false, "no model name was given, so there is nothing to ask", 0, null, "no-name");
 
         var started = Environment.TickCount64;
         string payload = JsonSerializer.Serialize(new
@@ -235,14 +240,15 @@ public sealed class AskModel
             var (status, body) = Post(payload);
             var ms = Environment.TickCount64 - started;
             if (!Ok(status))
-                return new ModelProbe(false, $"the address answered {(int)status}, so it is there but it would not answer as a model", ms);
+                return new ModelProbe(false, $"the address answered {(int)status}, so it is there but it would not answer as a model", ms,
+                    null, "http", (int)status);
 
             var said = AskProtocol.Said(body) ?? "";
             // An endpoint that answers 200 with an error object has answered, but not as a model. Both halves are
             // required: something that reads as a reply, out of a body shaped like a chat completion.
             return string.IsNullOrWhiteSpace(said) || !body.Contains("choices", StringComparison.OrdinalIgnoreCase)
-                ? new ModelProbe(false, "the address answered, but with nothing that reads as a model's reply", ms)
-                : new ModelProbe(true, said.Trim(), ms);
+                ? new ModelProbe(false, "the address answered, but with nothing that reads as a model's reply", ms, null, "not-a-model", (int)status)
+                : new ModelProbe(true, said.Trim(), ms, null, "ok", (int)status);
         }
         catch (Exception ex)
         {
@@ -250,7 +256,7 @@ public sealed class AskModel
             // name, because none of that is something they can act on.
             return new ModelProbe(false,
                 "nothing answered at that address, so check that the model is running and that the address is right", 
-                Environment.TickCount64 - started, ex.GetType().Name);
+                Environment.TickCount64 - started, ex.GetType().Name, "no-answer");
         }
     }
 

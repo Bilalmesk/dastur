@@ -3886,3 +3886,38 @@ FAILED: the sentence under the decision is clipped in a narrow window: it needs 
 
 The measurement beside it is the whole picture: head clipped 0, the name still inside its column, the page still 624
 wide - only the sentence is cut, which is the one thing this leg is for.
+
+### The Ask view in Arabic, and the answers as codes
+
+The Ask view is the path a person takes first - they type what they want in their own words rather than pointing at a
+skill - and every sentence in it was written for an English window and then translated, if it was translated at all.
+Two things were wrong with that, and they were the same fault twice.
+
+**The answers had no code, so the window had to recognise its own sentence in English to translate it.** The Test button's
+five answers and the ways an Ask can stop were sentences built in C# and matched in the page by looking for English
+fragments in them (`said.includes("nothing answered at that address")`). That works in English and cannot work in Arabic:
+an Arabic window would show the app's English sentence, and the page had no way to know which answer it was holding. Both
+lines now carry a code beside the sentence - `ok`, `no-name`, `no-answer`, `http`, `not-a-model` for the Test button, and
+`ask-lost`, `ask-gaveup`, `ask-stuck`, `ask-failed`, `ask-stopped`, `ask-needsapproval`, `ask-no-model` for a run that
+stopped - and the page says every one of them from its own table. The sentence the app built stays in the message as the
+record of what it said, and as the fallback for a code the table does not know, so nothing is lost.
+
+The ways an Ask can stop are written one per line in a switch on the status, and the strings sweep reads them from there:
+a code hidden behind `ToString()` is a code nobody can check, and this sweep is what holds the table to every code the
+program sends. It found its own false positive while this was written - two JavaScript selectors named `askCode` and
+`modelCode` read as codes the program sends - so the locals were renamed and the sweep kept as strict as it was.
+
+**Two sentences put a name inside a frame without marking it.** The Test button's yes and `حُفظت باسم ...` pasted the name
+in raw. A Latin model name inside an Arabic sentence is exactly the case the window marks everywhere else, and the two
+lines that draw these sentences were setting them as plain text, so the marking had nowhere to go. Both now go through the
+same `theirs()` the rest of the window uses, and both lines draw markup.
+
+**And there is now a leg that reads the Ask view in Arabic.** It drives the same flow as the English one - the guidance
+before anything is typed, the empty box, an address that answers nothing, an address that is a model, a task typed in
+words - and then asserts that each sentence is Arabic: `Assert-Arabic` fails if the text holds no Arabic at all, or if
+there is Latin outside a `bdi`. The Test button's yes is held to the stronger rule, because it carries a name and a count
+inside one frame: the name must be marked as its own direction, and the sentence must still say how long it took. Nothing
+in that leg matches an English word, which is the point: the check reads codes and the person reads sentences.
+
+Still English in an Arabic window, and next: the three reasons a finished run is not kept (`PromotionResult.Reason`), which
+name the problems the replay would have had. They need codes the same way these did.

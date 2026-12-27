@@ -22,10 +22,11 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **"assertion-window"** — (a) => `بحثت المهارة عن نافذة باسم ${theirs(a.wanted)} فلم تكن مفتوحة، والنوافذ على الشاشة ${theirList(a.sawList) || theirs(a.saw || t().nothingThere)}`  ·  (a) => `the skill looked for a window named ${theirs(a.wanted)}, and it is not open; the windows on the screen are ${theirList(a.sawList) || theirs(a.saw || t().nothingThere)}`
 - **"assertion-process"** — (a) => `تحقّقت المهارة من أن ${theirs(a.wanted)} يعمل، فوجدته لا يعمل`  ·  (a) => `the skill checked whether ${theirs(a.wanted)} is running, and it is not`
 - **"assertion-file"** — (a) => `تحقّقت المهارة من وجود ${theirs(a.wanted)}، فلم تجده`  ·  (a) => `the skill checked whether ${theirs(a.wanted)} is there, and it is not`
-- **modelTestOk** — (name, ms) => `${name} أجاب في ${ms} مللي ثانية، فالعنوان يعمل.`  ·  (name, ms) => `${name} answered in ${ms} ms, so this address works.`
+- **modelTestOk** — (name, ms) => `${theirs(name)} أجاب في ${ms} مللي ثانية، فالعنوان يعمل.`  ·  (name, ms) => `${theirs(name)} answered in ${ms} ms, so this address works.`
+- **modelHttp** — (status) => `أجاب العنوان برمز ${status}، فهو موجود لكنه لا يجيب كما يجيب النموذج.`  ·  (status) => `The address answered ${status}, so it is there but it would not answer as a model.`
 - **modelSet** — (name) => `سيستخدم ${name}`  ·  (name) => `Ask will use ${name}`
 - **asked** — (status, steps) => `${status} بعد ` + (steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${steps} خطوات` : `${steps} خطوة`)  ·  (status, steps) => `${status} after ${steps} step(s)`
-- **keptAs** — (name) => `حُفظت باسم "${name}"`  ·  (name) => `Kept as "${name}"`
+- **keptAs** — (name) => `حُفظت باسم ${q(theirs(name))}`  ·  (name) => `Kept as ${q(theirs(name))}`
 - **foundIt** — (what) => `وُجد ${what}`  ·  (what) => `found ${what}`
 - **pickedWhat** — (what) => `اخترت ${what}.`  ·  (what) => `You picked ${what}.`
 - **retargeted** — (what) => `تم التغيير: ${what}`  ·  (what) => `Changed: ${what}`
@@ -134,7 +135,8 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **modelTest** — اختبار  ·  Test
 - **modelTesting** — جارٍ السؤال...  ·  Asking...
 - **modelNoAnswer** — لم يُجب شيء على هذا العنوان، فتأكد أن النموذج يعمل وأن العنوان صحيح.  ·  Nothing answered at that address, so check that the model is running and that the address is right.
-- **modelNoName** — أعطِ النموذج اسماً أولاً: العنوان وحده لا يقول أي نموذج تسأل.  ·  Give the model a name first: the address alone does not say which model to ask.
+- **modelNoName** — أعطِ النموذج اسماً أولاً: العنوان وحده لا يقول أي نموذج تسأل عنه.  ·  Give the model a name first: the address alone does not say which model to ask.
+- **modelNotAModel** — أجاب العنوان، لكن بما لا يُقرأ كردّ نموذج.  ·  The address answered, but with nothing that reads as a model's reply.
 - **modelWhere** — من أين يأتي النموذج: Ollama أو LM Studio على هذا الجهاز. شغّله، ثم انسخ العنوان واسم النموذج الذي يعرضه.  ·  Where one comes from: Ollama or LM Studio, on this PC. Start it, then copy the address and the model name it shows.
 - **modelUnset** — لا يوجد نموذج بعد  ·  No model yet
 - **modelHint** — المهارات تعمل بلا نموذج. أما اسأل فيحتاج نموذجاً: خادم يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.  ·  Skills run without a model. Ask needs one: a server that speaks the OpenAI chat shape, on this PC or one you point it at.
@@ -186,6 +188,13 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **noDecisionsNeeded** — لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.  ·  Nothing had to be decided: every step did what the skill says.
 - **nameLabel** — اسم المهارة  ·  Name this skill
 - **noRuns** — لم يُشغَّل شيء بعد.  ·  Nothing has run yet.
+- **"ask-no-model"** — لا يوجد نموذج بعد، فليس هناك ما يُسأل عنه. ضع عنواناً واسماً في الحقلين تحت الصندوق، أو علّم هذه المهارة بيدك.  ·  No model is set up yet, so there is nothing to ask. Put an address and a name in the two fields under the box, or teach this one by hand instead.
+- **"ask-lost"** — لم يعد يعرف موضعه على الشاشة، فتوقّف بدل أن يخمّن.  ·  it no longer knew where it was on the screen, so it stopped rather than guess.
+- **"ask-gaveup"** — نفدت خطواته قبل أن يُنجز ما طلبته.  ·  it ran out of steps before it finished what you asked for.
+- **"ask-stuck"** — أعاد الشيء نفسه مراراً دون أن يتغيّر شيء، فتوقّف.  ·  it did the same thing again and again without anything changing, so it stopped.
+- **"ask-failed"** — تعثّر في خطوة منه، فتوقّف عندها.  ·  a step of it went wrong, so it stopped there.
+- **"ask-stopped"** — أُوقف قبل أن ينتهي.  ·  it was stopped before it finished.
+- **"ask-needsapproval"** — توقّف عند خطوة تُغيّر شيئاً، وينتظر منك الموافقة.  ·  it stopped at a step that changes something, and it is waiting for you to say yes.
 - **notKept** — لم تُحفظ  ·  It was not kept
 - **changes** — يغيّر شيئًا  ·  changes something
 - **repaired** — أصلحها المُصلح  ·  repaired by the healer

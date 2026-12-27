@@ -156,6 +156,10 @@ def main():
             continue
         for m in re.finditer(r'(?:NoteCode|ReasonCode|reasonCode|Code)\s*=\s*"([^"]+)"', source):
             codes.add(m.group(1))
+        # A code chosen by a switch on a status is still a code the page shows: the six ways an Ask can stop are written
+        # one per line, so they are read from the source rather than hidden behind a name built from ToString().
+        for m in re.finditer(r'AskStatus\.\w+\s*=>\s*"([^"]+)"', source):
+            codes.add(m.group(1))
     unknown_codes = sorted(codes - en)
 
     # And the fourth: a kind of control the program can name, with no word for it in one of the tables. The page falls

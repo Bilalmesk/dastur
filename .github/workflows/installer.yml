@@ -99,6 +99,24 @@ jobs:
             Say "Dastur processes still running after $after : $($n.Count)"
           }
 
+          # A sentence a person reading Arabic meets has to be Arabic: not English left in place of a translation, and not
+          # an Arabic frame with an English word still inside it. A name of theirs is marked as its own direction, so the
+          # markup is read rather than the text: whatever is Latin and outside a bdi is a word the window did not say in
+          # Arabic. The marked names are allowed, because they are the target's own and not ours to translate.
+          function Assert-Arabic($what, $said) {
+            $words = [string]$said
+            if ($words -notmatch '[\u0600-\u06FF]') { throw "$what is not Arabic at all: '$words'" }
+            $outside = [regex]::Replace($words, '<bdi[^>]*>.*?</bdi>', '')
+            if ($outside -match '[A-Za-z]{2,}') { throw "$what has English in it: '$words'" }
+          }
+          function Assert-ArabicMarked($what, $said, $marked) {
+            Assert-Arabic $what $said
+            if (-not $marked) { throw "$what has no name in it to look for, so the marking cannot be read: '$said'" }
+            if ($said -notmatch [regex]::Escape('<bdi dir="ltr">' + $marked + '</bdi>')) {
+              throw "$what does not mark '$marked' as its own direction, so a Latin name sits inside an Arabic sentence: '$said'"
+            }
+          }
+
           function Clear-Dastur($before) {
             $left = @(Get-Process Dastur -ErrorAction SilentlyContinue)
             if ($left.Count -gt 0) {
@@ -1196,8 +1214,6 @@ jobs:
             $askSaid = Get-Content "$ask.json" -Raw
             Say "ask check said: $askSaid"
             $askJson = $askSaid | ConvertFrom-Json
-            Stop-Job $stub -ErrorAction SilentlyContinue
-            Remove-Job $stub -Force -ErrorAction SilentlyContinue
             if (-not $askJson.ok) { throw "the ask check failed: $($askJson.error)" }
             # The Test button, both answers: an address that answers nothing says what to check, and an address that is
             # a model says so in the window's own words. A Test that only ever says no teaches people to ignore it.
@@ -1219,6 +1235,9 @@ jobs:
             if ($askJson.modelTestGoodSaid -notmatch "answered in") {
               throw "the Test button's yes does not say how long it took: '$($askJson.modelTestGoodSaid)'"
             }
+            if ($askJson.emptyBoxCode -ne "empty") { throw "pressing Do it with an empty box was answered as '$($askJson.emptyBoxCode)'" }
+            if ($askJson.modelTestBadCode -ne "no-answer") { throw "an address that answers nothing came back as '$($askJson.modelTestBadCode)'" }
+            if ($askJson.modelTestGoodCode -ne "ok") { throw "the Test button's yes came back as '$($askJson.modelTestGoodCode)'" }
             Say "Test said '$($askJson.modelTestBadSaid)' with nothing there, and '$($askJson.modelTestGoodSaid)' with a model, after $($askJson.modelTestGoodWaitedMs) ms"
             # A model that is set up and answers nothing is the state a person's machine is in the first time it goes
             # wrong. The sentence has to say what to check, not name an address or a port.
@@ -1302,6 +1321,43 @@ jobs:
               throw "the name the sentence becomes is not in a field a person can edit: '$($askJson.teachNameField)'"
             }
             Say "with no model, a task typed into the box starts a recording named '$($askJson.teachNameFromAsk)' in an editable field"
+
+            # The same window in Arabic. Everything above was read in English, which is the language this check was
+            # written in - and a person who reads Arabic meets the same answers in a different grammar. The sentences that
+            # carry a name or a count inside a frame are the ones that read wrong to him while every field is correct, so
+            # they are read here as sentences rather than as fields.
+            Say "asking the installed window for something in words, in Arabic"
+            $askAr = Join-Path $env:RUNNER_TEMP "selftest-ask-ar"
+            Remove-Item "$askAr.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfask", $askAr, "--lang", "ar", "--stub-model", "http://127.0.0.1:$stubPort/v1" | Out-Null
+            $deadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$askAr.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$askAr.json")) { throw "the app never wrote its Arabic ask report" }
+            $askArSaid = Get-Content "$askAr.json" -Raw
+            Say "the Arabic ask check said: $askArSaid"
+            $askArJson = $askArSaid | ConvertFrom-Json
+            Stop-Job $stub -ErrorAction SilentlyContinue
+            Remove-Job $stub -Force -ErrorAction SilentlyContinue
+            if (-not $askArJson.ok) { throw "the Arabic ask check failed: $($askArJson.error)" }
+            if ($askArJson.lang -ne "ar") { throw "the window was asked for Arabic and ran in '$($askArJson.lang)'" }
+            if ($askArJson.viewShown -ne "ask") { throw "the Ask view did not open in Arabic: $askArSaid" }
+            Assert-Arabic "the guidance before anything is typed" $askArJson.goalHintSaid
+            if ($askArJson.emptyBoxCode -ne "empty") { throw "the empty box was answered as '$($askArJson.emptyBoxCode)' in Arabic" }
+            Assert-Arabic "the answer to an empty box" $askArJson.emptyBoxText
+            if ($askArJson.modelTestBadCode -ne "no-answer") { throw "in Arabic, an address that answers nothing came back as '$($askArJson.modelTestBadCode)'" }
+            Assert-Arabic "the Test button's no" $askArJson.modelTestBadSaid
+            if ($askArJson.modelTestGoodCode -ne "ok") { throw "in Arabic, the Test button's yes came back as '$($askArJson.modelTestGoodCode)'" }
+            Assert-ArabicMarked "the Test button's yes" $askArJson.modelTestGoodMarkup $askArJson.modelSavedName
+            if ($askArJson.modelTestGoodSaid -notmatch '\d') { throw "the Test button's yes does not say how long it took: '$($askArJson.modelTestGoodSaid)'" }
+            Say "in Arabic, Test said '$($askArJson.modelTestBadSaid)' with nothing there, and '$($askArJson.modelTestGoodSaid)' with a model"
+            if ($askArJson.askReason -ne "not-kept" -and $askArJson.askReason -ne "kept") {
+              throw "the Arabic window never answered the task it was given: '$($askArJson.askReason)'"
+            }
+            Assert-Arabic "the answer to a task" $askArJson.askStateMarkup
+            if ($askArJson.askWithModelSaid -match 'http|127\.0\.0\.1|:9|Exception') {
+              throw "in Arabic, the sentence for a model that answers nothing names an address or an exception: '$($askArJson.askWithModelSaid)'"
+            }
+            Say "in Arabic, the window answered '$($askArJson.askStateMarkup)'"
 
             # Whether a newer Dastur exists, and whether the window says so. The release file is a plain JSON file the
             # app reads; here it is a file of this check's own, so the runner proves what the window does rather than
