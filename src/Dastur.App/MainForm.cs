@@ -4256,6 +4256,10 @@ public sealed class MainForm : Form
             report["skill"] = skill?.Name ?? "";
             report["chord"] = chord ?? "";
             report["hotkeysRegistered"] = _hotkeys?.Registered.Count ?? 0;
+            // Why a chord was refused, when one was: a run that says only "no hotkey was registered" sends whoever reads it
+            // looking for a bug in the app, when the answer is usually that something else already holds the chord.
+            report["hotkeyLastError"] = _hotkeys?.LastError ?? "";
+            report["hotkeyProblems"] = string.Join(" | ", _hotkeyProblems.Select(p => p.Value));
 
             // The close button, not Quit(): this is the thing a person does after teaching a skill.
             Close();

@@ -2408,7 +2408,11 @@ jobs:
             if (-not $repairTarget.HasExited) { $repairTarget.Kill() }
             if (-not $bgJson.ok) { throw "the background check failed: $($bgJson.error)" }
             if ($bgJson.windowVisibleAfterClose) { throw "closing the window did not hide it: $bgSaid" }
-            if ($bgJson.hotkeysRegistered -lt 1) { throw "no hotkey was registered: $bgSaid" }
+            # A chord the app could not register is not a bug in the app until it is shown not to be held by something else:
+            # the app says why on the skill's own row, and the check now carries that reason out with it.
+            if ($bgJson.hotkeysRegistered -lt 1) {
+              throw "no hotkey was registered for '$($bgJson.chord)': the app says '$($bgJson.hotkeyLastError)' and its rows say '$($bgJson.hotkeyProblems)' (the whole report was: $bgSaid)"
+            }
             if ($bgJson.hotkeyRunTrigger -ne "hotkey") { throw "the key did not run the skill with the window closed: $bgSaid" }
             Say "the window closed, $($bgJson.chord) still ran '$($bgJson.skill)': $($bgJson.hotkeyRunStatus) after $($bgJson.hotkeyRunWaitedMs) ms"
             if (-not $bgJson.outsideRunShownWithoutTouching) {
