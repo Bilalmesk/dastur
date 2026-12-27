@@ -90,6 +90,17 @@ public sealed class UiaResolver : IElementResolver, IDisposable
     /// The title of the first visible window a program owns. This is the same list the engine reads when it asks whether a
     /// step's window is on screen, so a check that asks this question sees what the run will see.
     /// </summary>
+    /// <summary>
+    /// The title of the visible window one particular process owns. A check that opens its own window has to name that
+    /// window rather than the first window of its program: with several open, "the first one" is whichever Windows lists
+    /// first, and the step would be given a window the run is not looking at.
+    /// </summary>
+    public string? WindowTitleOfProcess(int pid) =>
+        Win32Windows.Visible()
+            .Where(w => w.Pid == pid)
+            .Select(w => w.Title)
+            .FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
+
     public string? WindowTitleOf(string process) =>
         Win32Windows.Visible()
             .Where(w => string.Equals(Win32Windows.ProcessNameOf(w.Pid), process, StringComparison.OrdinalIgnoreCase))

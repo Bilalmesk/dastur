@@ -2878,7 +2878,11 @@ public sealed class MainForm : Form
                     // The same list the engine reads when it asks whether the step's window is on screen: the visible
                     // windows Windows reports, filtered to the program the skill is about. Reading it from anywhere else
                     // would let the check pass while the run saw a different list.
-                    windowTitle = resolver.WindowTitleOf(Dastur.Core.Library.SampleSkill.Process);
+                    // The window this check opened, not the first window of its program: with several Notepads open the
+                    // first one is whichever Windows lists first, and the step would name a window the run is not looking at.
+                    windowTitle = opened is { HasExited: false }
+                        ? resolver.WindowTitleOfProcess(opened.Id)
+                        : resolver.WindowTitleOf(Dastur.Core.Library.SampleSkill.Process);
                 }
                 if (settled is not null && mode == "windowmoved")
                 {
