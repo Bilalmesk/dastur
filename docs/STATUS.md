@@ -3654,6 +3654,21 @@ asked the page to run a skill whose card was not drawn yet; then, once the card 
 step a window name, so the run failed for a different reason than the one whose buttons it was reading. The leg now asserts the
 situation before it reads a word, and the fixtures wait for the card and say plainly when no record was written.
 
+### The order of the shelf
+
+The shelf was whatever order the folder gave it, so the skill a person uses every morning could sit behind three they tried once and
+abandoned. It is now ordered by when each skill last ran, with the ones that have never run after those that have, and names sorted
+in the window's own language inside each group - an Arabic shelf reads in Arabic order. The check that proves it writes six skills,
+three with known run times and three that never ran, with names deliberately out of alphabetical order, and reads the cards the window
+drew (`37bb446`):
+
+`alpha save, middle paste, zeta note, bravo keep, charlie open, delta send`
+
+Which is: the most recent first, then the next, then the oldest of the three that ran, then the three that never did, in name order.
+The order comes from the newest history record rather than from anything in the skill file, so the check seeds history as well as
+skills, and deletes both afterwards - a check that leaves its own skills in the person's library is a check that changes the thing it
+measures.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
