@@ -2296,6 +2296,11 @@ jobs:
               throw "the shelf is not ordered by when each skill last ran with the never-run ones after: expected '$expected' and got '$got'"
             }
             Say "the shelf ordered six skills as '$got'"
+            # The check closes what it opened, and this leg waits for that rather than letting the next leg clean up after it: one
+            # instance holds the hotkeys, so a window still closing is the difference between a key that works and one that does not.
+            if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "the shelf check's own window to close" -TimeoutMs 20000 -PollMs 250)) {
+              throw "the shelf check left its window open, and only one instance can hold the hotkeys, so every leg after it is suspect"
+            }
 
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
             # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
