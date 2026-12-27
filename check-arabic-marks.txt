@@ -1,1 +1,1 @@
-check-arabic-marks: read 63 Arabic sentence(s) that carry a value, and 0 paste one in unmarked
+check-arabic-marks: read 66 Arabic sentence(s) that carry a value, and 0 paste one in unmarked
