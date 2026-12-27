@@ -531,6 +531,7 @@ internal static class Program
                       ",\"panelChosen\":\"" + Escape(form.PanelChosen) + "\"" +
                       ",\"panelLinesBeforeRun\":\"" + Escape(form.PanelLinesBeforeRun) + "\"" +
                       ",\"panelRunStatus\":\"" + Escape(form.PanelRunStatus) + "\"" +
+                      ",\"captureStage\":\"" + Escape(form.CaptureStage) + "\"" +
                       ",\"stateMs\":" + form.LastStateMs +
                       ",\"crashLogged\":" + (Dastur.Core.Store.CrashLog.Read(root).Contains("thrown on purpose") ? "true" : "false") +
                       ",\"langButton\":\"" + Escape(form.LangButton) + "\"" +
@@ -586,6 +587,7 @@ internal static class Program
                 saw.Append(",\"liveBadge\":\"").Append(Escape(form.LiveBadge)).Append('"');
                 saw.Append(",\"liveSteps\":\"").Append(Escape(form.LiveSteps)).Append('"');
                 saw.Append(",\"panelRunStatus\":\"").Append(Escape(form.PanelRunStatus)).Append('"');
+                saw.Append(",\"captureStage\":\"").Append(Escape(form.CaptureStage)).Append('"');
                 saw.Append(",\"pageErrors\":\"").Append(Escape(form.PageErrors)).Append('"');
                 saw.Append(",\"stateMs\":").Append(form.LastStateMs);
                 saw.Append(",\"foreground\":\"").Append(Escape(ForegroundTitle())).Append('"');

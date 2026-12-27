@@ -1436,9 +1436,11 @@ public sealed class MainForm : Form
                             // the wait below would return at once: the count would be one before this run had finished,
                             // which is the fault this check exists for. On a card that has never run there is nothing to
                             // find until this run puts it there, and that is what makes the count mean something.
+                            CaptureStage = "reading the shelf";
                             var source = _library.List().FirstOrDefault();
                             if (source is null)
                             {
+                                CaptureStage = "no skill on the shelf";
                                 PanelRunSaid = "there was no skill on the shelf to run";
                             }
                             else
@@ -1459,15 +1461,24 @@ public sealed class MainForm : Form
                                     Assertions = source.Assertions,
                                     Origin = source.Origin,
                                 });
+                                CaptureStage = "saved a copy of the shelf's skill";
                                 Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
                                 var freshNameJson = JsonSerializer.Serialize(freshName);
                                 await WaitForPage("String(document.querySelectorAll('.card').length)",
                                     v => v.Trim('"') is not ("1" or "0" or "-1"), 10_000);
+                                CaptureStage = "the card is on the shelf";
+                                // The window has to be in front of the thing it is about to drive: a window behind another
+                                // program has its page throttled, and a script asked of a throttled page is a step that
+                                // never comes back. This is the check bringing its own window forward, not the app hiding.
+                                Activate();
+                                BringToFront();
+                                await Task.Delay(200);
                                 // Chosen the way a person chooses it: a press on the card.
                                 await _web.CoreWebView2.ExecuteScriptAsync(
                                     "(() => { const cards = [...document.querySelectorAll('.card')];" +
                                     " const c = cards.find((x) => (x.innerText || '').includes(" + freshNameJson + "));" +
                                     " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+                                CaptureStage = "clicked the card";
                                 PanelChosen = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                                     "(() => { const c = document.querySelector('.card.sel');" +
                                     " return c ? (c.innerText || '').split('\\n')[0] : 'nothing chosen'; })()"), 60);
@@ -1489,8 +1500,10 @@ public sealed class MainForm : Form
                                     PanelRunStatus = "the history could not be read: " + ex.Message;
                                 }
                                 var panelRunIdJson = JsonSerializer.Serialize(freshId);
+                                CaptureStage = "asking for the run";
                                 await _web.CoreWebView2.ExecuteScriptAsync(
                                     "window.chrome.webview.postMessage({type:'run',id:" + panelRunIdJson + "})");
+                                CaptureStage = "waiting for the run's record";
                                 PanelRunWaitMs = panelHistory is null
                                     ? -1
                                     : await WaitUntil(() => Task.FromResult(panelHistory.Read(freshId).Any()), 120_000, 200);
@@ -1498,10 +1511,13 @@ public sealed class MainForm : Form
                                 {
                                     PanelRunStatus = panelHistory.Read(freshId).LastOrDefault()?.Status ?? "no run recorded";
                                 }
+                                CaptureStage = "the run's record is written (" + PanelRunStatus + ")";
                                 // And then the line the finished run draws, which the app posts just after the record.
+                                CaptureStage = "waiting for the decision line";
                                 await WaitForPage(
                                     "String(document.querySelectorAll('.panel .decision .says').length)",
                                     v => v.Trim('"') != "0", 15_000);
+                                CaptureStage = "the decision line is drawn";
 
                                 PanelRunSaid = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                                     "(() => { const b = document.querySelector('.card.sel .pill');" +
@@ -7412,6 +7428,13 @@ public sealed class MainForm : Form
 
     /// <summary>How the run this check started ended, from the history: a failed run leaves no decision line either.</summary>
     public string PanelRunStatus { get; private set; } = "";
+
+    /// <summary>
+    /// How far the panel-after-a-run capture got before it gave up. The give-up record used to say only that the run and
+    /// the panel never arrived, which cannot be told apart from a slow machine, an occluded window, or a run that never
+    /// started - so the step it reached is written down as it reaches it.
+    /// </summary>
+    public string CaptureStage { get; private set; } = "not started";
 
     /// <summary>How long the window's data took to build the last time the page asked for it, in milliseconds.</summary>
     public int LastStateMs { get; private set; }

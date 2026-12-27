@@ -4202,3 +4202,21 @@ and the new one, and the assertion in the leg is red on the first and green on t
 also rendered at 948 and at 640 to look at: three full-width lines at 640, where it had been nine.
 
 Its own runner run is not published yet; the line the run prints goes here when it lands.
+
+### A red on main: the finished-run check gave up without saying where
+
+bf09630 went red on main, and it is the first red this session that the app caused rather than the check. The leg that
+runs the shelf's skill to the end in the Arabic window gave up after 240 seconds: `pageLoaded: false, stateMs: 2,
+foreground 'Untitled - Notepad'` - the same shape the leg's own comment records from cd2fb0c, where a lingering window
+or a Notepad in front kept the page from drawing.
+
+The give-up record could not say more than that, which is the fault worth fixing: it could not be told apart from a slow
+machine, an occluded window, or a run that never started. The capture now writes down the step it reached as it reaches
+it - reading the shelf, saving the copy, the card on the shelf, clicking it, asking for the run, waiting for the run's
+record, waiting for the decision line - and the record carries it whether the run finishes or the check gives up. The
+window also brings itself to the front before it presses the card, because a window behind another program has its page
+throttled and a script asked of a throttled page is a step that never comes back.
+
+Nothing in the failing run says the window was wrong: the screenshot it took shows the window alive, a card with a
+finished run's numbers on it and a decision line at 95%. What it does not show is where the check had stopped, and that
+is what this commit makes it say. The fix is on top of the red commit, not a rewrite of it.
