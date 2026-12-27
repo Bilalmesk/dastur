@@ -2467,6 +2467,18 @@ jobs:
             $narrowFit = $narrowJson.narrowSaid | ConvertFrom-Json
             if (-not $narrowFit.found) { throw "the narrow window drew no decision line to measure" }
             if ($narrowFit.width -gt 700) { throw "the window was $($narrowFit.width) wide, so this was not the narrow case" }
+            # The name at the top of the panel, in the same narrow window. It is the person's own sentence, and beside
+            # three buttons it was given 61 px of a 320 px panel - one or two words a line - so the row wraps now and the
+            # name keeps a readable width. The check asks how much of the panel the name was given, not how the name is
+            # written, so it holds whatever the skill is called.
+            if (-not $narrowFit.title) { throw "the narrow window's panel has no name at the top to measure: '$($narrowJson.narrowSaid)'" }
+            Say "in the narrow window the panel's name was given $($narrowFit.title.width) px of $($narrowFit.title.panel) px, with $($narrowFit.title.acts) px of buttons beside it"
+            if ($narrowFit.title.width -lt 160) {
+              throw "the panel's name was given only $($narrowFit.title.width) px of a $($narrowFit.title.panel) px panel, so a task the person asked for in words is a tower of one or two words a line"
+            }
+            if ($narrowFit.title.width -gt $narrowFit.title.panel) {
+              throw "the panel's name is wider than the panel it sits in: $($narrowFit.title.width) of $($narrowFit.title.panel) px"
+            }
             if (-not $narrowFit.head) { throw "the decision line has no head to measure: '$($narrowJson.narrowSaid)'" }
             if (-not $narrowFit.reason) { throw "the decision line has no sentence under it, so the words that name the control were never measured: '$($narrowJson.narrowSaid)'" }
             if ($narrowFit.head.lines -lt 1) { throw "the decision's head has no lines at all: '$($narrowJson.narrowSaid)'" }

@@ -4180,3 +4180,25 @@ the Arabic chip said 'أيام الاثنين والخميس الساعة 09:15 
 One thing the leg does not know: the bands are written into it, so a band added to the table without the leg being
 taught it would go red on a sentence that is right. That is the safe direction, and it is why the leg's failure message
 quotes the tail it read.
+
+### The name at the top of the panel, at the window's narrowest
+
+A skill's name is the person's own sentence - a task they asked for in words is a long one - and at the window's own
+narrowest width it sat beside three buttons in a row that could not wrap. The name was given 61 px of a 320 px panel
+for a long Arabic task and 79 px for a short English one: a tower of one or two words a line, with the buttons holding
+the rest of the row.
+
+The row wraps now. The name keeps a readable width and the buttons move to their own line when there is no room for
+both, and nothing changes at the widths where they did fit together. The narrow-window leg measures the space the name
+was given, not how the name is written, so it holds whatever the skill is called:
+
+```
+before:  the panel's name was given 79 px of a 320 px panel, with 208 px of buttons beside it
+after:   the panel's name was given 279 px of a 320 px panel, with 208 px of buttons beside it
+```
+
+Those two numbers are from the real page in headless Chrome at 640 wide, the window's own floor, with the old stylesheet
+and the new one, and the assertion in the leg is red on the first and green on the second. A long Arabic task name was
+also rendered at 948 and at 640 to look at: three full-width lines at 640, where it had been nine.
+
+Its own runner run is not published yet; the line the run prints goes here when it lands.

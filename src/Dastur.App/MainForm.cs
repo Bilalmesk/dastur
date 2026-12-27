@@ -3442,6 +3442,14 @@ public sealed class MainForm : Form
                         " return { text: b.textContent || '', left: r.left, right: r.right, top: r.top, bottom: r.bottom, inReason: !!why && why.contains(b) }; });" +
                         " return JSON.stringify({ found: true, width: window.innerWidth, head: line(head), reason: line(why)," +
                         " column: rect(li.querySelector('.d') || li)," +
+                        // The name at the top of the panel, and how much of the panel it was given. It is the person's own
+                        // sentence - a task they asked for in words is a long one - and beside three buttons in the window's
+                        // narrowest width it was squeezed to 61 px, a tower of one or two words a line.
+                        " title: (() => { const t = document.getElementById('panelTitle'), ph = document.querySelector('.panel')," +
+                        " a = document.querySelector('.phtop .acts'); if (!t || !ph) return null;" +
+                        " return { width: Math.round(t.getBoundingClientRect().width), panel: Math.round(ph.getBoundingClientRect().width)," +
+                        " acts: a ? Math.round(a.getBoundingClientRect().width) : -1," +
+                        " lines: t.getClientRects().length }; })()," +
                         " pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, marks }); })()")) ?? "";
                     report["narrowSaid"] = Trim(measured, 1200);
                 }
