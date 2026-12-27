@@ -86,6 +86,9 @@ public sealed class MainForm : Form
     private GlobalHotkeys? _hotkeys;
     private readonly Dictionary<string, string> _hotkeyProblems = new();
     private readonly Dictionary<string, string> _scheduleNext = new();
+    // The same thing as an instant, so the window can say "in 3 hours" in its own language instead of showing this
+    // machine's date format inside an Arabic sentence.
+    private readonly Dictionary<string, string> _scheduleNextAt = new();
 
     /// <summary>Raised once the page has drawn and its picture has been written, for the Windows run that proves it.</summary>
     public event Action<string>? Captured;
@@ -2484,16 +2487,21 @@ public sealed class MainForm : Form
     private void ReadScheduleTimes()
     {
         _scheduleNext.Clear();
+        _scheduleNextAt.Clear();
         var scheduler = new WindowsScheduler();
         foreach (var skill in _library.List())
         {
             if (!_library.ReadIndex().Schedules.ContainsKey(skill.Id)) continue;
             var facts = scheduler.Facts(skill.Id);
             if (facts.NextRunKnown && facts.NextRun is { } next)
+            {
                 _scheduleNext[skill.Id] = "next " + next.ToString("G", System.Globalization.CultureInfo.CurrentCulture);
+                _scheduleNextAt[skill.Id] = next.ToString("o");
+            }
         }
         _bridge.HotkeyProblems = _hotkeyProblems;
         _bridge.ScheduleNext = _scheduleNext;
+        _bridge.ScheduleNextAt = _scheduleNextAt;
         NoticeMissedRuns(scheduler);
     }
 

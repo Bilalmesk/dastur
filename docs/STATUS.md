@@ -4090,3 +4090,19 @@ it is added, and the rendered chip reads:
 
 That tail is the next leak of the same kind: "in 3 hours" is the app's own English, sitting inside an Arabic line. It needs
 a code and a sentence like the others.
+
+### "next 12/28/2026 09:15:00" was the app's English and this machine's date format, inside an Arabic line
+
+The tail of the schedule line was built in the app as `"next " + the machine's date format`. In an Arabic window that read
+as English and a date, at the end of a sentence that had just been said properly. The app now sends the instant
+(`scheduleNextAt`, ISO) and the window says it in its own words, from the clock:
+
+```
+بعد لحظات            بعد دقيقة        بعد دقيقتين        بعد 3 دقائق        بعد 15 دقيقة
+بعد ساعة             بعد ساعتين       بعد 5 ساعات        بعد 20 ساعة
+بعد يوم              بعد يومين        بعد 4 أيام         بعد 30 يوم
+```
+
+The bands are the same rule as everywhere else in this window: one and two are said without a numeral, three to ten take
+the plural, eleven and up take the singular. They are table entries, so they are in the list a person reads and under the
+rule that marks their numbers.

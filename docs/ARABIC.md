@@ -37,6 +37,9 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **schedDaysTwo** — (a, b) => `${a} و${b}`  ·  (a, b) => `${a} and ${b}`
 - **schedAnd** — (name) => ` و${name}`  ·  (name) => ` and ${name}`
 - **skillCount** — (n) => (n === 1 ? "مهارة واحدة" : n === 2 ? "مهارتان" : n <= 10 ? `${num(n)} مهارات` : `${num(n)} مهارة`)  ·  (n) => `${num(n)} ${n === 1 ? "skill" : "skills"}`
+- **nextInMinutes** — (n) => (n === 1 ? "بعد دقيقة" : n === 2 ? "بعد دقيقتين" : n <= 10 ? `بعد ${num(n)} دقائق` : `بعد ${num(n)} دقيقة`)  ·  (n) => (n === 1 ? "in a minute" : `in ${num(n)} minutes`)
+- **nextInHours** — (n) => (n === 1 ? "بعد ساعة" : n === 2 ? "بعد ساعتين" : n <= 10 ? `بعد ${num(n)} ساعات` : `بعد ${num(n)} ساعة`)  ·  (n) => (n === 1 ? "in an hour" : `in ${num(n)} hours`)
+- **nextInDays** — (n) => (n === 1 ? "بعد يوم" : n === 2 ? "بعد يومين" : n <= 10 ? `بعد ${num(n)} أيام` : `بعد ${num(n)} يوم`)  ·  (n) => (n === 1 ? "in a day" : `in ${num(n)} days`)
 - **keySet** — (c) => `تعمل بـ ${c}`  ·  (c) => `Runs on ${c}`
 - **whenSet** — (w) => `أصبحت تعمل ${w}`  ·  (w) => `Set to run ${w}`
 - **waitingFor** — (w) => `النافذة ${w} على الشاشة، ننتظر العنصر أن يظهر`  ·  (w) => `the window ${w} is on screen, waiting for the control to appear`
@@ -217,6 +220,7 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **pressKeys** — اضغط المفاتيح  ·  Press the keys
 - **neverOnItsOwn** — عند تشغيلها فقط  ·  Only when you run it
 - **dayNames** — { monday: "الاثنين", tuesday: "الثلاثاء", wednesday: "الأربعاء", thursday: "الخميس", friday: "الجمعة", saturday: "السبت", sunday: "الأحد" }  ·  { monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thursday: "Thursday", friday: "Friday", saturday: "Saturday", sunday: "Sunday" }
+- **nextNow** — بعد لحظات  ·  any moment now
 - **dailyAt** — كل يوم  ·  Every day
 - **everyMinutes** — كل فترة  ·  Every so often
 - **onDays** — في أيام معينة  ·  On certain days

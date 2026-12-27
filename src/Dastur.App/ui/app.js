@@ -149,6 +149,10 @@ const strings = {
     schedAnd: (name) => ` and ${name}`,
     dayNames: { monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thursday: "Thursday", friday: "Friday", saturday: "Saturday", sunday: "Sunday" },
     skillCount: (n) => `${num(n)} ${n === 1 ? "skill" : "skills"}`,
+    nextNow: "any moment now",
+    nextInMinutes: (n) => (n === 1 ? "in a minute" : `in ${num(n)} minutes`),
+    nextInHours: (n) => (n === 1 ? "in an hour" : `in ${num(n)} hours`),
+    nextInDays: (n) => (n === 1 ? "in a day" : `in ${num(n)} days`),
     dailyAt: "Every day",
     everyMinutes: "Every so often",
     onDays: "On certain days",
@@ -370,6 +374,10 @@ const strings = {
     schedAnd: (name) => ` و${name}`,
     dayNames: { monday: "الاثنين", tuesday: "الثلاثاء", wednesday: "الأربعاء", thursday: "الخميس", friday: "الجمعة", saturday: "السبت", sunday: "الأحد" },
     skillCount: (n) => (n === 1 ? "مهارة واحدة" : n === 2 ? "مهارتان" : n <= 10 ? `${num(n)} مهارات` : `${num(n)} مهارة`),
+    nextNow: "بعد لحظات",
+    nextInMinutes: (n) => (n === 1 ? "بعد دقيقة" : n === 2 ? "بعد دقيقتين" : n <= 10 ? `بعد ${num(n)} دقائق` : `بعد ${num(n)} دقيقة`),
+    nextInHours: (n) => (n === 1 ? "بعد ساعة" : n === 2 ? "بعد ساعتين" : n <= 10 ? `بعد ${num(n)} ساعات` : `بعد ${num(n)} ساعة`),
+    nextInDays: (n) => (n === 1 ? "بعد يوم" : n === 2 ? "بعد يومين" : n <= 10 ? `بعد ${num(n)} أيام` : `بعد ${num(n)} يوم`),
     dailyAt: "كل يوم",
     everyMinutes: "كل فترة",
     onDays: "في أيام معينة",
@@ -885,6 +893,21 @@ function scheduleText(skill) {
   return skill.schedule;
 }
 
+// When the next run is, said in the window's own words from the instant Windows reports. It used to be a sentence built
+// by the app in English and in this machine's date format - "next 12/28/2026 09:15:00" - which sat inside an Arabic line
+// as English and a date nobody reads.
+function whenNext(iso) {
+  if (!iso) return "";
+  const then = new Date(iso);
+  if (isNaN(then)) return "";
+  const mins = Math.round((then - Date.now()) / 60000);
+  if (mins <= 0) return t().nextNow;
+  if (mins < 60) return t().nextInMinutes(mins);
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return t().nextInHours(hours);
+  return t().nextInDays(Math.round(hours / 24));
+}
+
 function card(skill, index) {
   // A run that stopped has no time to show; printing 0 ms would read as "instant" instead of "did not finish".
   // A skill that has never run says so once, in the badge: repeating it under the name spends a line on nothing.
@@ -903,7 +926,7 @@ function card(skill, index) {
     <div class="foot">
       <span>${esc(t().steps(skill.steps))} · ${esc(t().assertions(skill.assertions))}</span>
       ${skill.hotkey ? `<span class="key ${skill.hotkeyProblem ? "taken" : ""}" title="${esc(skill.hotkeyProblem || "")}">${esc(chord(skill.hotkey))}${skill.hotkeyProblem ? " · " + esc(t().taken) : ""}</span>` : ""}
-      ${skill.schedule ? `<span class="sched">${esc(scheduleText(skill))}${skill.scheduleNext ? " · " + esc(skill.scheduleNext) : ""}</span>` : ""}
+      ${skill.schedule ? `<span class="sched">${scheduleText(skill)}${skill.scheduleNextAt ? " · " + whenNext(skill.scheduleNextAt) : ""}</span>` : ""}
     </div>
   </div>`;
 }
@@ -994,7 +1017,7 @@ function panel(skill) {
   // draws it as markup below. What the app itself wrote ("in 3 hours") is escaped where it is added, because that part
   // is the app's words and not the table's.
   const whenText = skill.schedule
-    ? scheduleText(skill) + (skill.scheduleNext ? " · " + esc(skill.scheduleNext) : "")
+    ? scheduleText(skill) + (skill.scheduleNextAt ? " · " + whenNext(skill.scheduleNextAt) : "")
     : t().neverOnItsOwn;
   const sets = `<div class="sets">
       <div class="set"><span class="lab">${esc(t().keyLabel)}</span>

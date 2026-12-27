@@ -41,6 +41,13 @@ public sealed class UiBridge
     /// <summary>When a scheduled skill next runs, as the system scheduler reports it. Keyed by skill id.</summary>
     public IReadOnlyDictionary<string, string> ScheduleNext { get; set; } = new Dictionary<string, string>();
 
+    /// <summary>
+    /// When the next run is, as a machine-readable instant rather than as a sentence. The sentence was built here in
+    /// English and in this machine's date format, so an Arabic window showed "next 12/28/2026 09:15:00" inside an Arabic
+    /// line. The window says it in its own words now, from this.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> ScheduleNextAt { get; set; } = new Dictionary<string, string>();
+
     /// <summary>Whether the app is watching for a task worth suggesting. Off unless the person turned it on.</summary>
     public bool Observing { get; set; }
 
@@ -104,6 +111,7 @@ public sealed class UiBridge
                 hotkeyProblem = HotkeyProblems.TryGetValue(skill.Id, out var problem) ? problem : "",
                 schedule,
                 scheduleNext = ScheduleNext.TryGetValue(skill.Id, out var next) ? next : "",
+                scheduleNextAt = ScheduleNextAt.TryGetValue(skill.Id, out var nextAt) ? nextAt : "",
                 // Whether this skill has ever run, so the panel can tell "nothing decided yet" from "nothing needed
                 // deciding": a skill that has run with no decisions is a skill whose steps all did what they say.
                 hasRun = last is not null,
