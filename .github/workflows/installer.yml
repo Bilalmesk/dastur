@@ -1369,6 +1369,51 @@ jobs:
             }
             Say "in Arabic, the window answered '$($askArJson.askStateMarkup)'"
 
+            # And the refusal a person meets when a run finishes and nothing is kept: a model that answers "done" at once
+            # finishes a run with no steps in it, and what it did cannot check itself. The stub here is a second one,
+            # because the first answers one word and never finishes a run that could be offered to the shelf.
+            Say "asking the Arabic window for a task a model finishes at once, so nothing can be kept"
+            $donePort = 18472
+            $doneStub = Start-Job -ScriptBlock {
+              param($port)
+              $listener = New-Object System.Net.HttpListener
+              $listener.Prefixes.Add("http://127.0.0.1:$port/")
+              $listener.Start()
+              $plan = '{"action":"done","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"finished"}'
+              $payload = @{ choices = @(@{ message = @{ role = "assistant"; content = $plan } }) } | ConvertTo-Json -Depth 6 -Compress
+              while ($listener.IsListening) {
+                try { $context = $listener.GetContext() } catch { break }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($payload)
+                $context.Response.StatusCode = 200
+                $context.Response.ContentType = "application/json"
+                $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+                $context.Response.Close()
+              }
+            } -ArgumentList $donePort
+            Start-Sleep -Seconds 2
+            if ($doneStub.State -ne "Running") { throw "the stub that finishes a run at once did not start, so the refusal cannot be proved: $($doneStub.State)" }
+            $askArDone = Join-Path $env:RUNNER_TEMP "selftest-ask-ar-done"
+            Remove-Item "$askArDone.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfask", $askArDone, "--lang", "ar", "--stub-model", "http://127.0.0.1:$donePort/v1" | Out-Null
+            $deadline = (Get-Date).AddSeconds(180)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$askArDone.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$askArDone.json")) { throw "the app never wrote the report for the Arabic run that finishes at once" }
+            $askDoneSaid = Get-Content "$askArDone.json" -Raw
+            Say "the Arabic run that finishes at once said: $askDoneSaid"
+            $askDoneJson = $askDoneSaid | ConvertFrom-Json
+            Stop-Job $doneStub -ErrorAction SilentlyContinue
+            Remove-Job $doneStub -Force -ErrorAction SilentlyContinue
+            if (-not $askDoneJson.ok) { throw "the Arabic run that finishes at once failed: $($askDoneJson.error)" }
+            if ($askDoneJson.lang -ne "ar") { throw "the window was asked for Arabic and ran in '$($askDoneJson.lang)'" }
+            if ($askDoneJson.askReason -ne "not-kept") {
+              throw "a run the model finished at once came out as '$($askDoneJson.askReason)' and not 'not-kept', so the refusal was never reached"
+            }
+            if ($askDoneJson.askWhy -notlike "promotion-*") {
+              throw "the refusal the window showed was '$($askDoneJson.askWhy)', and a run that finished but was not kept has to say which refusal it is: '$($askDoneJson.askStateMarkup)'"
+            }
+            Assert-Arabic "the refusal of a run that finished and was not kept" $askDoneJson.askStateMarkup
+            Say "in Arabic, a run that finished and was not kept said '$($askDoneJson.askStateMarkup)' ($($askDoneJson.askWhy))"
+
             # Whether a newer Dastur exists, and whether the window says so. The release file is a plain JSON file the
             # app reads; here it is a file of this check's own, so the runner proves what the window does rather than
             # what GitHub happens to be serving. Four answers in one run: newer says so, the same version says nothing, a

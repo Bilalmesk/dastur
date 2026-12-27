@@ -4027,3 +4027,9 @@ codes, through the same `dataset.reason` and the same table lookup. What no run 
 Arabic window end to end, because the ask leg's stub model answers every request with one word and never finishes a run
 that could be promoted. That is the next thing to arrange, and until it exists this is proved by tests and by the sweep,
 not by a person's window.
+
+**And now a window says it, not only a test.** The refusal was reachable only by a run that finished, and the ask leg's
+stub model answered every request with one word, so no run ever finished. A second stub answers a plan instead: `done`, at
+once. That finishes a run with no steps in it, which is a skill that cannot check itself, and the third Arabic leg reads
+what the window draws. The page now carries the refusal's own code on the answer line (`dataset.why`) as well as the
+answer's (`dataset.reason`), so a leg can say which refusal it read without reading either language.

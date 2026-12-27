@@ -5582,6 +5582,8 @@ public sealed class MainForm : Form
 
                 said = line;
                 report["askReason"] = code;
+                report["askWhy"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('askState')||{}).dataset.why || ''"), 40);
                 report["askStateMarkup"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(askMarkup), 400);
                 break;
             }

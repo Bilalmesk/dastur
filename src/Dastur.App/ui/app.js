@@ -1861,6 +1861,9 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     // The answer as a code as well as a sentence: the sentence is what a person reads, the code is what a check can
     // read in any language, so a check never has to know the words of the language the window is in.
     state.dataset.reason = message.kept ? "kept" : "not-kept";
+    // And which refusal it was, as a code: a run that finished and was not kept is a different thing from a run that
+    // stopped, and the leg that reads this window in Arabic has to be able to tell them apart without reading either.
+    state.dataset.why = message.reasonCode || "";
     document.getElementById("askGo").disabled = false;
     // Kept where the check can read it: what the app decided success would look like, and what it saw at each step.
     // Never shown - a person gets the sentence - but a run that says "not kept" has to be diagnosable from the run.
