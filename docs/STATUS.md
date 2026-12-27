@@ -3995,3 +3995,8 @@ sentence is right - the name is marked, the count is a number - but the reader w
 `<span class="num ltr">` is Latin to a regular expression. A tag is not text: the reader now takes out the marked names,
 then the tags, and looks at what a person actually reads. That is the fourth red in a row whose fault was the check's, and
 the shape is the same every time - the check reading something other than what the person sees.
+
+Green on eb51273, with the reader fixed and nothing else changed: the Arabic leg's two sentences and the strings job's two
+checks all passed, `read 57 Arabic sentence(s) that carry a value, and 0 paste one in unmarked` among them. The commit
+after it (51b3695) is the STATUS paragraph itself, which touches no path the installer job filters on, so it has no run of
+its own - a quiet main is not a green main, and this is the case where that is the right answer rather than a worry.
