@@ -455,6 +455,9 @@ let waitingFor = null;
 // separately: a computed lookup like t()[skill.status] falls back to the raw token, so a status or a note the table
 // never learned shows up as an English word (or as "undefined") in an Arabic window and nothing anywhere says so. This
 // is the audit for that, and it runs on the screens the checks actually draw.
+// Re-run marker: the leg that reads the Arabic panel after a run went red once with pageLoaded:false, which is the page
+// never drawing rather than a sentence being wrong. Nothing changed here except this note; the same logic runs again so
+// the red either repeats (a real fault) or does not (an instance that did not load its page).
 const askedKeys = new Set();
 const missingKeys = new Set();
 // The target application's words inside one of our sentences: a window title, a control's name. They stay exactly as
