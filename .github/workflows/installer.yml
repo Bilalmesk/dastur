@@ -2248,6 +2248,36 @@ jobs:
             }
             Say "beside its two buttons, the failed step said '$($helpJson.failedHelp)'"
 
+            # The shelf's order. Six skills are written with three known run times and three that never ran, and the names are
+            # deliberately not in alphabetical order, so an unordered shelf cannot pass by accident.
+            Say "reading the order of the shelf, in the Arabic window"
+            $shelf = Join-Path $env:RUNNER_TEMP "selftest-shelf"
+            Remove-Item "$shelf.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfshelf", $shelf, "--lang", "ar" | Out-Null
+            $deadline = (Get-Date).AddSeconds(180)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$shelf.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$shelf.json")) { throw "the app never wrote its shelf report" }
+            $shelfSaid = Get-Content "$shelf.json" -Raw
+            Say "the shelf read as: $shelfSaid"
+            $shelfJson = $shelfSaid | ConvertFrom-Json
+            if (-not $shelfJson.ok) { throw "the shelf check did not finish: $($shelfJson.error)" }
+            if ($shelfJson.shelfCount -lt 6) {
+              throw "the shelf showed $($shelfJson.shelfCount) cards after six skills were written, so there was nothing to order: '$($shelfJson.shelfOrder)'"
+            }
+            $seen = @($shelfJson.shelfOrder | ConvertFrom-Json)
+            # Only the six this check wrote, in the order the shelf put them: the runner's library may hold others.
+            $seeded = @("alpha save", "middle paste", "zeta note", "bravo keep", "charlie open", "delta send")
+            $ours = @($seen | Where-Object { $seeded -contains $_ })
+            if ($ours.Count -ne 6) {
+              throw "the shelf did not show all six skills this check wrote (it showed: $($ours -join ', ')): '$($shelfJson.shelfOrder)'"
+            }
+            $expected = $seeded -join ", "
+            $got = $ours -join ", "
+            if ($got -ne $expected) {
+              throw "the shelf is not ordered by when each skill last ran with the never-run ones after: expected '$expected' and got '$got'"
+            }
+            Say "the shelf ordered six skills as '$got'"
+
             # The shipped path, not the self-test path. Under a self-test switch each process gets its own WebView2 profile
             # directory so a leftover instance cannot block the next one; a person's window keeps the one directory,
             # because that is where their sign-ins live. That divergence is the price of the fix, so it is tested here:
@@ -2303,7 +2333,8 @@ jobs:
               @{ what = "a window that is right and a control that is not there"; flag = "--selfwindowright"; code = "control-not-visible"; why = "window-right" },
               @{ what = "a screen worked out before"; flag = "--selflearned"; code = "learned-before" },
               @{ what = "a window that says what it is waiting for"; flag = "--selfwaiting"; code = "control-not-visible"; why = "window-right" },
-              @{ what = "a failed step that explains its two buttons"; flag = "--selfhelp"; code = "control-not-visible"; why = "window-right" }
+              @{ what = "a failed step that explains its two buttons"; flag = "--selfhelp"; code = "control-not-visible"; why = "window-right" },
+              @{ what = "the order of the shelf"; flag = "--selfshelf"; code = "shelf" }
             )
             foreach ($leg in $secondPass) {
               $again = Join-Path $env:RUNNER_TEMP ("again" + ($leg.flag -replace "[^A-Za-z]", ""))
@@ -2314,7 +2345,7 @@ jobs:
               if (-not (Test-Path "$again.json")) { throw "the second pass: $($leg.what) wrote no report at all - a leg that worked once and not twice is a leg that left something behind" }
               $againJson = (Get-Content "$again.json" -Raw) | ConvertFrom-Json
               if (-not $againJson.ok) { throw "the second pass: $($leg.what) did not finish: $($againJson.error)" }
-              $gotCode = if ($againJson.recordReasonCode) { $againJson.recordReasonCode } else { $againJson.decisionWhyKind }
+              $gotCode = if ($againJson.recordReasonCode) { $againJson.recordReasonCode } elseif ($againJson.decisionWhyKind) { $againJson.decisionWhyKind } elseif ($againJson.shelfOrder) { "shelf" } else { "" }
               if ($gotCode -ne $leg.code) {
                 throw "the second pass: $($leg.what) came out as '$gotCode' and not '$($leg.code)' - the same leg on the same machine has to produce the same failure twice"
               }

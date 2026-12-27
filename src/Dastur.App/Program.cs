@@ -63,6 +63,7 @@ internal static class Program
         var learnedTo = Arg(args, "--selflearned");
         var waitingTo = Arg(args, "--selfwaiting");
         var helpTo = Arg(args, "--selfhelp");
+        var shelfTo = Arg(args, "--selfshelf");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -107,7 +108,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo);
 
         if (editTo is not null)
         {
@@ -173,6 +174,18 @@ internal static class Program
                 form.Quit();
             };
             watchTimeout.Start();
+        }
+
+        if (shelfTo is not null)
+        {
+            var shelfTimeout = new System.Windows.Forms.Timer { Interval = 120_000 };
+            shelfTimeout.Tick += (_, _) =>
+            {
+                shelfTimeout.Stop();
+                File.WriteAllText(shelfTo + ".json", "{\"ok\":false,\"error\":\"the shelf check did not finish within 120 seconds\"}");
+                form.Quit();
+            };
+            shelfTimeout.Start();
         }
 
         if (helpTo is not null)

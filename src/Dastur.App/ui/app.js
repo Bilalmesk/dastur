@@ -1445,6 +1445,21 @@ function renderShelf() {
     .map((skill, i) => ({ skill, i }))
     .filter(({ skill }) => !needle || says(skill).includes(needle));
 
+  // What a person uses should be where they can reach it: the shelf is ordered by when each skill last ran, and a skill that
+  // has never run goes after the ones that have. Inside each group the names are sorted in the window's own language, so an
+  // Arabic shelf reads in Arabic order rather than in whatever order the folder happened to give.
+  const byUse = (a, b) => {
+    const ra = a.skill.lastRunAt || "";
+    const rb = b.skill.lastRunAt || "";
+    if (ra !== rb) {
+      if (!ra) return 1;
+      if (!rb) return -1;
+      return rb.localeCompare(ra);
+    }
+    return (a.skill.name || "").localeCompare(b.skill.name || "", lang === "ar" ? "ar" : "en");
+  };
+  shown.sort(byUse);
+
   if (!shown.length) {
     grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(t().noMatch)}</div>`;
     panel(null);

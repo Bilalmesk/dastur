@@ -252,6 +252,8 @@ public sealed class MainForm : Form
     private readonly string? _waitingTo;
     private bool _helpDone;
     private readonly string? _helpTo;
+    private bool _shelfDone;
+    private readonly string? _shelfTo;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -264,7 +266,7 @@ public sealed class MainForm : Form
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
         string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null, string? learnedTo = null,
-        string? waitingTo = null, string? helpTo = null)
+        string? waitingTo = null, string? helpTo = null, string? shelfTo = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -301,6 +303,7 @@ public sealed class MainForm : Form
         _learnedTo = learnedTo;
         _waitingTo = waitingTo;
         _helpTo = helpTo;
+        _shelfTo = shelfTo;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -911,6 +914,19 @@ public sealed class MainForm : Form
                         await ProveBackgroundAsync(_backgroundTo);
                     };
                     backgroundTimer.Start();
+                }
+
+                if (_shelfTo is not null && !_shelfDone)
+                {
+                    _shelfDone = true;
+                    var shelfTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    shelfTimer.Tick += async (_, _) =>
+                    {
+                        shelfTimer.Stop();
+                        shelfTimer.Dispose();
+                        await ProveShelfAsync(_shelfTo);
+                    };
+                    shelfTimer.Start();
                 }
 
                 if (_helpTo is not null && !_helpDone)
@@ -2815,6 +2831,78 @@ public sealed class MainForm : Form
     /// it names two things at once - the position and the screen - and it only appears when the screen is the one the
     /// skill was recorded on, so the fixture writes a skill recorded on this screen with the editor's real bounds.
     /// </summary>
+    /// <summary>
+    /// The shelf's order, driven on purpose: six skills, three of which have run at known times, and names that are
+    /// deliberately not in alphabetical order so an unordered shelf cannot pass by accident.
+    /// </summary>
+    private async Task ProveShelfAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        var seeded = new List<string>();
+        try
+        {
+            var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+            var now = DateTimeOffset.UtcNow;
+            var plan = new (string Name, int? HoursAgo)[]
+            {
+                ("zeta note", 3),
+                ("alpha save", 1),
+                ("middle paste", 2),
+                ("bravo keep", null),
+                ("delta send", null),
+                ("charlie open", null),
+            };
+            foreach (var (name, hoursAgo) in plan)
+            {
+                var id = "shelf-" + Guid.NewGuid().ToString("n")[..8];
+                var skill = new Dastur.Core.Model.Skill
+                {
+                    Id = id,
+                    Name = name,
+                    RecordedAt = now,
+                    RecordedOn = new Dastur.Core.Model.RecordedOn { Machine = "this PC", Windows = Environment.OSVersion.VersionString, ScreenWidth = 1024, ScreenHeight = 768, DpiScale = 1 },
+                };
+                _library.Save(skill);
+                seeded.Add(id);
+                if (hoursAgo is { } hours)
+                {
+                    // The shelf orders by the newest history record, not by anything in the skill file: a skill file alone
+                    // has never run, and six of those would be six ties.
+                    history.Append(skill, new Dastur.Core.Replay.RunResult { TotalMs = 120, Verified = true },
+                        now.AddHours(-hours), Environment.MachineName);
+                }
+            }
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            await Task.Delay(900);
+            var orderSaid = JsonSerializer.Deserialize<string>(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                " const names = cards.map((c) => ((c.querySelector('h3') || {}).textContent || '').trim()).filter((n) => n.length > 0);" +
+                " return JSON.stringify(names); })()")) ?? "[]";
+            report["shelfOrder"] = Trim(orderSaid, 400);
+            report["shelfCount"] = JsonSerializer.Deserialize<List<string>>(orderSaid)?.Count ?? 0;
+            report["seeded"] = seeded.Count;
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+        finally
+        {
+            // The suite must not leave its own skills in the person's library.
+            foreach (var id in seeded)
+            {
+                try { _library.Delete(id); } catch { }
+            }
+        }
+        try
+        {
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+    }
+
     private async Task ProveWhereAsync(string path, string mode = "where")
     {
         var report = new Dictionary<string, object?>();
