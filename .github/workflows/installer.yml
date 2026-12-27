@@ -2329,6 +2329,11 @@ jobs:
             [void](Wait-Until { $plainTwo.HasExited } "the second plain launch to end" -TimeoutMs 20000 -PollMs 250)
             Remove-Item $marker -Force -ErrorAction SilentlyContinue
             Say "two plain launches used the same profile directory '$profileDir', and the second one found what the first one left there"
+            # The app hands a second launch to the first, so killing the process Start-Process returned is not the same as closing
+            # the app: whatever is still running was started by this leg, and this leg closes it rather than leaving it for the next
+            # one to find - which is how a hotkey came to be registered by nobody.
+            Clear-Dastur
+            Say-DasturCount "the two plain launches, after closing them"
             Say-DasturCount "the two plain launches"
 
             # One instance holds the hotkeys: a Dastur an earlier leg left running is the difference between a hotkey that
