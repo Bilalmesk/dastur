@@ -36,6 +36,9 @@ jobs:
           # The list a reader reviews before sentences ship has to be the list the window says: a stale list is a review of an
           # app that no longer exists.
           python3 scripts/arabic-list.py --check > out/check-arabic-list.txt 2>&1 || failed=1
+          # Every value inside an Arabic sentence has to be marked, so a Latin name keeps its own direction instead of
+          # being pulled apart by the line: the rule, not the habit, is what stops the next sentence of this kind.
+          python3 scripts/check-arabic-marks.py > out/check-arabic-marks.txt 2>&1 || failed=1
           cat out/*.txt
           if [ "$failed" -eq 0 ]; then echo "conclusion=passed" >> "$GITHUB_OUTPUT"; else echo "conclusion=failed" >> "$GITHUB_OUTPUT"; fi
           exit "$failed"

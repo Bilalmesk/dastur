@@ -11,7 +11,7 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 
 - **steps** — (n) => (n === 1 ? "خطوة واحدة" : n === 2 ? "خطوتان" : n <= 10 ? `${n} خطوات` : `${n} خطوة`)  ·  (n) => (n === 1 ? "1 step" : `${n} steps`)
 - **assertions** — (n) => (n === 1 ? "تحقّق واحد" : n === 2 ? "تحقّقان" : n <= 10 ? `${n} تحقّقات` : `${n} تحقّقاً`)  ·  (n) => (n === 1 ? "1 assertion" : `${n} assertions`)
-- **verdict** — (status, ms) => status === "never" ? "لم تُشغَّل بعد" : `${strings.ar[status]} في ${ms} مللي ثانية`  ·  (status, ms) => status === "never" ? "Not run yet" : `${strings.en[status]} in ${ms} ms`
+- **verdict** — (status, ms) => status === "never" ? "لم تُشغَّل بعد" : `${strings.ar[status]} في ${num(ms)} مللي ثانية`  ·  (status, ms) => status === "never" ? "Not run yet" : `${strings.en[status]} in ${ms} ms`
 - **"control-not-visible"** — (a) => `${theirs(a.window || t().theWindow)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية، ولم يكن على الشاشة ما يشبهه.`  ·  (a) => `${theirs(a.window || t().theWindow)} is on screen, so the window is right and the control is not visible yet; it did not appear within ${num(a.waitMs)} ms, and nothing on the screen looked like it`
 - **"control-not-matched"** — (a) => `${theirs(a.window || t().theWindow)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية. أقرب ما وُجد ${at({ whereKind: a.nearestKind, whereName: a.nearestName, whereId: a.nearestId, whereProcess: a.nearestProcess })}، ولم يبلغ من التشابه إلا ${num(a.nearestScore)} من ${num(a.neededScore)} لازمة.`  ·  (a) => `${theirs(a.window || t().theWindow)} is on screen, so the window is right and the control is not visible yet; it did not appear within ${num(a.waitMs)} ms. The closest thing on the screen was ${at({ whereKind: a.nearestKind, whereName: a.nearestName, whereId: a.nearestId, whereProcess: a.nearestProcess })}, and it only reached ${num(a.nearestScore)} of the ${num(a.neededScore)} it needs`
 - **"window-not-present"** — (a) => `لم تظهر نافذة ${theirs(a.window || t().theWindow)} خلال ${num(a.waitMs)} مللي ثانية. تأكّد أن البرنامج مفتوح، وأن المهارة تسمّي النافذة التي تستعملها`  ·  (a) => `${theirs(a.window || t().theWindow)} did not appear within ${num(a.waitMs)} ms. Check that the program is open, and that the skill names the window you use`
@@ -22,24 +22,23 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **"assertion-window"** — (a) => `بحثت المهارة عن نافذة باسم ${theirs(a.wanted)} فلم تكن مفتوحة، والنوافذ على الشاشة ${theirList(a.sawList) || theirs(a.saw || t().nothingThere)}`  ·  (a) => `the skill looked for a window named ${theirs(a.wanted)}, and it is not open; the windows on the screen are ${theirList(a.sawList) || theirs(a.saw || t().nothingThere)}`
 - **"assertion-process"** — (a) => `تحقّقت المهارة من أن ${theirs(a.wanted)} يعمل، فوجدته لا يعمل`  ·  (a) => `the skill checked whether ${theirs(a.wanted)} is running, and it is not`
 - **"assertion-file"** — (a) => `تحقّقت المهارة من وجود ${theirs(a.wanted)}، فلم تجده`  ·  (a) => `the skill checked whether ${theirs(a.wanted)} is there, and it is not`
-- **modelTestOk** — (name, ms) => `${theirs(name)} أجاب في ${ms} مللي ثانية، فالعنوان يعمل.`  ·  (name, ms) => `${theirs(name)} answered in ${ms} ms, so this address works.`
-- **modelHttp** — (status) => `أجاب العنوان برمز ${status}، فهو موجود لكنه لا يجيب كما يجيب النموذج.`  ·  (status) => `The address answered ${status}, so it is there but it would not answer as a model.`
-- **modelSet** — (name) => `سيستخدم ${name}`  ·  (name) => `Ask will use ${name}`
-- **asked** — (status, steps) => `${status} بعد ` + (steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${steps} خطوات` : `${steps} خطوة`)  ·  (status, steps) => `${status} after ${steps} step(s)`
+- **modelTestOk** — (name, ms) => `${theirs(name)} أجاب في ${num(ms)} مللي ثانية، فالعنوان يعمل.`  ·  (name, ms) => `${theirs(name)} answered in ${ms} ms, so this address works.`
+- **modelHttp** — (status) => `أجاب العنوان برمز ${num(status)}، فهو موجود لكنه لا يجيب كما يجيب النموذج.`  ·  (status) => `The address answered ${status}, so it is there but it would not answer as a model.`
+- **modelSet** — (name) => `سيستخدم ${theirs(name)}`  ·  (name) => `Ask will use ${name}`
 - **keptAs** — (name) => `حُفظت باسم ${q(theirs(name))}`  ·  (name) => `Kept as ${q(theirs(name))}`
 - **foundIt** — (what) => `وُجد ${what}`  ·  (what) => `found ${what}`
 - **pickedWhat** — (what) => `اخترت ${what}.`  ·  (what) => `You picked ${what}.`
 - **retargeted** — (what) => `تم التغيير: ${what}`  ·  (what) => `Changed: ${what}`
 - **usedIt** — (what) => `استُخدم «${what}»`  ·  (what) => `used “${what}”`
-- **deleteAsk** — (name) => `حذف "${name}"؟ سيُحذف معها اختصارها وموعدها.`  ·  (name) => `Delete "${name}"? Its hotkey and its schedule go with it.`
+- **deleteAsk** — (name) => `حذف ${q(theirs(name))}؟ سيُحذف معها اختصارها وموعدها.`  ·  (name) => `Delete "${name}"? Its hotkey and its schedule go with it.`
 - **keySet** — (c) => `تعمل بـ ${c}`  ·  (c) => `Runs on ${c}`
 - **whenSet** — (w) => `أصبحت تعمل ${w}`  ·  (w) => `Set to run ${w}`
 - **waitingFor** — (w) => `النافذة ${w} على الشاشة، ننتظر العنصر أن يظهر`  ·  (w) => `the window ${w} is on screen, waiting for the control to appear`
-- **ran** — (status, ms) => `تم التشغيل: ${status} في ${ms} مللي ثانية`  ·  (status, ms) => `ran: ${status} in ${ms} ms`
-- **firstRun** — (steps, checks) => `عند تشغيلها ستنفّذ ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${steps} خطوات` : `${steps} خطوة`}` + ` ثم تتحقّق من ${checks === 1 ? "تحقّق واحد" : checks === 2 ? "تحقّقين" : checks <= 10 ? `${checks} تحقّقات` : `${checks} تحقّقاً`}.`  ·  (steps, checks) => `When you run it, it will do ${steps === 1 ? "1 step" : steps + " steps"} and then check ${checks === 1 ? "1 check" : checks + " checks"}.`
+- **ran** — (status, ms) => `تم التشغيل: ${status} في ${num(ms)} مللي ثانية`  ·  (status, ms) => `ran: ${status} in ${ms} ms`
+- **firstRun** — (steps, checks) => `عند تشغيلها ستنفّذ ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${num(steps)} خطوات` : `${num(steps)} خطوة`}` + ` ثم تتحقّق من ${checks === 1 ? "تحقّق واحد" : checks === 2 ? "تحقّقين" : checks <= 10 ? `${num(checks)} تحقّقات` : `${num(checks)} تحقّقاً`}.`  ·  (steps, checks) => `When you run it, it will do ${steps === 1 ? "1 step" : steps + " steps"} and then check ${checks === 1 ? "1 check" : checks + " checks"}.`
 - **minutesAgo** — (n) => (n === 1 ? "منذ دقيقة" : n === 2 ? "منذ دقيقتين" : n <= 10 ? `منذ ${n} دقائق` : `منذ ${n} دقيقة`)  ·  (n) => `${n} minutes ago`
-- **offerWhy** — (times, steps) => `فعلت هذا ${times === 1 ? "مرة واحدة" : times === 2 ? "مرتين" : `${times} مرات`}. كمهارة تصير ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? steps + " خطوات" : steps + " خطوة"}، وتستطيع أن تتحقّق من نفسها.`  ·  (times, steps) => `You did this ${times} times. As a skill it is ${steps === 1 ? "1 step" : steps + " steps"}, and it can check itself.`
-- **offerKept** — (name) => `حُفظت «${name}». إنها على الرف.`  ·  (name) => `Kept "${name}". It is on the shelf.`
+- **offerWhy** — (times, steps) => `فعلت هذا ${times === 1 ? "مرة واحدة" : times === 2 ? "مرتين" : `${num(times)} مرات`}. كمهارة تصير ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? num(steps) + " خطوات" : num(steps) + " خطوة"}، وتستطيع أن تتحقّق من نفسها.`  ·  (times, steps) => `You did this ${times} times. As a skill it is ${steps === 1 ? "1 step" : steps + " steps"}, and it can check itself.`
+- **offerKept** — (name) => `حُفظت «${theirs(name)}». إنها على الرف.`  ·  (name) => `Kept "${name}". It is on the shelf.`
 - **updateSays** — (v) => `صدرت نسخة أحدث من دستور: ${v}`  ·  (v) => `A newer Dastur is out: ${v}`
 - **inProgram** — (p) => ` في ${p}`  ·  (p) => ` in ${p}`
 - **foundAt** — (at, size) => `عند <span class="ltr num">${esc(at)}</span> بحجم <span class="ltr num">${esc(size)}</span>`  ·  (at, size) => `<span class="ltr num">${esc(at)} ${esc(size)}</span>`

@@ -28,6 +28,9 @@ python3 scripts/check-strings-reachable.py
 # The list a person reads before the sentences ship: if the table has moved and the list has not, the list is a document about
 # an app that no longer exists, and the next review reads sentences the window does not say.
 python3 scripts/arabic-list.py --check
+# And the values inside those sentences: a name or a count pasted into an Arabic frame is a sentence that reads wrong
+# while every other check passes, so the mark that keeps it its own direction is a rule here rather than a habit.
+python3 scripts/check-arabic-marks.py
 
 echo "land: building"
 "$dotnet_bin" build Dastur.sln -v minimal

@@ -107,7 +107,6 @@ const strings = {
     askGo: "Do it",
     stopping: "Stopping...",
     asking: "Working it out on the screen…",
-    asked: (status, steps) => `${status} after ${steps} step(s)`,
     keptAs: (name) => `Kept as ${q(theirs(name))}`,
     notKept: "It was not kept",
     empty: "",
@@ -241,7 +240,7 @@ const strings = {
     // "minutes ago"; the counts that matter most were the ones that did not.
     steps: (n) => (n === 1 ? "خطوة واحدة" : n === 2 ? "خطوتان" : n <= 10 ? `${n} خطوات` : `${n} خطوة`),
     assertions: (n) => (n === 1 ? "تحقّق واحد" : n === 2 ? "تحقّقان" : n <= 10 ? `${n} تحقّقات` : `${n} تحقّقاً`),
-    verdict: (status, ms) => status === "never" ? "لم تُشغَّل بعد" : `${strings.ar[status]} في ${ms} مللي ثانية`,
+    verdict: (status, ms) => status === "never" ? "لم تُشغَّل بعد" : `${strings.ar[status]} في ${num(ms)} مللي ثانية`,
     stepsTitle: "الخطوات",
     assertionsTitle: "التحقّقات",
     historyTitle: "آخر التشغيلات",
@@ -301,13 +300,13 @@ const strings = {
     modelSavedEmpty: "أُزيل",
     modelTest: "اختبار",
     modelTesting: "جارٍ السؤال...",
-    modelTestOk: (name, ms) => `${theirs(name)} أجاب في ${ms} مللي ثانية، فالعنوان يعمل.`,
+    modelTestOk: (name, ms) => `${theirs(name)} أجاب في ${num(ms)} مللي ثانية، فالعنوان يعمل.`,
     modelNoAnswer: "لم يُجب شيء على هذا العنوان، فتأكد أن النموذج يعمل وأن العنوان صحيح.",
     modelNoName: "أعطِ النموذج اسماً أولاً: العنوان وحده لا يقول أي نموذج تسأل عنه.",
-    modelHttp: (status) => `أجاب العنوان برمز ${status}، فهو موجود لكنه لا يجيب كما يجيب النموذج.`,
+    modelHttp: (status) => `أجاب العنوان برمز ${num(status)}، فهو موجود لكنه لا يجيب كما يجيب النموذج.`,
     modelNotAModel: "أجاب العنوان، لكن بما لا يُقرأ كردّ نموذج.",
     modelWhere: "من أين يأتي النموذج: Ollama أو LM Studio على هذا الجهاز. شغّله، ثم انسخ العنوان واسم النموذج الذي يعرضه.",
-    modelSet: (name) => `سيستخدم ${name}`,
+    modelSet: (name) => `سيستخدم ${theirs(name)}`,
     modelUnset: "لا يوجد نموذج بعد",
     modelHint: "المهارات تعمل بلا نموذج. أما اسأل فيحتاج نموذجاً: خادم يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.",
     askPlaceholder: "اكتب كلمة «hello» في الملاحظة ثم احفظها",
@@ -322,7 +321,6 @@ const strings = {
     askGo: "نفّذ",
     stopping: "جارٍ الإيقاف...",
     asking: "يُنجَز على الشاشة…",
-    asked: (status, steps) => `${status} بعد ` + (steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${steps} خطوات` : `${steps} خطوة`),
     keptAs: (name) => `حُفظت باسم ${q(theirs(name))}`,
     notKept: "لم تُحفظ",
     empty: "",
@@ -342,7 +340,7 @@ const strings = {
     stopRun: "أوقِف",
     rename: "أعِد التسمية",
     delete: "احذف",
-    deleteAsk: (name) => `حذف "${name}"؟ سيُحذف معها اختصارها وموعدها.`,
+    deleteAsk: (name) => `حذف ${q(theirs(name))}؟ سيُحذف معها اختصارها وموعدها.`,
     deleteGo: "احذفها",
     cancel: "أبقِها",
     triggers: { manual: "يدويًا", app: "من النافذة", hotkey: "باختصار", schedule: "بجدولة" },
@@ -367,15 +365,15 @@ const strings = {
     needsModifier: "أضف Ctrl أو Alt أو Shift",
     running: "قيد التشغيل...",
     waitingFor: (w) => `النافذة ${w} على الشاشة، ننتظر العنصر أن يظهر`,
-    ran: (status, ms) => `تم التشغيل: ${status} في ${ms} مللي ثانية`,
+    ran: (status, ms) => `تم التشغيل: ${status} في ${num(ms)} مللي ثانية`,
     notRun: "لم تُشغَّل بعد",
     // The counts are said here in the case the sentence puts them in, not in the case the shelf's badge uses: "ستنفّذ خطوتان" is
     // what a table of nominatives produces, and it reads wrong to anyone who speaks Arabic.
     firstRun: (steps, checks) =>
-      `عند تشغيلها ستنفّذ ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${steps} خطوات` : `${steps} خطوة`}` +
+      `عند تشغيلها ستنفّذ ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? `${num(steps)} خطوات` : `${num(steps)} خطوة`}` +
       // After "من" the noun is genitive, so it is "تحقّق واحد" and not "تحقّقاً واحداً": the case belongs to the sentence, and the
       // sentence is where it has to be right.
-      ` ثم تتحقّق من ${checks === 1 ? "تحقّق واحد" : checks === 2 ? "تحقّقين" : checks <= 10 ? `${checks} تحقّقات` : `${checks} تحقّقاً`}.`,
+      ` ثم تتحقّق من ${checks === 1 ? "تحقّق واحد" : checks === 2 ? "تحقّقين" : checks <= 10 ? `${num(checks)} تحقّقات` : `${num(checks)} تحقّقاً`}.`,
     justNow: "الآن",
     minutesAgo: (n) => (n === 1 ? "منذ دقيقة" : n === 2 ? "منذ دقيقتين" : n <= 10 ? `منذ ${n} دقائق` : `منذ ${n} دقيقة`),
     today: "اليوم",
@@ -386,11 +384,11 @@ const strings = {
     watchStart: "راقب ما أكرّره",
     watchStop: "أوقِف المراقبة",
     offerTitle: "أتحفظ هذه كمهارة؟",
-    offerWhy: (times, steps) => `فعلت هذا ${times === 1 ? "مرة واحدة" : times === 2 ? "مرتين" : `${times} مرات`}. كمهارة تصير ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? steps + " خطوات" : steps + " خطوة"}، وتستطيع أن تتحقّق من نفسها.`,
+    offerWhy: (times, steps) => `فعلت هذا ${times === 1 ? "مرة واحدة" : times === 2 ? "مرتين" : `${num(times)} مرات`}. كمهارة تصير ${steps === 1 ? "خطوة واحدة" : steps === 2 ? "خطوتين" : steps <= 10 ? num(steps) + " خطوات" : num(steps) + " خطوة"}، وتستطيع أن تتحقّق من نفسها.`,
     offerRefine: "هذا يحدّث مهارة عندك بالفعل.",
     offerKeep: "احفظها",
     offerNot: "ليس الآن",
-    offerKept: (name) => `حُفظت «${name}». إنها على الرف.`,
+    offerKept: (name) => `حُفظت «${theirs(name)}». إنها على الرف.`,
     offerDismissed: "لم تُحفظ. ولن يسأل عن هذه مرة أخرى.",
     evidenceOff: "يستطيع دستور أن يحفظ صورة لكل خطوة، فتُنظَر الجولة بعدها.",
     evidenceOn: "يحفظ صورة لكل خطوة. كل جولة تصير أطول قليلاً.",
@@ -909,12 +907,12 @@ function panel(skill) {
   // count that broke in half ("Failed in 5 ms · 2 / assertions"), and the dot sat between the two lines belonging to
   // neither of them.
   verdict.innerHTML = `<div class="line"><span class="dot ${skill.status}"></span><span>${
-    skill.status === "never" ? esc(t().notRun) : `${esc(t().verdict(skill.status, skill.ms))} · ${esc(t().assertions(skill.assertions))}`
+    skill.status === "never" ? esc(t().notRun) : `${t().verdict(skill.status, skill.ms)} · ${t().assertions(skill.assertions)}`
   }</span></div>${skill.status === "failed" && whyOf(skill) ? `<div class="why">${whyOf(skill)}</div>` : ""}${
     // A skill that has never run has no verdict, no decisions and no reason, and three empty sections read as a run that
     // said nothing. What it does have is what it will do, which is the thing a person wants to know before pressing Run.
     skill.status === "never"
-      ? `<div class="fresh">${esc(t().firstRun(skill.steps, skill.assertions))}</div>`
+      ? `<div class="fresh">${t().firstRun(skill.steps, skill.assertions)}</div>`
       : ""}`;
 
   // A step that stopped the run is marked, and the step that stopped it says what it was called with: the control it
@@ -984,7 +982,7 @@ function panel(skill) {
     <div class="whenform" id="whenForm" hidden></div>`;
 
   const confirm = confirming === skill.id ? `<div class="confirm">
-      <span>${esc(t().deleteAsk(skill.name))}</span>
+      <span>${t().deleteAsk(skill.name)}</span>
       <button class="btn danger" id="deleteGo">${esc(t().deleteGo)}</button>
       <button class="btn quiet" id="deleteKeep">${esc(t().cancel)}</button>
     </div>` : "";
@@ -1273,7 +1271,9 @@ function renderModel() {
   }
   line.dataset.code = "";
   line.className = "mstate" + (model.configured ? " ok" : "");
-  line.textContent = modelNote ? `${modelNote} · ${status}` : status;
+  // The name in this line is marked, so the line is drawn as markup: a Latin name in an Arabic sentence keeps its own
+  // direction only if it is inside a bdi, and textContent would print the bdi as text.
+  line.innerHTML = modelNote ? `${esc(modelNote)} · ${status}` : status;
 
   const about = document.getElementById("libraryNote");
   if (about) {
@@ -1421,8 +1421,10 @@ function renderOffer() {
   if (!pending) return;
   document.getElementById("offerTitle").textContent = t().offerTitle;
   document.getElementById("offerName").textContent = pending.name;
-  document.getElementById("offerWhy").textContent =
-    t().offerWhy(pending.seen, pending.steps) + (pending.refines ? " " + t().offerRefine : "");
+  // Markup, because the sentence carries counts inside a frame: a number pasted into a right-to-left line is what num()
+  // is for, and textContent would print the mark instead of making it.
+  document.getElementById("offerWhy").innerHTML =
+    t().offerWhy(pending.seen, pending.steps) + (pending.refines ? " " + esc(t().offerRefine) : "");
 }
 
 function renderRunning() {
@@ -1644,9 +1646,9 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     const note = document.getElementById("watchNote");
     note.hidden = false;
     note.className = "wnote " + (message.ok ? "ok" : "bad");
-    note.textContent = message.ok
-      ? (message.name ? t().offerKept(message.name) : t().offerDismissed)
-      : (message.reason || "");
+    note.innerHTML = message.ok
+      ? (message.name ? t().offerKept(message.name) : esc(t().offerDismissed))
+      : esc(message.reason || "");
   }
 
   if (message?.type === "teaching") {
@@ -1907,9 +1909,9 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     document.getElementById("stopRun").hidden = true;
     const line = document.getElementById("lastResult");
     line.className = "lastresult " + (message.verified ? "good" : "bad");
-    line.textContent = message.verified
-      ? t().ran(t()[message.status] ?? message.status, message.ms)
-      : `${t()[message.status] ?? message.status}: ${message.reason ?? ""}`;
+    line.innerHTML = message.verified
+      ? t().ran(theirs(t()[message.status] ?? message.status), message.ms)
+      : `${esc(t()[message.status] ?? message.status)}: ${esc(message.reason ?? "")}`;
     // The history on disk is the record, so the page asks for it again rather than trusting the message.
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
   }

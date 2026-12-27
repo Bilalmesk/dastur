@@ -3954,3 +3954,36 @@ answer took. The picture the leg takes of that window is `selftest-ask-ar-answer
 One sentence the leg does not read yet, and it is the same fault as the two this run fixed: the line under the model
 fields says `تم الحفظ · سيستخدم self-test-model`, with the name pasted in unmarked and drawn as plain text. `modelSet` is
 the next one of these, and the sweep for the rest of them is worth doing in one pass rather than one sentence per run.
+
+### A rule for the values inside Arabic sentences, not one fix per sentence
+
+The two marking faults this run fixed were found by eye, and there were more of them: the same paste was in `modelSet`,
+in the verdict line, in the delete question, in the counts inside "when you run it, it will do N steps", and in the line
+that offers to keep a skill. One sentence per run would have taken a week and left the next one free to arrive.
+
+So the deliverable is the rule: `scripts/check-arabic-marks.py`. It reads the Arabic half of the window's table and every
+`${...}` in it, and fails when one of the entry's own values is pasted in without a mark. A value is marked when the slot
+wraps it (`theirs()`, `num()`, `q()`, `at()`, `lit()`, `chord()`, `esc()`) or when every call of that sentence passes it
+inside one of those calls - the table may leave the marking to its callers, and the page already does in most places. A
+comparison is not a paste, and neither is an index into our own table: `steps === 1 ? "خطوة واحدة" : ...` asks the count
+which form to say, and `strings.ar[status]` is one of our own words.
+
+It is in `scripts/land.sh` and in the strings job, so the next sentence of this kind cannot be added without it. Its own
+break, run against the real table with one mark removed:
+
+```
+check-arabic-marks: read 57 Arabic sentence(s) that carry a value, and 1 paste one in unmarked
+  modelSet: 'name' is pasted in raw: ${name}
+```
+
+and with the mark back, `0 paste one in unmarked`. The count of what it read is printed every time, because a clean
+result from a sweep that read nothing is the fault this whole line of work is about.
+
+Two things it caught on the way that were not marks at all: the key `asked` was in both tables and called from nowhere,
+so it is gone; and the status word on a verified run was printed raw when the table had no word for it, which is the same
+fault as a raw code and is now marked like one.
+
+What is still to do: the marking is in the Arabic half only. The English sentences paste their values plainly, which reads
+correctly in a left-to-right line, but the two halves are now shaped differently and the next person to add a sentence
+should know which half the rule applies to. And the three `PromotionResult.Reason` sentences are still English in an
+Arabic window.
