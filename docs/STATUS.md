@@ -3669,6 +3669,21 @@ The order comes from the newest history record rather than from anything in the 
 skills, and deletes both afterwards - a check that leaves its own skills in the person's library is a check that changes the thing it
 measures.
 
+### A hotkey is a shared resource, and a red that lied about why
+
+Two runs went red on the hotkey leg with "no hotkey was registered", and the app was telling the truth both times: another Dastur was
+running, and only one instance can register a chord. From outside, a leftover process and a broken hotkey are the same failure, which is
+why the first message sent me looking in the app for a bug that was not there.
+
+The app already knew the reason and already said it on the skill's own row - "another Dastur holds the hotkeys". What was missing was
+the check carrying that reason out with it, so the red named it. With that in place the fix was the suite's own rule, applied at the
+boundary: before it presses a key, it closes what earlier legs left running, says how many and which, and fails loudly if one will not
+end (`a0e0d0d`).
+
+The run that proved it closed one process before the key leg and one before the second pass. That number is the finding, not the fix:
+some leg still leaves an instance behind every time, and the next thing to find is which one, because a suite that cleans up after
+itself is better than a suite that cleans up after its neighbours.
+
 ### A sentence that had never been on a screen
 
 The second way a step fails is that something on the screen nearly matched and did not reach the bar. Its sentence has
