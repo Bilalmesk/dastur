@@ -91,6 +91,25 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP "installer-proof.txt"
           function Say($m) { $m | Tee-Object -FilePath $log -Append | Write-Host }
 
+          # Which leg leaves a Dastur running is a question the proof can answer if it is asked after each of them, and one
+          # instance holds the hotkeys: a leftover looks exactly like a broken hotkey from the outside. Both live here, before
+          # the first leg, because PowerShell resolves a function when the line runs.
+          function Say-DasturCount($after) {
+            $n = @(Get-Process Dastur -ErrorAction SilentlyContinue)
+            Say "Dastur processes still running after $after : $($n.Count)"
+          }
+
+          function Clear-Dastur {
+            $left = @(Get-Process Dastur -ErrorAction SilentlyContinue)
+            if ($left.Count -gt 0) {
+              Say "closing $($left.Count) Dastur process(es) an earlier leg left running: $($left.Id -join ', ')"
+              $left | ForEach-Object { try { $_.Kill() } catch { } }
+              if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "the Dastur an earlier leg left to end" -TimeoutMs 20000 -PollMs 250)) {
+                throw "a Dastur process from an earlier leg would not end, and only one instance can hold the hotkeys, so a key cannot be tested while it is running"
+              }
+            }
+          }
+
           # A fixed wait measures the machine, not the program. A check that sleeps and then looks passes on the machine
           # it was written on and reports a defect on a faster or slower one. Wait for the thing itself, with a bound,
           # and say how long it took - the same rule the recorder follows when it clicks.
@@ -2315,23 +2334,6 @@ jobs:
             # One instance holds the hotkeys: a Dastur an earlier leg left running is the difference between a hotkey that
             # works and a hotkey that silently does not register, and from the outside those look the same. So the suite says
             # who it is closing before it presses a key, and fails loudly if one of them will not go.
-            # Which leg leaves a Dastur running is a question the proof can answer if it is asked after each of them.
-            function Say-DasturCount($after) {
-              $n = @(Get-Process Dastur -ErrorAction SilentlyContinue)
-              Say "Dastur processes still running after $after : $($n.Count)"
-            }
-
-            function Clear-Dastur {
-              $left = @(Get-Process Dastur -ErrorAction SilentlyContinue)
-              if ($left.Count -gt 0) {
-                Say "closing $($left.Count) Dastur process(es) an earlier leg left running: $($left.Id -join ', ')"
-                $left | ForEach-Object { try { $_.Kill() } catch { } }
-                if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "the Dastur an earlier leg left to end" -TimeoutMs 20000 -PollMs 250)) {
-                  throw "a Dastur process from an earlier leg would not end, and only one instance can hold the hotkeys, so a key cannot be tested while it is running"
-                }
-              }
-            }
-
             # The second pass. A leg that leaves something behind passes once and fails the next thing that needs what it
             # left, so one pass is not proof that a leg is clean - the suite is green only when it runs twice on the same
             # machine. These are the legs that start the app, which are the ones that can leave a process, a profile or a
