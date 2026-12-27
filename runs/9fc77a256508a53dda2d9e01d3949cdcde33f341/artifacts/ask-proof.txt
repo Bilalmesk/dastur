@@ -1,3 +1,0 @@
-the ask took 59212 ms in total over 4 step(s); the slowest step was 130 ms (bar 1500 ms, measured 56-70 ms)
-the Ask step list the window drew: 1 click "Save note" in Dastur.TestTarget 41 ms 2 click "Save note" in Dastur.TestTarget 43 ms 3 type "hello from the window" into "Body" in Dastur.TestTarget 130 ms 4 click "Save note" in Dastur.TestTarget 46 ms
-the picture of the Ask view: D:\a\_temp\selftest-ask-model-answered.png (165919 bytes)
