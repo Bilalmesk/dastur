@@ -3291,21 +3291,23 @@ public sealed class MainForm : Form
                 report["cardWaitedMs"] = forPage;
                 if (mode == "narrow")
                 {
-                    // The line's own geometry, in numbers: whether the sentence stays inside its box in a narrow window, whether the
-                    // name inside it stays on the line, and whether anything overflows. A sentence that reads right and does not fit is
-                    // still wrong, and this is the only way to see it without eyes on the screen.
+                    // The line's own geometry, in numbers: the head of the decision, the sentence under it that names the control,
+                    // whether either stays inside its box in a narrow window, and whether every marked name stays on its line.
+                    // Both are measured on purpose. The head is short ("1 · the window · 60%") and fits almost anywhere; the long
+                    // sentence with the name in it is the one under it, and a check that measured only the head would pass on a
+                    // page whose reason ran off the side.
                     var measured = JsonSerializer.Deserialize<string>(await _web.CoreWebView2.ExecuteScriptAsync(
-                        "(() => { const el = document.querySelector('.card.sel .decision .says') || document.querySelector('.panel .decision .says');" +
-                        " if (!el) return JSON.stringify({ found: false });" +
-                        " const box = el.getBoundingClientRect(); const par = el.parentElement.getBoundingClientRect();" +
-                        " const marks = [...el.querySelectorAll('bdi')].map((b) => { const r = b.getBoundingClientRect();" +
-                        " return { text: b.textContent || '', left: r.left, right: r.right, top: r.top, bottom: r.bottom }; });" +
-                        " return JSON.stringify({ found: true, lines: el.getClientRects().length," +
-                        " box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom }," +
-                        " parent: { left: par.left, right: par.right, top: par.top, bottom: par.bottom }," +
-                        " clipped: el.scrollWidth - el.clientWidth, pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth," +
-                        " width: window.innerWidth, marks }); })()")) ?? "";
-                    report["narrowSaid"] = Trim(measured, 800);
+                        "(() => { const li = document.querySelector('.card.sel .decision') || document.querySelector('.panel .decision');" +
+                        " if (!li) return JSON.stringify({ found: false });" +
+                        " const rect = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };" +
+                        " const line = (el) => el ? { lines: el.getClientRects().length, box: rect(el), clipped: el.scrollWidth - el.clientWidth } : null;" +
+                        " const head = li.querySelector('.says'), why = li.querySelector('small');" +
+                        " const marks = [...li.querySelectorAll('bdi')].map((b) => { const r = b.getBoundingClientRect();" +
+                        " return { text: b.textContent || '', left: r.left, right: r.right, top: r.top, bottom: r.bottom, inReason: !!why && why.contains(b) }; });" +
+                        " return JSON.stringify({ found: true, width: window.innerWidth, head: line(head), reason: line(why)," +
+                        " column: rect(li.querySelector('.d') || li)," +
+                        " pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, marks }); })()")) ?? "";
+                    report["narrowSaid"] = Trim(measured, 1200);
                 }
                 if (help)
                 {

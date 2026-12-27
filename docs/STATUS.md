@@ -3794,3 +3794,35 @@ Worth the space, because it is the same mistake three times in a row and the par
 The fix that held: seed the sample over whatever the shelf holds, because this check is not surveying the shelf, it needs
 one known subject. Three red runs on main, three new commits on top, no rewrite, and each one named the check as the
 fault rather than the program.
+
+### A sentence that reads right and does not fit
+
+Every check above reads words. None of them reads geometry, so a sentence can be correct in both languages, pass every
+words pin, and still be wrong on the screen of a person whose window is narrow: clipped at the edge, or with the name it
+is about pushed out of its own box. That is the one kind of wrong that no assertion in the window can see, because the
+window is sure it said the right thing.
+
+So there is a leg that asks the page for numbers instead of words. It drives the window-right decision - the longest of
+the seven, because its sentence names the window and then explains why the control inside it was not there - in an
+Arabic window, and then measures the decision line itself: how many line boxes each part of it occupies, whether its
+content is wider than the box it was given, whether the page overflows sideways, and where each marked name sits
+against the column it belongs to. Nothing about that needs eyes.
+
+**Its first run on the runner was red twice, and both faults were the check's.**
+
+The first was the size. It asked for a 480-wide window. The window's own floor is 640 wide on any screen
+(`WindowPlacement.MinimumFor` is `min(1040, max(640, screen - 60))`), so 480 was clamped and the window opened 964
+wide - and the leg failed with `the window was 948 wide, so this was not the narrow case`. The precondition assertion
+did the work it exists for: it refused to measure a wide window and call the result narrow. 480 is a width no Dastur
+window can be. 640 is the narrowest one can ever be dragged, on any screen, so 640 is what the leg asks for now, with
+`--ignore-minimum` to reach a size the floor would otherwise lift.
+
+The second was the line. A decision is a head (`1 · النافذة · 60%`) with the sentence under it, and the name of the
+control lives in the sentence, inside a `bdi`. The measurement read the head. It reported no marked names on a page
+whose own markup carries `Untitled - Notepad`, which is what a check reading the wrong element looks like from the
+outside: the short head fits in any window, so a check that reads only the head passes on a page whose long line runs
+off the side. Both parts are measured now, and a marked name must be inside the sentence that names it as well as
+inside its column - so the check cannot drift back to the head without saying so.
+
+The break for this leg is the sentence under the decision told never to wrap. It is the truer break of the two, because
+that is the line that carries the name.
