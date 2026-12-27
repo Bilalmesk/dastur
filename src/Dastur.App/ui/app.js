@@ -635,6 +635,12 @@ function applyLanguage() {
   document.querySelectorAll("input[data-t],textarea[data-t]").forEach((el) => {
     el.placeholder = t()[el.dataset.t];
   });
+  // The rail keeps its words when it has the room and clips them when it does not, so the icon on its own has to be able
+  // to say what it is: the label that a narrow window clips is still the label's own text, and it becomes the tooltip.
+  document.querySelectorAll(".rail .nav").forEach((el) => {
+    const label = el.querySelector("span");
+    if (label) el.title = label.textContent;
+  });
   document.querySelectorAll("[data-t]").forEach((el) => {
     if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") return;
     const key = el.dataset.t;

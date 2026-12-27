@@ -3826,3 +3826,31 @@ inside its column - so the check cannot drift back to the head without saying so
 
 The break for this leg is the sentence under the decision told never to wrap. It is the truer break of the two, because
 that is the line that carries the name.
+
+**The corrected measurement found a real fault in the window, at the width the window itself allows.**
+
+With the leg measuring 640x720 (`--ignore-minimum`) and reading both parts of the decision line, the run came back:
+
+```
+window 624 wide · head 1 line, clipped 0 · sentence 1 line, clipped 0 · name at 177-273, inside its column
+page overflow: 36 px
+FAILED: the page overflows sideways in a narrow window by 36 px, so something is wider than the window
+```
+
+Thirty-six pixels, and the reason is arithmetic the window had never been asked to do. The three columns want
+216 (rail) + 392 (panel) + 52 (the shelf's own padding, which cannot shrink) + 2 of borders = 662. The narrowest
+window a person can drag Dastur to is 640, which is 624 of page once Windows has taken its border. So the page was
+36 px wider than the window it was in, and the column that got pushed out was the panel - the one a person is reading,
+drawn 36 px outside the left edge, reachable only by dragging the whole page sideways. The sentence itself was fine:
+one line, nothing clipped, the name inside its column. The window around it was not.
+
+Reproduced outside the runner by rendering the page at 624, 900 and 948 wide, where the same 36 px appeared and named
+itself: the panel's own box at `left: -36`.
+
+The fix is a narrow layout, and it is ordered by what a person needs most. Below 900 - the width under which the shelf
+can no longer hold a card beside the panel - the rail keeps its icons and clips its words (the clipped label becomes the
+icon's tooltip, so nothing is lost), the shelf takes a 180 px card, and the panel narrows last, from 392 to 320, because
+the panel is where the sentence and the buttons are. At 624 the page is now 624, the panel sits at 0 with its 320, the
+shelf keeps 248, and the decision still reads on one line with the name inside its column. At 948 nothing changed at
+all: the rail is 216 with its words, the panel is 392, and the shelf is 340 - the default layout is untouched, which is
+the point of measuring at the sizes nobody chose as well as the ones they did.

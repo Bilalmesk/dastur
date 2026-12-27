@@ -102,7 +102,6 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .thumb b{position:absolute;inset-inline-end:5px;bottom:4px;font-size:9.5px;color:#9AA0A6;font-weight:600;font-variant-numeric:tabular-nums}
 .foot{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);gap:8px}
 .key{font-family:Consolas,monospace;font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#3D4247;background:#FCFBF8;direction:ltr;unicode-bidi:isolate}
-
 .panel{width:392px;flex:0 1 392px;min-width:320px;border-inline-start:1px solid var(--line);background:#FBFAF7;display:flex;flex-direction:column;min-height:0;flex:none}
 .panel .ph{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
 .phtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -340,3 +339,20 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .gonepath { margin: 0 0 12px; font-size: 14px; color: #2b2b2b; word-break: break-all; }
 .gonesub { margin: 0 0 18px; font-size: 13px; color: #555; line-height: 1.5; }
 .goneclose { align-self: flex-start; }
+
+/* A narrow window gives way instead of pushing the panel off the edge of the screen. At the window's own floor - 640
+   wide, which is 624 of page once Windows has taken its border - the three columns needed 660: 216 of rail, 392 of
+   panel and 52 of the shelf's own padding. The page was therefore 36 px wider than the window, and the panel - the one
+   column a person is reading - was drawn 36 px outside it, reachable only by dragging the whole page sideways. A check
+   found it by measuring the page's own geometry at that size, not by looking at a picture.
+   Below the width at which the shelf can still hold a card beside the panel, the rail keeps its icons and loses its
+   words, the shelf takes a narrower card, and the panel narrows last, because the panel is where the sentence and the
+   buttons are. Nothing is lost: the label a narrow rail clips is still the label, and it becomes the icon's tooltip. */
+@media (max-width: 900px){
+  .rail{width:56px;padding:14px 6px}
+  .rail .nav{justify-content:center;padding-inline:0;gap:0;position:relative}
+  .rail .nav span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .main{padding:16px 14px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  .panel{width:320px;flex:0 1 320px;min-width:280px}
+}
