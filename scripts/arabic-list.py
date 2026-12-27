@@ -64,7 +64,8 @@ def entries(lines):
             current = match.group(1)
             found[current] = match.group(2)
             order.append(current)
-        elif current is not None:
+        elif current is not None and not line.strip().startswith("//"):
+            # A comment inside an entry explains the sentence to whoever edits it; it is not part of what the window says.
             found[current] += " " + line.strip()
     return [(key, found[key]) for key in order]
 
@@ -119,7 +120,9 @@ def build():
 
     titles = [t for t, _ in GROUPS] + ["Everything else"]
     for title in titles:
-        rows = [p for p in pairs if group_of(p[0]) == title]
+        # The framed sentences are already at the top of the file, where a reader starts; repeating them here would make the
+        # list longer without making it clearer.
+        rows = [p for p in pairs if group_of(p[0]) == title and p not in framed]
         if not rows:
             continue
         out += [f"## {title}", ""]
