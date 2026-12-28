@@ -1,7 +1,7 @@
 {
-  "endpoint": "http://127.0.0.1:18502/v1",
-  "model": "stub-plan",
-  "isConfigured": true,
+  "endpoint": "",
+  "model": "",
+  "isConfigured": false,
   "language": "",
   "observe": false,
   "evidence": false
