@@ -3198,9 +3198,20 @@ public sealed class MainForm : Form
                     using var look = new UiaObserver();
                     var controls = look.ControlsFor(process, windowTitle);
                     var note = controls.FirstOrDefault(c => string.Equals(c.ControlType, "Document", StringComparison.OrdinalIgnoreCase));
+                    // The list a program with no window falls back to is whatever window happens to be in front. Reading
+                    // that would report another program's text as the note - on the first real-model run it reported this
+                    // app's own page as the note in notepad - so the control has to say it belongs to the program that
+                    // was asked for, and when it does not, nothing is read and the proof says which program it saw.
+                    var belongs = note is not null &&
+                                  string.Equals(note.Process ?? "", process, StringComparison.OrdinalIgnoreCase);
                     report["noteControls"] = controls.Count;
                     report["noteControl"] = note?.Describe() ?? "(no Document control in " + process + ")";
-                    report["noteText"] = Flatten(note?.Value ?? "", 200);
+                    report["noteControlProcess"] = note?.Process ?? "";
+                    if (note is not null && !belongs)
+                    {
+                        report["noteWrongProgram"] = "the controls came from '" + (note.Process ?? "") + "' and not from '" + process + "', so nothing was read";
+                    }
+                    report["noteText"] = belongs ? Flatten(note!.Value ?? "", 200) : "";
                     if (!string.IsNullOrWhiteSpace(_readbackExpect))
                     {
                         report["noteExpect"] = _readbackExpect;

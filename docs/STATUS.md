@@ -4462,3 +4462,32 @@ without any single run being a failure. Prose cannot be compared across runs; th
 What a green here still does not mean: that the app is good with models in general. It is one small model, one task,
 one machine. It is the difference between "the wiring works with a script" and "the wiring works with something that
 thinks", and nothing more.
+
+### The first real model, and what it did
+
+The first run with a model on the runner (827fa59) is the evidence this leg was built for, and it is not a success
+story: Qwen2.5-1.5B was asked to put the words in the note, typed them into a WindowsTerminal tab instead, and then said
+it no longer knew where it was on the screen and stopped rather than guess. It never opened Notepad. The app did exactly
+what it promises - asked, carried out the step it was given, stopped when the model lost the screen, kept nothing - and
+the note never held the words. The summary line for that run:
+
+    real-model v1 | task=hello-note | model=qwen2.5-1.5b-instruct-q4_k_m | answer=not-kept | steps=3 | checks=2 | noted=no | waitedMs=10500
+
+Two things that says, and they are different:
+
+1. The app's Ask works on the window in front. A person who wants the words in Notepad has Notepad in front, or asks for
+   it to be opened. A small model given a terminal's control list and a sentence about a note picks a terminal control,
+   which is a fact about the model and about the ask, not a crash in the app.
+2. A 1.5B model is not enough to plan this task. The leg now asks two models the same question - 1.5B and 3B - and
+   writes one line each, so the difference is measured rather than argued.
+
+### What the first run exposed in the check
+
+The read-back reported `the note holds 'https://dastur.local/index.html', read back from Document "Dastur" #RootWebArea
+in msedgewebview2 of 31 control(s) in 'notepad'` - the app's own page, read as though it were Notepad's note. The cause
+is that the control list for a program with no window falls back to whatever window is in front, and the check trusted
+the fallback. A proof line that names the wrong program is the same fault as an empty field that reads like an answer.
+
+The control now has to say it belongs to the program that was asked for; when it does not, nothing is read, the proof
+says which program it saw, and `noteHolds` stays false. The Notepad a previous leg left open is also closed and waited
+for, and one that comes back is a loud failure rather than a quiet pass.
