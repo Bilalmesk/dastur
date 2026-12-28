@@ -3136,7 +3136,13 @@ public sealed class MainForm : Form
                 if (state.TryGetProperty("skills", out var skills) && skills.ValueKind == JsonValueKind.Array
                     && skills.GetArrayLength() > 0)
                 {
-                    var kept = skills[0];
+                    // The skill the window just kept, found by the name it said it kept it under - not the first card on
+                    // the shelf, which on this check's own library is the sample skill that was there before the ask.
+                    var wanted = report.TryGetValue("runItName", out var wantedName) ? wantedName as string ?? "" : "";
+                    var kept = skills.EnumerateArray().FirstOrDefault(candidate =>
+                        candidate.TryGetProperty("name", out var candidateName) &&
+                        string.Equals(candidateName.GetString(), wanted, StringComparison.Ordinal));
+                    if (kept.ValueKind != JsonValueKind.Object) kept = skills[0];
                     report["keptName"] = kept.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : "";
                     report["keptSteps"] = kept.TryGetProperty("steps", out var stepsProp) ? stepsProp.GetInt32() : -1;
                     report["keptAssertions"] = kept.TryGetProperty("assertions", out var checksProp) ? checksProp.GetInt32() : -1;

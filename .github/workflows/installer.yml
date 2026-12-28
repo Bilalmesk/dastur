@@ -1572,52 +1572,47 @@ jobs:
             Say "the kept-task check said: $keptSaid"
             $keptJson = $keptSaid | ConvertFrom-Json
             Say "when the task was asked, the window in front was '$($keptJson.foregroundTitle)' (this window: $($keptJson.foregroundIsThisWindow))"
-            # Soft until it has passed once. The leg has been red four times and every fault has been the check's - a
-            # goal that arrived as one word, a stub that read the worked example instead of the control list, a stub that
-            # answered "lost" after the app had already typed the words, and now a window that was not in front. A red
-            # main while that is being worked out is worse than an honest gap, so these assertions report instead of
-            # failing the build until one run has proved the path. STATUS says which of the two it is.
-            $keptProved = $true
-            try {
-              if (-not $keptJson.ok) { throw "the kept-task check did not finish: $($keptJson.error)" }
-              if ($keptJson.modelSavedAfterMs -lt 0) { throw "the model this check needs was never saved, so nothing was asked: $keptSaid" }
-              if ($keptJson.answerCode -ne "kept") {
-                throw "a task the model could finish was not kept: '$($keptJson.answerCode)' said '$($keptJson.answerSaid)' (why '$($keptJson.answerWhy)') after $($keptJson.answerWaitedMs) ms"
-              }
-              Say "the window answered '$($keptJson.answerSaid)' after $($keptJson.answerWaitedMs) ms"
-              if ($keptJson.answerSaid -notmatch "Kept as") { throw "the answer does not say the skill was kept: '$($keptJson.answerSaid)'" }
-              if ([string]::IsNullOrWhiteSpace($keptJson.keptName)) { throw "the kept skill has no name in the window's own state: $keptSaid" }
-              if ($keptJson.shelfCards -ne "1") {
-                throw "the shelf shows $($keptJson.shelfCards) card(s) after a kept task, so the skill was kept in a sentence and not on the shelf: '$($keptJson.shelfNames)'"
-              }
-              if ($keptJson.shelfNames -ne $keptJson.keptName) {
-                throw "the card on the shelf is '$($keptJson.shelfNames)' and the kept skill is '$($keptJson.keptName)'"
-              }
-              if ([int]$keptJson.keptSteps -lt 2) {
-                throw "the kept skill has $($keptJson.keptSteps) step(s), so the model's steps did not all arrive: '$($keptJson.stepsSaid)'"
-              }
-              if ([int]$keptJson.keptAssertions -lt 1) {
-                throw "the kept skill has no checks, so it cannot tell a good run from a bad one: '$keptSaid'"
-              }
-              if ($keptJson.runItShown -ne "true") {
-                throw "a kept skill did not offer the button that runs it, so the person is sent to the shelf to find what they just asked for: $($keptSaid)"
-              }
-              if ($keptJson.runItName -ne $keptJson.keptName) {
-                throw "the button that runs what was kept names '$($keptJson.runItName)' and the skill is '$($keptJson.keptName)'"
-              }
-              Say "the window offers to run '$($keptJson.runItName)', the skill it just kept"
-              if ($keptJson.keptOrigin -ne "asked") {
-                throw "the kept skill does not say it came from the Ask view: '$($keptJson.keptOrigin)'"
-              }
-              Say "the kept skill is '$($keptJson.keptName)' with $($keptJson.keptSteps) step(s) and $($keptJson.keptAssertions) check(s), from the Ask view"
-            } catch {
-              $keptProved = $false
-              Say "NOT PROVED: the Ask view's success path is still unproved on this run - $($_.Exception.Message)"
+            # Armed. On 003de7d this leg proved the path in substance - the answer was "Kept as "Put your text into the
+            # note" · 3 steps", the steps were the model's two, and the card was on the shelf - and failed only on two
+            # assertions of the check's own: the shelf holds the sample skill as well, and the skill was read from the
+            # first card rather than the one the window named. Both fixed, so these fail the build again.
+            if (-not $keptJson.ok) { throw "the kept-task check did not finish: $($keptJson.error)" }
+            if ($keptJson.modelSavedAfterMs -lt 0) { throw "the model this check needs was never saved, so nothing was asked: $keptSaid" }
+            if ($keptJson.answerCode -ne "kept") {
+              throw "a task the model could finish was not kept: '$($keptJson.answerCode)' said '$($keptJson.answerSaid)' (why '$($keptJson.answerWhy)') after $($keptJson.answerWaitedMs) ms"
             }
-            if ($keptProved) {
-              Say "the Ask view's success path is proved on this run: a task in words became a skill on the shelf"
-            } else {
-              Say "the Ask view's success path stays unproved, and the check stays in place for the next run"
+            Say "the window answered '$($keptJson.answerSaid)' after $($keptJson.answerWaitedMs) ms"
+            if ($keptJson.answerSaid -notmatch "Kept as") { throw "the answer does not say the skill was kept: '$($keptJson.answerSaid)'" }
+            if ([string]::IsNullOrWhiteSpace($keptJson.keptName)) { throw "the kept skill has no name in the window's own state: $keptSaid" }
+            # The shelf holds the sample skill this leg started from as well as the one that was kept, so the count is
+            # two - and the card has to be the one the window named, not whichever card happens to be first.
+            if ([int]$keptJson.shelfCards -lt 2) {
+              throw "the shelf shows $($keptJson.shelfCards) card(s) after a kept task, so the skill was kept in a sentence and not on the shelf: '$($keptJson.shelfNames)'"
+            }
+            if (-not $keptJson.shelfNames.Contains($keptJson.runItName)) {
+              throw "the card on the shelf is not the skill the window kept: shelf '$($keptJson.shelfNames)', kept '$($keptJson.runItName)'"
+            }
+            if ($keptJson.keptName -ne $keptJson.runItName) {
+              throw "the skill read from the window's state is '$($keptJson.keptName)' and the one it says it kept is '$($keptJson.runItName)'"
+            }
+            if ([int]$keptJson.keptSteps -lt 2) {
+              throw "the kept skill has $($keptJson.keptSteps) step(s), so the model's steps did not all arrive: '$($keptJson.stepsSaid)'"
+            }
+            if ([int]$keptJson.keptAssertions -lt 1) {
+              throw "the kept skill has no checks, so it cannot tell a good run from a bad one: '$keptSaid'"
+            }
+            if ($keptJson.keptOrigin -ne "asked") {
+              throw "the kept skill does not say it came from the Ask view: '$($keptJson.keptOrigin)'"
+            }
+            if ($keptJson.runItShown -ne "true") {
+              throw "a kept skill did not offer the button that runs it, so the person is sent to the shelf to find what they just asked for: $keptSaid"
+            }
+            if ($keptJson.runItName -ne $keptJson.keptName) {
+              throw "the button that runs what was kept names '$($keptJson.runItName)' and the skill is '$($keptJson.keptName)'"
+            }
+            Say "the window offers to run '$($keptJson.runItName)', the skill it just kept"
+            Say "the kept skill is '$($keptJson.keptName)' with $($keptJson.keptSteps) step(s) and $($keptJson.keptAssertions) check(s), from the Ask view"
+            Say "the Ask view's success path is proved on this run: a task in words became a skill on the shelf"
             }
             $env:DASTUR_LIBRARY = $skills
 

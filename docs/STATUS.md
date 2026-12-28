@@ -4262,9 +4262,22 @@ not in front - the setup wizard left over from installing the app, so the model 
 The last of those is fixed by the check bringing its own window forward before it asks, which is what a person does by
 clicking it.
 
-Because that is four faults of one kind, the leg's assertions now report instead of failing the build until one run has
-proved the path: a red main while a check is being worked out is worse than an honest gap. The check stays, its answer is
-printed in the proof either way, and this paragraph says which of the two happened.
+Because that was four faults of one kind, the leg's assertions reported instead of failing the build until one run had
+proved the path. Two more runs followed, and the last one proved it - after the observer fix that put the note back in the
+control list, this is what the installed app did:
+
+```
+the window answered 'Kept as "Put your text into the note" · 3 steps' after 1500 ms
+the steps the run took: 1 open notepad 41 ms   2 type "hello" into "Text Editor" in notepad 130 ms
+the shelf: notepad note | Put your text into the note
+the window offers to run 'Put your text into the note', the skill it just kept
+```
+
+A task typed in words became two steps, the steps ran in order, the run finished, and the skill was kept on the shelf
+under a name taken from the task, with checks, and with the button that runs it. The assertions are armed again.
+
+What that still does not prove, and cannot, is that a real model produces good steps: the stub is the app's own idea of a
+good step. It proves the wiring end to end, which is what was missing.
 
 One line worth keeping from the same night, because it outlives this bug: a control list is only as good as its typing,
 so anything that picks a control by position must first exclude the things that are not controls of that kind.
