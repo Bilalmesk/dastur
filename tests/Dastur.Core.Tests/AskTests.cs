@@ -66,6 +66,24 @@ public class AskTests
     }
 
     [Fact]
+    public void It_stops_before_an_Arabic_button_that_deletes_something()
+    {
+        // The safety list is the net under a model that forgets to say "destructive", and it was English only - so in
+        // the Arabic window, where the Delete button is called "احذف", a model could have deleted a skill without the
+        // app asking anyone. The net has to work in the language the person reads.
+        var (session, resolver, _) = Make();
+        resolver.Elements.Add(Build.Button("احذف", "delete", "dastur"));
+
+        var result = session.Run("احذف المهارة", Script(
+            new AskAction { Kind = AskActionKind.Click, Target = Build.Button("احذف", "delete", "dastur") }));
+
+        Assert.Equal(AskStatus.NeedsApproval, result.Status);
+        Assert.NotNull(result.Pending);
+        Assert.DoesNotContain("احذف", resolver.Invoked);
+        Assert.Contains("Nothing was changed", result.Message);
+    }
+
+    [Fact]
     public void It_stops_before_a_step_that_changes_something_and_does_not_take_it()
     {
         var (session, resolver, _) = Make();

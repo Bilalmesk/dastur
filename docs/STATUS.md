@@ -4319,3 +4319,21 @@ between, which is the runner's own doing.
 What is still unknown is why the field cannot be found: the Notepad list's document control is not among the first six
 entries, and the check now writes all 24 into the proof so the next run names it. Until then the path stays unproved,
 the assertions stay soft, and the check stays in place.
+
+### The safety net was English only
+
+The Ask view stops before a step that changes or destroys something, and the list of words that count is the net under a
+model that forgets to say "destructive" itself. That list was English only - delete, remove, send, pay, submit and the
+rest. In the Arabic window this program's own Delete button is called `احذف`, so a model that read that screen and clicked
+it without saying "destructive" would have deleted a skill without the app asking anyone. The safety net worked for the
+people who read English, which is not the person this app is for.
+
+The list now carries the same words in Arabic - this window's own buttons and the ones Windows puts in a dialog - and a
+test holds it, proved against the case it exists for: with the Arabic words removed the test fails, with them in it
+passes.
+
+```
+It_stops_before_an_Arabic_button_that_deletes_something
+```
+
+428 tests.

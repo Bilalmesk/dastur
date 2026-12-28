@@ -25,12 +25,24 @@ public sealed class AskOptions
     /// </summary>
     public int MaxMs { get; set; } = 900_000;
 
-    /// <summary>Words that mean a control changes or destroys something. Used when the model does not say so itself.</summary>
+    /// <summary>
+    /// Words that mean a control changes or destroys something, used when the model does not say so itself.
+    ///
+    /// Both of this program's languages, because the list is the safety net and a net with holes in one language is a
+    /// net that works only for the people who read the other one. The Arabic words are the ones this window's own
+    /// controls use and the ones a Windows dialog uses - "احذف" is the Delete button a person sees - and a model that
+    /// reads an Arabic screen and forgets to say "destructive" is the case this exists for.
+    /// </summary>
     public List<string> DestructiveWords { get; set; } = new()
     {
         "delete", "remove", "erase", "discard", "format", "uninstall", "empty", "reset",
         "send", "submit", "pay", "buy", "purchase", "transfer", "confirm", "publish", "post",
         "overwrite", "replace", "trash", "shred", "sign", "approve",
+        // The same words in Arabic: this window's own buttons and the ones Windows puts in a dialog.
+        "احذف", "حذف", "أزل", "إزالة", "امسح", "مسح", "تجاهل", "إفراغ", "أفرغ",
+        "إعادة تعيين", "أرسل", "إرسال", "ادفع", "اشتر", "شراء", "تحويل", "تأكيد", "أكّد",
+        "نشر", "انشر", "استبدال", "استبدل", "إتلاف", "أتلف", "توقيع", "وقّع", "موافقة", "وافق",
+        "تهيئة", "إلغاء التثبيت",
     };
 }
 
