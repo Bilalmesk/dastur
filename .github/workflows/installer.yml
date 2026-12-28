@@ -1612,6 +1612,19 @@ jobs:
             if ($keptJson.keptOrigin -ne "asked") {
               throw "the kept skill does not say it came from the Ask view: '$($keptJson.keptOrigin)'"
             }
+            # The outcome, not the wiring. The run says it typed the words; the note is the thing a person would look at,
+            # and those are two different facts - a step can be plausible, parse, run and land nowhere. So the note is
+            # read back out of the control itself, in the window the skill's own checks name. A stub picks control 0 by
+            # name and always will; a real model picks a control that exists and may be the wrong one, and this is the
+            # check that would see the difference.
+            if (-not $keptJson.noteText) {
+              throw "the note was not read back at all, so nothing here says the words landed: '$($keptJson.noteControl)' in '$($keptJson.noteProcess)', $($keptJson.noteControls) control(s) in that window"
+            }
+            if ($keptJson.noteText -notlike "*hello*") {
+              throw "the run said it typed into the note and the note holds '$($keptJson.noteText)', read from $($keptJson.noteControl)"
+            }
+            Say "the words landed: the note holds '$($keptJson.noteText)', read back from $($keptJson.noteControl) of $($keptJson.noteControls) control(s) in '$($keptJson.noteProcess)'"
+            Say "the kept skill's own checks, run against the screen: $($keptJson.keptChecksPassed) of $($keptJson.keptChecksRun) - $($keptJson.keptChecksSaid)"
             if ($keptJson.runItShown -ne "true") {
               throw "a kept skill did not offer the button that runs it, so the person is sent to the shelf to find what they just asked for: $keptSaid"
             }

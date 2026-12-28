@@ -4391,3 +4391,28 @@ take.
 strings and comments, and fails when one is unclosed. It was proved against the red commit: with dc355c8's workflow in
 place it exits 1 naming the job and the step, and with the fix it exits 0. It runs in `land.sh` before the build, so the
 next fault of this kind stops at the desk rather than on the runner.
+
+### The note, read back
+
+Everything the Ask leg proved until now was about the wiring: the window answered, the steps arrived in order, the
+skill was kept with its checks and its run button. Not one of those facts says the words reached the note. A step can
+be plausible, parse, run and land nowhere, and every line above it stays green - which is exactly what a real model
+will do the first time it picks a control that exists and is the wrong one.
+
+So the leg now reads the note back. After the run, it takes the process and window title from the kept skill's own
+checks, lists that window's controls, finds the one of kind `Document` - the note itself - and reports what it holds.
+The proof line is:
+
+    the words landed: the note holds 'hello', read back from Document "Text Editor" of 24 control(s) in 'notepad'
+
+The check fails if nothing was read back at all (a leg that silently reads nothing proves nothing) or if the text does
+not contain the words that were asked for.
+
+It also runs the kept skill's own assertions against the screen as it is and prints them. Those are reported, not
+required: a recording lifts what was typed into a parameter, and an assertion that cannot bind its parameter says so in
+its detail. Making them required is a small piece of work for a later leg - bind the values the run actually used and
+hold the skill to its own checks.
+
+What this still cannot prove: the stub still chooses the steps, so a green line says the app carried a stub's steps to
+a note that really holds the words. Whether a real model picks the right control is the next leg's question, and this
+read-back is the check that will answer it rather than the wiring's opinion.

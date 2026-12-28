@@ -3160,6 +3160,50 @@ public sealed class MainForm : Form
             {
                 report["stateError"] = ex.Message;
             }
+
+            // The outcome, not the wiring. The run says it typed; the note is the thing a person would look at, and
+            // those are two different facts - a plausible wrong step passes every check about steps and leaves the
+            // note empty. So the note is read back out of the control itself, in the window the skill's own checks
+            // name, and the kept skill's checks are run against the screen as it is now.
+            try
+            {
+                var keptName = report.TryGetValue("keptName", out var keptNameValue) ? keptNameValue as string ?? "" : "";
+                var skills = _library.List();
+                var keptSkill = skills.FirstOrDefault(s => string.Equals(s.Name, keptName, StringComparison.Ordinal))
+                                ?? skills.FirstOrDefault();
+                if (keptSkill is null)
+                {
+                    report["noteError"] = "the shelf holds no skill, so there is nothing to read the note back for";
+                }
+                else
+                {
+                    var typed = keptSkill.Assertions.FirstOrDefault(a => a.Kind == AssertionKind.TextPresent);
+                    var window = keptSkill.Assertions.FirstOrDefault(a => a.Kind == AssertionKind.WindowPresent);
+                    var process = typed?.Target?.Process ?? "";
+                    report["noteProcess"] = process;
+                    report["noteWindow"] = window?.Value ?? "";
+                    using var look = new UiaObserver();
+                    var controls = look.ControlsFor(process, window?.Value);
+                    var note = controls.FirstOrDefault(c => string.Equals(c.ControlType, "Document", StringComparison.OrdinalIgnoreCase));
+                    report["noteControls"] = controls.Count;
+                    report["noteControl"] = note?.Describe() ?? "(no Document control in " + process + ")";
+                    report["noteText"] = Flatten(note?.Value ?? "", 200);
+
+                    // The kept skill's own checks, run against the screen rather than trusted. Reported, not required:
+                    // a recording lifts what was typed into a parameter, and a check that cannot bind it says so in its
+                    // detail. What the words landing means is settled by the note's text above.
+                    using var resolver = new UiaResolver();
+                    var outcomes = AssertionEvaluator.Evaluate(keptSkill, new Dictionary<string, string>(), resolver, new WinDesktop());
+                    report["keptChecksRun"] = outcomes.Count;
+                    report["keptChecksPassed"] = outcomes.Count(o => o.Ok);
+                    report["keptChecksSaid"] = Flatten(string.Join(" | ",
+                        outcomes.Select(o => (o.Ok ? "ok " : "no ") + o.Assertion + " - " + o.Detail)), 700);
+                }
+            }
+            catch (Exception ex)
+            {
+                report["noteError"] = ex.Message;
+            }
             report["ok"] = true;
         }
         catch (Exception ex)
@@ -7056,6 +7100,17 @@ public sealed class MainForm : Form
             start.ArgumentList.Add(libraryRoot);
         }
         return System.Diagnostics.Process.Start(start);
+    }
+
+    /// <summary>
+    /// The same flattening as <see cref="Trim"/>, for text that did not come from the page. A control's value is already
+    /// a string, and putting it through the page's JSON reader would take a pair of quotes off a note that happened to be
+    /// quoted - the read-back is the one fact that has to arrive as it is.
+    /// </summary>
+    private static string Flatten(string? text, int max)
+    {
+        var flat = (text ?? "").Replace("\r", " ").Replace("\n", " ");
+        return flat.Length > max ? flat[..max] : flat;
     }
 
     private static string Trim(string jsonQuoted, int max)
