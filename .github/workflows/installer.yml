@@ -1457,30 +1457,52 @@ jobs:
                 try { $context = $listener.GetContext() } catch { break }
                 $reader = New-Object System.IO.StreamReader($context.Request.InputStream)
                 $body = $reader.ReadToEnd()
-                # The words count as done the moment they are on the screen - whether this stub put them there or the
-                # app's own rescue did. The first run of this leg answered "lost" because the app had already typed
-                # them, which was the check being wrong about what a finished task looks like.
-                $alreadyThere = [regex]::IsMatch($body, 'value=\\"hello\\"')
-                if ($body -match 'Answer with one word') {
+                # The question is read as JSON, not as text: the prompt is one string inside a JSON body, and matching
+                # escaped quotes in it is how the previous version of this stub picked a scrollbar named "Vertical" as
+                # the field to type into.
+                $asked = $body
+                try {
+                  $obj = $body | ConvertFrom-Json
+                  foreach ($mm in $obj.messages) {
+                    if ($mm.role -ne 'user') { continue }
+                    if ($mm.content -is [string]) { $asked = $mm.content }
+                    else { $asked = ($mm.content | ForEach-Object { $_.text }) -join "`n" }
+                  }
+                } catch { }
+                # The field is the biggest editable thing on the screen, which is what a person means by the note: a
+                # control's place in the list is the app's business, and a scrollbar can come first.
+                $field = $null
+                $area = 0
+                foreach ($mm in [regex]::Matches($asked, '(?m)^(\d+)\. (\w+) name="([^"]*)"[^\n]*? (\d+)x(\d+)')) {
+                  $type = $mm.Groups[2].Value
+                  $name = $mm.Groups[3].Value
+                  # A scrollbar is not the note, and one of them is named "Vertical" - which is what the first version
+                  # of this stub typed into, and what the app's own rescue picked too.
+                  if ($name -match '^(Vertical|Horizontal)$' -or $type -eq 'ScrollBar') { continue }
+                  if ($type -notmatch '^(Edit|Document|TextArea|RichEdit.*)$') { continue }
+                  $a = [int]$mm.Groups[4].Value * [int]$mm.Groups[5].Value
+                  if ($a -gt $area) { $area = $a; $field = $mm }
+                }
+                $alreadyThere = $asked -match 'value="hello"'
+                if ($asked -match 'Answer with one word') {
                   $answer = if ($alreadyThere -or $typed) { 'done' } else { 'no' }
                 } elseif ($alreadyThere -or $typed) {
                   $answer = '{"action":"done","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"the words are in the note"}'
                 } elseif (-not $launched) {
                   $launched = $true
                   $answer = '{"action":"launch","target":null,"text":null,"keys":null,"process":"notepad.exe","destructive":false,"confidence":0.9,"why":"open the note"}'
+                } elseif ($field -ne $null) {
+                  $typed = $true
+                  $answer = '{"action":"setText","target":' + $field.Groups[1].Value + ',"text":"hello","keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"type the words into the note"}'
                 } else {
                   $answer = '{"action":"lost","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.5,"why":"no field on this screen"}'
-                  $m = [regex]::Match($body, '(\d+)\. (Edit|Document) name=')
-                  if ($m.Success) {
-                    $typed = $true
-                    $answer = '{"action":"setText","target":' + $m.Groups[1].Value + ',"text":"hello","keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"type the words into the note"}'
-                  }
                 }
                 # Every question and every answer, written down: a stub that answers the wrong thing is a check that
                 # cannot say what it saw, and this leg's first run failed exactly that way.
                 $kind = if ($body -match 'Answer with one word') { "done-question" } else { "action-question" }
-                $list = [regex]::Matches($body, '\d+\. \w+ name=')
-                "$kind | launched=$launched typed=$typed | controls named in the list: $($list.Count) | body starts: $($body.Substring(0, [Math]::Min(260, $body.Length)))" |
+                $list = [regex]::Matches($asked, '(?m)^\d+\. \w+ name=')
+                $chosen = if ($field -ne $null) { "control " + $field.Groups[1].Value + " '" + $field.Groups[3].Value + "' " + $field.Groups[4].Value + "x" + $field.Groups[5].Value } else { "no field found" }
+                "$kind | launched=$launched typed=$typed | controls: $($list.Count) | chosen: $chosen | words on screen: $($asked -match 'value="hello"')" |
                   Add-Content -Path $log
                 "   answer: $answer" | Add-Content -Path $log
                 $json = '{"choices":[{"message":{"role":"assistant","content":' + (ConvertTo-Json $answer -Compress) + '}}]}'
