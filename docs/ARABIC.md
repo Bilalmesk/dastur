@@ -25,7 +25,7 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **modelTestOk** — (name, ms) => `${theirs(name)} أجاب في ${num(ms)} مللي ثانية، فالعنوان يعمل.`  ·  (name, ms) => `${theirs(name)} answered in ${ms} ms, so this address works.`
 - **modelHttp** — (status) => `أجاب العنوان برمز ${num(status)}، فهو موجود لكنه لا يجيب كما يجيب النموذج.`  ·  (status) => `The address answered ${status}, so it is there but it would not answer as a model.`
 - **modelSet** — (name) => `سيستخدم ${theirs(name)}`  ·  (name) => `Ask will use ${name}`
-- **askUnpredictedeffectNamed** — (name) => `توقّف عند ${q(theirs(name))}، لأنه لا يستطيع أن يتوقّع ما يفعله الضغط عليه. أضغطه؟`  ·  (name) => `it stopped at ${q(theirs(name))}, because it cannot predict what pressing it does. Press it?`
+- **askUnpredictedeffectNamed** — (name) => `لا أستطيع أن أعرف ما سيفعله الضغط على ${q(theirs(name))}. أضغطه؟`  ·  (name) => `I can't tell what pressing ${q(theirs(name))} will do. Press it?`
 - **keptAs** — (name) => `حُفظت باسم ${q(theirs(name))}`  ·  (name) => `Kept as ${q(theirs(name))}`
 - **foundIt** — (what) => `وُجد ${what}`  ·  (what) => `found ${what}`
 - **pickedWhat** — (what) => `اخترت ${what}.`  ·  (what) => `You picked ${what}.`
@@ -205,8 +205,8 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **"ask-failed"** — تعثّر في خطوة منه، فتوقّف عندها.  ·  a step of it went wrong, so it stopped there.
 - **"ask-stopped"** — أُوقف قبل أن ينتهي.  ·  it was stopped before it finished.
 - **"ask-needsapproval"** — توقّف عند خطوة تُغيّر شيئاً، وينتظر منك الموافقة.  ·  it stopped at a step that changes something, and it is waiting for you to say yes.
-- **"ask-unknowncontrol"** — توقّف عند عنصر لا شيء مكتوب عليه، فلم يستطع أن يعرف ما يفعله الضغط عليه.  ·  it stopped at a control with nothing written on it, so it could not tell what pressing it does.
-- **"ask-unpredictedeffect"** — توقّف عند عنصر لا يستطيع أن يتوقّع أثره، وينتظر منك الموافقة.  ·  it stopped at a control whose effect it cannot predict, and it is waiting for you to say yes.
+- **"ask-unknowncontrol"** — لا شيء مكتوب على هذا الزر، فلا أستطيع أن أعرف ما يفعله الضغط عليه. أضغطه؟  ·  Nothing is written on this button, so I can't tell what pressing it does. Press it?
+- **"ask-unpredictedeffect"** — لا أستطيع أن أعرف ما سيفعله الضغط على هذا العنصر. أضغطه؟  ·  I can't tell what pressing this will do. Press it?
 - **"promotion-unfinished"** — لم يكتمل التشغيل.  ·  the run did not finish.
 - **"promotion-nothing-replayed"** — اكتمل التشغيل لكنه لم يحفظ سجلاً لما فعله.  ·  it finished but kept no record of what it did.
 - **"promotion-cannot-check"** — ما فعله لا يستطيع أن يتحقّق من نفسه.  ·  what it did cannot check itself.
