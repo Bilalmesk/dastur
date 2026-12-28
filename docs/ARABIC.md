@@ -26,6 +26,7 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **modelHttp** — (status) => `أجاب العنوان برمز ${num(status)}، فهو موجود لكنه لا يجيب كما يجيب النموذج.`  ·  (status) => `The address answered ${status}, so it is there but it would not answer as a model.`
 - **modelSet** — (name) => `سيستخدم ${theirs(name)}`  ·  (name) => `Ask will use ${name}`
 - **askUnpredictedeffectNamed** — (name) => `لا أستطيع أن أعرف ما سيفعله الضغط على ${q(theirs(name))}. أضغطه؟`  ·  (name) => `I can't tell what pressing ${q(theirs(name))} will do. Press it?`
+- **askNeedsapprovalNamed** — (name) => `الضغط على ${q(theirs(name))} يغيّر شيئًا. أفعله؟`  ·  (name) => `Pressing ${q(theirs(name))} changes something. Do it?`
 - **keptAs** — (name) => `حُفظت باسم ${q(theirs(name))}`  ·  (name) => `Kept as ${q(theirs(name))}`
 - **foundIt** — (what) => `وُجد ${what}`  ·  (what) => `found ${what}`
 - **pickedWhat** — (what) => `اخترت ${what}.`  ·  (what) => `You picked ${what}.`

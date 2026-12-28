@@ -116,6 +116,9 @@ const strings = {
     // The same stop, with the control named. A question is only cheap if the person can tell what it is about: "a
     // control whose effect it cannot predict" is the mechanism, and the name is the thing they can decide about.
     askUnpredictedeffectNamed: (name) => `I can't tell what pressing ${q(theirs(name))} will do. Press it?`,
+    // The third question the app asks before doing something: the words say it changes something. Same shape as the
+    // other two - name the control, say what I know, ask one question - because it is the same kind of stop.
+    askNeedsapprovalNamed: (name) => `Pressing ${q(theirs(name))} changes something. Do it?`,
     "promotion-unfinished": "the run did not finish.",
     "promotion-nothing-replayed": "it finished but kept no record of what it did.",
     "promotion-cannot-check": "what it did cannot check itself.",
@@ -348,6 +351,7 @@ const strings = {
     "ask-unknowncontrol": "لا شيء مكتوب على هذا الزر، فلا أستطيع أن أعرف ما يفعله الضغط عليه. أضغطه؟",
     "ask-unpredictedeffect": "لا أستطيع أن أعرف ما سيفعله الضغط على هذا العنصر. أضغطه؟",
     askUnpredictedeffectNamed: (name) => `لا أستطيع أن أعرف ما سيفعله الضغط على ${q(theirs(name))}. أضغطه؟`,
+    askNeedsapprovalNamed: (name) => `الضغط على ${q(theirs(name))} يغيّر شيئًا. أفعله؟`,
     "promotion-unfinished": "لم يكتمل التشغيل.",
     "promotion-nothing-replayed": "اكتمل التشغيل لكنه لم يحفظ سجلاً لما فعله.",
     "promotion-cannot-check": "ما فعله لا يستطيع أن يتحقّق من نفسه.",
@@ -733,11 +737,16 @@ const q = (x) => (lang === "ar" ? `«${x}»` : `"${x}"`);
 // never happened. Those start at "I"; the failures keep the prefix, because for them it is true.
 function stopLine(message) {
   const text = t()[message.reasonCode] || message.reason || "";
-  const asking = message.reasonCode === "ask-unpredictedeffect" || message.reasonCode === "ask-unknowncontrol";
+  const asking = message.reasonCode === "ask-unpredictedeffect" ||
+                 message.reasonCode === "ask-unknowncontrol" ||
+                 message.reasonCode === "ask-needsapproval";
   if (!asking) return `${esc(t().notKept)}: ${esc(text)}`;
-  return message.reasonName && message.reasonCode === "ask-unpredictedeffect"
-    ? t().askUnpredictedeffectNamed(message.reasonName)
-    : esc(text);
+  // Every other code in this view means no skill was kept, which is why the prefix is true for them. If a failure ever
+  // arrives here that is not about keeping something - a press that failed, a file that would not open - it gets its own
+  // sentence rather than this prefix, because the prefix would then be the borrowed clause again.
+  if (message.reasonName && message.reasonCode === "ask-unpredictedeffect") return t().askUnpredictedeffectNamed(message.reasonName);
+  if (message.reasonName && message.reasonCode === "ask-needsapproval") return t().askNeedsapprovalNamed(message.reasonName);
+  return esc(text);
 }
 
 // A step as the fields the app sent, in the window's language. The English sentence the engine builds is still there,
