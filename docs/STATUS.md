@@ -4611,3 +4611,26 @@ making it guess.
 
 That is the sentence to keep from this day, and it is the same sentence in every fault found today: the app knew which
 window it had picked, knew the note held the words, knew where the skill came from, and did not say.
+
+### The net reads more, and a control with nothing written on it is not pressed
+
+The destructive-word net used to read one thing: a control's name. An icon-only Delete has no name, so the net had
+nothing to match and the app would press it and call the result an accident. That gap is now closed twice over.
+
+It reads everything a control says about itself - name, automation id, tooltip or help text, and class - because an
+icon-only button usually says "Delete" in one of the others. `ElementTarget.HelpText` comes from UI Automation's
+`HelpText`, falling back to `FullDescription`, and it is a reading rather than identity: it is never written into a
+skill, the same way a control's value is not.
+
+And when a control says nothing anywhere, the app does not guess. A click on a control with no name, no automation id and
+no help text stops the run and asks the person, with its own reason (`ask-unknowncontrol`): "it stopped at a control with
+nothing written on it, so it could not tell what pressing it does." The engine carries the reason code on the result, so
+an Arabic window says the true sentence rather than the nearest one - "this changes something" was the nearest one, and
+it would have been wrong.
+
+The model is told too: a control's help text now appears in the list it chooses from, so a glyph with a tooltip is
+something it can choose deliberately rather than a numbered box with no meaning.
+
+Two limits remain and are written into `docs/DESTRUCTIVE-WORDS.md` rather than implied away: a control whose words are
+innocent and whose effect is not ("Tidy up" deleting the file it tidied), and a destructive shortcut the model invents
+where no control is named at all.

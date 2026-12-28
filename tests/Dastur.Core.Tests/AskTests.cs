@@ -265,6 +265,41 @@ public class AskTests
     }
 
     [Fact]
+    public void A_control_with_nothing_written_on_it_is_not_pressed_without_asking()
+    {
+        // The gap the words net could not close: an icon-only Delete has no name to read, so the app would have pressed
+        // it and called the result an accident. It stops and asks instead, with its own reason.
+        var (session, resolver, _) = Make();
+        var unlabelled = new ElementTarget { ControlType = "Button", ClassName = "Button", Process = "notepad" };
+        resolver.Elements.Add(unlabelled);
+
+        var result = session.Run("tidy the note up", _ => new AskAction { Kind = AskActionKind.Click, Target = unlabelled });
+
+        Assert.Equal(AskStatus.NeedsApproval, result.Status);
+        Assert.Equal("ask-unknowncontrol", result.ReasonCode);
+        Assert.Empty(resolver.Invoked);
+    }
+
+    [Fact]
+    public void What_a_control_says_about_itself_counts_as_a_destructive_word()
+    {
+        // An icon-only button still has a tooltip or an automation id, and "Delete" in either of them is the same word
+        // in a different place.
+        var (session, resolver, _) = Make();
+        var iconOnly = new ElementTarget
+        {
+            ControlType = "Button", ClassName = "Button", Process = "notepad", HelpText = "Delete this note",
+        };
+        resolver.Elements.Add(iconOnly);
+
+        var result = session.Run("tidy the note up", _ => new AskAction { Kind = AskActionKind.Click, Target = iconOnly });
+
+        Assert.Equal(AskStatus.NeedsApproval, result.Status);
+        Assert.NotEqual("ask-unknowncontrol", result.ReasonCode);
+        Assert.Empty(resolver.Invoked);
+    }
+
+    [Fact]
     public void A_task_that_only_puts_words_somewhere_is_finished_when_the_words_are_there()
     {
         // The runner's real-model run, in a test: the model typed "hello" into the note three times over, the note held

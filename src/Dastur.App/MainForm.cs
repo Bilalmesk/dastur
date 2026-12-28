@@ -2221,7 +2221,7 @@ public sealed class MainForm : Form
                             type = "asked", kept = false,
                             // The kind of stopping, as a token: the window says what happened in its own language rather
                             // than printing this layer's English at a person reading Arabic. Six kinds, one word each.
-                            reasonCode = result.Status switch
+                            reasonCode = !string.IsNullOrEmpty(result.ReasonCode) ? result.ReasonCode : result.Status switch
                             {
                                 Dastur.Core.Ask.AskStatus.Lost => "ask-lost",
                                 Dastur.Core.Ask.AskStatus.GaveUp => "ask-gaveup",

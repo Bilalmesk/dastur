@@ -53,9 +53,23 @@ These are the words those actions carry on an English Windows and in this progra
 | تهيئة | format | Windows' Arabic for Format |
 | إلغاء التثبيت | uninstall | Windows' Arabic for Uninstall, as it appears in Settings |
 
+## Where the words are read
+
+Not only in a control's name. A control is read for all four things it says about itself - its name, its automation id,
+its tooltip or help text, and its class - because an icon-only button has no name and often still says "Delete" in one of
+the others. Reading only the name was the gap this document used to end on, and it is closed for every control that says
+anything at all.
+
 ## What this list cannot do
 
-It matches words. A control with no label at all - an icon-only Delete, a toolbar glyph, a menu item whose text is empty
-- gives it nothing to read, and the app cannot tell that it is destructive. That is written down rather than fixed: a
-person clicking a glyph in the Ask view is a case the net does not cover yet, and pretending otherwise would be worse
-than saying so.
+It matches words. A control that says nothing about itself anywhere - no name, no automation id, no help text - gives it
+nothing to read, and the app cannot tell what pressing it does. That case is no longer pressed on a guess: a click on a
+control with nothing written on it stops the run and asks the person, in the window's own words ("it stopped at a
+control with nothing written on it, so it could not tell what pressing it does"), rather than being treated as safe
+because it was not recognised as dangerous.
+
+Two things still are not covered, and they are worth saying rather than implying:
+
+- A control whose words are innocent and whose effect is not - a button called "Tidy up" that deletes the file it tidied
+  is not in any list and never will be.
+- A destructive action reached through a keyboard shortcut the model invents, where no control is named at all.

@@ -204,6 +204,7 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **"ask-failed"** — تعثّر في خطوة منه، فتوقّف عندها.  ·  a step of it went wrong, so it stopped there.
 - **"ask-stopped"** — أُوقف قبل أن ينتهي.  ·  it was stopped before it finished.
 - **"ask-needsapproval"** — توقّف عند خطوة تُغيّر شيئاً، وينتظر منك الموافقة.  ·  it stopped at a step that changes something, and it is waiting for you to say yes.
+- **"ask-unknowncontrol"** — توقّف عند عنصر لا شيء مكتوب عليه، فلم يستطع أن يعرف ما يفعله الضغط عليه.  ·  it stopped at a control with nothing written on it, so it could not tell what pressing it does.
 - **"promotion-unfinished"** — لم يكتمل التشغيل.  ·  the run did not finish.
 - **"promotion-nothing-replayed"** — اكتمل التشغيل لكنه لم يحفظ سجلاً لما فعله.  ·  it finished but kept no record of what it did.
 - **"promotion-cannot-check"** — ما فعله لا يستطيع أن يتحقّق من نفسه.  ·  what it did cannot check itself.

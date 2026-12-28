@@ -135,6 +135,13 @@ public sealed class AskResult
     public string? Message { get; set; }
 
     /// <summary>
+    /// Why it stopped, as a token the window has a sentence for. Empty when the status alone says it. A stop that the
+    /// window would otherwise describe wrongly - "this changes something" for a control nothing is written on - gets
+    /// its own code, so an Arabic window says the true thing rather than the nearest thing.
+    /// </summary>
+    public string ReasonCode { get; set; } = "";
+
+    /// <summary>
     /// What actually went wrong, in the words the program produced, for the record. The person gets
     /// <see cref="Message"/>, which says what to check; this says what the machine said.
     /// </summary>

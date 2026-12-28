@@ -89,7 +89,12 @@ public static class AskProtocol
             var holds = string.IsNullOrWhiteSpace(t.Value)
                 ? ""
                 : $" value=\"{(t.Value!.Length <= 80 ? t.Value : t.Value[..80] + "...")}\"";
-            list.AppendLine($"{i}. {t.ControlType ?? "control"} name=\"{t.Name ?? ""}\" id=\"{t.AutomationId ?? ""}\" class=\"{t.ClassName ?? ""}\" at={(t.LastBounds is null ? "?" : $"{t.LastBounds.X},{t.LastBounds.Y} {t.LastBounds.Width}x{t.LastBounds.Height}")}{holds}");
+            // What the control says it is for, when it says anything: an icon-only button has no name and often has
+            // this, and a model choosing by number needs it more than the app does.
+            var help = string.IsNullOrWhiteSpace(t.HelpText)
+                ? ""
+                : $" help=\"{(t.HelpText!.Length <= 60 ? t.HelpText : t.HelpText[..60] + "...")}\"";
+            list.AppendLine($"{i}. {t.ControlType ?? "control"} name=\"{t.Name ?? ""}\" id=\"{t.AutomationId ?? ""}\" class=\"{t.ClassName ?? ""}\" at={(t.LastBounds is null ? "?" : $"{t.LastBounds.X},{t.LastBounds.Y} {t.LastBounds.Width}x{t.LastBounds.Height}")}{holds}{help}");
         }
 
         var done = AlreadyDone(context.AlreadyDone);
@@ -150,7 +155,8 @@ public static class AskProtocol
         {
             var t = candidates[i];
             var holds = string.IsNullOrWhiteSpace(t.Value) ? "" : $" value=\"{t.Value}\"";
-            list.AppendLine($"{i}. {t.ControlType ?? "control"} name=\"{t.Name ?? ""}\"{holds}");
+            var help = string.IsNullOrWhiteSpace(t.HelpText) ? "" : $" help=\"{t.HelpText}\"";
+            list.AppendLine($"{i}. {t.ControlType ?? "control"} name=\"{t.Name ?? ""}\"{holds}{help}");
         }
 
         var finish = string.IsNullOrWhiteSpace(context.FinishRequirement)

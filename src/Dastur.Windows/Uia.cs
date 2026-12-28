@@ -26,6 +26,12 @@ internal static class Uia
             Process = NullIfEmpty(ProcessName(Safe(() => element.Properties.ProcessId.ValueOrDefault))),
         };
 
+        // What the control says it is for. An icon-only button has no name and still has this, and a person's own
+        // toolbar is full of those.
+        t.HelpText = NullIfEmpty(Safe(() => element.Properties.HelpText.ValueOrDefault));
+        if (string.IsNullOrWhiteSpace(t.HelpText))
+            t.HelpText = NullIfEmpty(Safe(() => element.Properties.FullDescription.ValueOrDefault));
+
         // What the control holds, so a model can tell a field it has already typed into from an empty one.
         t.Value = Safe(() => element.Patterns.Value.PatternOrDefault?.Value.ValueOrDefault);
         if (string.IsNullOrEmpty(t.Value))

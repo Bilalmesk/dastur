@@ -215,6 +215,17 @@ public sealed class AskSession
                 return result;
             }
 
+            if (IsUnreadable(action))
+            {
+                var unknown = new AskStep { Index = _steps.Count, Action = action, Executed = false, Detail = "waiting for you" };
+                _steps.Add(unknown);
+                var result = Finish(AskStatus.NeedsApproval,
+                    Describe(action) + " - nothing is written on this control, so I cannot tell what pressing it does. " +
+                    AskOptions.NothingChanged, code: "ask-unknowncontrol");
+                result.Pending = unknown;
+                return result;
+            }
+
             var eventsBefore = _recording.Events.Count;
             var stepClock = System.Diagnostics.Stopwatch.StartNew();
             var (ok, detail) = Execute(action);
@@ -408,6 +419,17 @@ public sealed class AskSession
                 _steps.Add(again);
                 var result = Finish(AskStatus.NeedsApproval, Describe(action) + " - this changes something, so Dastur stopped before doing it. " + AskOptions.NothingChanged);
                 result.Pending = again;
+                return result;
+            }
+
+            if (IsUnreadable(action))
+            {
+                var unknown2 = new AskStep { Index = _steps.Count, Action = action, Executed = false, Detail = "waiting for you" };
+                _steps.Add(unknown2);
+                var result = Finish(AskStatus.NeedsApproval,
+                    Describe(action) + " - nothing is written on this control, so I cannot tell what pressing it does. " +
+                    AskOptions.NothingChanged, code: "ask-unknowncontrol");
+                result.Pending = unknown2;
                 return result;
             }
 
@@ -644,9 +666,25 @@ public sealed class AskSession
     {
         if (action.Destructive) return true;
         if (action.Kind is not (AskActionKind.Click or AskActionKind.Keys)) return false;
-        var label = action.Target?.Name ?? "";
-        return _options.DestructiveWords.Any(w => label.Contains(w, StringComparison.OrdinalIgnoreCase));
+        // Everything the control says about itself, not only its name: an icon-only button has no name and still has an
+        // automation id or a tooltip, and reading one of those is the difference between a net and a decoration.
+        var said = string.Join(" ", new[]
+        {
+            action.Target?.Name, action.Target?.AutomationId, action.Target?.HelpText, action.Target?.ClassName,
+        }.Where(v => !string.IsNullOrWhiteSpace(v)));
+        return _options.DestructiveWords.Any(w => said.Contains(w, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// Whether a click would be a guess. A control with no name, no automation id and nothing Windows says about it is
+    /// a control the app cannot read, and an icon-only Delete is exactly that shape: the words net has nothing to
+    /// match, so the app would press it and call the result an accident. It stops and asks instead.
+    /// </summary>
+    private static bool IsUnreadable(AskAction action) =>
+        action.Kind == AskActionKind.Click && action.Target is not null &&
+        string.IsNullOrWhiteSpace(action.Target.Name) &&
+        string.IsNullOrWhiteSpace(action.Target.AutomationId) &&
+        string.IsNullOrWhiteSpace(action.Target.HelpText);
 
     private static string Trim(string text, int max) =>
         text.Length > max ? text[..max] + "..." : text;
@@ -769,10 +807,12 @@ public sealed class AskSession
     /// <summary>The step in the words a person reads. The raw description is for the record, never for the window.</summary>
     private static string Describe(AskAction action) => AskText.Plainly(action);
 
-    private AskResult Finish(AskStatus status, string? message, bool recording = false, string? detail = null)
+    private AskResult Finish(AskStatus status, string? message, bool recording = false, string? detail = null,
+        string? code = null)
     {
         if (recording) PruneRefusedSteps();
         var result = Build(status, message, recording);
+        result.ReasonCode = code ?? "";
         // Kept for whoever is diagnosing it, never shown: the sentence is what the person gets.
         result.Detail = detail ?? _machineDetail;
         return result;

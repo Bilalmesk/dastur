@@ -50,6 +50,15 @@ public sealed class ElementTarget
     [JsonIgnore]
     public string? Value { get; set; }
 
+    /// <summary>
+    /// What Windows says the control is for, when it says anything at all: the tooltip text, the help string a screen
+    /// reader reads out. An icon-only button often has no name and still says "Delete" here, which is the difference
+    /// between the app reading a control and the app guessing at it. Not part of the control's identity: it is a
+    /// reading, like <see cref="Value"/>, and never written into a skill.
+    /// </summary>
+    [JsonIgnore]
+    public string? HelpText { get; set; }
+
     [JsonIgnore]
     public bool IsIdentifiable =>
         !string.IsNullOrEmpty(AutomationId) || !string.IsNullOrEmpty(Name) || !string.IsNullOrEmpty(ClassName);
