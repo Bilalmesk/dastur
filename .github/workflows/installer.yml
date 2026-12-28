@@ -1704,6 +1704,7 @@ jobs:
               $waited = 0
               $chose = "none"
               $spoken = "none"
+              $saw = "none"
               if ($said) {
                 if ($said.answerCode) { $answer = $said.answerCode }
                 if ($said.keptSteps -ge 0) { $steps = [int]$said.keptSteps }
@@ -1712,10 +1713,11 @@ jobs:
                 $waited = [int]$said.answerWaitedMs
                 if ($said.stepsSaid) { $chose = Flat $said.stepsSaid 140 }
                 if ($said.answerSaid) { $spoken = Flat $said.answerSaid 140 }
+                if ($said.workingSeen) { $saw = Flat $said.workingSeen 80 }
               }
               $line = "real-model v1 | task=hello-note | model=" + $modelName + " | answer=" + $answer + " | steps=" + $steps +
                 " | checks=" + $checks + " | noted=" + $noted + " | waitedMs=" + $waited + " | reason=" + (Flat $reason 160) +
-                " | chose=" + $chose + " | said=" + $spoken
+                " | saw=" + $saw + " | chose=" + $chose + " | said=" + $spoken
               Add-Content -Path (Join-Path $env:RUNNER_TEMP "real-model-summary.txt") -Value $line
               Say $line
             }
@@ -1794,7 +1796,7 @@ jobs:
                 while ((Get-Date) -lt $deadline -and -not (Test-Path "$live.json")) { Start-Sleep -Seconds 3 }
                 if (-not (Test-Path "$live.json")) { throw "the app never wrote its report for $($m.Name)" }
                 $liveSaid = Get-Content "$live.json" -Raw | ConvertFrom-Json
-                Say "$($m.Name) answered '$($liveSaid.answerCode)' after $($liveSaid.answerWaitedMs) ms"
+                Say "$($m.Name) answered '$($liveSaid.answerCode)' after $($liveSaid.answerWaitedMs) ms, working on '$($liveSaid.workingSeen)' with '$($liveSaid.askWindowSeen)' in front"
                 Say "what $($m.Name) chose, step by step: $($liveSaid.stepsSaid)"
                 Say "what the window said: $($liveSaid.answerSaid)"
                 Say "the note, read back from '$($liveSaid.noteControl)' in '$($liveSaid.noteControlProcess)' (asked for '$($liveSaid.noteProcess)'): '$($liveSaid.noteText)'"

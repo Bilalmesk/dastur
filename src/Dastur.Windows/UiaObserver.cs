@@ -43,6 +43,27 @@ public sealed class UiaObserver : IDisposable
     }
 
     /// <summary>
+    /// The window behind this program: the first titled window of another program, in the order Windows keeps them.
+    ///
+    /// It is the window the person was working in before they opened Dastur, and it is the one the ask has to work on.
+    /// Taking this program's own window instead - which is what is in front when they press Do it - made the ask fall
+    /// back to whatever came forward when the app stepped aside, and on a machine with a terminal open that was the
+    /// terminal: two models were shown a terminal's controls for a task about a note, and typed into the terminal.
+    /// </summary>
+    public WindowInfo? WindowBehind()
+    {
+        var mine = System.Diagnostics.Process.GetCurrentProcess().ProcessName;
+        foreach (var window in Win32Windows.Visible())
+        {
+            if (string.IsNullOrWhiteSpace(window.Title)) continue;
+            var owner = Uia.Safe(() => System.Diagnostics.Process.GetProcessById(window.Pid).ProcessName) ?? "";
+            if (string.Equals(owner, mine, StringComparison.OrdinalIgnoreCase)) continue;
+            return new WindowInfo { Process = owner, Title = window.Title };
+        }
+        return null;
+    }
+
+    /// <summary>
     /// The controls in the window in front, as a list a model can choose from by number. Only things a person
     /// could name are offered: a control with no name and no automation id is not something a model should pick.
     /// </summary>

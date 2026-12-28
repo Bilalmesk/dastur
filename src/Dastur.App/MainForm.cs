@@ -266,6 +266,8 @@ public sealed class MainForm : Form
     private readonly string? _emptyTo;
     private readonly bool _noSeed;
     private readonly string? _askKeptTo;
+    /// <summary>The window the ask decided to work on, and the one it saw in front, as the run saw them.</summary>
+    private string _askWorkingSeen = "";
     /// <summary>Where the note is read back from, and what it should hold, when a check names them instead of taking
     /// them from the kept skill. A leg that asks a real model may end with no kept skill at all, and the read-back has
     /// to work in exactly that case.</summary>
@@ -2131,8 +2133,19 @@ public sealed class MainForm : Form
         {
             using var look = new UiaObserver();
             working = look.ForegroundWindow();
+            // The person presses Do it from this window, so the window in front is this program itself - and a program
+            // that is about to step aside cannot work on itself. The window to work on is the one behind it, which is
+            // where they were before they opened Dastur. Without this the ask fell back to whatever came forward when
+            // the app minimised, which on a machine with a terminal open was the terminal.
+            var mine = System.Diagnostics.Process.GetCurrentProcess().ProcessName;
+            if (working is null || string.Equals(working.Process, mine, StringComparison.OrdinalIgnoreCase))
+            {
+                var behind = look.WindowBehind();
+                if (behind is not null) working = behind;
+            }
         }
         catch { }
+        _askWorkingSeen = (working?.Title ?? "") + " / " + (working?.Process ?? "");
         WindowState = FormWindowState.Minimized;
 
         _ = Task.Run(() =>
@@ -3054,6 +3067,10 @@ public sealed class MainForm : Form
         {
             report["lang"] = _lang ?? "";
             report["stub"] = _stubModel ?? "";
+            // Which window the ask took as the one to work on, and which one it saw in front: two different facts, and
+            // the run that read a terminal's controls for a task about a note is the reason both are written down.
+            report["workingSeen"] = _askWorkingSeen;
+            report["askWindowSeen"] = _askWindowSeen;
             if (string.IsNullOrWhiteSpace(_stubModel))
             {
                 report["ok"] = false;

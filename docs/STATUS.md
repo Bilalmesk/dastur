@@ -4513,3 +4513,20 @@ What this also says about the app, and is not fixed here: a person whose window 
 this surprise, and nothing on screen tells them which window the ask is about to work on. Naming that window before the
 run starts - "I will work on this one" - is the obvious next thing, and it is the person's decision rather than the
 model's.
+
+### The window the ask works on
+
+Giving the leg a fresh Notepad was not enough, and the second run (1fe2b84) showed why: both models still typed into
+WindowsTerminal, while the read-back correctly found an empty Notepad control behind them. The app was reading the wrong
+window, and the reason is in one line of `AskSession.Screen()`: the run's working window is the one that was in front
+when Do it was pressed - which is Dastur itself, because that is where the person is typing - and a minimised window has
+no readable controls, so the list fell back to whatever had come forward, which was the terminal.
+
+So `UiaObserver.WindowBehind()` now answers the question the app actually needs: the first titled window of another
+program, in the order Windows keeps them, which is where the person was before they opened Dastur. When the window in
+front is Dastur itself, that is the window the ask takes. Two facts are written into the report and into the model's line
+so the next run cannot be ambiguous about it: `workingSeen` (the window the ask decided to work on) and
+`askWindowSeen` (the one it saw in front), and the line carries `saw=`.
+
+This is a change to the product, not to the check: a person whose window behind Dastur is a browser now gets the browser,
+not whatever happened to come forward when the app stepped aside.
