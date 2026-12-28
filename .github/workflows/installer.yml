@@ -1451,25 +1451,38 @@ jobs:
               $listener.Start()
               $launched = $false
               $typed = $false
+              $log = Join-Path $env:RUNNER_TEMP "stub-plan.log"
+              "started on port $port" | Set-Content -Path $log
               while ($listener.IsListening) {
                 try { $context = $listener.GetContext() } catch { break }
                 $reader = New-Object System.IO.StreamReader($context.Request.InputStream)
                 $body = $reader.ReadToEnd()
+                # The words count as done the moment they are on the screen - whether this stub put them there or the
+                # app's own rescue did. The first run of this leg answered "lost" because the app had already typed
+                # them, which was the check being wrong about what a finished task looks like.
+                $alreadyThere = [regex]::IsMatch($body, 'value=\\"hello\\"')
                 if ($body -match 'Answer with one word') {
-                  $answer = if ($typed) { 'done' } else { 'no' }
+                  $answer = if ($alreadyThere -or $typed) { 'done' } else { 'no' }
+                } elseif ($alreadyThere -or $typed) {
+                  $answer = '{"action":"done","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"the words are in the note"}'
                 } elseif (-not $launched) {
                   $launched = $true
                   $answer = '{"action":"launch","target":null,"text":null,"keys":null,"process":"notepad.exe","destructive":false,"confidence":0.9,"why":"open the note"}'
-                } elseif (-not $typed) {
+                } else {
                   $answer = '{"action":"lost","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.5,"why":"no field on this screen"}'
                   $m = [regex]::Match($body, '(\d+)\. (Edit|Document) name=')
                   if ($m.Success) {
                     $typed = $true
                     $answer = '{"action":"setText","target":' + $m.Groups[1].Value + ',"text":"hello","keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"type the words into the note"}'
                   }
-                } else {
-                  $answer = '{"action":"done","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"the words are in the note"}'
                 }
+                # Every question and every answer, written down: a stub that answers the wrong thing is a check that
+                # cannot say what it saw, and this leg's first run failed exactly that way.
+                $kind = if ($body -match 'Answer with one word') { "done-question" } else { "action-question" }
+                $list = [regex]::Matches($body, '\d+\. \w+ name=')
+                "$kind | launched=$launched typed=$typed | controls named in the list: $($list.Count) | body starts: $($body.Substring(0, [Math]::Min(260, $body.Length)))" |
+                  Add-Content -Path $log
+                "   answer: $answer" | Add-Content -Path $log
                 $json = '{"choices":[{"message":{"role":"assistant","content":' + (ConvertTo-Json $answer -Compress) + '}}]}'
                 $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
                 $context.Response.StatusCode = 200
@@ -1489,13 +1502,21 @@ jobs:
             $env:DASTUR_LIBRARY = $keptLib
             $kept = Join-Path $env:RUNNER_TEMP "selftest-kept"
             Remove-Item "$kept.json" -ErrorAction SilentlyContinue
-            Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $kept, "--stub-model", "http://127.0.0.1:$planPort/v1", "--goal", 'put the words "hello" into the note' | Out-Null
+            # The goal goes through a file: Start-Process joins its arguments with spaces, and a sentence with spaces in
+            # it arrives at the app as its first word - which is how the first run of this leg asked for "put".
+            $keptGoal = Join-Path $env:RUNNER_TEMP "kept-goal.txt"
+            # Written without a byte-order mark: the app reads this file whole, and a mark at the front would become
+            # the first character of the task and of the name the skill is kept under.
+            [System.IO.File]::WriteAllText($keptGoal, 'put the words "hello" into the note')
+            Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $kept, "--stub-model", "http://127.0.0.1:$planPort/v1", "--goal-file", $keptGoal | Out-Null
             $deadline = (Get-Date).AddSeconds(420)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$kept.json")) { Start-Sleep -Seconds 2 }
             Stop-Job $plan -ErrorAction SilentlyContinue
             Remove-Job $plan -Force -ErrorAction SilentlyContinue
             if (-not (Test-Path "$kept.json")) { throw "the app never wrote its kept-task report" }
             $keptSaid = Get-Content "$kept.json" -Raw
+            $planLog = Join-Path $env:RUNNER_TEMP "stub-plan.log"
+            if (Test-Path $planLog) { Say "what the step-by-step stub was asked, and what it answered:"; Get-Content $planLog | ForEach-Object { Say "  $_" } }
             Say "the kept-task check said: $keptSaid"
             $keptJson = $keptSaid | ConvertFrom-Json
             if (-not $keptJson.ok) { throw "the kept-task check did not finish: $($keptJson.error)" }
