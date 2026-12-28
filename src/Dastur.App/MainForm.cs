@@ -4323,6 +4323,7 @@ public sealed class MainForm : Form
     {
         var report = new Dictionary<string, object?>();
         FileStream? lock_ = null;
+        var root = _library.Root;
         try
         {
             var id = "save-failed-check";
@@ -4366,12 +4367,59 @@ public sealed class MainForm : Form
             report["reasonCode"] = code;
             var wanted = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(function(){var el=document.getElementById('lastResult');var c=el&&el.dataset?el.dataset.reason:'';" +
-                "return (typeof t==='function'&&c)?(t()[c]||''):'';})()"), 300);
+                "var s=(typeof t==='function'&&c)?(t()[c]||''):'';" +
+                "return s.replace('{folder}'," + JsonSerializer.Serialize(root) + ");})()"), 400);
             report["tableSentence"] = wanted;
             report["tableSentenceIsArabic"] = System.Text.RegularExpressions.Regex.IsMatch(wanted, "[\u0600-\u06FF]");
             report["saysTheTablesSentence"] = wanted.Length > 0 && said.Contains(wanted, StringComparison.Ordinal);
             report["englishInSaid"] = string.Join(",", System.Text.RegularExpressions.Regex
                 .Matches(said, "[A-Za-z]{3,}").Select(m => m.Value).Distinct());
+
+            // The second case: a failure Windows names and the app does not pass on, which is the one of the four the
+            // table has a sentence for that no run had ever shown. A library folder that is not there any more is the
+            // honest way to produce one - the drive was pulled, the folder was moved, and what comes back is "path not
+            // found", which is none of permission, in use or full. The sentence must then claim nothing and say where
+            // the app looked.
+            lock_?.Dispose();
+            lock_ = null;
+            var beforeUnknown = said;
+            try { Directory.Delete(root, recursive: true); }
+            catch (Exception ex) { report["unknownSetup"] = ex.Message; }
+            report["unknownFolderGone"] = !Directory.Exists(root);
+
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "window.chrome.webview.postMessage({type:'rename', id:" + JsonSerializer.Serialize(id) +
+                ", name:'a name that cannot be written either'})");
+
+            var unknownSaid = beforeUnknown;
+            var unknownWaited = 0;
+            while (unknownWaited < 30_000)
+            {
+                await Task.Delay(500);
+                unknownWaited += 500;
+                unknownSaid = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('lastResult')||{}).innerText || ''"), 400);
+                if (unknownSaid != beforeUnknown && unknownSaid.Trim().Length > 0) break;
+            }
+            report["unknownWaitedMs"] = unknownWaited;
+            report["unknownSaid"] = unknownSaid;
+            report["unknownSaysSomethingNew"] = unknownSaid != beforeUnknown && unknownSaid.Trim().Length > 0;
+            report["unknownCode"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "((document.getElementById('lastResult')||{}).dataset||{}).reason || ''"), 100);
+            var unknownWanted = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(function(){var el=document.getElementById('lastResult');var c=el&&el.dataset?el.dataset.reason:'';" +
+                "var s=(typeof t==='function'&&c)?(t()[c]||''):'';" +
+                "return s.replace('{folder}'," + JsonSerializer.Serialize(root) + ");})()"), 400);
+            report["unknownTableSentence"] = unknownWanted;
+            report["unknownSaysTheTablesSentence"] =
+                unknownWanted.Length > 0 && unknownSaid.Contains(unknownWanted, StringComparison.Ordinal);
+            report["unknownNamesTheFolder"] = unknownSaid.Contains(root, StringComparison.Ordinal);
+            report["unknownFolder"] = root;
+            // The Arabic sentence names no path on purpose - a Latin folder dropped into an Arabic line reorders the
+            // words around it - so the folder is asserted on the English entry instead of on the screen.
+            report["englishSaveFailedHasFolder"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(((strings.en['save-failed']||'').indexOf('{folder}') >= 0))"), 20);
+
             report["ok"] = true;
         }
         catch (Exception ex)
@@ -4383,6 +4431,13 @@ public sealed class MainForm : Form
         {
             try { lock_?.Dispose(); } catch { }
             try { _library.Delete("save-failed-check"); } catch { }
+            // The library is a folder again whatever the check did to it: the next leg reads the same shelf.
+            try
+            {
+                if (File.Exists(root)) File.Delete(root);
+                if (!Directory.Exists(root)) Directory.CreateDirectory(root);
+            }
+            catch { }
         }
 
         try

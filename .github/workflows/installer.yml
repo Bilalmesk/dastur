@@ -2217,6 +2217,31 @@ jobs:
             }
             Say "a save that could not be written was refused for $($saveJson.reasonCode), and the Arabic window said '$($saveJson.said)'"
 
+            # The second case, and the one of the four sentences no run had ever shown: a failure Windows names and the
+            # app does not pass on. The library's folder is deleted under the window, so the rename meets "path not
+            # found" - none of permission, in use or full - and the sentence must claim nothing. The Arabic sentence
+            # names no path on purpose (a Latin folder inside an Arabic line reorders the words around it), so the
+            # folder is asserted on the English entry rather than on the screen.
+            if (-not $saveJson.unknownFolderGone) {
+              throw "the check could not take the library folder away, so the no-reason sentence was never reached: '$($saveSaid)'"
+            }
+            if (-not $saveJson.unknownSaysSomethingNew) {
+              throw "the window said nothing new when the folder its library was in had gone: it said '$($saveJson.unknownSaid)' and before it said '$($saveJson.said)'"
+            }
+            if ($saveJson.unknownCode -ne "save-failed") {
+              throw "a failure whose reason the app does not name was reported as '$($saveJson.unknownCode)': '$($saveJson.unknownSaid)'"
+            }
+            if (-not $saveJson.unknownSaysTheTablesSentence) {
+              throw "the window did not say the sentence its own table holds for a failure with no reason: it said '$($saveJson.unknownSaid)' and the table holds '$($saveJson.unknownTableSentence)'"
+            }
+            if ($saveJson.unknownSaid -match "[A-Za-z]{3,}") {
+              throw "the sentence for a failure with no reason carries English in the Arabic window: '$($saveJson.unknownSaid)'"
+            }
+            if ($saveJson.englishSaveFailedHasFolder -ne "true") {
+              throw "the English sentence for a failure with no reason does not say where the app looked, so a person reading it has nothing to check: '$($saveJson.englishSaveFailedHasFolder)'"
+            }
+            Say "with the library folder gone the Arabic window said '$($saveJson.unknownSaid)', and the English sentence is the one that names the folder"
+
             # The tray is where a person meets Dastur when they are not looking at it, and its words are drawn by
             # Windows - there is no page to ask. A notification in English on an Arabic machine is worse than an English
             # panel, because the panel at least has Arabic around it saying whose program this is.
