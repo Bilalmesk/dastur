@@ -1524,7 +1524,7 @@ jobs:
                     if ($line -notmatch '^\d+\. ') { continue }
                     "      " + $line | Add-Content -Path $log
                     $shown++
-                    if ($shown -ge 6) { break }
+                    if ($shown -ge 24) { break }
                   }
                 }
                 "   answer: $answer" | Add-Content -Path $log

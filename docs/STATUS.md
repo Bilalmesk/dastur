@@ -4297,3 +4297,25 @@ Two things worth keeping from tonight, because they are the general form of it. 
 can complete without the model, and a rescue that types into the wrong control is worse than no rescue because it looks
 like it worked. And an instrument that names what it chose - the stub's line saying which control it picked - turns a
 mystery into a fact; that was the difference six times tonight.
+
+The leg has now been red six times and green-with-a-gap twice, and the last run's own log is worth writing down in full,
+because it corrects something I had concluded too early. The first question was asked while **Windows Terminal** was in
+front - the runner's own terminal, tab "hosted-compute-agent" - and the second, after Notepad opened, offered 23 controls
+whose first four are the scrollbar and its two buttons:
+
+```
+0. ScrollBar name="Vertical" id="NonClientVerticalScrollBar" at=769,77 17x420
+1. Button name="Line up" id="UpButton" at=769,77 17x17
+2. Button name="Line down" id="DownButton" at=769,480 17x17
+3. ScrollBar name="Horizontal" id="NonClientHorizontalScrollBar" at=34,497 735x17
+```
+
+Two corrections to what I said earlier. The scrollbar is typed `ScrollBar`, not `Edit`, so the app's rescue never chose
+it - the stub did, by asking for target 0. The app's control choice was never exercised on these runs, and the filter
+added for it is defensive rather than a fix for what happened. And the window in front was the terminal at the moment of
+the first question, even though the check reported holding the foreground a moment earlier: something took it back in
+between, which is the runner's own doing.
+
+What is still unknown is why the field cannot be found: the Notepad list's document control is not among the first six
+entries, and the check now writes all 24 into the proof so the next run names it. Until then the path stays unproved,
+the assertions stay soft, and the check stays in place.
