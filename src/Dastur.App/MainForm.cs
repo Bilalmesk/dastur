@@ -3069,8 +3069,14 @@ public sealed class MainForm : Form
             // the model was asked about a page of the installer and answered about that instead of about this program.
             Activate();
             BringToFront();
+            SetForegroundWindow(Handle);
             await Task.Delay(400);
-            report["windowTitle"] = Text;
+            // And it says whether it got there. On the runner it did not: the setup wizard left over from installing the
+            // app was still in front, so the model was asked about a page of the installer. A check that cannot take the
+            // foreground has to say so rather than ask about whatever happened to be there.
+            var inFront = GetForegroundWindow();
+            report["foregroundIsThisWindow"] = inFront == Handle;
+            report["foregroundTitle"] = inFront == Handle ? Text : WindowTitleOf(inFront);
 
             // The view a person opens to type a task: pressed, not told, because the box lives inside the page and a box
             // in a hidden page cannot be typed into.
@@ -6822,6 +6828,27 @@ public sealed class MainForm : Form
     /// </summary>
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);
+
+    /// <summary>The title of a window by its handle, for saying which window was in front when it mattered.</summary>
+    private static string WindowTitleOf(IntPtr handle)
+    {
+        try
+        {
+            if (handle == IntPtr.Zero) return "";
+            var text = new System.Text.StringBuilder(256);
+            return GetWindowText(handle, text, text.Capacity) > 0 ? text.ToString() : "";
+        }
+        catch
+        {
+            return "";
+        }
+    }
 
     private static string ScheduledExecutable()
     {
