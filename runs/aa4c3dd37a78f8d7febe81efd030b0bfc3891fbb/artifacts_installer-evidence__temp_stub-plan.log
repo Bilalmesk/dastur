@@ -1,0 +1,19 @@
+started on port 18472
+action-question | launched=True typed=False | controls: 18 | chosen: no field found | words on screen: False
+      0. Tab name="" id="TabView" class="Microsoft.UI.Xaml.Controls.TabView" at=52,61 340x32
+      1. List name="" id="TabListView" class="ListView" at=77,61 252x32
+      2. TabItem name="C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent" id="" class="ListViewItem" at=79,61 248x32
+      3. Text name="C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent" id="HeaderTextBlock" class="TextBlock" at=118,69 164x16 value="C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent"
+      4. Button name="Close Tab" id="CloseButton" class="Button" at=286,65 32x24
+      5. SplitButton name="New Tab" id="NewTabButton" class="Microsoft.UI.Xaml.Controls.SplitButton" at=329,65 63x24
+   answer: {"action":"launch","target":null,"text":null,"keys":null,"process":"notepad.exe","destructive":false,"confidence":0.9,"why":"open the note"}
+done-question | launched=True typed=False | controls: 23 | chosen: no field found | words on screen: False
+   answer: no
+action-question | launched=True typed=False | controls: 23 | chosen: no field found | words on screen: False
+      0. ScrollBar name="Vertical" id="NonClientVerticalScrollBar" class="" at=769,77 17x420
+      1. Button name="Line up" id="UpButton" class="" at=769,77 17x17
+      2. Button name="Line down" id="DownButton" class="" at=769,480 17x17
+      3. ScrollBar name="Horizontal" id="NonClientHorizontalScrollBar" class="" at=34,497 735x17
+      4. Button name="Column left" id="UpButton" class="" at=34,497 17x17
+      5. Button name="Column right" id="DownButton" class="" at=752,497 17x17
+   answer: {"action":"lost","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.5,"why":"no field on this screen"}
