@@ -1,0 +1,1 @@
+real-model v1 | task=hello-note | model=qwen2.5-1.5b-instruct-q4_k_m | answer=not-kept | steps=3 | checks=2 | noted=no | waitedMs=10500
