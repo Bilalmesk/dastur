@@ -4692,3 +4692,43 @@ is copied next to the rest of the evidence so it is published with the run.
 
 The negative prediction stays negative and stays written down: the safe list was not wrong yet, and the leg that presses
 "Save note" is what proves it - true only until it is not, which is why it is here rather than in a message.
+
+### The sentences a person reads, swept and held
+
+Six sentences in the window asserted something that was not true of the moment they appeared. A sweep of every string
+the app can put in front of a person - the 206 entries in the table, the sentences the engine builds by code, the tray
+menu, the tray notification, the static markup - found them in two groups, and both are fixed.
+
+**The five stops in the Ask view had two subjects wearing one word.** After the verdict prefix a person read "It was not
+kept: it ran out of steps before it finished what you asked for" - the first "it" is the skill, the second the run. They
+now name the run, and so does the promotion refusal that had the same hole. Arabic is untouched on purpose: the prefix
+لم تُحفظ is feminine and takes the skill, every verb in the five bodies is masculine and takes the run, so the sentence
+already distinguishes them. Editing five Arabic sentences to mirror an English fix would translate a mistake into a
+language that does not have it. The run that carries it says, in the installed app: "It was not kept: a step of the run
+went wrong, so it stopped there."
+
+**The empty box claimed the quotes were required.** "Write what you want done, and name the words in quotes" asserted a
+rule the app does not have: an ask without quoted words runs, it just cannot check itself. The installed window now says
+"Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right." -
+read back from the page's own markup in the run.
+
+**A save that fails says what Windows said.** The old sentence offered three causes the app cannot tell apart ("it may be
+open in another program, read-only, or full"). `SaveFailure.Code` reads the one thing Windows named, and each has its own
+sentence; when Windows names nothing the sentence says only that it could not be saved, and where. The leg that holds a
+skill's file open and asks the window to rename it now reads the reason the app chose and the sentence for that reason,
+and the installed Arabic window said: "لم يُحفظ ذلك: برنامج آخر يفتح ذلك الملف الآن." - the in-use sentence, for an in-use
+failure. Seven tests hold the mapping, including that an IO failure with a reason nobody recognises claims nothing.
+
+**The tray names the timetable.** "A timetable could not be put back" named nothing, in the one place a person has no
+context to fill in. The headline now names the skill, or counts them, and keeps the old sentence only when there is
+nothing to name. Unit-tested and built; no run has shown it on a screen, because no leg can make a timetable fail to be
+put back.
+
+**The rule now lives in the table.** Every entry carries one `// when:` line saying what is true when it renders, and
+`scripts/check-string-notes.py` fails the build without it: 206 entries, 206 with a moment, 145 of them marked
+`(inferred)` because the moment was written from the sentence rather than read from the site that renders it. A wrong
+when-line is worse than a missing one - it reads as knowledge - so the guesses are visible and counted separately.
+
+The unproven one, stated as unproven: the sentence for a save Windows gives no reason for has a unit test and no screen.
+Producing an unrecognised write failure on the runner is the next piece of work; until then that sentence is the one of
+the four no run has shown.
