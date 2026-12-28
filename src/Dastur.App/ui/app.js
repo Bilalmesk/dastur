@@ -2088,6 +2088,9 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       line.textContent = sentence
         ? sentence.replace("{folder}", message.folder || "")
         : (message.reason || "");
+      // Which of the four it was, on the line itself. A check that reads the sentence for a fixed code proves the
+      // table, not the app: the code the app chose is the fact, and the sentence has to be the one for that code.
+      line.dataset.reason = message.reasonCode || "";
     }
   }
 

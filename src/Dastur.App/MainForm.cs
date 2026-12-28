@@ -4358,8 +4358,15 @@ public sealed class MainForm : Form
             report["said"] = said;
             report["saysSomethingNew"] = said != before && said.Trim().Length > 0;
 
+            // The code the app chose, not a code the check picked in advance: a check that reads the sentence for
+            // "save-failed" proves the table and says nothing about whether the app told permission from a file in
+            // another program's hands.
+            var code = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "((document.getElementById('lastResult')||{}).dataset||{}).reason || ''"), 100);
+            report["reasonCode"] = code;
             var wanted = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
-                "(typeof t === 'function' ? (t()['save-failed'] || '') : '')"), 300);
+                "(function(){var el=document.getElementById('lastResult');var c=el&&el.dataset?el.dataset.reason:'';" +
+                "return (typeof t==='function'&&c)?(t()[c]||''):'';})()"), 300);
             report["tableSentence"] = wanted;
             report["tableSentenceIsArabic"] = System.Text.RegularExpressions.Regex.IsMatch(wanted, "[\u0600-\u06FF]");
             report["saysTheTablesSentence"] = wanted.Length > 0 && said.Contains(wanted, StringComparison.Ordinal);

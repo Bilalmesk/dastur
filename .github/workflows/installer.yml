@@ -2170,7 +2170,10 @@ jobs:
 
             # The fifth state: a save that cannot be written. The window printed the exception's own words - "The process
             # cannot access the file because it is being used by another process" - inside an Arabic one, because that
-            # line was the one place the page showed a message raw.
+            # line was the one place the page showed a message raw. It then offered three causes it could not tell apart
+            # ("it may be open in another program, read-only, or full"), which is a guess wearing a list's clothes. The
+            # app now names the one thing Windows said, so this reads which reason it chose and the sentence for that
+            # reason - not the sentence for a code picked here in advance.
             Say "asking the Arabic window to rename a skill whose file is held open"
             $save = Join-Path $env:RUNNER_TEMP "selftest-save"
             Remove-Item "$save.json" -ErrorAction SilentlyContinue
@@ -2189,13 +2192,20 @@ jobs:
             if ($saveJson.englishInSaid) {
               throw "the line about a save that could not be written still carries English ('$($saveJson.englishInSaid)'): '$($saveJson.said)'"
             }
+            $saveReasons = @("save-denied", "save-inuse", "save-full", "save-failed")
+            if (-not $saveJson.reasonCode) {
+              throw "the window did not say which reason the save failed for, so a person is back to a list of maybes: '$saveSaid'"
+            }
+            if ($saveReasons -notcontains $saveJson.reasonCode) {
+              throw "the window named a reason for a save that failed which is not one it can tell apart: '$($saveJson.reasonCode)'"
+            }
             if (-not $saveJson.tableSentenceIsArabic) {
               throw "the window's sentence for a save that could not be written is not Arabic: '$($saveJson.tableSentence)'"
             }
             if (-not $saveJson.saysTheTablesSentence) {
               throw "the window did not say the sentence its own table holds for a save that could not be written: it said '$($saveJson.said)' and the table holds '$($saveJson.tableSentence)'"
             }
-            Say "a save that could not be written said '$($saveJson.said)' in the Arabic window"
+            Say "a save that could not be written was refused for $($saveJson.reasonCode), and the Arabic window said '$($saveJson.said)'"
 
             # The tray is where a person meets Dastur when they are not looking at it, and its words are drawn by
             # Windows - there is no page to ask. A notification in English on an Arabic machine is worse than an English
