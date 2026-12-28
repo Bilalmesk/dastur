@@ -151,7 +151,7 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **modelUnset** — لا يوجد نموذج بعد  ·  No model yet
 - **modelHint** — المهارات تعمل بلا نموذج. أما اسأل فيحتاج نموذجاً: خادم يفهم صيغة OpenAI، على هذا الجهاز أو على عنوان تحدده.  ·  Skills run without a model. Ask needs one: a server that speaks the OpenAI chat shape, on this PC or one you point it at.
 - **askPlaceholder** — اكتب كلمة «hello» في الملاحظة ثم احفظها  ·  Put the words hello into the note and save it
-- **askEmpty** — اكتب ما تريد إنجازه، واذكر الكلمات بين علامتي تنصيص.  ·  Write what you want done, and name the words in quotes.
+- **askEmpty** — اكتب ما تريد مني أن أفعله. وإذا وضعت الكلمات التي تريد كتابتها بين علامتي تنصيص، أستطيع أن أتحقّق من أنها ظهرت صحيحة.  ·  Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right.
 - **askGo** — نفّذ  ·  Do it
 - **asking** — يُنجَز على الشاشة…  ·  Working it out on the screen…
 - **askNeedsWords** — اكتب الكلمات بين علامتي تنصيص، وقل كيف ستعرف أنها نجحت.  ·  Name the words in quotes, and say how you would know it worked.
