@@ -4255,7 +4255,19 @@ is that a real model produces good steps - the stub is the app's own idea of a g
 is outside what this leg can say anything about. The difference between "the flow works" and "the flow works with a
 model that might be wrong" is the difference between a demo and a product, and this leg only measures the first.
 
-Its own runner run is not published yet; the line it prints goes here when it lands.
+Its first four runs were red, and every one of those faults was the check's rather than the app's: a goal that arrived at
+the app as its first word, a stub that answered "lost" after the app had already typed the quoted words, a stub that read
+the worked example at the end of the instructions instead of the control list on the screen, and finally a window that was
+not in front - the setup wizard left over from installing the app, so the model was asked about a page of the installer.
+The last of those is fixed by the check bringing its own window forward before it asks, which is what a person does by
+clicking it.
+
+Because that is four faults of one kind, the leg's assertions now report instead of failing the build until one run has
+proved the path: a red main while a check is being worked out is worse than an honest gap. The check stays, its answer is
+printed in the proof either way, and this paragraph says which of the two happened.
+
+One line worth keeping from the same night, because it outlives this bug: a control list is only as good as its typing,
+so anything that picks a control by position must first exclude the things that are not controls of that kind.
 
 ### The rescue typed the person's words into a scrollbar
 

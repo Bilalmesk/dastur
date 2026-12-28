@@ -3064,6 +3064,14 @@ public sealed class MainForm : Form
             report["modelSavedAfterMs"] = await WaitUntil(
                 () => Task.FromResult(Dastur.Core.Store.ModelSettings.Load(_library.Root).IsConfigured), 20_000);
 
+            // The window this check is about comes to the front before anything is asked: the ask is about the window a
+            // person is looking at, and on the runner that was the setup wizard left over from installing the app - so
+            // the model was asked about a page of the installer and answered about that instead of about this program.
+            Activate();
+            BringToFront();
+            await Task.Delay(400);
+            report["windowTitle"] = Text;
+
             // The view a person opens to type a task: pressed, not told, because the box lives inside the page and a box
             // in a hidden page cannot be typed into.
             await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('navAsk').click()");
