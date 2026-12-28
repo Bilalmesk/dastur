@@ -4569,3 +4569,30 @@ Two things follow, and only the first is staged here:
    `WindowBehind()` takes the first window it finds and says nothing. The app should say which window it is about to
    work on and let the person change it - the same "I will work on this one" already recorded above, and now with a
    second reason behind it.
+
+### The verdict comes from what the app can see
+
+The real-model run (7e47eea) ended with `answer=not-kept` while the note held "hello". The app was wrong about its own
+outcome, and not because the model failed: the model typed the words, the words were there, and the app called the run
+stuck because it was waiting for something the person never asked for.
+
+Two causes, both now fixed:
+
+1. **There was no evidence to judge by.** `GoalEvidence` only looked for a marker sentence ("when it has worked, ...").
+   "Put the words "hello" into the note" has none, so the app had nothing to check and the model's opinion was the whole
+   verdict. A goal that quotes the person's own words and says where to put them is now evidence the app can check: the
+   quoted words, in a control the run changed. That is the person's content, not an inference.
+2. **The words-arrived-after-the-last-save rule applied to tasks with no save.** The rule exists because a save that
+   works clears the field it saved, so the words have to arrive *before* the press. On a task whose whole content is
+   typing the words, there is no press, and the rule suppressed the verdict forever. It now applies only when the ask
+   actually asked for something pressed - click, press, save, submit, send, tap.
+
+And the model is told what the app can see. When the person's quoted words are on the screen, the next question carries
+that as a fact ("the app can see the words the person quoted on the screen now: "hello""). The model repeated the same
+typing three times because from where it stood nothing had changed; it had no way to know that what it wanted had
+already happened.
+
+What this does not change: when the app stops. The model still decides what to do next and still says when it is
+finished; the repetition guard still stops a loop; nothing ends early on partial evidence. What changes is the verdict
+and what the model is told. Three tests hold it: a task that only puts words somewhere finishes when the words are
+there, a task that asks for a save after the words still waits for the save, and the model is told what the app sees.

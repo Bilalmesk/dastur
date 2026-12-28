@@ -93,6 +93,9 @@ public static class AskProtocol
         }
 
         var done = AlreadyDone(context.AlreadyDone);
+        // What the app can see for itself, said in the model's own turn. A model shown an unchanged screen and told
+        // nothing repeats the step it already did; a model told what the app can see has something to act on.
+        var sees = string.IsNullOrWhiteSpace(context.AppSees) ? "" : "\n" + context.AppSees;
 
         var finish = string.IsNullOrWhiteSpace(context.FinishRequirement)
             ? ""
@@ -107,7 +110,7 @@ public static class AskProtocol
             Window on screen: {windowTitle}
             Step number: {context.Step + 1}{finish}
 
-            {done}
+            {done}{sees}
 
             Controls on this screen:
             {list}
@@ -158,7 +161,7 @@ public static class AskProtocol
             The person wants: {context.Goal}
             Window on screen: {windowTitle}
             {finish}
-            {AlreadyDone(context.AlreadyDone)}
+            {AlreadyDone(context.AlreadyDone)}{(string.IsNullOrWhiteSpace(context.AppSees) ? "" : "\n" + context.AppSees)}
 
             The screen right now:
             {list}

@@ -183,6 +183,7 @@ public sealed class AskSession
                 Goal = goal,
                 Screenshot = _screenshot(goal),
                 AlreadyDone = done,
+                AppSees = AppSeesNow(),
                 Step = i,
                 FinishRequirement = _evidence?.Requirement ?? "",
             };
@@ -264,6 +265,15 @@ public sealed class AskSession
                     continue;
                 }
 
+                // Before the run is called stuck, the app looks once at what it can see for itself. A model that repeats
+                // a step after the thing has already happened is a run that took too long, not a task that did not
+                // happen, and only the app's own check can tell those apart.
+                var metAnyway = EvidenceVerdict(i);
+                if (metAnyway is not null)
+                    return Finish(AskStatus.Done,
+                        $"the model repeated the same step, but the goal was already met before it did: {metAnyway}",
+                        recording: true);
+
                 return Finish(AskStatus.Stuck,
                     $"the same step was taken three times without anything changing: {Describe(action)}. " +
                     "The screen is not moving towards the goal, so I stopped." +
@@ -318,7 +328,7 @@ public sealed class AskSession
             {
                 var context2 = new AskContext
                 {
-                    Goal = goal, AlreadyDone = done, Step = i, Screenshot = _screenshot(goal),
+                    Goal = goal, AlreadyDone = done, AppSees = AppSeesNow(), Step = i, Screenshot = _screenshot(goal),
                     FinishRequirement = _evidence?.Requirement ?? "",
                 };
                 var answer = new FinishAnswer { Said = "the question was not answered" };
@@ -419,7 +429,7 @@ public sealed class AskSession
             {
                 var context2 = new AskContext
                 {
-                    Goal = goal, AlreadyDone = done, Step = i, Screenshot = _screenshot(goal),
+                    Goal = goal, AlreadyDone = done, AppSees = AppSeesNow(), Step = i, Screenshot = _screenshot(goal),
                     FinishRequirement = _evidence?.Requirement ?? "",
                 };
                 var answer = new FinishAnswer { Said = "the question was not answered" };
@@ -513,7 +523,10 @@ public sealed class AskSession
             return null;
         }
 
-        if (_contentAt >= 0 && _lastActionAt <= _contentAt)
+        // Only an ask that expects something pressed after the words has to wait for that press. A task that is only
+        // "put the words into the note" is finished when the note holds them, and waiting for a save nobody asked for is
+        // how a run that had already succeeded was called stuck.
+        if (_evidence.NeedsAPress && _contentAt >= 0 && _lastActionAt <= _contentAt)
         {
             _steps[^1].EvidenceSaid =
                 "the screen shows what it asked for, but the words went in after the last save, so nothing has saved them yet";
@@ -522,6 +535,20 @@ public sealed class AskSession
 
         _steps[^1].EvidenceSaid = matched;
         return $"the screen shows what the ask said would mean it worked: {matched}";
+    }
+
+    /// <summary>
+    /// What the app can see for itself, in the words the model needs: the person's own quoted content, on the screen
+    /// now. Empty when the ask quoted nothing or the words are not there yet, so the model is never told something the
+    /// app has not looked at.
+    /// </summary>
+    private string AppSeesNow()
+    {
+        if (_evidence is null || _evidence.Of != GoalEvidence.Kind.ScreenText) return "";
+        if (_evidence.Content.Count == 0) return "";
+        if (!_evidence.ContentOnScreen(Screen(), out _)) return "";
+        return "The app can see the words the person quoted on the screen now: " +
+               string.Join(", ", _evidence.Content.Select(c => "\"" + c + "\"")) + ".";
     }
 
     private sealed record Rescue(ElementTarget Field, string Text, string Why);

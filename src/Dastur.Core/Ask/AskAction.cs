@@ -42,6 +42,15 @@ public sealed class AskContext
     public string FinishRequirement { get; set; } = "";
     public byte[]? Screenshot { get; set; }
     public List<string> AlreadyDone { get; set; } = new();
+
+    /// <summary>
+    /// What the app can see for itself, said to the model in its next turn. A model shown an unchanged screen and told
+    /// nothing repeats the step it already did, because from where it stands nothing has changed - measured on the
+    /// runner, three times over. The app knows what it can see, and not saying it is the same fault as a proof line
+    /// that names the wrong window.
+    /// </summary>
+    public string AppSees { get; set; } = "";
+
     public int Step { get; set; }
 }
 

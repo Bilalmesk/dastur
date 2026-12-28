@@ -264,6 +264,53 @@ public class AskTests
         Assert.All(result.Steps, step => Assert.Contains("the question failed", step.FinishSaid));
     }
 
+    [Fact]
+    public void A_task_that_only_puts_words_somewhere_is_finished_when_the_words_are_there()
+    {
+        // The runner's real-model run, in a test: the model typed "hello" into the note three times over, the note held
+        // it, and the app called the task stuck because it was waiting for a save the person never asked for.
+        var (session, resolver) = MakeWithScreen();
+
+        var result = session.Run("put the words \"hello\" into the note", _ =>
+            new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello" });
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        Assert.Equal("hello", resolver.Values["Text editor"]);
+        Assert.Contains("the screen shows what the ask said would mean it worked", result.Message ?? "");
+    }
+
+    [Fact]
+    public void A_task_that_asks_for_a_save_after_the_words_still_waits_for_it()
+    {
+        // The other half of the same rule: when the person asked for a save, the words on screen are not the end, and a
+        // model that only types never finishes the run.
+        var (session, _) = MakeWithScreen(new AskOptions { MaxSteps = 5 });
+
+        var result = session.Run("put the words \"hello\" into the note, then click Save", _ =>
+            new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello" });
+
+        Assert.NotEqual(AskStatus.Done, result.Status);
+    }
+
+    [Fact]
+    public void The_model_is_told_what_the_app_can_already_see()
+    {
+        var (session, _) = MakeWithScreen(new AskOptions { MaxSteps = 4 });
+        var appSees = new List<string>();
+
+        session.Run("put the words \"hello\" into the note, then click Save", context =>
+        {
+            appSees.Add(context.AppSees);
+            return context.Step == 0
+                ? new AskAction { Kind = AskActionKind.SetText, Target = Body(), Text = "hello" }
+                : new AskAction { Kind = AskActionKind.Done, Why = "the note holds the words" };
+        });
+
+        // The first turn has nothing to see; the second is told, in the app's own words, that the words are there.
+        Assert.Equal("", appSees[0]);
+        Assert.Contains(appSees, s => s.Contains("hello"));
+    }
+
     /// <summary>The controls as the screen shows them now, with what each holds taken from the fake's state.</summary>
     private static IReadOnlyList<ElementTarget> Snapshot(FakeResolver resolver) =>
         resolver.Elements.Select(e => new ElementTarget

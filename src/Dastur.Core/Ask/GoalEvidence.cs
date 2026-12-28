@@ -112,6 +112,27 @@ public sealed class GoalEvidence
     /// </summary>
     public List<string> Content { get; init; } = new();
 
+    /// <summary>
+    /// Whether the ask expects something to be pressed after the words arrive - a save, a send, a submit. When it does
+    /// not, the words being on the screen is the whole task, and waiting for a press that was never asked for is how a
+    /// run that had already succeeded got called stuck: the note held "hello" and the app said the task was not done.
+    /// </summary>
+    public bool NeedsAPress { get; init; }
+
+    /// <summary>The words that mean the person expects something pressed after the content arrives.</summary>
+    private static readonly string[] PressWords = { "click", "press", "save", "submit", "send", "tap" };
+
+    /// <summary>The verbs that mean the person's own words are going somewhere, which is evidence the app can check.</summary>
+    private static readonly string[] PuttingWords = { "put", "type", "write", "enter", "fill", "paste", "add" };
+
+    /// <summary>What the person put in quotes or guillemets: their own content, not a description of the screen.</summary>
+    private static List<string> QuotedContent(string text) =>
+        Regex.Matches(text, "\"([^\"]{2,})\"|«([^»]{2,})»|\u201C([^\u201D]{2,})\u201D")
+            .Select(m => (m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value).Trim())
+            .Where(v => v.Length > 0 && v.Any(char.IsLetterOrDigit))
+            .Distinct()
+            .ToList();
+
     /// <summary>What the app decided and why, in one sentence, for the run's record.</summary>
     public string Why { get; init; } = "";
 
@@ -146,6 +167,28 @@ public sealed class GoalEvidence
 
         if (at < 0)
         {
+            // The person put their own words in quotes and asked for them to go somewhere - "put the words "hello" into
+            // the note". That is evidence the app can check without a marker sentence: their content, on the screen. The
+            // runner's real model typed exactly that and the app, having no evidence, called the run stuck with the
+            // words already in the note.
+            var quoted = QuotedContent(text);
+            if (quoted.Count > 0 && PuttingWords.Any(w => lower.Contains(w, StringComparison.Ordinal)))
+            {
+                var quotedClause = string.Join(", ", quoted.Select(q => "\"" + q + "\""));
+                return new GoalEvidence
+                {
+                    Of = Kind.ScreenText,
+                    Content = quoted,
+                    Clause = quotedClause,
+                    // The words to look for are the person's own: the quoted content, split the way a screen would show
+                    // it. Without these the check has nothing to find and would say the screen never shows anything.
+                    Words = quoted.SelectMany(q => Regex.Split(q.ToLowerInvariant(), "[^a-z0-9]+"))
+                        .Where(w => w.Length >= 2).Distinct().ToList(),
+                    NeedsAPress = PressWords.Any(w => lower.Contains(w, StringComparison.Ordinal)),
+                    Why = $"the ask puts {quotedClause} somewhere, so the app looks for those words on the screen",
+                };
+            }
+
             // Some asks describe a state instead of a word: "the message has been sent", "the button is greyed out".
             // The app does not invent a check for those. It names the state it heard, so a person can see that the app
             // understood the ask and still could not verify it.
@@ -182,11 +225,7 @@ public sealed class GoalEvidence
                 Why = $"the ask says to look for \"{clause}\", which holds no word a screen could show",
             };
 
-        var content = Regex.Matches(text, "\"([^\"]{2,})\"|«([^»]{2,})»|\u201C([^\u201D]{2,})\u201D")
-            .Select(m => (m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value).Trim())
-            .Where(v => v.Length > 0 && v.Any(char.IsLetterOrDigit))
-            .Distinct()
-            .ToList();
+        var content = QuotedContent(text);
 
         return new GoalEvidence
         {
@@ -194,6 +233,7 @@ public sealed class GoalEvidence
             Content = content,
             Clause = clause,
             Words = words,
+            NeedsAPress = PressWords.Any(w => text.Contains(w, StringComparison.OrdinalIgnoreCase)),
             Why = $"the ask says to look for \"{clause}\", so the app looks for: {string.Join(", ", words)}" +
                   (content.Count == 0 ? "" : $", and for the words it put in quotes: {string.Join(", ", content.Select(c => "\"" + c + "\""))}"),
         };
