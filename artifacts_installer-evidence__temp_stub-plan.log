@@ -6,7 +6,7 @@ action-question | launched=True typed=False | controls: 18 | chosen: no field fo
       3. Text name="C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent" id="HeaderTextBlock" class="TextBlock" at=92,43 164x16 value="C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent"
       4. Button name="Close Tab" id="CloseButton" class="Button" at=260,39 32x24
       5. SplitButton name="New Tab" id="NewTabButton" class="Microsoft.UI.Xaml.Controls.SplitButton" at=303,39 63x24
-      6. Text name="Default" id="" class="TermControl" at=26,67 1028x586 value="{"level":"INFO","ts":1798428994.212147,"logger":"hosted-compute-agent","msg":"HC..."
+      6. Text name="Default" id="" class="TermControl" at=26,67 1028x586 value="{"level":"INFO","ts":1798433222.5213869,"logger":"hosted-compute-agent","msg":"H..."
       7. ScrollBar name="Vertical" id="ScrollBar" class="ScrollBar" at=1038,67 16x586
       8. Button name="Vertical Small Decrease" id="VerticalSmallDecrease" class="RepeatButton" at=1038,67 16x16
       9. Button name="Vertical Large Decrease" id="VerticalLargeDecrease" class="RepeatButton" at=1038,83 16x449
@@ -19,30 +19,33 @@ action-question | launched=True typed=False | controls: 18 | chosen: no field fo
       16. Button name="Maximize" id="Maximize-Restore" class="" at=962,27 46x30
       17. Button name="Close" id="Close" class="" at=1008,27 47x30
    answer: {"action":"launch","target":null,"text":null,"keys":null,"process":"notepad.exe","destructive":false,"confidence":0.9,"why":"open the note"}
-done-question | launched=True typed=False | controls: 23 | chosen: no field found | words on screen: False
+done-question | launched=True typed=False | controls: 24 | chosen: no field found | words on screen: False
    answer: no
-action-question | launched=True typed=False | controls: 23 | chosen: no field found | words on screen: False
-      0. ScrollBar name="Vertical" id="NonClientVerticalScrollBar" class="" at=899,207 17x420
-      1. Button name="Line up" id="UpButton" class="" at=899,207 17x17
-      2. Button name="Line down" id="DownButton" class="" at=899,610 17x17
-      3. ScrollBar name="Horizontal" id="NonClientHorizontalScrollBar" class="" at=164,627 735x17
-      4. Button name="Column left" id="UpButton" class="" at=164,627 17x17
-      5. Button name="Column right" id="DownButton" class="" at=882,627 17x17
-      6. StatusBar name="Status Bar" id="1025" class="msctls_statusbar32" at=164,644 752x23
-      7. Text name="  Ln 1, Col 1" id="" class="" at=488,646 138x21
-      8. Text name=" 100%" id="" class="" at=628,646 48x21
-      9. Text name=" Windows (CRLF)" id="" class="" at=678,646 118x21
-      10. Text name=" UTF-8" id="" class="" at=798,646 102x21
-      11. TitleBar name="" id="TitleBar" class="" at=180,159 736x28 value="Untitled - Notepad"
-      12. MenuBar name="System" id="SystemMenuBar" class="" at=164,164 22x22
-      13. MenuItem name="System" id="" class="" at=164,164 22x22
-      14. Button name="Minimize" id="Minimize-Restore" class="" at=777,157 47x30
-      15. Button name="Maximize" id="Maximize-Restore" class="" at=824,157 46x30
-      16. Button name="Close" id="Close" class="" at=870,157 47x30
-      17. MenuBar name="Application" id="MenuBar" class="" at=164,187 752x19
-      18. MenuItem name="File" id="" class="" at=164,187 32x19
-      19. MenuItem name="Edit" id="" class="" at=196,187 34x19
-      20. MenuItem name="Format" id="" class="" at=230,187 52x19
-      21. MenuItem name="View" id="" class="" at=282,187 39x19
-      22. MenuItem name="Help" id="" class="" at=321,187 39x19
-   answer: {"action":"lost","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.5,"why":"no field on this screen"}
+action-question | launched=True typed=True | controls: 24 | chosen: control 0 'Text Editor' 752x437 | words on screen: False
+      0. Document name="Text Editor" id="15" class="Edit" at=164,207 752x437
+      1. ScrollBar name="Vertical" id="NonClientVerticalScrollBar" class="" at=899,207 17x420
+      2. Button name="Line up" id="UpButton" class="" at=899,207 17x17
+      3. Button name="Line down" id="DownButton" class="" at=899,610 17x17
+      4. ScrollBar name="Horizontal" id="NonClientHorizontalScrollBar" class="" at=164,627 735x17
+      5. Button name="Column left" id="UpButton" class="" at=164,627 17x17
+      6. Button name="Column right" id="DownButton" class="" at=882,627 17x17
+      7. StatusBar name="Status Bar" id="1025" class="msctls_statusbar32" at=164,644 752x23
+      8. Text name="  Ln 1, Col 1" id="" class="" at=488,646 138x21
+      9. Text name=" 100%" id="" class="" at=628,646 48x21
+      10. Text name=" Windows (CRLF)" id="" class="" at=678,646 118x21
+      11. Text name=" UTF-8" id="" class="" at=798,646 102x21
+      12. TitleBar name="" id="TitleBar" class="" at=180,159 736x28 value="Untitled - Notepad"
+      13. MenuBar name="System" id="SystemMenuBar" class="" at=164,164 22x22
+      14. MenuItem name="System" id="" class="" at=164,164 22x22
+      15. Button name="Minimize" id="Minimize-Restore" class="" at=777,157 47x30
+      16. Button name="Maximize" id="Maximize-Restore" class="" at=824,157 46x30
+      17. Button name="Close" id="Close" class="" at=870,157 47x30
+      18. MenuBar name="Application" id="MenuBar" class="" at=164,187 752x19
+      19. MenuItem name="File" id="" class="" at=164,187 32x19
+      20. MenuItem name="Edit" id="" class="" at=196,187 34x19
+      21. MenuItem name="Format" id="" class="" at=230,187 52x19
+      22. MenuItem name="View" id="" class="" at=282,187 39x19
+      23. MenuItem name="Help" id="" class="" at=321,187 39x19
+   answer: {"action":"setText","target":0,"text":"hello","keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"type the words into the note"}
+done-question | launched=True typed=True | controls: 24 | chosen: no field found | words on screen: True
+   answer: done
