@@ -1770,6 +1770,20 @@ jobs:
                 if (-not $noteUp) { throw "a fresh notepad did not open, so the app has no note to work on" }
                 Say "started an empty notepad behind the app, so the window the ask works on is the note"
 
+                # Bring the note forward before the app is started, so the stack is the one a person has: the note behind,
+                # Dastur in front. Windows keeps the terminal that started these windows above the note otherwise, and the
+                # app would then be working on the terminal - which is what a person gets only if their terminal really
+                # was the window behind. This is staging the scene, not steering the app.
+                $noteWindow = @(Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -ne "" })[0]
+                try {
+                  $shell = New-Object -ComObject WScript.Shell
+                  if (-not $shell.AppActivate($noteWindow.Id)) { Say "the note would not come to the front, so the app will take whatever window is behind it" }
+                } catch {
+                  Say "could not bring the note to the front: $($_.Exception.Message)"
+                }
+                Start-Sleep -Milliseconds 800
+                Say "the note is the last window a person was in, as it would be before they opened Dastur"
+
                 $serverOut = Join-Path $env:RUNNER_TEMP ("real-model-server-" + $m.Name + ".log")
                 $serverErr = Join-Path $env:RUNNER_TEMP ("real-model-server-" + $m.Name + ".err.log")
                 # The name the app is given has to be the name the server answers to: the window saves one model name, and

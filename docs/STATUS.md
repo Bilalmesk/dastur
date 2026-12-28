@@ -4530,3 +4530,23 @@ so the next run cannot be ambiguous about it: `workingSeen` (the window the ask 
 
 This is a change to the product, not to the check: a person whose window behind Dastur is a browser now gets the browser,
 not whatever happened to come forward when the app stepped aside.
+
+### Two faults of mine, found by the run that was meant to prove the fix
+
+b63078a's run passed and the stub Ask leg still proved the words landing (2 of 2 checks), so the change to which window
+the ask works on did not break the path that was already proved. It also reported:
+
+    qwen2.5-1.5b-instruct-q4_k_m answered 'not-kept' after 15500 ms, working on '' with '' in front
+
+Both fields empty, and both faults mine:
+
+1. `workingSeen` and `askWindowSeen` were written into the report at the top of the method, before the ask had run, so
+   they were always empty. They are read after the run now. A field that is always empty looks exactly like a window
+   that was never chosen, which is the same shape as the origin field that never arrived.
+2. The models still typed into the terminal, and the reason is the scene rather than the code: Windows keeps the
+   terminal that launched the windows above the note, so the window behind Dastur was the terminal even with an empty
+   note open. The leg now brings the note to the front before starting the app, so the stack is the one a person has -
+   note behind, Dastur in front. That is staging the scene, not steering the app.
+
+What is still not known, and the next run answers it: with the note genuinely behind the app, what the two models do
+when they are shown the note's own controls.

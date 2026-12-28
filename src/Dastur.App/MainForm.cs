@@ -3067,10 +3067,6 @@ public sealed class MainForm : Form
         {
             report["lang"] = _lang ?? "";
             report["stub"] = _stubModel ?? "";
-            // Which window the ask took as the one to work on, and which one it saw in front: two different facts, and
-            // the run that read a terminal's controls for a task about a note is the reason both are written down.
-            report["workingSeen"] = _askWorkingSeen;
-            report["askWindowSeen"] = _askWindowSeen;
             if (string.IsNullOrWhiteSpace(_stubModel))
             {
                 report["ok"] = false;
@@ -3148,6 +3144,13 @@ public sealed class MainForm : Form
             // What the run did, as the window drew it: the answer alone does not say the steps ran in order.
             report["stepsSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                 "(document.getElementById('askSteps')||{}).innerText || ''"), 800);
+
+            // Which window the ask took as the one to work on, and which one it saw in front: two different facts, and
+            // the run that read a terminal's controls for a task about a note is the reason both are written down. Read
+            // here rather than at the top of this method - at the top they are empty, because the ask has not run yet,
+            // and a field that is always empty looks exactly like a window that was never chosen.
+            report["workingSeen"] = _askWorkingSeen;
+            report["askWindowSeen"] = _askWindowSeen;
 
             // And the shelf, which is where a kept skill actually is.
             await Task.Delay(800);
