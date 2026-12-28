@@ -1667,9 +1667,50 @@ jobs:
             # thing it does require of the model's own work is that a run it says finished really changed the note.
             Say "asking a real model, on this machine, to put the words in the note"
             $modelProc = $null
+            $liveSaid = $null
+            $liveReason = "ok"
+            $modelFile = Join-Path $env:RUNNER_TEMP "model/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+            $modelName = [System.IO.Path]::GetFileNameWithoutExtension($modelFile)
+
+            # A field cannot carry a space or a pipe, or the line stops being a set of fields.
+            function Flat($text, $max) {
+              $flat = ([string]$text) -replace '\s+', '_'
+              $flat = $flat -replace '[|"]', ''
+              if ($flat.Length -gt $max) { $flat = $flat.Substring(0, $max) }
+              return $flat
+            }
+
+            # One line per task, fixed fields, no prose, written whatever happened - including when the leg failed and
+            # when the app wrote no report at all. A task that produces no line is indistinguishable from a task that
+            # never ran, and a diff of lines cannot show a disappearance it does not know about. The reason field says
+            # why this run is what it is, and the two fields at the end say what the model actually produced, because
+            # "checks=1" tells you a number moved and not whether the model refused, chose another window or timed out.
+            function Write-RealModelLine($said, $reason) {
+              $answer = "none"
+              $steps = 0
+              $checks = 0
+              $noted = "no"
+              $waited = 0
+              $chose = "none"
+              $spoken = "none"
+              if ($said) {
+                if ($said.answerCode) { $answer = $said.answerCode }
+                if ($said.keptSteps -ge 0) { $steps = [int]$said.keptSteps }
+                if ($said.keptAssertions -ge 0) { $checks = [int]$said.keptAssertions }
+                if ($said.noteHolds -eq $true) { $noted = "yes" }
+                $waited = [int]$said.answerWaitedMs
+                if ($said.stepsSaid) { $chose = Flat $said.stepsSaid 140 }
+                if ($said.answerSaid) { $spoken = Flat $said.answerSaid 140 }
+              }
+              $line = "real-model v1 | task=hello-note | model=" + $modelName + " | answer=" + $answer + " | steps=" + $steps +
+                " | checks=" + $checks + " | noted=" + $noted + " | waitedMs=" + $waited + " | reason=" + (Flat $reason 160) +
+                " | chose=" + $chose + " | said=" + $spoken
+              Add-Content -Path (Join-Path $env:RUNNER_TEMP "real-model-summary.txt") -Value $line
+              Say $line
+            }
+
             try {
               $server = Join-Path $env:RUNNER_TEMP "llama/llama-server.exe"
-              $modelFile = Join-Path $env:RUNNER_TEMP "model/qwen2.5-1.5b-instruct-q4_k_m.gguf"
               if (-not (Test-Path $server)) {
                 $zip = Join-Path $env:RUNNER_TEMP "llama-cpu.zip"
                 $clock = [System.Diagnostics.Stopwatch]::StartNew()
@@ -1730,19 +1771,6 @@ jobs:
               if ($liveSaid.keptChecksSaid) {
                 Say "the kept skill's own checks: $($liveSaid.keptChecksPassed) of $($liveSaid.keptChecksRun) - $($liveSaid.keptChecksSaid)"
               }
-              # One line per task, fixed fields, no prose: what the model was asked, which model, what it answered, how
-              # many steps and checks, whether the note ended up with the words, and how long the answer took. Prose
-              # cannot be compared across runs; this can, and a later leg whose subject is whether the model has got
-              # worse needs something to compare against from the first run rather than from the first improvement.
-              $modelName = [System.IO.Path]::GetFileNameWithoutExtension($modelFile)
-              $answer = if ($liveSaid.answerCode) { $liveSaid.answerCode } else { "none" }
-              $steps = if ($liveSaid.keptSteps -ge 0) { [int]$liveSaid.keptSteps } else { 0 }
-              $checks = if ($liveSaid.keptAssertions -ge 0) { [int]$liveSaid.keptAssertions } else { 0 }
-              $noted = if ($liveSaid.noteHolds -eq $true) { "yes" } else { "no" }
-              $line = "real-model v1 | task=hello-note | model=" + $modelName + " | answer=" + $answer + " | steps=" + $steps + " | checks=" + $checks + " | noted=" + $noted + " | waitedMs=" + [int]$liveSaid.answerWaitedMs
-              Add-Content -Path (Join-Path $env:RUNNER_TEMP "real-model-summary.txt") -Value $line
-              Say $line
-
               if (-not $liveSaid.answerCode) {
                 throw "the app never got an answer out of the model, so nothing here says it can talk to one: '$($liveSaid.error)'"
               }
@@ -1756,7 +1784,12 @@ jobs:
                 Say "the model's run did not finish, and that is what the model did rather than a defect in the app: '$($liveSaid.answerSaid)'"
               }
             }
+            catch {
+              $liveReason = "failed: " + $_.Exception.Message
+              throw
+            }
             finally {
+              Write-RealModelLine $liveSaid $liveReason
               if ($modelProc -and -not $modelProc.HasExited) { try { $modelProc.Kill() } catch { } }
               $env:DASTUR_LIBRARY = $skills
             }

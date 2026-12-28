@@ -4443,7 +4443,17 @@ does not have.
 
 Every run of the leg also appends one line to `real-model-summary.txt`, fixed fields and no prose:
 
-    real-model v1 | task=hello-note | model=qwen2.5-1.5b-instruct-q4_k_m | answer=kept | steps=3 | checks=2 | noted=yes | waitedMs=41234
+    real-model v1 | task=<id> | model=<file> | answer=<kept|not-kept|none> | steps=<n> | checks=<n> | noted=<yes|no> | waitedMs=<n> | reason=<ok|failed:_what-was-thrown> | chose=<steps-it-took> | said=<what-the-window-answered>
+
+That is the shape of the line, with every value a placeholder. A fixed-order line of fields reads like a measurement
+whether or not it is one, so an example in this document carries no numbers at all: the numbers only ever come from a
+run.
+
+The line is written whatever happened: on a failure, on a missing report, and on a run that never reached the model.
+`reason` says why this run is what it is, and `chose` and `said` carry what the model actually produced, because a
+number that moved does not say whether the model refused, chose another window or timed out. A task that produces no
+line at all would be indistinguishable from a task that never ran, and a diff of lines cannot show a disappearance it
+does not know about.
 
 That line is for a later leg whose subject is whether a model has got worse rather than whether it got it right once: a
 fixed set of tasks with pass counts compared against the previous run, so a model swap that costs ten points is visible
