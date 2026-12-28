@@ -107,6 +107,13 @@ public sealed class UiBridge
                 name = skill.Name,
                 steps = skill.Steps.Count,
                 assertions = skill.Assertions.Count,
+                // Where the skill came from: asked for in words, watched while the person worked, or taught. The window
+                // does not draw it yet, but it is part of what a skill is, and a check that asks the window whether the
+                // thing it just kept came from the Ask view needs the window to have an answer at all - the first version
+                // of this projection left it out and the check read an empty string, which looks exactly like a skill
+                // whose origin was never written.
+                origin = skill.Origin ?? "",
+                asked = skill.Asked ?? "",
                 hotkey,
                 hotkeyProblem = HotkeyProblems.TryGetValue(skill.Id, out var problem) ? problem : "",
                 schedule,

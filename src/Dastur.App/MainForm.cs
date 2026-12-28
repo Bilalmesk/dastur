@@ -3146,8 +3146,14 @@ public sealed class MainForm : Form
                     report["keptName"] = kept.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : "";
                     report["keptSteps"] = kept.TryGetProperty("steps", out var stepsProp) ? stepsProp.GetInt32() : -1;
                     report["keptAssertions"] = kept.TryGetProperty("assertions", out var checksProp) ? checksProp.GetInt32() : -1;
-                    report["keptOrigin"] = kept.TryGetProperty("origin", out var originProp) ? originProp.GetString() : "";
-                    report["keptAsked"] = kept.TryGetProperty("asked", out var askedProp) ? askedProp.GetString() : "";
+                    // A field the window's state does not carry at all says so, rather than arriving as an empty string.
+                    // "" is also what a skill whose origin was never written reports, and telling those two apart took a
+                    // red run: the check said the skill did not come from the Ask view when the truth was that the state
+                    // never mentioned origin.
+                    report["keptOrigin"] = kept.TryGetProperty("origin", out var originProp) && originProp.ValueKind == JsonValueKind.String
+                        ? originProp.GetString() ?? "" : "(the window's state has no origin field)";
+                    report["keptAsked"] = kept.TryGetProperty("asked", out var askedProp) && askedProp.ValueKind == JsonValueKind.String
+                        ? askedProp.GetString() ?? "" : "(the window's state has no asked field)";
                 }
             }
             catch (Exception ex)
