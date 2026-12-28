@@ -727,6 +727,19 @@ const hasRun = (skill) => skill.hasRun === true || (skill.hasRun === undefined &
 const lit = (x) => (lang === "ar" ? `<span class="ltr">${esc(x)}</span>` : esc(x));
 const q = (x) => (lang === "ar" ? `«${x}»` : `"${x}"`);
 
+
+// What a stopped run says. A question the app is asking the person is not a report that something was not kept: nothing
+// was attempted, no button was pressed, and "It was not kept:" in front of a question reads as a verdict on work that
+// never happened. Those start at "I"; the failures keep the prefix, because for them it is true.
+function stopLine(message) {
+  const text = t()[message.reasonCode] || message.reason || "";
+  const asking = message.reasonCode === "ask-unpredictedeffect" || message.reasonCode === "ask-unknowncontrol";
+  if (!asking) return `${esc(t().notKept)}: ${esc(text)}`;
+  return message.reasonName && message.reasonCode === "ask-unpredictedeffect"
+    ? t().askUnpredictedeffectNamed(message.reasonName)
+    : esc(text);
+}
+
 // A step as the fields the app sent, in the window's language. The English sentence the engine builds is still there,
 // under this one in small type: it is what the run log says and what a bug report should quote.
 function stepSaid(s) {
@@ -1744,9 +1757,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     // it is the one part of this line the window did not write.
     line.innerHTML = message.kept
       ? `${t().keptAs(message.name)} · ${esc(t().steps(message.steps))}`
-      : `${esc(t().notKept)}: ${message.reasonName && message.reasonCode === "ask-unpredictedeffect"
-          ? t().askUnpredictedeffectNamed(message.reasonName)
-          : esc(t()[message.reasonCode] || message.reason || "")}`;
+      : stopLine(message);
     line.dataset.reason = message.kept ? "kept" : "not-kept";
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
   }
@@ -1918,9 +1929,7 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     state.className = "askstate " + (message.kept ? "good" : "bad");
     state.innerHTML = message.kept
       ? `${t().keptAs(message.name)} · ${esc(t().steps(message.steps))}`
-      : `${esc(t().notKept)}: ${message.reasonName && message.reasonCode === "ask-unpredictedeffect"
-          ? t().askUnpredictedeffectNamed(message.reasonName)
-          : esc(t()[message.reasonCode] || message.reason || "")}`;
+      : stopLine(message);
     // The answer as a code as well as a sentence: the sentence is what a person reads, the code is what a check can
     // read in any language, so a check never has to know the words of the language the window is in.
     state.dataset.reason = message.kept ? "kept" : "not-kept";

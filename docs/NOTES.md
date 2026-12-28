@@ -103,3 +103,20 @@ in a note that was never opened.
 So: a line that says where it looked has to take where it looked from the thing itself rather than from what it asked
 for, and a list that falls back has to say it fell back. A proof line that names the wrong program is the same fault as
 an empty field that reads like an answer.
+
+## A sentence nobody can see is a sentence somebody will believe is on screen
+
+`scripts/check-strings-reachable.py` reads both string tables and asks whether anything in the program asks for each
+sentence. It caught two real mistakes in one evening.
+
+The first was an Arabic sentence that no code path produced: the table said the window would say one thing, the window
+could not say it, and a person reading the table would have believed it was on screen.
+
+The second was worse and it was mine, twice in one edit. A line-based rewrite of the table hit the two places the page
+*calls* the sentence and replaced them with the sentence's definition, so the function that builds the ask question became
+a definition that nothing called. The page still loaded, the table still held the sentence, and the only symptom would have
+been a question that never appeared - at the moment a run stopped to ask a person something. On screen it would have looked
+like the app going quiet: no question, no answer, and a run that appears to hang on a decision nobody was asked for.
+
+That is why the check exists and why it fails rather than warns: a sentence in a table is a promise about what the window
+says, and nothing else verifies the promise. Do not delete it because it "only" checks strings.
