@@ -1860,7 +1860,17 @@ public sealed class MainForm : Form
                     // A save that could not be written is a state with a sentence of its own. The exception's own words
                     // - "The process cannot access the file because it is being used by another process" - are what an
                     // Arabic window printed, because this line was the one place the page showed a message raw.
-                    Post(new { type = "renamed", id, ok = false, reasonCode = "save-failed", reason = ex.Message });
+                    //
+                    // The code names the one thing Windows said, not a list of causes the app cannot tell apart: a
+                    // sentence offering three explanations it cannot choose between reads as knowledge it does not
+                    // have. The folder goes with it so the sentence that claims nothing can still say where.
+                    Post(new
+                    {
+                        type = "renamed", id, ok = false,
+                        reasonCode = Dastur.Core.Library.SaveFailure.Code(ex),
+                        reason = ex.Message,
+                        folder = _library.Root,
+                    });
                 }
                 break;
             }

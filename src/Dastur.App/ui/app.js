@@ -38,7 +38,10 @@ const strings = {
     ceiling: "The run was ended because it stopped responding: a step never came back. The steps below show where it was.",
     "control-not-visible": (a) => `${theirs(a.window || t().theWindow)} is on screen, so the window is right and the control is not visible yet; it did not appear within ${num(a.waitMs)} ms, and nothing on the screen looked like it`,
     "control-not-matched": (a) => `${theirs(a.window || t().theWindow)} is on screen, so the window is right and the control is not visible yet; it did not appear within ${num(a.waitMs)} ms. The closest thing on the screen was ${at({ whereKind: a.nearestKind, whereName: a.nearestName, whereId: a.nearestId, whereProcess: a.nearestProcess })}, and it only reached ${num(a.nearestScore)} of the ${num(a.neededScore)} it needs`,
-    "save-failed": "That could not be saved. The folder your library is in could not be written to - it may be open in another program, read-only, or full.",
+    "save-denied": "That could not be saved: Windows refused permission to write in {folder}.",
+    "save-inuse": "That could not be saved: another program has that file open.",
+    "save-full": "That could not be saved: the disk is full.",
+    "save-failed": "That could not be saved, and Windows gave no reason. The skill's folder is {folder}.",
     theWindow: "the window",
     thatControl: "that control",
     nothingThere: "nothing",
@@ -284,7 +287,10 @@ const strings = {
     ceiling: "أُنهي التشغيل لأنه توقّف عن الاستجابة: خطوة لم تُكمل عملها. الخطوات أدناه تُبيّن أين توقّف.",
     "control-not-visible": (a) => `${theirs(a.window || t().theWindow)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية، ولم يكن على الشاشة ما يشبهه.`,
     "control-not-matched": (a) => `${theirs(a.window || t().theWindow)} على الشاشة، فالنافذة هي المطلوبة والعنصر لم يظهر بعد: انتظرته ${num(a.waitMs)} مللي ثانية. أقرب ما وُجد ${at({ whereKind: a.nearestKind, whereName: a.nearestName, whereId: a.nearestId, whereProcess: a.nearestProcess })}، ولم يبلغ من التشابه إلا ${num(a.nearestScore)} من ${num(a.neededScore)} لازمة.`,
-    "save-failed": "لم يُحفظ ذلك. تعذّرت الكتابة في المجلد الذي فيه مكتبتك: قد يكون مفتوحًا في برنامج آخر، أو للقراءة فقط، أو ممتلئًا.",
+    "save-denied": "لم يُحفظ ذلك: رفض ويندوز الإذن بالكتابة في مجلد المهارة.",
+    "save-inuse": "لم يُحفظ ذلك: برنامج آخر يفتح ذلك الملف الآن.",
+    "save-full": "لم يُحفظ ذلك: القرص ممتلئ.",
+    "save-failed": "لم يُحفظ ذلك، ولم يذكر ويندوز سبباً.",
     theWindow: "النافذة المطلوبة",
     thatControl: "ذلك العنصر",
     nothingThere: "لا شيء",
@@ -1870,8 +1876,12 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       const line = document.getElementById("lastResult");
       line.className = "lastresult bad";
       // The token if the window's table has one, the sentence the app sent otherwise: this line used to show the
-      // exception's own English words in every language.
-      line.textContent = (message.reasonCode && t()[message.reasonCode]) || message.reason || "";
+      // exception's own English words in every language. A token that carries the folder gets it; the Arabic ones do
+      // not carry it, because a Latin path dropped into an Arabic sentence reorders the words around it.
+      const sentence = message.reasonCode ? t()[message.reasonCode] : "";
+      line.textContent = sentence
+        ? sentence.replace("{folder}", message.folder || "")
+        : (message.reason || "");
     }
   }
 
