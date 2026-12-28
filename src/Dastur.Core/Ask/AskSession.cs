@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Dastur.Core.Capture;
 using Dastur.Core.Model;
 using Dastur.Core.Replay;
@@ -44,6 +45,22 @@ public sealed class AskOptions
         "نشر", "انشر", "استبدال", "استبدل", "إتلاف", "أتلف", "توقيع", "وقّع", "موافقة", "وافق",
         "تهيئة", "إلغاء التثبيت",
     };
+
+    /// <summary>
+    /// Presses whose effect is the run's own business: a dialog answered, a file saved where the person said, a page
+    /// turned. A press on a button or a menu command that is neither one of these nor a destructive word stops the run
+    /// and asks, because the app cannot predict what it does - and the words net cannot catch "Tidy up" or "Sync" by
+    /// adding them to a list, since they are honest descriptions of what the control is for.
+    ///
+    /// Only in the Ask view. A kept skill on replay was watched and approved once by the person who kept it.
+    /// </summary>
+    public List<string> SafeWords { get; set; } = new()
+    {
+        "ok", "okay", "yes", "no", "cancel", "close", "save", "open", "next", "back", "finish", "done",
+        "apply", "continue", "add", "retry", "help", "search", "find", "more", "details", "settings",
+        "حفظ", "موافق", "نعم", "لا", "إلغاء", "إغلاق", "فتح", "التالي", "السابق", "إنهاء", "تم",
+        "تطبيق", "متابعة", "إضافة", "بحث", "المزيد", "تفاصيل", "إعدادات",
+    };
 }
 
 /// <summary>
@@ -61,6 +78,9 @@ public sealed class AskSession
     private readonly Func<string, byte[]?> _screenshot;
     private readonly Func<IReadOnlyList<ElementTarget>>? _controls;
     private readonly Func<WindowInfo, IReadOnlyList<ElementTarget>>? _controlsOf;
+
+    /// <summary>Controls the person has already said yes to in this run, so a loop does not ask about the same one twice.</summary>
+    private readonly HashSet<string> _approvedThisRun = new(StringComparer.Ordinal);
 
     /// <summary>The window the run started on. Every screen it judges is that window's, not whatever is in front.</summary>
     private WindowInfo? _workingWindow;
@@ -223,6 +243,17 @@ public sealed class AskSession
                     Describe(action) + " - nothing is written on this control, so I cannot tell what pressing it does. " +
                     AskOptions.NothingChanged, code: "ask-unknowncontrol");
                 result.Pending = unknown;
+                return result;
+            }
+
+            if (IsUnpredictableCommit(action))
+            {
+                var unsure = new AskStep { Index = _steps.Count, Action = action, Executed = false, Detail = "waiting for you" };
+                _steps.Add(unsure);
+                var result = Finish(AskStatus.NeedsApproval,
+                    Describe(action) + " - the app cannot predict what pressing this does, so it stopped before doing it. " +
+                    AskOptions.NothingChanged, code: "ask-unpredictedeffect");
+                result.Pending = unsure;
                 return result;
             }
 
@@ -395,6 +426,11 @@ public sealed class AskSession
         if (stopped.Status != AskStatus.NeedsApproval || stopped.Pending is null)
             throw new InvalidOperationException("nothing is waiting for approval");
 
+        // The person has said yes to this one. Remembering it means a loop cannot ask the same question five times, and
+        // it is scoped to this run: a kept skill is not asked about again at all, and a new ask starts with nothing
+        // approved.
+        _approvedThisRun.Add(Signature(stopped.Pending.Action));
+
         var pending = stopped.Pending;
         var (ok, detail) = Execute(pending.Action, destructive: true);
         pending.Executed = ok;
@@ -430,6 +466,17 @@ public sealed class AskSession
                     Describe(action) + " - nothing is written on this control, so I cannot tell what pressing it does. " +
                     AskOptions.NothingChanged, code: "ask-unknowncontrol");
                 result.Pending = unknown2;
+                return result;
+            }
+
+            if (IsUnpredictableCommit(action))
+            {
+                var unsure2 = new AskStep { Index = _steps.Count, Action = action, Executed = false, Detail = "waiting for you" };
+                _steps.Add(unsure2);
+                var result = Finish(AskStatus.NeedsApproval,
+                    Describe(action) + " - the app cannot predict what pressing this does, so it stopped before doing it. " +
+                    AskOptions.NothingChanged, code: "ask-unpredictedeffect");
+                result.Pending = unsure2;
                 return result;
             }
 
@@ -673,6 +720,39 @@ public sealed class AskSession
             action.Target?.Name, action.Target?.AutomationId, action.Target?.HelpText, action.Target?.ClassName,
         }.Where(v => !string.IsNullOrWhiteSpace(v)));
         return _options.DestructiveWords.Any(w => said.Contains(w, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Whether a word appears in a control's words as a word, not as part of a longer one.</summary>
+    private static bool HasWord(string said, string word)
+    {
+        if (string.IsNullOrWhiteSpace(said) || string.IsNullOrWhiteSpace(word)) return false;
+        if (word.Any(c => c > 127))
+            return said.Contains(word, StringComparison.OrdinalIgnoreCase);
+        return Regex.IsMatch(said, @"(?<![a-z0-9])" + Regex.Escape(word) + @"(?![a-z0-9])",
+            RegexOptions.IgnoreCase);
+    }
+
+    /// <summary>
+    /// A press the app cannot predict: a button or a menu command whose words are neither a destructive word nor a word
+    /// the app knows the effect of. The person is in front of the screen while a model chooses steps, so this asks
+    /// rather than guessing - and once they have said yes to that control, the rest of the run does not ask again.
+    /// </summary>
+    private bool IsUnpredictableCommit(AskAction action)
+    {
+        if (action.Kind != AskActionKind.Click || action.Target is null) return false;
+        var type = action.Target.ControlType ?? "";
+        var commits = type.Equals("Button", StringComparison.OrdinalIgnoreCase) ||
+                      type.Equals("MenuItem", StringComparison.OrdinalIgnoreCase) ||
+                      type.Equals("SplitButton", StringComparison.OrdinalIgnoreCase);
+        if (!commits) return false;
+        if (_approvedThisRun.Contains(Signature(action))) return false;
+
+        var said = string.Join(" ", new[]
+        {
+            action.Target.Name, action.Target.AutomationId, action.Target.HelpText,
+        }.Where(v => !string.IsNullOrWhiteSpace(v)));
+        if (_options.DestructiveWords.Any(w => HasWord(said, w))) return false;
+        return !_options.SafeWords.Any(w => HasWord(said, w));
     }
 
     /// <summary>

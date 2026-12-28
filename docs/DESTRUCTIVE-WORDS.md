@@ -71,5 +71,44 @@ because it was not recognised as dangerous.
 Two things still are not covered, and they are worth saying rather than implying:
 
 - A control whose words are innocent and whose effect is not - a button called "Tidy up" that deletes the file it tidied
-  is not in any list and never will be.
-- A destructive action reached through a keyboard shortcut the model invents, where no control is named at all.
+  is not in any list and never will be. **Decided below: this is not a words problem and no longer on the words list.**
+- A destructive action reached through a keyboard shortcut the model invents, where no control is named at all. That one
+  is closable by reading - a keystroke is a fact the app can see - and it stays on the list.
+
+## The decision about innocent words with a destructive effect
+
+A longer list cannot close this. "Archive", "Sync", "Clean up", "Tidy up" are honest descriptions of what the control is
+for; the danger is in the effect, not the word. Adding them would make the list a list of everything a person might ever
+press.
+
+Reversibility cannot close it either, for the general case. The app cannot undo a network call, a delete performed inside
+another program, or a message sent. A snapshot is possible for the one case the app owns - a file it is about to
+overwrite - and that is worth having later, but it is not the answer for a button.
+
+So the choice is between asking before a press the app cannot predict, and accepting the risk. **Decided: ask, and ask
+only in the Ask view.**
+
+- In the Ask view a model is choosing steps in front of a person who is watching. A click on a control whose words are
+  neither recognised as destructive nor recognised as safe stops the run and asks. The cost is a question, asked at the
+  one moment the person is present to answer it, and it is paid only for controls nobody has taught the app about.
+- A kept skill on replay is not asked about. The person watched it work once and kept it; asking again is asking them to
+  approve something they have already approved, and an app that asks about everything it was told to do is an app people
+  stop reading.
+- The person's yes is remembered for the rest of that run, so a loop does not ask five times about the same control, and
+  the run's record says it asked and what it was told.
+
+The words list keeps its job: naming the presses that are dangerous even when the app would otherwise call them safe. It
+is a net over the dangerous case, not a catalogue of everything.
+
+### How it is built
+
+`AskOptions.SafeWords` is the other half of the list: presses whose effect is the run's own business - a dialog answered,
+a file saved where the person said, a page turned. A click on a button, a menu command or a split button whose words are
+neither destructive nor safe stops the run with `ask-unpredictedeffect` and waits for the person. `HasWord` matches whole
+words, not fragments, so "no" does not match "Notepad" and "ok" does not match "Bookmark".
+
+The person's yes is kept for the rest of that run only, keyed on the action, so a loop cannot ask the same question
+twice; `Approve` records it before it carries on. A new ask starts with nothing approved.
+
+Two tests hold it: a button called "Tidy up" stops and asks with its own reason, and once the person says yes the same
+press is clicked without asking again.

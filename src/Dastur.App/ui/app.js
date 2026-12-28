@@ -110,6 +110,9 @@ const strings = {
     // The other reason to stop and ask: the control says nothing about itself, so the app cannot tell what pressing it
     // does. An icon-only Delete is exactly this, and pressing it to find out is not a thing to do to someone's files.
     "ask-unknowncontrol": "it stopped at a control with nothing written on it, so it could not tell what pressing it does.",
+    // The third reason to stop and ask: a button or menu command whose effect the app cannot predict. "Tidy up" and
+    // "Sync" are honest descriptions, so no list of dangerous words can catch them; the person is watching, so ask.
+    "ask-unpredictedeffect": "it stopped at a control whose effect it cannot predict, and it is waiting for you to say yes.",
     "promotion-unfinished": "the run did not finish.",
     "promotion-nothing-replayed": "it finished but kept no record of what it did.",
     "promotion-cannot-check": "what it did cannot check itself.",
@@ -340,6 +343,7 @@ const strings = {
     "ask-stopped": "أُوقف قبل أن ينتهي.",
     "ask-needsapproval": "توقّف عند خطوة تُغيّر شيئاً، وينتظر منك الموافقة.",
     "ask-unknowncontrol": "توقّف عند عنصر لا شيء مكتوب عليه، فلم يستطع أن يعرف ما يفعله الضغط عليه.",
+    "ask-unpredictedeffect": "توقّف عند عنصر لا يستطيع أن يتوقّع أثره، وينتظر منك الموافقة.",
     "promotion-unfinished": "لم يكتمل التشغيل.",
     "promotion-nothing-replayed": "اكتمل التشغيل لكنه لم يحفظ سجلاً لما فعله.",
     "promotion-cannot-check": "ما فعله لا يستطيع أن يتحقّق من نفسه.",

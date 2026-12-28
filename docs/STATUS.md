@@ -4634,3 +4634,23 @@ something it can choose deliberately rather than a numbered box with no meaning.
 Two limits remain and are written into `docs/DESTRUCTIVE-WORDS.md` rather than implied away: a control whose words are
 innocent and whose effect is not ("Tidy up" deleting the file it tidied), and a destructive shortcut the model invents
 where no control is named at all.
+
+### A press the app cannot predict stops and asks
+
+The limit that a words list cannot close, decided and built rather than left as a to-do. "Tidy up", "Sync", "Archive" are
+honest descriptions of what a control is for; the danger is in the effect, and no list of dangerous words gets longer in a
+useful way. Reversibility cannot close it either for the general case - the app cannot undo a network call, a delete
+inside another program, or a message sent.
+
+So the app asks, and asks only where the person is present to answer: the Ask view, while a model is choosing steps. A
+click on a button, a menu command or a split button whose words are neither destructive nor known-safe stops the run with
+its own reason (`ask-unpredictedeffect`) and waits. A kept skill on replay is not asked about: the person watched it work
+and kept it, and an app that asks about everything it was told to do is an app people stop reading.
+
+`AskOptions.SafeWords` is the other half of the words list - the presses whose effect is the run's own business. Matching
+is by whole word, so "no" does not match "Notepad". The person's yes is remembered for the rest of that run only, so a
+loop cannot ask the same question twice.
+
+Two tests hold it: a button called "Tidy up" stops and asks; once the person says yes, the same press is clicked without
+asking again. 435 tests pass, and the decision and its reasoning are in `docs/DESTRUCTIVE-WORDS.md` so the next person
+does not re-open it by adding words to the list.

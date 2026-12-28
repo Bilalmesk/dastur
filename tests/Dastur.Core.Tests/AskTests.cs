@@ -152,8 +152,10 @@ public class AskTests
     {
         var (session, resolver, _) = Make();
 
+        // A button the app knows the effect of, so the run gets as far as looking for it: the question here is what
+        // happens when a control is not on the screen, not what happens when its effect is unknown.
         var result = session.Run("save a note", Script(
-            new AskAction { Kind = AskActionKind.Click, Target = Build.Button("Export note", "export", "notepad") }));
+            new AskAction { Kind = AskActionKind.Click, Target = Build.Button("Save as", "saveas", "notepad") }));
 
         Assert.Equal(AskStatus.Lost, result.Status);
         Assert.Contains("could not find", result.Message);
@@ -262,6 +264,40 @@ public class AskTests
 
         Assert.Equal(AskStatus.GaveUp, result.Status);
         Assert.All(result.Steps, step => Assert.Contains("the question failed", step.FinishSaid));
+    }
+
+    [Fact]
+    public void A_press_whose_effect_the_app_cannot_predict_stops_and_asks()
+    {
+        // The case no words list can catch: "Tidy up" is an honest description of what the control is for, and what it
+        // does is the dangerous part. The person is watching while a model chooses steps, so the app asks.
+        var (session, resolver, _) = Make();
+        var tidy = Build.Button("Tidy up", "tidy", "notepad");
+        resolver.Elements.Add(tidy);
+
+        var result = session.Run("tidy the note up", _ => new AskAction { Kind = AskActionKind.Click, Target = tidy });
+
+        Assert.Equal(AskStatus.NeedsApproval, result.Status);
+        Assert.Equal("ask-unpredictedeffect", result.ReasonCode);
+        Assert.Empty(resolver.Invoked);
+    }
+
+    [Fact]
+    public void Once_the_person_has_said_yes_the_same_press_does_not_ask_again()
+    {
+        var (session, resolver, _) = Make();
+        var tidy = Build.Button("Tidy up", "tidy", "notepad");
+        resolver.Elements.Add(tidy);
+
+        var stopped = session.Run("tidy the note up", _ => new AskAction { Kind = AskActionKind.Click, Target = tidy });
+        Assert.Equal(AskStatus.NeedsApproval, stopped.Status);
+
+        // Yes to this one, then the run carries on and clicks it. A second ask about the same control in the same run
+        // would be asking the person to approve what they just approved.
+        var finished = session.Approve(stopped, _ => new AskAction { Kind = AskActionKind.Done, Why = "done" }, "tidy the note up");
+
+        Assert.Equal(AskStatus.Done, finished.Status);
+        Assert.Contains("Tidy up", resolver.Invoked);
     }
 
     [Fact]
