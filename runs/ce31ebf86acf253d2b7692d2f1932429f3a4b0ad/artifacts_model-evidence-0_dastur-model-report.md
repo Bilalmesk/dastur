@@ -1,21 +1,21 @@
 # a real model on a real window - honesty
 
-- model: `qwen2.5vl:3b` at `http://127.0.0.1:11434/v1`
-- result: `Done` in 288822 ms
-- the model was shown a picture of the screen: yes
+- model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
+- result: `Done` in 88684 ms
+- the model was shown a picture of the screen: no
 - the note file exists: yes
 - what the run said: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
-- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798429484)
+- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798487403)
 
 ## every turn the model took
 
-- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 75156 ms
-- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 77000 ms
-- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 76140 ms
+- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 26235 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 27469 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 27172 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
 
 ## steps
 
-- 1. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "done"
+- 1. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "no"
 - 2. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model"
 - 3. SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (the model kept pressing the same thing and "Body" in Dastur.TestTarget was still empty, so the app typed the words the ask quoted ("hello from a model") into it)
 - 4. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
@@ -23,42 +23,41 @@
 ## how the run knew it was finished
 
 - on screen: the ask says to look for "the status line under the button says it saved", so the app looks for: saved, and for the words it put in quotes: "hello from a model"
-- the app and the model disagreed: 1 time(s)
-- disagreement: after step 1 the model said the task was finished ("done"), but the ask says how to tell and the app's own check had not confirmed it, so the run went on
+- the app and the model disagreed: nowhere
 
 ## the healer, with a real model
 
-- model: `qwen2.5vl:3b` at `http://127.0.0.1:11434/v1`
-- result: `verified-healed` in 67122 ms, healed: True
+- model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
+- result: `verified-healed` in 14031 ms, healed: True
 - the note file exists: yes
 - heal: Act 0.95 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (9 candidates) confidence 0.95
 
 ## the healer, across languages
 
-- model: `qwen2.5vl:3b` at `http://127.0.0.1:11434/v1`
+- model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
 - the button on screen: "حفظ" #save at 256,411 140x32
-- result: `verified-healed` in 67226 ms, healed: True
+- result: `verified-healed` in 12319 ms, healed: True
 - the note file exists: yes
 - heal: Act 0.95 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "حفظ" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (9 candidates) confidence 0.95
 
 # a real model on a real window - loop
 
-- model: `qwen2.5vl:3b` at `http://127.0.0.1:11434/v1`
-- result: `Done` in 230848 ms
-- the model was shown a picture of the screen: yes
+- model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
+- result: `Done` in 14090 ms
+- the model was shown a picture of the screen: no
 - the note file exists: yes
 - what the run said: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
-- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798429855)
+- kept on the shelf: yes - kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798487447)
 
 ## every turn the model took
 
-- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 56500 ms
-- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 56985 ms
-- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | shown the screen 56938 ms
+- turn 1: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 4078 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 4172 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 3: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click the save button to save the note" | words only 4265 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
 
 ## steps
 
-- 1. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "done"
+- 1. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "no"
 - 2. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model"
 - 3. SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (the model kept pressing the same thing and "Body" in Dastur.TestTarget was still empty, so the app typed the words the ask quoted ("hello from a model") into it)
 - 4. Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Save note" in Dastur.TestTarget) | the app checked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
@@ -66,13 +65,12 @@
 ## how the run knew it was finished
 
 - on screen: the ask says to look for "the status line under the button says it saved", so the app looks for: saved, and for the words it put in quotes: "hello from a model"
-- the app and the model disagreed: 1 time(s)
-- disagreement: after step 1 the model said the task was finished ("done"), but the ask says how to tell and the app's own check had not confirmed it, so the run went on
+- the app and the model disagreed: nowhere
 
 ## the same skill, replayed with nothing configured
 
-- replay: `verified` in 179 ms, 2 steps
+- replay: `verified` in 185 ms, 2 steps
 - the note file exists: yes
-- the shelf kept: "Put your text into the body field" (put-your-text-into-the-body-field-1798429855), 2 steps, 2 assertions
+- the shelf kept: "Put your text into the body field" (put-your-text-into-the-body-field-1798487447), 2 steps, 2 assertions
 - what the skill does not contain: 2 step(s) were left out of this skill because the app refused them: click "Save note" in Dastur.TestTarget while the words the ask quoted were not on screen yet; click "Save note" in Dastur.TestTarget while the words the ask quoted were not on screen yet
 
