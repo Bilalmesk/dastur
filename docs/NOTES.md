@@ -68,6 +68,28 @@ This matters more here than anywhere: Dastur's claim is that a replay is determi
 fails on sampling moments is that promise failing in its own house, and it teaches everyone to distrust red, which is
 the one habit that makes a verification tool useless.
 
+## A check may depend on the app's behaviour and on nothing else
+
+Three checks failed in one night, in two projects, and they were one fault: each depended on something the run does
+not control.
+
+- a fixed sleep in another project's settings harness, standing in for "the window has settled";
+- the readiness wait that replaced it, which still needed the machine to get there in a particular order;
+- and here, the Arabic schedule chip: the check demanded a numeral in the next-run tail, and at 21:52 UTC the next
+  Monday-or-Thursday 09:15 is two days away. Arabic says that as بعد يومين - a dual, no numeral - so the check threw on
+  correct Arabic. Two assertions above, the same check lists بعد يومين among the window's own sentences.
+
+The rule that falls out is short: **a check may depend on the app's behaviour and on nothing else. If it needs a
+duration, an ordering or a time of day to pass, it is measuring the runner.** A check like that is green for months and
+red at the hour nobody is watching, which is worse than a check that is honestly broken.
+
+The third instance has a second half worth naming, because it is how the fault got in: the check was written against one
+example rather than against the rule. It had seen the tail as "in 3 hours" with a digit in it, so it required a digit -
+while the rule it was enforcing is "a numeral keeps its own direction, and the tail is one of the window's own
+sentences". Written against the rule, the same check reads the marking from the time, which is always four digits and
+always drawn, and accepts every phrasing the table allows. When a check and a sentence disagree, the first question is
+which of them was written from an example.
+
 ## A screenshot is evidence about layout, not about text
 
 Twice in one day a picture was read as showing a defect that was not there. The Arabic rail label `السجل` looked like
