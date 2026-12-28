@@ -91,3 +91,15 @@ Two questions to ask of any new check before it lands:
 1. What exactly is being identified here, and can two different situations produce this same reading?
 2. If the feature were broken in the way this check exists to catch, what would the check print? If the answer is the
    same as when the feature works, the check is decoration.
+
+## A proof line that names the wrong program is the same fault as an empty field that reads like an answer
+
+The read-back of the note printed `read back from Document "Dastur" #RootWebArea in msedgewebview2 of 31 control(s) in
+'notepad'`: this app's own page, named as the note in notepad, because the control list for a program with no window
+falls back to whatever window is in front. The line was specific, plausible and wrong - which is the worst shape a proof
+line can take, because an empty field at least looks empty. A reader of that line would have concluded the words landed
+in a note that was never opened.
+
+So: a line that says where it looked has to take where it looked from the thing itself rather than from what it asked
+for, and a list that falls back has to say it fell back. A proof line that names the wrong program is the same fault as
+an empty field that reads like an answer.
