@@ -4654,3 +4654,23 @@ loop cannot ask the same question twice.
 Two tests hold it: a button called "Tidy up" stops and asks; once the person says yes, the same press is clicked without
 asking again. 435 tests pass, and the decision and its reasoning are in `docs/DESTRUCTIVE-WORDS.md` so the next person
 does not re-open it by adding words to the list.
+
+### The question names the control, and the app writes down what it could not decide
+
+Two things the ask was missing, both about the person answering it rather than the app asking.
+
+**The question says which control it is about.** `ask-unpredictedeffect` used to be the mechanism in a sentence - "a
+control whose effect it cannot predict" - which tells a person nothing they can act on. The window now builds the sentence
+from the control's own name: *it stopped at "Tidy up", because it cannot predict what pressing it does. Press it?* The
+name is the target's own words, so it is marked as its own direction in the Arabic sentence and never translated. The
+generic sentence stays as the fallback for the case where the control has no name at all - which is the unknown-control
+stop, where there is nothing to name.
+
+**What the app could not decide is written down.** `AskLedger` appends one line to `asks.log` in the person's own library
+every time a run stops to ask: the time, the reason code, the control and what it says about itself, and the action. The
+safe list is the half of the words list that says "the app knows what this press does"; it will be wrong for a while and
+it will be wrong in the direction of asking too much. A list grown from imagination stays bad, and a list grown from what
+the app actually asked about converges - this is the record it grows from. It is a list of the app's gaps, not of the
+person's work.
+
+The runner publishes it with the rest of the evidence, so the asks the runner's own legs produce are in the artifact.

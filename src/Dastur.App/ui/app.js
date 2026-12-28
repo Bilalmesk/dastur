@@ -113,6 +113,9 @@ const strings = {
     // The third reason to stop and ask: a button or menu command whose effect the app cannot predict. "Tidy up" and
     // "Sync" are honest descriptions, so no list of dangerous words can catch them; the person is watching, so ask.
     "ask-unpredictedeffect": "it stopped at a control whose effect it cannot predict, and it is waiting for you to say yes.",
+    // The same stop, with the control named. A question is only cheap if the person can tell what it is about: "a
+    // control whose effect it cannot predict" is the mechanism, and the name is the thing they can decide about.
+    askUnpredictedeffectNamed: (name) => `it stopped at ${q(theirs(name))}, because it cannot predict what pressing it does. Press it?`,
     "promotion-unfinished": "the run did not finish.",
     "promotion-nothing-replayed": "it finished but kept no record of what it did.",
     "promotion-cannot-check": "what it did cannot check itself.",
@@ -344,6 +347,7 @@ const strings = {
     "ask-needsapproval": "توقّف عند خطوة تُغيّر شيئاً، وينتظر منك الموافقة.",
     "ask-unknowncontrol": "توقّف عند عنصر لا شيء مكتوب عليه، فلم يستطع أن يعرف ما يفعله الضغط عليه.",
     "ask-unpredictedeffect": "توقّف عند عنصر لا يستطيع أن يتوقّع أثره، وينتظر منك الموافقة.",
+    askUnpredictedeffectNamed: (name) => `توقّف عند ${q(theirs(name))}، لأنه لا يستطيع أن يتوقّع ما يفعله الضغط عليه. أضغطه؟`,
     "promotion-unfinished": "لم يكتمل التشغيل.",
     "promotion-nothing-replayed": "اكتمل التشغيل لكنه لم يحفظ سجلاً لما فعله.",
     "promotion-cannot-check": "ما فعله لا يستطيع أن يتحقّق من نفسه.",
@@ -1740,7 +1744,9 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     // it is the one part of this line the window did not write.
     line.innerHTML = message.kept
       ? `${t().keptAs(message.name)} · ${esc(t().steps(message.steps))}`
-      : `${esc(t().notKept)}: ${esc(t()[message.reasonCode] || message.reason || "")}`;
+      : `${esc(t().notKept)}: ${message.reasonName && message.reasonCode === "ask-unpredictedeffect"
+          ? t().askUnpredictedeffectNamed(message.reasonName)
+          : esc(t()[message.reasonCode] || message.reason || "")}`;
     line.dataset.reason = message.kept ? "kept" : "not-kept";
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
   }
@@ -1912,7 +1918,9 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     state.className = "askstate " + (message.kept ? "good" : "bad");
     state.innerHTML = message.kept
       ? `${t().keptAs(message.name)} · ${esc(t().steps(message.steps))}`
-      : `${esc(t().notKept)}: ${esc(t()[message.reasonCode] || message.reason || "")}`;
+      : `${esc(t().notKept)}: ${message.reasonName && message.reasonCode === "ask-unpredictedeffect"
+          ? t().askUnpredictedeffectNamed(message.reasonName)
+          : esc(t()[message.reasonCode] || message.reason || "")}`;
     // The answer as a code as well as a sentence: the sentence is what a person reads, the code is what a check can
     // read in any language, so a check never has to know the words of the language the window is in.
     state.dataset.reason = message.kept ? "kept" : "not-kept";

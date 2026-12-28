@@ -2214,6 +2214,14 @@ public sealed class MainForm : Form
 
                 if (result.Status != AskStatus.Done)
                 {
+                    // What the app could not decide for itself, written down where the person can find it: the safe list
+                    // grows from what the app actually asked about, not from what someone imagined it might ask.
+                    if (!string.IsNullOrEmpty(result.ReasonCode) && result.ReasonCode.StartsWith("ask-", StringComparison.Ordinal))
+                    {
+                        Dastur.Core.Ask.AskLedger.Append(_library.Root, result.ReasonCode,
+                            result.Pending is null ? "" : result.Pending.Action.Kind.ToString().ToLowerInvariant(),
+                            result.Pending?.Action.Target);
+                    }
                     BeginInvoke(new Action(() =>
                     {
                         Post(new
@@ -2221,6 +2229,9 @@ public sealed class MainForm : Form
                             type = "asked", kept = false,
                             // The kind of stopping, as a token: the window says what happened in its own language rather
                             // than printing this layer's English at a person reading Arabic. Six kinds, one word each.
+                            // The control's own name, when the stop is about one: a question that says which control it is
+                            // about is one a person can answer, and the sentence in the window is built from it.
+                            reasonName = result.Pending?.Action.Target?.Name ?? "",
                             reasonCode = !string.IsNullOrEmpty(result.ReasonCode) ? result.ReasonCode : result.Status switch
                             {
                                 Dastur.Core.Ask.AskStatus.Lost => "ask-lost",

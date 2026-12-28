@@ -152,8 +152,10 @@ public class AskTests
     {
         var (session, resolver, _) = Make();
 
-        // A button the app knows the effect of, so the run gets as far as looking for it: the question here is what
-        // happens when a control is not on the screen, not what happens when its effect is unknown.
+        // This test was written to prove Lost when a control is not on the screen. It used a button called "Export note",
+        // which is now legitimately not Lost: a press whose effect the app cannot predict stops and asks first, and that
+        // is a different question from this one. The button is "Save as" so it is one the app knows the effect of, and
+        // the test still asks what it was written to ask. Do not rename it back without reading this.
         var result = session.Run("save a note", Script(
             new AskAction { Kind = AskActionKind.Click, Target = Build.Button("Save as", "saveas", "notepad") }));
 
@@ -264,6 +266,28 @@ public class AskTests
 
         Assert.Equal(AskStatus.GaveUp, result.Status);
         Assert.All(result.Steps, step => Assert.Contains("the question failed", step.FinishSaid));
+    }
+
+    [Fact]
+    public void What_the_app_asked_about_is_written_down_where_the_list_can_grow_from_it()
+    {
+        var tidy = new ElementTarget
+        {
+            ControlType = "Button", Name = "Tidy up", AutomationId = "tidy", HelpText = "tidy the folder",
+        };
+        var line = AskLedger.Line(new DateTimeOffset(2026, 12, 28, 19, 0, 0, TimeSpan.Zero),
+            "ask-unpredictedeffect", "click", tidy);
+
+        Assert.StartsWith("2026-12-28T19:00:00Z | ask-unpredictedeffect | Button \"Tidy up\"", line);
+        Assert.Contains("#tidy", line);
+        Assert.Contains("help \"tidy the folder\"", line);
+        Assert.EndsWith("| click", line);
+
+        // A control with nothing written on it says so, rather than arriving as an empty pair of quotes that reads like
+        // a name nobody filled in.
+        var blank = AskLedger.Line(DateTimeOffset.UtcNow, "ask-unknowncontrol", "click",
+            new ElementTarget { ControlType = "Button" });
+        Assert.Contains("(nothing written on it)", blank);
     }
 
     [Fact]
