@@ -4550,3 +4550,22 @@ Both fields empty, and both faults mine:
 
 What is still not known, and the next run answers it: with the note genuinely behind the app, what the two models do
 when they are shown the note's own controls.
+
+### The window behind the app was the model server
+
+9465b49's run finally reported the field, and the field named the problem:
+
+    qwen2.5-1.5b-instruct-q4_k_m answered 'not-kept' after 14000 ms, working on 'D:\a\_temp\llama\llama-server.exe / WindowsTerminal' with 'D:\a\_temp\llama\llama-server.exe / WindowsTerminal' in front
+
+`WindowBehind()` returns the first titled window of another program, and on this runner that was the model server's own
+console - a console window titled with its executable path. So both models were shown a server console for a task about
+a note, and typed into the terminal again.
+
+Two things follow, and only the first is staged here:
+
+1. The leg now starts the model server hidden, because a server with a console window is a window, and a person does not
+   have one in the way. Staging the scene.
+2. In the product, any console or utility window sitting above the note is a candidate for the same mistake, because
+   `WindowBehind()` takes the first window it finds and says nothing. The app should say which window it is about to
+   work on and let the person change it - the same "I will work on this one" already recorded above, and now with a
+   second reason behind it.

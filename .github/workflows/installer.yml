@@ -1788,7 +1788,11 @@ jobs:
                 $serverErr = Join-Path $env:RUNNER_TEMP ("real-model-server-" + $m.Name + ".err.log")
                 # The name the app is given has to be the name the server answers to: the window saves one model name, and
                 # a server that refused a name it does not know would look like an app that cannot talk to a model at all.
-                $modelProc = Start-Process -FilePath $server -PassThru -RedirectStandardOutput $serverOut -RedirectStandardError $serverErr -ArgumentList @(
+                # Hidden, because a server with a console window is a window: the app takes the window behind it as the one to
+                # work on, and on this run it took the model server's own console - 'D:\a\_temp\llama\llama-server.exe /
+                # WindowsTerminal' - so both models were shown a console for a task about a note. A person does not have a
+                # model server's console in the way, so the scene should not either.
+                $modelProc = Start-Process -FilePath $server -PassThru -WindowStyle Hidden -RedirectStandardOutput $serverOut -RedirectStandardError $serverErr -ArgumentList @(
                   "-m", $modelFile, "--alias", "stub-plan", "--port", "$port", "-c", "8192", "-t", "4", "--no-warmup", "-np", "1")
                 $up = $false
                 $deadline = (Get-Date).AddSeconds(180)
