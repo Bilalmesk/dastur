@@ -89,6 +89,14 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $log = Join-Path $env:RUNNER_TEMP "installer-proof.txt"
+          # The first line of the proof, written before anything else in the step that can fail. A red run used to read
+          # the same whether the step never ran or ran and died halfway, and telling those apart cost an hour: the brace
+          # was unbalanced, the script would not parse, and the only evidence was a proof that was never written. Three
+          # states are now distinguishable from the artifact alone - no file means the step never started, a file whose
+          # last line is not the finished marker means it started and died, and both lines mean it ran to the end.
+          $started = "step started " + (Get-Date).ToUniversalTime().ToString("o") + " on " + $env:RUNNER_OS
+          $started = $started + ", commit " + $env:GITHUB_SHA + ", attempt " + $env:GITHUB_RUN_ATTEMPT
+          Set-Content -Path $log -Encoding utf8 -Value $started
           function Say($m) { $m | Tee-Object -FilePath $log -Append | Write-Host }
 
           # Which leg leaves a Dastur running is a question the proof can answer if it is asked after each of them, and one
@@ -4156,6 +4164,9 @@ jobs:
               throw "the reinstall or the first launch after it rewrote the person's skill file ($beforeHash became $afterHash)"
             }
             Say "after a reinstall the shelf showed $($againSaid.cards) card(s) and the person's skill file is byte for byte what it was"
+            # The other half of the start marker: every leg above ran and nothing threw. A proof that ends without this
+            # line ran part of the way and stopped, which is a different fault from a step that never began.
+            Say "step finished"
           }
           catch {
             Say "FAILED: $($_.Exception.Message)"
