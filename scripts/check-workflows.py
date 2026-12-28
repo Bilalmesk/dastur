@@ -14,7 +14,10 @@ dependency installed is a check that will be skipped:
   2. every job that downloads artifacts checks the repository out first, and before the download, because the
      checkout cleans the workspace;
   3. every job that publishes evidence has a checkout in it;
-  4. every script a workflow names exists in the repository.
+  4. every script a workflow names exists in the repository;
+  5. every PowerShell block in a workflow has its braces and parentheses closed, which is the fault that took a run
+     down on 28 Dec: a block was replaced and one closing brace was left behind, the script would not parse, nothing in
+     it ran, and the proof the run publishes was never written - so the failure looked like a silent one.
 """
 from __future__ import annotations
 
@@ -41,6 +44,83 @@ def jobs_in(text: str) -> dict[str, list[str]]:
         if current is not None:
             jobs[current].append(line)
     return jobs
+
+
+def powershell_balance(script: str) -> tuple[int, int]:
+    """Braces and parentheses outside strings and comments. A literal block is PowerShell, so a brace in a message is
+    not a brace, and a # inside a string is not a comment."""
+    state = "normal"
+    braces = parens = 0
+    i = 0
+    while i < len(script):
+        c = script[i]
+        if state == "normal":
+            if c == "#":
+                end = script.find("\n", i)
+                i = len(script) if end < 0 else end
+                continue
+            if c == "'":
+                state = "single"
+            elif c == '"':
+                state = "double"
+            elif c == "{":
+                braces += 1
+            elif c == "}":
+                braces -= 1
+            elif c == "(":
+                parens += 1
+            elif c == ")":
+                parens -= 1
+            i += 1
+            continue
+        if state == "single":
+            if c == "'":
+                if i + 1 < len(script) and script[i + 1] == "'":
+                    i += 2
+                    continue
+                state = "normal"
+            i += 1
+            continue
+        if state == "double":
+            if c == "`":
+                i += 2
+                continue
+            if c == '"':
+                if i + 1 < len(script) and script[i + 1] == '"':
+                    i += 2
+                    continue
+                state = "normal"
+            i += 1
+            continue
+    return braces, parens
+
+
+def check_powershell_blocks() -> None:
+    try:
+        import yaml  # type: ignore
+    except Exception:
+        return
+    for name in sorted(os.listdir(WORKFLOWS)):
+        if not name.endswith((".yml", ".yaml")):
+            continue
+        path = os.path.join(WORKFLOWS, name)
+        with open(path, encoding="utf-8") as handle:
+            parsed = yaml.safe_load(handle)
+        for job_name, job in (parsed.get("jobs") or {}).items():
+            for step in job.get("steps") or []:
+                run = step.get("run")
+                if not isinstance(run, str) or (step.get("shell") or "") not in ("pwsh", "powershell"):
+                    continue
+                braces, parens = powershell_balance(run)
+                label = f"{name}: {job_name} / {step.get('name', 'a step')}"
+                if braces != 0:
+                    problems.append(
+                        f"{label}: its PowerShell has {braces:+d} unclosed brace(s), so the script will not parse and "
+                        f"nothing in it will run")
+                if parens != 0:
+                    problems.append(
+                        f"{label}: its PowerShell has {parens:+d} unclosed parenthesis/parentheses, so the script will "
+                        f"not parse and nothing in it will run")
 
 
 def main() -> int:
@@ -111,6 +191,8 @@ def main() -> int:
                     problems.append(
                         f"build.yml: the Windows tests are filtered by name and '{name}' is in none of the filters, "
                         f"so it never runs")
+
+    check_powershell_blocks()
 
     for problem in problems:
         print(f"workflows: {problem}", file=sys.stderr)

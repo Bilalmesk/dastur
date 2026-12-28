@@ -4378,3 +4378,16 @@ the rescue had nothing to type into, and it is the fact six runs were missing.
 The list keeps Documents now and still leaves out panes, groups and custom containers. The check that found it is the one
 that prints what it was given, which is the sixth time tonight that an instrument naming what it saw was worth more than
 a rule about what it should have seen.
+
+### A red run that said nothing, and why
+
+dc355c8 went red in three minutes with no proof at all - the branch holds the installer and the build log and nothing
+else. The reason was mine: replacing the kept-task leg's soft assertions with armed ones left one closing brace behind,
+so the step's PowerShell would not parse, nothing in it ran, and the file the run publishes as its proof was never
+written. A red with no evidence reads exactly like a step that never started, which is the worst shape a failure can
+take.
+
+`scripts/check-workflows.py` now counts braces and parentheses in every PowerShell block in every workflow, outside
+strings and comments, and fails when one is unclosed. It was proved against the red commit: with dc355c8's workflow in
+place it exits 1 naming the job and the step, and with the fix it exits 0. It runs in `land.sh` before the build, so the
+next fault of this kind stops at the desk rather than on the runner.

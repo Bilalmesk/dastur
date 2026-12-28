@@ -1613,7 +1613,6 @@ jobs:
             Say "the window offers to run '$($keptJson.runItName)', the skill it just kept"
             Say "the kept skill is '$($keptJson.keptName)' with $($keptJson.keptSteps) step(s) and $($keptJson.keptAssertions) check(s), from the Ask view"
             Say "the Ask view's success path is proved on this run: a task in words became a skill on the shelf"
-            }
             $env:DASTUR_LIBRARY = $skills
 
             # Whether a newer Dastur exists, and whether the window says so. The release file is a plain JSON file the
