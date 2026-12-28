@@ -1253,16 +1253,26 @@ jobs:
             }
             # And a numeral in it keeps its own direction: the page draws it inside a mark, not as bare digits in an
             # Arabic line, or the number is read right-to-left with the sentence.
+            #
+            # The digits to read are the time's, not the tail's. The tail is a distance, and Arabic says "in two days" as
+            # بعد يومين - a dual with no numeral in it - so a check that demanded a digit in the tail failed on correct
+            # Arabic at 21:52 UTC, when the next Monday-or-Thursday 09:15 is two days away. That was this check's fault,
+            # not the window's: it had already listed the word forms as the window's own sentences two assertions above.
+            # The time is always four digits and is always drawn, so it is what the marking rule is read from.
+            $clock = [regex]::Match($arWhen, "[0-9]{1,2}:[0-9]{2}")
+            if (-not $clock.Success) {
+              throw "the Arabic chip names no time at all, so there is no numeral to read the marking rule from: '$arWhen'"
+            }
+            if ($arEditJson.weeklyOnCardMarkup -notmatch ('<span class="num ltr">' + [regex]::Escape($clock.Value) + '</span>')) {
+              throw "the time $($clock.Value) in the Arabic chip is not marked as its own direction: '$($arEditJson.weeklyOnCardMarkup)'"
+            }
             $digits = [regex]::Matches($arTail, "[0-9]+")
             foreach ($d in $digits) {
               if ($arEditJson.weeklyOnCardMarkup -notmatch ('<span class="num ltr">' + [regex]::Escape($d.Value) + '</span>')) {
                 throw "the number $($d.Value) in the next-run tail is not marked as its own direction: '$($arEditJson.weeklyOnCardMarkup)'"
               }
             }
-            if ($digits.Count -eq 0) {
-              throw "the Arabic chip said '$arTail' with no number in it, so this run never read a marked number in the tail; the fixture's weekly time should be hours away"
-            }
-            Say "the Arabic chip said '$arWhen · $arTail', with the number marked"
+            Say "the Arabic chip said '$arWhen · $arTail': the time $($clock.Value) is marked as its own direction, and the tail is one of the window's own sentences"
             $env:DASTUR_LIBRARY = $skills
 
             # Ask, in the window, the way a person asks. With no model set up the answer has to be a sentence that
