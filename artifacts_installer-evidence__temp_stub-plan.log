@@ -1,7 +1,7 @@
 started on port 18472
-action-question | launched=True typed=False | controls: 17 | chosen: control 0 'Body' 512x150 | words on screen: False
+action-question | launched=True typed=False | controls: 15 | chosen: control 4 'للمتابعة، انقر فوق التالي. إذا كنت ترغب في تحديد مجلد آخر، انقر فوق استعراض.' 430x23 | words on screen: False
    answer: {"action":"launch","target":null,"text":null,"keys":null,"process":"notepad.exe","destructive":false,"confidence":0.9,"why":"open the note"}
 done-question | launched=True typed=False | controls: 23 | chosen: no field found | words on screen: False
    answer: no
-action-question | launched=True typed=True | controls: 25 | chosen: control 0 'Body' 512x150 | words on screen: False
-   answer: {"action":"setText","target":0,"text":"hello","keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"type the words into the note"}
+action-question | launched=True typed=False | controls: 23 | chosen: no field found | words on screen: False
+   answer: {"action":"lost","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.5,"why":"no field on this screen"}
