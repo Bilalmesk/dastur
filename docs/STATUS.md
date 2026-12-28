@@ -4596,3 +4596,18 @@ What this does not change: when the app stops. The model still decides what to d
 finished; the repetition guard still stops a loop; nothing ends early on partial evidence. What changes is the verdict
 and what the model is told. Three tests hold it: a task that only puts words somewhere finishes when the words are
 there, a task that asks for a save after the words still waits for the save, and the model is told what the app sees.
+
+### The model did not get better
+
+824eed7's run, both models, the whole loop:
+
+    real-model v1 | ... | model=qwen2.5-1.5b-instruct-q4_k_m | answer=kept | steps=1 | checks=2 | noted=yes | waitedMs=6500
+    real-model v1 | ... | model=qwen2.5-3b-instruct-q4_k_m    | answer=kept | steps=1 | checks=2 | noted=yes | waitedMs=13500
+
+An hour earlier, on the same task, 3B clicked a scrollbar three times and left the note empty. Nothing about 3B changed
+between those two runs. What changed is that the app stopped asking it to guess: the app checks the outcome itself, and
+when the words are on the screen it says so in the model's next turn. The model did not get better. The app stopped
+making it guess.
+
+That is the sentence to keep from this day, and it is the same sentence in every fault found today: the app knew which
+window it had picked, knew the note held the words, knew where the skill came from, and did not say.
