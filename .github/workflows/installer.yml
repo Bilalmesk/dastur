@@ -45,7 +45,7 @@ jobs:
   installer:
     name: build it, install it, launch it, remove it
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -83,9 +83,20 @@ jobs:
 
           Get-ChildItem dist | Select-Object Name, Length | Out-String | Write-Host
 
+      # The model and llama.cpp are the same on every run: a gigabyte that is not worth fetching again for a leg whose
+      # subject is what the app does with an answer, not what the model is. Keyed by what is in them, so a different
+      # model is a different cache rather than a stale one.
+      - name: Keep the model between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/llama
+            ${{ runner.temp }}/model
+          key: real-model-llama-b13743-qwen2.5-1.5b-instruct-q4km
+
       - name: Install it, prove it draws, photograph it, remove it
         shell: pwsh
-        timeout-minutes: 25
+        timeout-minutes: 40
         run: |
           $ErrorActionPreference = "Stop"
           $log = Join-Path $env:RUNNER_TEMP "installer-proof.txt"
@@ -1635,6 +1646,110 @@ jobs:
             Say "the kept skill is '$($keptJson.keptName)' with $($keptJson.keptSteps) step(s) and $($keptJson.keptAssertions) check(s), from the Ask view"
             Say "the Ask view's success path is proved on this run: a task in words became a skill on the shelf"
             $env:DASTUR_LIBRARY = $skills
+
+            # The one thing no stub can settle: what a real model does when it drives a real window. The model runs on
+            # this machine - llama.cpp serving a small instruct model - so the leg needs no key and no vendor, and the app
+            # talks to it through the same OpenAI-shaped endpoint a person would point it at.
+            #
+            # What this asserts is about the app: a real model answered, the app carried out what it said, and the note
+            # holds the words. What the model chose is printed rather than required - a small model picking a control that
+            # exists and is the wrong one is a fact about the model, and that fact is the reason the leg exists. The one
+            # thing it does require of the model's own work is that a run it says finished really changed the note.
+            Say "asking a real model, on this machine, to put the words in the note"
+            $modelProc = $null
+            try {
+              $server = Join-Path $env:RUNNER_TEMP "llama/llama-server.exe"
+              $modelFile = Join-Path $env:RUNNER_TEMP "model/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+              if (-not (Test-Path $server)) {
+                $zip = Join-Path $env:RUNNER_TEMP "llama-cpu.zip"
+                $clock = [System.Diagnostics.Stopwatch]::StartNew()
+                Invoke-WebRequest -Uri "https://github.com/ggml-org/llama.cpp/releases/download/b13743/llama-b13743-bin-win-cpu-x64.zip" -OutFile $zip
+                Expand-Archive -Path $zip -DestinationPath (Join-Path $env:RUNNER_TEMP "llama") -Force
+                Remove-Item $zip -Force
+                Say "fetched llama.cpp in $($clock.ElapsedMilliseconds) ms"
+              }
+              if (-not (Test-Path $modelFile)) {
+                New-Item -ItemType Directory -Force -Path (Split-Path $modelFile) | Out-Null
+                $clock = [System.Diagnostics.Stopwatch]::StartNew()
+                Invoke-WebRequest -Uri "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf" -OutFile $modelFile
+                Say "fetched the model in $($clock.ElapsedMilliseconds) ms"
+              }
+              if (-not (Test-Path $server)) { throw "llama-server.exe is not where the download put it" }
+              if (-not (Test-Path $modelFile)) { throw "the model file is not where the download put it" }
+              Say "the model is on this machine: $([int]((Get-Item $modelFile).Length / 1MB)) MB of it"
+
+              # A note left open by an earlier leg would make the read-back below pass without this run doing anything,
+              # which is the shape of a check that claims a proof it does not have.
+              $stale = @(Get-Process notepad -ErrorAction SilentlyContinue)
+              if ($stale.Count -gt 0) {
+                $stale | ForEach-Object { try { $_.Kill() } catch { } }
+                Say "closed $($stale.Count) notepad left open by an earlier leg, so the note this leg reads back is this leg's"
+              }
+              Say "no notepad is running before the real model is asked: $(@(Get-Process notepad -ErrorAction SilentlyContinue).Count)"
+
+              $serverOut = Join-Path $env:RUNNER_TEMP "real-model-server.log"
+              $serverErr = Join-Path $env:RUNNER_TEMP "real-model-server.err.log"
+              # The name the app is given has to be the name the server answers to: the window saves one model name, and a
+              # server that refused a name it does not know would look like an app that cannot talk to a model at all.
+              $modelProc = Start-Process -FilePath $server -PassThru -RedirectStandardOutput $serverOut -RedirectStandardError $serverErr -ArgumentList @(
+                "-m", $modelFile, "--alias", "stub-plan", "--port", "18500", "-c", "8192", "-t", "4", "--no-warmup", "-np", "1")
+              $up = $false
+              $deadline = (Get-Date).AddSeconds(180)
+              while ((Get-Date) -lt $deadline -and -not $up) {
+                Start-Sleep -Seconds 2
+                try { $health = Invoke-WebRequest -Uri "http://127.0.0.1:18500/health" -TimeoutSec 5 -UseBasicParsing; $up = $health.StatusCode -eq 200 } catch { }
+              }
+              if (-not $up) { throw "the model server never answered: $(Get-Content $serverErr -Raw -ErrorAction SilentlyContinue)" }
+              Say "the model server is answering on 127.0.0.1:18500"
+
+              $liveLib = Join-Path $env:RUNNER_TEMP "library-real-model"
+              $env:DASTUR_LIBRARY = $liveLib
+              $live = Join-Path $env:RUNNER_TEMP "real-model"
+              $liveGoal = Join-Path $env:RUNNER_TEMP "real-model-goal.txt"
+              Remove-Item "$live.json" -ErrorAction SilentlyContinue
+              Set-Content -Path $liveGoal -Value 'put the words "hello" into the note' -Encoding utf8
+              Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $live, "--stub-model", "http://127.0.0.1:18500/v1", "--goal-file", $liveGoal, "--readback-process", "notepad", "--readback-expect", "hello" | Out-Null
+              $deadline = (Get-Date).AddSeconds(600)
+              while ((Get-Date) -lt $deadline -and -not (Test-Path "$live.json")) { Start-Sleep -Seconds 3 }
+              if (-not (Test-Path "$live.json")) { throw "the app never wrote its report for the real-model run" }
+              $liveSaid = Get-Content "$live.json" -Raw | ConvertFrom-Json
+              Say "the app asked a real model and it answered '$($liveSaid.answerCode)' after $($liveSaid.answerWaitedMs) ms"
+              Say "what the window said: $($liveSaid.answerSaid)"
+              Say "what the model chose, step by step: $($liveSaid.stepsSaid)"
+              Say "the note holds '$($liveSaid.noteText)', read back from $($liveSaid.noteControl) of $($liveSaid.noteControls) control(s) in '$($liveSaid.noteProcess)'"
+              if ($liveSaid.keptChecksSaid) {
+                Say "the kept skill's own checks: $($liveSaid.keptChecksPassed) of $($liveSaid.keptChecksRun) - $($liveSaid.keptChecksSaid)"
+              }
+              # One line per task, fixed fields, no prose: what the model was asked, which model, what it answered, how
+              # many steps and checks, whether the note ended up with the words, and how long the answer took. Prose
+              # cannot be compared across runs; this can, and a later leg whose subject is whether the model has got
+              # worse needs something to compare against from the first run rather than from the first improvement.
+              $modelName = [System.IO.Path]::GetFileNameWithoutExtension($modelFile)
+              $answer = if ($liveSaid.answerCode) { $liveSaid.answerCode } else { "none" }
+              $steps = if ($liveSaid.keptSteps -ge 0) { [int]$liveSaid.keptSteps } else { 0 }
+              $checks = if ($liveSaid.keptAssertions -ge 0) { [int]$liveSaid.keptAssertions } else { 0 }
+              $noted = if ($liveSaid.noteHolds -eq $true) { "yes" } else { "no" }
+              $line = "real-model v1 | task=hello-note | model=" + $modelName + " | answer=" + $answer + " | steps=" + $steps + " | checks=" + $checks + " | noted=" + $noted + " | waitedMs=" + [int]$liveSaid.answerWaitedMs
+              Add-Content -Path (Join-Path $env:RUNNER_TEMP "real-model-summary.txt") -Value $line
+              Say $line
+
+              if (-not $liveSaid.answerCode) {
+                throw "the app never got an answer out of the model, so nothing here says it can talk to one: '$($liveSaid.error)'"
+              }
+              if ($liveSaid.answerCode -eq "kept") {
+                if ($liveSaid.noteHolds -ne $true) {
+                  throw "the model's run finished and the note holds '$($liveSaid.noteText)', so the words it says it typed are not in the note"
+                }
+                Say "a real model's steps put the words in the note, and the app carried them there: the outcome is proved, not just the wiring"
+              }
+              else {
+                Say "the model's run did not finish, and that is what the model did rather than a defect in the app: '$($liveSaid.answerSaid)'"
+              }
+            }
+            finally {
+              if ($modelProc -and -not $modelProc.HasExited) { try { $modelProc.Kill() } catch { } }
+              $env:DASTUR_LIBRARY = $skills
+            }
 
             # Whether a newer Dastur exists, and whether the window says so. The release file is a plain JSON file the
             # app reads; here it is a file of this check's own, so the runner proves what the window does rather than

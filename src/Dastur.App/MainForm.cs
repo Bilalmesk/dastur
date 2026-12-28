@@ -266,6 +266,11 @@ public sealed class MainForm : Form
     private readonly string? _emptyTo;
     private readonly bool _noSeed;
     private readonly string? _askKeptTo;
+    /// <summary>Where the note is read back from, and what it should hold, when a check names them instead of taking
+    /// them from the kept skill. A leg that asks a real model may end with no kept skill at all, and the read-back has
+    /// to work in exactly that case.</summary>
+    private readonly string? _readbackProcess;
+    private readonly string? _readbackExpect;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -282,7 +287,9 @@ public sealed class MainForm : Form
         string? narrowTo = null,
         string? emptyTo = null,
         bool noSeed = false,
-        string? askKeptTo = null)
+        string? askKeptTo = null,
+        string? readbackProcess = null,
+        string? readbackExpect = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -325,6 +332,8 @@ public sealed class MainForm : Form
         _emptyTo = emptyTo;
         _noSeed = noSeed;
         _askKeptTo = askKeptTo;
+        _readbackProcess = readbackProcess;
+        _readbackExpect = readbackExpect;
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -3179,15 +3188,24 @@ public sealed class MainForm : Form
                 {
                     var typed = keptSkill.Assertions.FirstOrDefault(a => a.Kind == AssertionKind.TextPresent);
                     var window = keptSkill.Assertions.FirstOrDefault(a => a.Kind == AssertionKind.WindowPresent);
-                    var process = typed?.Target?.Process ?? "";
+                    // A check that names the window itself is reading a run that may have kept nothing, so it does not
+                    // go looking for the skill's own target. Otherwise the skill says where it typed, which is the same
+                    // window the run worked in.
+                    var process = _readbackProcess ?? typed?.Target?.Process ?? "";
+                    var windowTitle = _readbackProcess is null ? window?.Value : null;
                     report["noteProcess"] = process;
-                    report["noteWindow"] = window?.Value ?? "";
+                    report["noteWindow"] = windowTitle ?? "";
                     using var look = new UiaObserver();
-                    var controls = look.ControlsFor(process, window?.Value);
+                    var controls = look.ControlsFor(process, windowTitle);
                     var note = controls.FirstOrDefault(c => string.Equals(c.ControlType, "Document", StringComparison.OrdinalIgnoreCase));
                     report["noteControls"] = controls.Count;
                     report["noteControl"] = note?.Describe() ?? "(no Document control in " + process + ")";
                     report["noteText"] = Flatten(note?.Value ?? "", 200);
+                    if (!string.IsNullOrWhiteSpace(_readbackExpect))
+                    {
+                        report["noteExpect"] = _readbackExpect;
+                        report["noteHolds"] = (note?.Value ?? "").Contains(_readbackExpect!, StringComparison.OrdinalIgnoreCase);
+                    }
 
                     // The kept skill's own checks, run against the screen rather than trusted. Reported, not required:
                     // a recording lifts what was typed into a parameter, and a check that cannot bind it says so in its

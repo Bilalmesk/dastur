@@ -4416,3 +4416,38 @@ hold the skill to its own checks.
 What this still cannot prove: the stub still chooses the steps, so a green line says the app carried a stub's steps to
 a note that really holds the words. Whether a real model picks the right control is the next leg's question, and this
 read-back is the check that will answer it rather than the wiring's opinion.
+
+### A real model, on this machine
+
+Every Ask leg until now used a stub: a script that answers the app's questions the way the app's author thought a good
+step looks. That proves the wiring and cannot prove the idea, because the stub is the app's own opinion of a good step.
+The runner now serves a real model - llama.cpp with Qwen2.5-1.5B-Instruct, downloaded once and cached - and the
+installed app is asked the same task in words over the same OpenAI-shaped endpoint a person would point it at. No key,
+no vendor, nothing leaving the machine.
+
+What the leg asserts is about the app, and only what the app is responsible for:
+
+- the app got an answer out of a model that was not told what to say (an empty answer code is a red: the app could not
+  talk to a real model at all);
+- if the run finished and the skill was kept, the note holds the words - the same read-back as the stub leg, from a run
+  whose steps nobody chose for it.
+
+What the model chose is printed, not required. A small model picking a control that exists and is the wrong one is a
+fact about the model, and it is the fact this leg exists to show. A red here would make the model's competence the
+app's problem and block every future push on it.
+
+The leg closes any Notepad left open by an earlier one before it starts, and says how many it closed, because a note
+already holding "hello" would make the read-back pass without this run doing anything - a check claiming a proof it
+does not have.
+
+Every run of the leg also appends one line to `real-model-summary.txt`, fixed fields and no prose:
+
+    real-model v1 | task=hello-note | model=qwen2.5-1.5b-instruct-q4_k_m | answer=kept | steps=3 | checks=2 | noted=yes | waitedMs=41234
+
+That line is for a later leg whose subject is whether a model has got worse rather than whether it got it right once: a
+fixed set of tasks with pass counts compared against the previous run, so a model swap that costs ten points is visible
+without any single run being a failure. Prose cannot be compared across runs; this can.
+
+What a green here still does not mean: that the app is good with models in general. It is one small model, one task,
+one machine. It is the difference between "the wiring works with a script" and "the wiring works with something that
+thinks", and nothing more.

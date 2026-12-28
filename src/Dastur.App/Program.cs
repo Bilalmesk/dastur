@@ -75,6 +75,11 @@ internal static class Program
         // A task typed in words that a model answers and the app keeps: the Ask view's success path, which no run on the
         // runner has ever reached, because the stub model every leg uses answers the same way to every question.
         var askKeptTo = Arg(args, "--selfaskkept");
+        // Where a check reads the note back from, and what it expects to find there. A leg that asks a real model
+        // cannot take either from the kept skill: the model may pick a control that exists and is the wrong one, and
+        // then there is no kept skill at all - which is exactly the case the read-back exists to catch.
+        var readbackProcess = Arg(args, "--readback-process");
+        var readbackExpect = Arg(args, "--readback-expect");
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -119,7 +124,8 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, freshTo, narrowTo, emptyTo, noSeed, askKeptTo);
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, freshTo, narrowTo, emptyTo, noSeed, askKeptTo,
+            readbackProcess, readbackExpect);
 
         if (editTo is not null)
         {
