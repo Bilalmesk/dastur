@@ -1516,6 +1516,17 @@ jobs:
                 $chosen = if ($field -ne $null) { "control " + $field.Groups[1].Value + " '" + $field.Groups[3].Value + "' " + $field.Groups[4].Value + "x" + $field.Groups[5].Value } else { "no field found" }
                 "$kind | launched=$launched typed=$typed | controls: $($list.Count) | chosen: $chosen | words on screen: $($asked -match 'value="hello"')" |
                   Add-Content -Path $log
+                # The list itself, a few lines of it: a check that cannot find the field has to say what the screen
+                # offered, or the next person is guessing at control types.
+                if ($kind -eq "action-question") {
+                  $shown = 0
+                  foreach ($line in ($listText -split "`n")) {
+                    if ($line -notmatch '^\d+\. ') { continue }
+                    "      " + $line | Add-Content -Path $log
+                    $shown++
+                    if ($shown -ge 6) { break }
+                  }
+                }
                 "   answer: $answer" | Add-Content -Path $log
                 $json = '{"choices":[{"message":{"role":"assistant","content":' + (ConvertTo-Json $answer -Compress) + '}}]}'
                 $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
@@ -1559,8 +1570,8 @@ jobs:
             $planLog = Join-Path $env:RUNNER_TEMP "stub-plan.log"
             if (Test-Path $planLog) { Say "what the step-by-step stub was asked, and what it answered:"; Get-Content $planLog | ForEach-Object { Say "  $_" } }
             Say "the kept-task check said: $keptSaid"
-            Say "when the task was asked, the window in front was '$($keptJson.foregroundTitle)' (this window: $($keptJson.foregroundIsThisWindow))"
             $keptJson = $keptSaid | ConvertFrom-Json
+            Say "when the task was asked, the window in front was '$($keptJson.foregroundTitle)' (this window: $($keptJson.foregroundIsThisWindow))"
             # Soft until it has passed once. The leg has been red four times and every fault has been the check's - a
             # goal that arrived as one word, a stub that read the worked example instead of the control list, a stub that
             # answered "lost" after the app had already typed the words, and now a window that was not in front. A red
