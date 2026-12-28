@@ -4256,3 +4256,32 @@ is outside what this leg can say anything about. The difference between "the flo
 model that might be wrong" is the difference between a demo and a product, and this leg only measures the first.
 
 Its own runner run is not published yet; the line it prints goes here when it lands.
+
+### The rescue typed the person's words into a scrollbar
+
+The Ask view has a rescue: when the task quotes words and the model has had two steps without putting them anywhere, the
+app types them itself, so a task whose words are known can finish without the model. It picks the field to type into by
+control type - Edit or Document - and refuses when there is more than one, because two fields is a decision and a
+decision belongs to the person.
+
+On the runner, Notepad reports a control named `Vertical` as an Edit control. The rescue picked it, typed the person's
+words into a scrollbar, and the run carried on as though they were in the note. That is the worst shape a rescue can
+take: a rescue that fills the wrong control is worse than no rescue at all, because it looks like it worked. The
+kept-task check found it by asking for a task whose words are quoted, in a window that has a scrollbar, and reading
+where the words went.
+
+The rescue now skips anything named `Vertical` or `Horizontal` and anything typed `ScrollBar` before it counts the
+fields, so the scrollbar is not a field at all and the note is the only one left. The refusal to choose between two
+real fields stays: that is a tested decision of the app's, and this was a different fault.
+
+An engine test holds it, and it was proved against the case it exists for - with the filter removed it fails, with the
+filter in place it passes:
+
+```
+A_scrollbar_that_reports_itself_as_an_edit_control_is_not_the_field
+```
+
+Two things worth keeping from tonight, because they are the general form of it. A rescue path exists so a quoted task
+can complete without the model, and a rescue that types into the wrong control is worse than no rescue because it looks
+like it worked. And an instrument that names what it chose - the stub's line saying which control it picked - turns a
+mystery into a fact; that was the difference six times tonight.

@@ -589,6 +589,30 @@ public class AskTests
     }
 
     [Fact]
+    public void A_scrollbar_that_reports_itself_as_an_edit_control_is_not_the_field()
+    {
+        // Notepad on the runner reports a control named "Vertical" as an Edit control. The app's rescue typed the
+        // person's words into it, the typing did not land in the note, and the run carried on as though it had: a
+        // rescue that fills the wrong control is worse than no rescue, because it looks like it worked.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 8 });
+        resolver.Elements.Add(StatusLine());
+        resolver.Elements.Add(new ElementTarget
+        {
+            Name = "Vertical", ControlType = "Edit", LastBounds = new Dastur.Core.Model.Bounds { Width = 17, Height = 400 },
+        });
+        resolver.AfterInvoke["Save"] = "Saved to C:\\notes.txt";
+
+        var result = session.Run(
+            "Put the words \"hello from a model\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.Equal(AskStatus.Done, result.Status);
+        var typed = Assert.Single(result.Steps.Where(st => st.Detail?.Contains("the app typed the words") == true));
+        Assert.Contains("Text editor", typed.Detail);
+        Assert.DoesNotContain("Vertical", typed.Detail);
+    }
+
+    [Fact]
     public void The_app_types_the_words_once_and_only_after_the_model_has_had_two_steps()
     {
         var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 8 });

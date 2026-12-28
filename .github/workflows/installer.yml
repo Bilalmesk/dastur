@@ -1420,9 +1420,10 @@ jobs:
             }
             Assert-Arabic "the answer to a task" $askArJson.askStateMarkup
             # The refusal of the run the model could not finish, read at the moment it was drawn and as a code as well as
-            # a sentence: this is the one this leg really reaches. The refusal of a run that *finished* and was not kept
-            # is proved by the engine's tests and by the strings sweep, not here - a stub model cannot drive a run the
-            # engine will call finished, and two attempts to make it do so produced a failed run both times.
+            # a sentence: this is the one this leg reaches. The other refusal - a run that finished and was not kept - is
+            # proved by the engine's tests and by the strings sweep, and the path where a run *is* kept has a leg of its
+            # own below ("the Ask view's success path"), because a stub that answers the same thing to every question
+            # cannot reach it.
             if ($askArJson.askWithModelWhy -notlike "ask-*") {
               throw "the refusal of the run with a model was '$($askArJson.askWithModelWhy)', which is not one of the ask codes: '$($askArJson.askWithModelMarkup)'"
             }
@@ -1469,11 +1470,22 @@ jobs:
                     else { $asked = ($mm.content | ForEach-Object { $_.text }) -join "`n" }
                   }
                 } catch { }
+                # Only the real list, never the worked example: the instructions end with an example whose first
+                # control is also called "Body", and reading that one means asking for a control that is not on the
+                # screen. This is what the third run of this leg did, and the app typed into whatever its own list had
+                # at that number.
+                $listText = $asked
+                $at = $asked.IndexOf('Controls on this screen:')
+                if ($at -ge 0) {
+                  $listText = $asked.Substring($at)
+                  $end = $listText.IndexOf('Answer with the single next action')
+                  if ($end -gt 0) { $listText = $listText.Substring(0, $end) }
+                }
                 # The field is the biggest editable thing on the screen, which is what a person means by the note: a
                 # control's place in the list is the app's business, and a scrollbar can come first.
                 $field = $null
                 $area = 0
-                foreach ($mm in [regex]::Matches($asked, '(?m)^(\d+)\. (\w+) name="([^"]*)"[^\n]*? (\d+)x(\d+)')) {
+                foreach ($mm in [regex]::Matches($listText, '(?m)^(\d+)\. (\w+) name="([^"]*)"[^\n]*? (\d+)x(\d+)')) {
                   $type = $mm.Groups[2].Value
                   $name = $mm.Groups[3].Value
                   # A scrollbar is not the note, and one of them is named "Vertical" - which is what the first version
@@ -1500,7 +1512,7 @@ jobs:
                 # Every question and every answer, written down: a stub that answers the wrong thing is a check that
                 # cannot say what it saw, and this leg's first run failed exactly that way.
                 $kind = if ($body -match 'Answer with one word') { "done-question" } else { "action-question" }
-                $list = [regex]::Matches($asked, '(?m)^\d+\. \w+ name=')
+                $list = [regex]::Matches($listText, '(?m)^\d+\. \w+ name=')
                 $chosen = if ($field -ne $null) { "control " + $field.Groups[1].Value + " '" + $field.Groups[3].Value + "' " + $field.Groups[4].Value + "x" + $field.Groups[5].Value } else { "no field found" }
                 "$kind | launched=$launched typed=$typed | controls: $($list.Count) | chosen: $chosen | words on screen: $($asked -match 'value="hello"')" |
                   Add-Content -Path $log

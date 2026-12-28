@@ -520,6 +520,16 @@ public sealed class AskSession
     /// exactly the kind of step that should not depend on a model. Never silent: the step, its reason and the field
     /// are recorded, and the model is told on its next turn that the words are in.
     /// </summary>
+    /// <summary>
+    /// Whether a control is a scrollbar rather than something a person types into. Windows' own scrollbars are typed
+    /// "ScrollBar" and named "Vertical" and "Horizontal"; a window that reports one of them as an Edit control is the
+    /// case this exists for, because typing into it fails in a way that looks like it worked.
+    /// </summary>
+    private static bool LooksLikeAScrollbar(ElementTarget c) =>
+        string.Equals(c.ControlType, "ScrollBar", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(c.Name, "Vertical", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(c.Name, "Horizontal", StringComparison.OrdinalIgnoreCase);
+
     private Rescue? RescueQuotedContent(int step)
     {
         // Why the app did not type the words itself is kept even when it decides not to: a run that stops as stuck has
@@ -548,9 +558,14 @@ public sealed class AskSession
         var fields = controls
             .Where(c => string.Equals(c.ControlType, "Edit", StringComparison.OrdinalIgnoreCase) ||
                         string.Equals(c.ControlType, "Document", StringComparison.OrdinalIgnoreCase))
+            // A scrollbar is not a field, whatever the control type says. A window's own scrollbar is named
+            // "Vertical", and a rescue that types into it is worse than no rescue at all: it looks like it worked,
+            // the words are nowhere, and the run carries on as though they were on the screen.
+            .Where(c => !LooksLikeAScrollbar(c))
             .ToList();
 
-        // One field, or none: two fields is a decision, and a decision is the person's, not the app's.
+        // One field, or none. Two real fields is a decision, and a decision is the person's, not the app's - that is
+        // what the scrollbar filter above leaves in place, and what the engine's own test holds it to.
         if (fields.Count != 1)
         {
             _rescueWhy = fields.Count == 0
