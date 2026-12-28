@@ -3,6 +3,9 @@ using Dastur.Core.Library;
 
 namespace Dastur.Windows;
 
+/// <summary>One timetable that could not be put back: which skill it was for, and what Windows said.</summary>
+public sealed record TimetableProblem(string SkillId, string Detail);
+
 /// <summary>What one pass over the library's timetables found and did.</summary>
 public sealed class TimetableCheck
 {
@@ -12,8 +15,12 @@ public sealed class TimetableCheck
     /// <summary>The ones Windows did not have, put back, each with the time it was given.</summary>
     public IReadOnlyList<string> PutBack { get; init; } = Array.Empty<string>();
 
-    /// <summary>The ones that could not be put back, and what Windows said.</summary>
-    public IReadOnlyList<string> Problems { get; init; } = Array.Empty<string>();
+    /// <summary>
+    /// The ones that could not be put back, which skill each was for, and what Windows said. The skill is a field rather
+    /// than the first word of a sentence because the notification's headline names it, and a headline that has to cut a
+    /// string apart to find the name is a headline that breaks the first time a detail has a colon in it.
+    /// </summary>
+    public IReadOnlyList<TimetableProblem> Problems { get; init; } = Array.Empty<TimetableProblem>();
 }
 
 /// <summary>
@@ -34,7 +41,7 @@ public static class ScheduledTimetables
         var scheduler = new WindowsScheduler();
         var root = Path.GetFullPath(libraryRoot ?? library.Root);
         var putBack = new List<string>();
-        var problems = new List<string>();
+        var problems = new List<TimetableProblem>();
         var examined = 0;
 
         foreach (var (id, when) in library.ReadIndex().Schedules)
@@ -47,11 +54,11 @@ public static class ScheduledTimetables
                 if (scheduler.Create(id, spec, executable, root, out var detail))
                     putBack.Add($"{id}: {spec.Describe()}");
                 else
-                    problems.Add($"{id}: {detail}");
+                    problems.Add(new TimetableProblem(id, detail));
             }
             catch (Exception ex)
             {
-                problems.Add($"{id}: {ex.Message}");
+                problems.Add(new TimetableProblem(id, ex.Message));
             }
         }
 
@@ -68,7 +75,7 @@ public static class ScheduledTimetables
             try { library.Load(id); here = true; } catch { here = false; }
             if (!here || !library.ReadIndex().Schedules.TryGetValue(id, out var when))
             {
-                problems.Add($"{id}: its timetable points at {libraryPath}, which is not there");
+                problems.Add(new TimetableProblem(id, $"its timetable points at {libraryPath}, which is not there"));
                 continue;
             }
             try
@@ -77,11 +84,11 @@ public static class ScheduledTimetables
                 if (scheduler.Create(id, spec, executable, root, out var detail))
                     putBack.Add($"{id}: moved from {libraryPath} to {root}");
                 else
-                    problems.Add($"{id}: its timetable points at {libraryPath}, which is not there, and it could not be repointed: {detail}");
+                    problems.Add(new TimetableProblem(id, $"its timetable points at {libraryPath}, which is not there, and it could not be repointed: {detail}"));
             }
             catch (Exception ex)
             {
-                problems.Add($"{id}: its timetable points at {libraryPath}, which is not there: {ex.Message}");
+                problems.Add(new TimetableProblem(id, $"its timetable points at {libraryPath}, which is not there: {ex.Message}"));
             }
         }
 

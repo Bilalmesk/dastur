@@ -31,6 +31,29 @@ public sealed class MainForm : Form
     private List<string> _timetablePutBack = new();
     private List<string> _timetableProblems = new();
 
+    /// <summary>
+    /// The names a notification headline can say. A timetable is named by the skill's id in the index, and the id is a
+    /// folder name; the person named the skill itself, so the headline uses that when it can be read and falls back to
+    /// the id when it cannot - a fallback that names the folder is still a name, and the detail line under it carries
+    /// what Windows said.
+    /// </summary>
+    private List<string> TimetableNames(IReadOnlyList<Dastur.Windows.TimetableProblem> problems)
+    {
+        var names = new List<string>();
+        foreach (var problem in problems)
+        {
+            var name = problem.SkillId;
+            try
+            {
+                var skill = _library.Load(problem.SkillId);
+                if (!string.IsNullOrWhiteSpace(skill.Name)) name = skill.Name;
+            }
+            catch { }
+            names.Add(name);
+        }
+        return names;
+    }
+
     private readonly string? _captureTo;
     private readonly string? _watchTestTo;
     private bool _watchTestDone;
@@ -555,14 +578,20 @@ public sealed class MainForm : Form
                     {
                         _timetableExamined = check.Examined;
                         _timetablePutBack = check.PutBack.ToList();
-                        _timetableProblems = check.Problems.ToList();
+                        // The report keeps the same shape it always had - "skill: what Windows said" - so the
+                        // evidence a check reads does not change under it just because the title learned the name.
+                        _timetableProblems = check.Problems.Select(p => $"{p.SkillId}: {p.Detail}").ToList();
                     }
                     if (check.Problems.Count > 0)
                     {
                         try
                         {
-                            ShowNotification(Dastur.Core.Notify.TrayText.TimetableTitle(_lang == "ar"),
-                                string.Join("; ", check.Problems.Take(3)), ToolTipIcon.Warning);
+                            // The headline names the skill: a toast is gone in seconds and it arrives over whatever the
+                            // person was doing, so "a timetable" with no subject is the one line they cannot act on.
+                            ShowNotification(
+                                Dastur.Core.Notify.TrayText.TimetableTitle(_lang == "ar", TimetableNames(check.Problems)),
+                                string.Join("; ", check.Problems.Take(3).Select(p => $"{p.SkillId}: {p.Detail}")),
+                                ToolTipIcon.Warning);
                         }
                         catch { }
                     }

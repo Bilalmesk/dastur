@@ -20,9 +20,24 @@ public static class TrayText
         ? "مفاتيحك ما زالت تعمل. اضغط بزر الفأرة الأيمن على هذه الأيقونة لتفتح دستور من جديد أو لتخرجه."
         : "Your keys still work. Right-click this icon to open Dastur again or to quit.";
 
-    public static string TimetableTitle(bool arabic) => arabic
-        ? "تعذّرت إعادة موعد إلى ويندوز"
-        : "A timetable could not be put back";
+    /// <summary>
+    /// A timetable Windows would not take back. The headline names the skill when there is one, because "a timetable"
+    /// on its own is the one place a person has no context to fill in: the toast appears over whatever they were doing,
+    /// it is gone in seconds, and the only way to act on it is to know which skill it was about.
+    /// </summary>
+    public static string TimetableTitle(bool arabic, IReadOnlyList<string> skills)
+    {
+        var names = skills.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).ToList();
+        if (names.Count == 0)
+            return arabic ? "تعذّرت إعادة موعد إلى ويندوز" : "A timetable could not be put back";
+        if (names.Count == 1)
+            return arabic
+                ? $"تعذّرت إعادة موعد «{names[0]}» إلى ويندوز"
+                : $"The timetable for «{names[0]}» could not be put back";
+        return arabic
+            ? $"تعذّرت إعادة {names.Count} مواعيد إلى ويندوز"
+            : $"{names.Count} timetables could not be put back";
+    }
 
     public static string RunFailedTitle(bool arabic) => arabic ? "لم تنجح مهارة" : "A skill did not work";
 
