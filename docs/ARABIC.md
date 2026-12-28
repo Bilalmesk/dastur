@@ -200,17 +200,17 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **nameLabel** — اسم المهارة  ·  Name this skill
 - **noRuns** — لم يُشغَّل شيء بعد.  ·  Nothing has run yet.
 - **"ask-no-model"** — لا يوجد نموذج بعد، فليس هناك ما يُسأل عنه. ضع عنواناً واسماً في الحقلين تحت الصندوق، أو علّم هذه المهارة بيدك.  ·  No model is set up yet, so there is nothing to ask. Put an address and a name in the two fields under the box, or teach this one by hand instead.
-- **"ask-lost"** — لم يعد يعرف موضعه على الشاشة، فتوقّف بدل أن يخمّن.  ·  it no longer knew where it was on the screen, so it stopped rather than guess.
-- **"ask-gaveup"** — نفدت خطواته قبل أن يُنجز ما طلبته.  ·  it ran out of steps before it finished what you asked for.
-- **"ask-stuck"** — أعاد الشيء نفسه مراراً دون أن يتغيّر شيء، فتوقّف.  ·  it did the same thing again and again without anything changing, so it stopped.
-- **"ask-failed"** — تعثّر في خطوة منه، فتوقّف عندها.  ·  a step of it went wrong, so it stopped there.
-- **"ask-stopped"** — أُوقف قبل أن ينتهي.  ·  it was stopped before it finished.
+- **"ask-lost"** — لم يعد يعرف موضعه على الشاشة، فتوقّف بدل أن يخمّن.  ·  the run no longer knew where it was on the screen, so it stopped rather than guess.
+- **"ask-gaveup"** — نفدت خطواته قبل أن يُنجز ما طلبته.  ·  the run used up its steps before it finished what you asked for.
+- **"ask-stuck"** — أعاد الشيء نفسه مراراً دون أن يتغيّر شيء، فتوقّف.  ·  the run did the same thing again and again without anything changing, so it stopped.
+- **"ask-failed"** — تعثّر في خطوة منه، فتوقّف عندها.  ·  a step of the run went wrong, so it stopped there.
+- **"ask-stopped"** — أُوقف قبل أن ينتهي.  ·  the run was stopped before it finished.
 - **"ask-needsapproval"** — توقّف عند خطوة تُغيّر شيئاً، وينتظر منك الموافقة.  ·  it stopped at a step that changes something, and it is waiting for you to say yes.
 - **"ask-unknowncontrol"** — لا شيء مكتوب على هذا الزر، فلا أستطيع أن أعرف ما يفعله الضغط عليه. أضغطه؟  ·  Nothing is written on this button, so I can't tell what pressing it does. Press it?
 - **"ask-unpredictedeffect"** — لا أستطيع أن أعرف ما سيفعله الضغط على هذا العنصر. أضغطه؟  ·  I can't tell what pressing this will do. Press it?
 - **"promotion-unfinished"** — لم يكتمل التشغيل.  ·  the run did not finish.
 - **"promotion-nothing-replayed"** — اكتمل التشغيل لكنه لم يحفظ سجلاً لما فعله.  ·  it finished but kept no record of what it did.
-- **"promotion-cannot-check"** — ما فعله لا يستطيع أن يتحقّق من نفسه.  ·  what it did cannot check itself.
+- **"promotion-cannot-check"** — ما فعله لا يستطيع أن يتحقّق من نفسه.  ·  what the run did could not be checked.
 - **notKept** — لم تُحفظ  ·  It was not kept
 - **changes** — يغيّر شيئًا  ·  changes something
 - **repaired** — أصلحها المُصلح  ·  repaired by the healer
