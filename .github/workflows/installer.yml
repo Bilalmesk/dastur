@@ -1751,7 +1751,22 @@ jobs:
                   $left = @(Get-Process notepad -ErrorAction SilentlyContinue).Count
                 }
                 if ($left -gt 0) { throw "$left notepad came back after it was closed, so a note this leg reads back could be someone else's" }
-                Say "no notepad is running before $($m.Name) is asked"
+
+                # The window the ask works on is the one that comes forward when the app steps aside - for a person that is
+                # the window they were in before they opened Dastur. On this runner the window behind the app was a
+                # terminal, so both models were shown a terminal's controls for a goal about a note and typed into it,
+                # which is a fair answer to an unfair question. A fresh Notepad is started here so the scene is the one the
+                # feature is for: an empty note behind the app. A Notepad opened with no file is empty, so a note holding
+                # the words afterwards can only be this run's doing.
+                Start-Process -FilePath "notepad.exe" | Out-Null
+                $noteUp = $false
+                $deadline = (Get-Date).AddSeconds(30)
+                while ((Get-Date) -lt $deadline -and -not $noteUp) {
+                  Start-Sleep -Milliseconds 250
+                  $noteUp = @(Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -ne "" }).Count -ge 1
+                }
+                if (-not $noteUp) { throw "a fresh notepad did not open, so the app has no note to work on" }
+                Say "started an empty notepad behind the app, so the window the ask works on is the note"
 
                 $serverOut = Join-Path $env:RUNNER_TEMP ("real-model-server-" + $m.Name + ".log")
                 $serverErr = Join-Path $env:RUNNER_TEMP ("real-model-server-" + $m.Name + ".err.log")

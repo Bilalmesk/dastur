@@ -4491,3 +4491,25 @@ the fallback. A proof line that names the wrong program is the same fault as an 
 The control now has to say it belongs to the program that was asked for; when it does not, nothing is read, the proof
 says which program it saw, and `noteHolds` stays false. The Notepad a previous leg left open is also closed and waited
 for, and one that comes back is a loud failure rather than a quiet pass.
+
+### Why both models typed into a terminal
+
+The two-model run (a658765) answered the same way twice:
+
+    real-model v1 | task=hello-note | model=qwen2.5-1.5b-instruct-q4_k_m | answer=not-kept | ... | waitedMs=20000 | chose=1_type_hello_into_TabView_in_WindowsTerminal_119_ms
+    real-model v1 | task=hello-note | model=qwen2.5-3b-instruct-q4_k_m    | answer=not-kept | ... | waitedMs=56000 | chose=1_click_TabListView_in_WindowsTerminal_123_ms
+
+Both went at a terminal tab and then said they had lost the screen. The reason is not only the model, and it is worth
+being exact about, because it is how the feature is designed: the ask works on the window that comes forward when the
+app steps aside - for a person, the window they were in before they opened Dastur. On this runner the window behind the
+app was WindowsTerminal, so both models were shown a terminal's controls for a goal about a note and typed into it. A
+fair answer to an unfair question.
+
+So the leg now starts an empty Notepad before the app runs, so the window behind the app is the note, which is the scene
+the feature exists for. A Notepad opened with no file is empty, so a note holding the words afterwards can only be this
+run's doing - which is why the stale-notepad kill stays, and why it now waits and fails loudly rather than proceeding.
+
+What this also says about the app, and is not fixed here: a person whose window behind Dastur is a terminal gets exactly
+this surprise, and nothing on screen tells them which window the ask is about to work on. Naming that window before the
+run starts - "I will work on this one" - is the obvious next thing, and it is the person's decision rather than the
+model's.
