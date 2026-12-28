@@ -1665,6 +1665,135 @@ jobs:
             # holds the words. What the model chose is printed rather than required - a small model picking a control that
             # exists and is the wrong one is a fact about the model, and that fact is the reason the leg exists. The one
             # thing it does require of the model's own work is that a run it says finished really changed the note.
+            # A press the app cannot predict: the case no words list can catch. A model asks to press "Tidy up" on a
+            # window nobody knows anything about, and the app has to stop and ask rather than press it. Three things are
+            # read back - the stop's reason, the sentence a person sees, and the line the app wrote in its own ledger -
+            # because a ledger no run has ever produced is a thing I believe in rather than a thing I know.
+            Say "asking the Ask view to press a control whose effect nobody can predict"
+            $tidyLib = Join-Path $env:RUNNER_TEMP "library-tidy"
+            $tidy = Join-Path $env:RUNNER_TEMP "tidy"
+            $tidyScript = Join-Path $env:RUNNER_TEMP "tidy-window.ps1"
+            # A here-string would end at column zero, which a YAML block scalar cannot carry, so the script is a list of
+            # lines joined: the same script, and the file still parses.
+            $tidySource = @(
+              'Add-Type -AssemblyName System.Windows.Forms',
+              '$form = New-Object System.Windows.Forms.Form',
+              '$form.Text = "Tidy tool"',
+              '$form.Width = 320',
+              '$form.Height = 160',
+              '$button = New-Object System.Windows.Forms.Button',
+              '$button.Text = "Tidy up"',
+              '$button.Name = "tidy"',
+              '$button.Left = 40',
+              '$button.Top = 40',
+              '$button.Width = 200',
+              '$form.Controls.Add($button)',
+              '[System.Windows.Forms.Application]::Run($form)'
+            ) -join "`n"
+            Set-Content -Path $tidyScript -Encoding utf8 -Value $tidySource
+            $tidyProc = Start-Process -FilePath "pwsh" -PassThru -ArgumentList @("-Sta", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $tidyScript)
+            $tidyUp = $false
+            $deadline = (Get-Date).AddSeconds(45)
+            while ((Get-Date) -lt $deadline -and -not $tidyUp) {
+              Start-Sleep -Milliseconds 250
+              $tidyUp = @(Get-Process pwsh -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Tidy tool" }).Count -ge 1
+            }
+            if (-not $tidyUp) { throw "the window with the button nothing is known about did not open, so there is nothing to ask about" }
+            $tidyWindow = @(Get-Process pwsh -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Tidy tool" })[0]
+            try {
+              $shell = New-Object -ComObject WScript.Shell
+              $shell.AppActivate($tidyWindow.Id) | Out-Null
+            } catch { }
+            Start-Sleep -Milliseconds 600
+            Say "opened a window with one button on it, called Tidy up, and brought it forward"
+
+            $tidyPort = 18473
+            $tidyStub = Start-Job -ScriptBlock {
+              param($port)
+              $listener = New-Object System.Net.HttpListener
+              $listener.Prefixes.Add("http://127.0.0.1:$port/")
+              $listener.Start()
+              while ($listener.IsListening) {
+                try { $context = $listener.GetContext() } catch { break }
+                $reader = New-Object System.IO.StreamReader($context.Request.InputStream)
+                $body = $reader.ReadToEnd()
+                $asked = $body
+                try {
+                  $obj = $body | ConvertFrom-Json
+                  foreach ($mm in $obj.messages) {
+                    if ($mm.role -ne 'user') { continue }
+                    if ($mm.content -is [string]) { $asked = $mm.content }
+                    else { $asked = ($mm.content | ForEach-Object { $_.text }) -join "`n" }
+                  }
+                } catch { }
+                # The number of the button called "Tidy up", read from the list the app actually sent. A stub that
+                # answered a fixed number would press whatever happened to be there.
+                $target = -1
+                $at = $asked.IndexOf('Controls on this screen:')
+                if ($at -ge 0) {
+                  $listText = $asked.Substring($at)
+                  $end = $listText.IndexOf('Answer with the single next action')
+                  if ($end -ge 0) { $listText = $listText.Substring(0, $end) }
+                  foreach ($mm in [regex]::Matches($listText, '(?m)^(\d+)\. (\w+) name="([^"]*)"')) {
+                    if ($mm.Groups[3].Value -eq 'Tidy up') { $target = [int]$mm.Groups[1].Value }
+                  }
+                }
+                $answer = if ($target -ge 0) {
+                  '{"action":"click","target":' + $target + ',"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"press the tidy button"}'
+                } else {
+                  '{"action":"lost","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.2,"why":"the tidy button is not in the list"}'
+                }
+                $payload = @{ choices = @(@{ message = @{ role = 'assistant'; content = $answer } }) } | ConvertTo-Json -Depth 8 -Compress
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($payload)
+                $context.Response.ContentType = "application/json"
+                $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+                $context.Response.Close()
+              }
+            } -ArgumentList $tidyPort
+            if ($tidyStub.State -ne "Running") { throw "the stub for the unpredictable press did not start: $($tidyStub.State)" }
+            Start-Sleep -Milliseconds 800
+
+            try {
+              $tidyGoal = Join-Path $env:RUNNER_TEMP "tidy-goal.txt"
+              Set-Content -Path $tidyGoal -Value 'tidy the folder up' -Encoding utf8
+              Remove-Item "$tidy.json" -ErrorAction SilentlyContinue
+              $env:DASTUR_LIBRARY = $tidyLib
+              Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $tidy, "--stub-model", "http://127.0.0.1:$tidyPort/v1", "--goal-file", $tidyGoal | Out-Null
+              $deadline = (Get-Date).AddSeconds(420)
+              while ((Get-Date) -lt $deadline -and -not (Test-Path "$tidy.json")) { Start-Sleep -Seconds 2 }
+              if (-not (Test-Path "$tidy.json")) { throw "the app never wrote its report for the unpredictable press" }
+              $tidySaid = Get-Content "$tidy.json" -Raw | ConvertFrom-Json
+              Say "the window said: $($tidySaid.answerSaid)"
+              if ($tidySaid.answerWhy -ne "ask-unpredictedeffect") {
+                throw "a press whose effect the app cannot predict did not stop the run: the window said '$($tidySaid.answerWhy)' - '$($tidySaid.answerSaid)'"
+              }
+              if ($tidySaid.answerSaid -notlike "*Tidy up*") {
+                throw "the question a person has to answer does not name the control it is about: '$($tidySaid.answerSaid)'"
+              }
+              Say "it stopped and asked about the control by name, which is the whole point of naming it"
+
+              # The ledger: what the app could not decide, written where the list can grow from it. The line is read for
+              # what it says, not for the fact that it exists - a line that says "asked" without the code, the control
+              # and the action is a counter, not a record.
+              $ledger = Join-Path $tidyLib "asks.log"
+              if (-not (Test-Path $ledger)) { throw "the app stopped to ask and wrote nothing in its ledger: $ledger does not exist" }
+              $lastLine = (Get-Content $ledger | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1)
+              Say "the ledger says: $lastLine"
+              foreach ($field in @("ask-unpredictedeffect", "Tidy up", "| click")) {
+                if ($lastLine -notlike "*$field*") {
+                  throw "the ledger line does not carry '$field': '$lastLine'"
+                }
+              }
+              Copy-Item $ledger (Join-Path $env:RUNNER_TEMP "asks.log") -Force
+              Say "the ledger line carries the code, the control and the action, and it is published with the evidence"
+            }
+            finally {
+              Stop-Job $tidyStub -ErrorAction SilentlyContinue
+              Remove-Job $tidyStub -Force -ErrorAction SilentlyContinue
+              if ($tidyProc -and -not $tidyProc.HasExited) { try { $tidyProc.Kill() } catch { } }
+              $env:DASTUR_LIBRARY = $skills
+            }
+
             # Two models, one task, one machine. The question is not which one is right but what each of them actually
             # does, and a line per model makes the two comparable in the same run rather than across commits.
             Say "asking a real model, on this machine, to put the words in the note"

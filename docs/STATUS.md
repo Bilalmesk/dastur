@@ -4674,3 +4674,21 @@ the app actually asked about converges - this is the record it grows from. It is
 person's work.
 
 The runner publishes it with the rest of the evidence, so the asks the runner's own legs produce are in the artifact.
+
+### A stop and a question nobody had ever seen
+
+The unpredictable-press rule, the named question and `asks.log` were built and unit-tested, and no run had ever produced
+any of them. That is the difference between a thing I believe in and a thing I know, so the runner now produces one:
+
+- a window with a single button on it, called "Tidy up", which is neither a dangerous word nor a word the app knows;
+- a stub model that reads the app's own control list, finds that button by name, and asks to press it;
+- and three things read back afterwards: the stop's reason, the sentence a person sees, and the line the app wrote in its
+  own ledger.
+
+The three assertions are about content, not existence. The reason must be `ask-unpredictedeffect`; the sentence must name
+the control, because a question that does not say what it is about is one nobody can answer; and the ledger line must
+carry the code, the control and the action - a line that says "asked" without them is a counter, not a record. The line
+is copied next to the rest of the evidence so it is published with the run.
+
+The negative prediction stays negative and stays written down: the safe list was not wrong yet, and the leg that presses
+"Save note" is what proves it - true only until it is not, which is why it is here rather than in a message.
