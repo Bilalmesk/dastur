@@ -4337,3 +4337,14 @@ It_stops_before_an_Arabic_button_that_deletes_something
 ```
 
 428 tests.
+
+The list of those words now lives in one place a person can read, `docs/DESTRUCTIVE-WORDS.md`, with where each Arabic
+word comes from - this program's own buttons, or the wording Windows uses in its dialogs - because they are words a
+person reads on a button rather than invented text, and they go in front of Bilal once with the other Arabic strings
+rather than being asked about one at a time. `scripts/check-destructive-words.py` compares the document with the list in
+the engine and fails when the two disagree, and it runs in `land.sh`; with a word added to the app alone it fails, which
+is how it was proved.
+
+What that net cannot do is written in the same document and worth saying here too: it matches words. A control with no
+label at all - an icon-only Delete, a toolbar glyph, a menu item whose text is empty - gives it nothing to read, and the
+app cannot tell that it is destructive. That is a gap, not a fix, and it is the next thing this area needs.

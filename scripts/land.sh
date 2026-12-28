@@ -31,6 +31,9 @@ python3 scripts/arabic-list.py --check
 # And the values inside those sentences: a name or a count pasted into an Arabic frame is a sentence that reads wrong
 # while every other check passes, so the mark that keeps it its own direction is a rule here rather than a habit.
 python3 scripts/check-arabic-marks.py
+# And the words that make the Ask view stop before it changes something: they are a safety net in both languages now, and
+# they are also a list a person reads before it ships. Two copies drift, so the app and the document are compared here.
+python3 scripts/check-destructive-words.py
 
 echo "land: building"
 "$dotnet_bin" build Dastur.sln -v minimal
