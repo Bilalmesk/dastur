@@ -4408,10 +4408,11 @@ The proof line is:
 The check fails if nothing was read back at all (a leg that silently reads nothing proves nothing) or if the text does
 not contain the words that were asked for.
 
-It also runs the kept skill's own assertions against the screen as it is and prints them. Those are reported, not
-required: a recording lifts what was typed into a parameter, and an assertion that cannot bind its parameter says so in
-its detail. Making them required is a small piece of work for a later leg - bind the values the run actually used and
-hold the skill to its own checks.
+It also runs the kept skill's own assertions against the screen as it is. Those are required, because the run of
+f0aacfe showed them running and passing on the screen they had just worked on: 2 of 2, `WindowPresent("Untitled -
+Notepad")` and `TextPresent("hello" on Document "Text Editor")`. One exception, named rather than assumed: a recording
+lifts what was typed into a parameter, and an assertion whose parameter has no value says so in its detail. That is a
+limit of the binding rather than a failing check, and it is printed instead of hidden.
 
 What this still cannot prove: the stub still chooses the steps, so a green line says the app carried a stub's steps to
 a note that really holds the words. Whether a real model picks the right control is the next leg's question, and this

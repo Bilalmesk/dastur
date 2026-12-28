@@ -1636,6 +1636,16 @@ jobs:
             }
             Say "the words landed: the note holds '$($keptJson.noteText)', read back from $($keptJson.noteControl) of $($keptJson.noteControls) control(s) in '$($keptJson.noteProcess)'"
             Say "the kept skill's own checks, run against the screen: $($keptJson.keptChecksPassed) of $($keptJson.keptChecksRun) - $($keptJson.keptChecksSaid)"
+            # The skill's own checks are required now, because they were proved to run and pass on this very screen. One
+            # exception, named rather than assumed: a recording lifts what was typed into a parameter, and an assertion
+            # whose parameter has no value says so in its detail. That is a limit of the binding, not a failing check,
+            # and it is printed instead of hidden.
+            if ([int]$keptJson.keptChecksRun -lt 1) {
+              throw "the kept skill's own checks were not run against the screen at all, so nothing says it can tell a good run from a bad one"
+            }
+            if ([int]$keptJson.keptChecksPassed -lt [int]$keptJson.keptChecksRun -and $keptJson.keptChecksSaid -notlike "*no value for parameter*") {
+              throw "the kept skill's own checks failed on the screen it had just worked on: $($keptJson.keptChecksSaid)"
+            }
             if ($keptJson.runItShown -ne "true") {
               throw "a kept skill did not offer the button that runs it, so the person is sent to the shelf to find what they just asked for: $keptSaid"
             }
