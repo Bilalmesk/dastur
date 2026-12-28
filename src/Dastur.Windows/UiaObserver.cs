@@ -113,7 +113,13 @@ public sealed class UiaObserver : IDisposable
             var target = Uia.Safe(() => Uia.ToTarget(element));
             if (target is null) continue;
             if (string.IsNullOrEmpty(target.Name) && string.IsNullOrEmpty(target.AutomationId)) continue;
-            if (target.ControlType is "Pane" or "Group" or "Custom" or "Document") continue;
+            // A Document is left out on purpose in a browser, where it is the whole page and one entry covering
+            // everything is noise. But in an editor the Document is the note: Notepad, WordPad and Word all present their
+            // text area as a Document, so leaving it out meant the Ask view never offered the one control a task like
+            // "put the words hello into the note" needs - and the app's own rescue, which reads this same list, could
+            // never find it either. The list on the Windows runner had 23 entries for Notepad and the note was not one
+            // of them: the title bar, the menu items, the status bar and both scrollbars were.
+            if (target.ControlType is "Pane" or "Group" or "Custom") continue;
             list.Add(target);
             if (list.Count >= max) break;
         }

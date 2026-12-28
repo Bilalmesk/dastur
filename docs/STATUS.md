@@ -4348,3 +4348,20 @@ is how it was proved.
 What that net cannot do is written in the same document and worth saying here too: it matches words. A control with no
 label at all - an icon-only Delete, a toolbar glyph, a menu item whose text is empty - gives it nothing to read, and the
 app cannot tell that it is destructive. That is a gap, not a fix, and it is the next thing this area needs.
+
+### The note was not in the list at all
+
+The last run of the kept-task check printed the whole control list the Ask view offered for Notepad, and the note was not
+in it. Twenty-three entries: the title bar, the two window buttons, both scrollbars and their four arrow buttons, the
+status bar and its four readings, the menu bar and its five menus. The text area - the one control a task like "put the
+words hello into the note" needs - was absent.
+
+The reason was one line in the observer that builds that list: it dropped `Document` controls along with panes and
+groups, because in a browser a Document is the whole page and one entry covering everything is noise. But in an editor
+the Document is the note. Notepad, WordPad and Word all present their text area as a Document, so the Ask view never
+offered it to the model, and the app's own rescue - which reads the same list - could never find it either. That is why
+the rescue had nothing to type into, and it is the fact six runs were missing.
+
+The list keeps Documents now and still leaves out panes, groups and custom containers. The check that found it is the one
+that prints what it was given, which is the sixth time tonight that an instrument naming what it saw was worth more than
+a rule about what it should have seen.
