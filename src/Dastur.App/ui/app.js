@@ -121,67 +121,67 @@ const strings = {
     // nothing checked for said "Nothing on the shelf yet." in a list about the skill.
     // when: shown under the checks heading when the skill has no checks
     noChecks: "No checks on this skill yet.",
-    // when: shown in place of the ask hint when no model is set up, so the window offers teaching instead
+    // when: (inferred) shown in place of the ask hint when no model is set up, so the window offers teaching instead
     teachHint: "Show me a task once and it becomes a skill you can run, hotkey or schedule.",
-    // when: the button that starts a lesson, shown on the shelf
+    // when: (inferred) the button that starts a lesson, shown on the shelf
     teach: "Teach a skill",
-    // when: the same button once at least one skill exists
+    // when: (inferred) the same button once at least one skill exists
     teachAnother: "Teach another skill",
-    // when: shown while a lesson is recording, with the key that stops it
+    // when: (inferred) shown while a lesson is recording, with the key that stops it
     teaching: "Recording. Do the task in the other window, then press {key} to stop.",
-    // when: the word on the button that ends a lesson, and the key the recording sentence names
+    // when: (inferred) the word on the button that ends a lesson, and the key the recording sentence names
     stop: "Stop",
-    // when: the field label shown when a lesson was stopped and the skill needs a name
+    // when: (inferred) the field label shown when a lesson was stopped and the skill needs a name
     nameLabel: "Name this skill",
-    // when: shown beside a name another skill already has
+    // when: (inferred) shown beside a name another skill already has
     taken: "taken",
-    // when: shown on the shelf when the search matches no skill
+    // when: (inferred) shown on the shelf when the search matches no skill
     noMatch: "No skill matches that.",
-    // when: the heading of the activity view
+    // when: (inferred) the heading of the activity view
     activityTitle: "What has run",
-    // when: the line under that heading, saying what the list is
+    // when: (inferred) the line under that heading, saying what the list is
     activityHint: "Every run, newest first, with how long it took and how it ended.",
-    // when: shown in the activity view when nothing has run yet
+    // when: (inferred) shown in the activity view when nothing has run yet
     noRuns: "Nothing has run yet.",
-    // when: the heading of the ask view
+    // when: (inferred) the heading of the ask view
     askTitle: "What do you want done?",
-    // when: the line under that heading when a model is set up
+    // when: (inferred) the line under that heading when a model is set up
     askHint: "Say it in your own words. I will work it out on the screen once and keep what worked as a skill you can run again.",
-    // when: the heading over the model settings
+    // when: (inferred) the heading over the model settings
     modelTitle: "Model",
-    // when: the button that saves the model address and name
+    // when: (inferred) the button that saves the model address and name
     modelSave: "Save",
-    // when: shown after the model settings were saved
+    // when: (inferred) shown after the model settings were saved
     modelSaved: "Saved",
-    // when: shown after the model settings were cleared
+    // when: (inferred) shown after the model settings were cleared
     modelSavedEmpty: "Cleared",
-    // when: the button that asks the model address whether it answers
+    // when: (inferred) the button that asks the model address whether it answers
     modelTest: "Test",
-    // when: shown while that test is waiting for an answer
+    // when: (inferred) shown while that test is waiting for an answer
     modelTesting: "Asking...",
-    // when: shown when the address answered as a model, with how long it took
+    // when: (inferred) shown when the address answered as a model, with how long it took
     modelTestOk: (name, ms) => `${theirs(name)} answered in ${ms} ms, so this address works.`,
-    // when: shown when the test got no answer at all from the address
+    // when: (inferred) shown when the test got no answer at all from the address
     modelNoAnswer: "Nothing answered at that address, so check that the model is running and that the address is right.",
-    // when: shown when the test was pressed while the name field was empty
+    // when: (inferred) shown when the test was pressed while the name field was empty
     modelNoName: "Give the model a name first: the address alone does not say which model to ask.",
-    // when: shown when the address answered with an HTTP status instead of a model's reply
+    // when: (inferred) shown when the address answered with an HTTP status instead of a model's reply
     modelHttp: (status) => `The address answered ${status}, so it is there but it would not answer as a model.`,
-    // when: shown when the address answered with something that does not read as a model's reply
+    // when: (inferred) shown when the address answered with something that does not read as a model's reply
     modelNotAModel: "The address answered, but with nothing that reads as a model's reply.",
-    // when: shown under the model fields, saying where a model comes from
+    // when: (inferred) shown under the model fields, saying where a model comes from
     modelWhere: "Where one comes from: Ollama or LM Studio, on this PC. Start it, then copy the address and the model name it shows.",
-    // when: the model's name, shown in the ask view once it is set
+    // when: (inferred) the model's name, shown in the ask view once it is set
     modelSet: (name) => `Ask will use ${name}`,
-    // when: shown in the ask view when no model is set
+    // when: (inferred) shown in the ask view when no model is set
     modelUnset: "No model yet",
-    // when: shown under the model fields when they are empty
+    // when: (inferred) shown under the model fields when they are empty
     modelHint: "Skills run without a model. Ask needs one: a server that speaks the OpenAI chat shape, on this PC or one you point it at.",
-    // when: the placeholder of the ask box when it is empty
+    // when: (inferred) the placeholder of the ask box when it is empty
     askPlaceholder: "Put the words hello into the note and save it",
     // when: shown when Do it is pressed with an empty box
     askEmpty: "Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right.",
-    // when: shown in the ask view when Do it is pressed and no model is set up
+    // when: (inferred) shown in the ask view when Do it is pressed and no model is set up
     "ask-no-model": "No model is set up yet, so there is nothing to ask. Put an address and a name in the two fields under the box, or teach this one by hand instead.",
     // when: shown after a run lost track of the screen and stopped rather than guess
     "ask-lost": "the run no longer knew where it was on the screen, so it stopped rather than guess.",
@@ -197,11 +197,11 @@ const strings = {
     "ask-needsapproval": "it stopped at a step that changes something, and it is waiting for you to say yes.",
     // The other reason to stop and ask: the control says nothing about itself, so the app cannot tell what pressing it
     // does. An icon-only Delete is exactly this, and pressing it to find out is not a thing to do to someone's files.
-    // when: shown when a run stops at a control that says nothing about itself, so the app cannot tell what pressing it does
+    // when: (inferred) shown when a run stops at a control that says nothing about itself, so the app cannot tell what pressing it does
     "ask-unknowncontrol": "Nothing is written on this button, so I can't tell what pressing it does. Press it?",
     // The third reason to stop and ask: a button or menu command whose effect the app cannot predict. "Tidy up" and
     // "Sync" are honest descriptions, so no list of dangerous words can catch them; the person is watching, so ask.
-    // when: shown when a run stops at a press whose effect the app cannot predict and no name was recorded
+    // when: (inferred) shown when a run stops at a press whose effect the app cannot predict and no name was recorded
     "ask-unpredictedeffect": "I can't tell what pressing this will do. Press it?",
     // The same stop, with the control named. A question is only cheap if the person can tell what it is about: "a
     // control whose effect it cannot predict" is the mechanism, and the name is the thing they can decide about.
@@ -217,248 +217,248 @@ const strings = {
     "promotion-nothing-replayed": "it finished but kept no record of what it did.",
     // when: shown after a run whose result the app could not check
     "promotion-cannot-check": "what the run did could not be checked.",
-    // when: the button that starts an ask
+    // when: (inferred) the button that starts an ask
     askGo: "Do it",
-    // when: shown on that button while the run is being stopped
+    // when: (inferred) shown on that button while the run is being stopped
     stopping: "Stopping...",
-    // when: shown in the ask view while the model works it out on the screen
+    // when: (inferred) shown in the ask view while the model works it out on the screen
     asking: "Working it out on the screen…",
-    // when: shown after an ask worked and the skill was kept, with its name
+    // when: (inferred) shown after an ask worked and the skill was kept, with its name
     keptAs: (name) => `Kept as ${q(theirs(name))}`,
     // when: the verdict in front of every failure in the ask view
     notKept: "It was not kept",
-    // when: the value a field falls back to when the app has nothing to put in it
+    // when: (inferred) the value a field falls back to when the app has nothing to put in it
     empty: "",
-    // when: the words on a step that changes something, in the decision line
+    // when: (inferred) the words on a step that changes something, in the decision line
     changes: "changes something",
-    // when: shown when a repair found the control, with what it found
+    // when: (inferred) shown when a repair found the control, with what it found
     foundIt: (what) => `found ${what}`,
-    // when: the button that lets a person point at the control a step should use
+    // when: (inferred) the button that lets a person point at the control a step should use
     pickFor: "Point at the control",
     // The way through for a control Windows cannot describe: replay it where it was recorded. It re-runs the whole
     // skill, because a run cannot be resumed halfway, and it is offered on the step that stopped rather than as a
     // setting, because that is where a person finds out they need it.
-    // when: the button that runs the step where it was recorded even though the screen changed
+    // when: (inferred) the button that runs the step where it was recorded even though the screen changed
     runByPosition: "Run it by position",
-    // when: shown under those two buttons, saying what each one does
+    // when: (inferred) shown under those two buttons, saying what each one does
     failedStepHelp: "\"Pick for it\" teaches the skill the control you point at. \"Run it by position\" clicks where the skill recorded it even if the screen has changed, so it may touch something else.",
-    // when: shown while the window waits for the person to click the control
+    // when: (inferred) shown while the window waits for the person to click the control
     picking: "Click the control this step should use.",
-    // when: shown after the person clicked, with the control they picked
+    // when: (inferred) shown after the person clicked, with the control they picked
     pickedWhat: (what) => `You picked ${what}.`,
-    // when: the button that accepts the picked control
+    // when: (inferred) the button that accepts the picked control
     pickedUse: "Use this",
-    // when: the button that leaves the step as it was
+    // when: (inferred) the button that leaves the step as it was
     pickedLeave: "Leave it",
-    // when: shown after the step was changed to the picked control
+    // when: (inferred) shown after the step was changed to the picked control
     retargeted: (what) => `Changed: ${what}`,
-    // when: shown in a step's line when the run used the picked control
+    // when: (inferred) shown in a step's line when the run used the picked control
     usedIt: (what) => `used “${what}”`,
-    // when: shown beside a step the healer found again
+    // when: (inferred) shown beside a step the healer found again
     repaired: "repaired by the healer",
-    // when: the button that runs a skill by hand
+    // when: (inferred) the button that runs a skill by hand
     run: "Run",
-    // when: the button that stops a run that is going
+    // when: (inferred) the button that stops a run that is going
     stopRun: "Stop",
-    // when: the menu item that renames a skill
+    // when: (inferred) the menu item that renames a skill
     rename: "Rename",
-    // when: the menu item that deletes a skill
+    // when: (inferred) the menu item that deletes a skill
     delete: "Delete",
-    // when: the question shown before a skill is deleted, naming the hotkey and schedule that go with it
+    // when: (inferred) the question shown before a skill is deleted, naming the hotkey and schedule that go with it
     deleteAsk: (name) => `Delete "${name}"? Its hotkey and its schedule go with it.`,
-    // when: the button that deletes it
+    // when: (inferred) the button that deletes it
     deleteGo: "Delete it",
-    // when: the button that keeps it
+    // when: (inferred) the button that keeps it
     cancel: "Keep it",
-    // when: the words for how a run started, in the activity list
+    // when: (inferred) the words for how a run started, in the activity list
     triggers: { manual: "by hand", app: "from the window", hotkey: "from a key", schedule: "on a schedule" },
-    // when: the label over the hotkey a skill runs on
+    // when: (inferred) the label over the hotkey a skill runs on
     keyLabel: "Key",
-    // when: the label over the number of runs a skill has had
+    // when: (inferred) the label over the number of runs a skill has had
     runsLabel: "Runs",
-    // when: the button that sets a hotkey
+    // when: (inferred) the button that sets a hotkey
     setKey: "Set a key",
-    // when: the prompt while the window waits for the keys to be pressed
+    // when: (inferred) the prompt while the window waits for the keys to be pressed
     pressKeys: "Press the keys",
-    // when: the button that takes the hotkey away
+    // when: (inferred) the button that takes the hotkey away
     removeKey: "Remove",
-    // when: shown where a schedule would be when a skill runs only by hand
+    // when: (inferred) shown where a schedule would be when a skill runs only by hand
     neverOnItsOwn: "Only when you run it",
-    // when: how a schedule reads when it runs once a day, with the time
+    // when: (inferred) how a schedule reads when it runs once a day, with the time
     schedDaily: (at) => `every day at ${num(at)}`,
-    // when: how a schedule reads when it runs every so many minutes
+    // when: (inferred) how a schedule reads when it runs every so many minutes
     schedEvery: (n) => `every ${num(n)} minutes`,
-    // when: how a schedule reads when it runs on named days, with the time
+    // when: (inferred) how a schedule reads when it runs on named days, with the time
     schedWeekly: (days, at) => `every ${days} at ${num(at)}`,
-    // when: two day names joined in a schedule line
+    // when: (inferred) two day names joined in a schedule line
     schedDaysTwo: (a, b) => `${a} and ${b}`,
-    // when: the last name in a list of days, after the separator
+    // when: (inferred) the last name in a list of days, after the separator
     schedAnd: (name) => ` and ${name}`,
-    // when: the day names used in a schedule line
+    // when: (inferred) the day names used in a schedule line
     dayNames: { monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thursday: "Thursday", friday: "Friday", saturday: "Saturday", sunday: "Sunday" },
-    // when: the number of skills, shown beside the shelf heading
+    // when: (inferred) the number of skills, shown beside the shelf heading
     skillCount: (n) => `${num(n)} ${n === 1 ? "skill" : "skills"}`,
-    // when: how long until the next scheduled run, when it is due now
+    // when: (inferred) how long until the next scheduled run, when it is due now
     nextNow: "any moment now",
-    // when: how long until the next scheduled run, in minutes
+    // when: (inferred) how long until the next scheduled run, in minutes
     nextInMinutes: (n) => (n === 1 ? "in a minute" : `in ${num(n)} minutes`),
-    // when: how long until the next scheduled run, in hours
+    // when: (inferred) how long until the next scheduled run, in hours
     nextInHours: (n) => (n === 1 ? "in an hour" : `in ${num(n)} hours`),
-    // when: how long until the next scheduled run, in days
+    // when: (inferred) how long until the next scheduled run, in days
     nextInDays: (n) => (n === 1 ? "in a day" : `in ${num(n)} days`),
-    // when: the choice for a schedule that runs once a day
+    // when: (inferred) the choice for a schedule that runs once a day
     dailyAt: "Every day",
-    // when: the choice for a schedule that runs every so many minutes
+    // when: (inferred) the choice for a schedule that runs every so many minutes
     everyMinutes: "Every so often",
-    // when: the choice for a schedule that runs on certain days
+    // when: (inferred) the choice for a schedule that runs on certain days
     onDays: "On certain days",
-    // when: the short day names used in a narrow schedule line
+    // when: (inferred) the short day names used in a narrow schedule line
     dayShort: (d) => ({ mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" })[d] || d,
-    // when: the unit beside the number of minutes a schedule waits
+    // when: (inferred) the unit beside the number of minutes a schedule waits
     minutes: "minutes",
-    // when: the button that saves a schedule or a name
+    // when: (inferred) the button that saves a schedule or a name
     save: "Save",
-    // when: shown under the ask box while the goal has no quoted words, so the app could not check its own work
+    // when: (inferred) shown under the ask box while the goal has no quoted words, so the app could not check its own work
     askNeedsWords: "Name the words in quotes, and say how you would know it worked.",
-    // when: shown under that line, saying what the app does with the quoted words
+    // when: (inferred) shown under that line, saying what the app does with the quoted words
     askNeedsWordsWhy: "Then the app types those words itself and checks the result, and what worked is kept as a skill you can run again.",
-    // when: shown after a hotkey was set, with the keys
+    // when: (inferred) shown after a hotkey was set, with the keys
     keySet: (c) => `Runs on ${c}`,
-    // when: shown after a hotkey was removed
+    // when: (inferred) shown after a hotkey was removed
     keyCleared: "No key for it now",
-    // when: shown after a schedule was set, with the time
+    // when: (inferred) shown after a schedule was set, with the time
     whenSet: (w) => `Set to run ${w}`,
-    // when: shown after a schedule was removed
+    // when: (inferred) shown after a schedule was removed
     whenCleared: "No longer runs on its own",
-    // when: shown when the keys pressed were not a combination the app can use
+    // when: (inferred) shown when the keys pressed were not a combination the app can use
     needsModifier: "Add Ctrl, Alt or Shift",
-    // when: shown on a skill's card while its run is going
+    // when: (inferred) shown on a skill's card while its run is going
     running: "Running...",
-    // when: shown while a run waits for a control to appear, naming the window it waits in
+    // when: (inferred) shown while a run waits for a control to appear, naming the window it waits in
     waitingFor: (w) => `the window ${w} is on screen, waiting for the control to appear`,
-    // when: shown on the card after a run finished, with the status and how long it took
+    // when: (inferred) shown on the card after a run finished, with the status and how long it took
     ran: (status, ms) => `ran: ${status} in ${ms} ms`,
-    // when: shown on a card for a skill that has not run yet
+    // when: (inferred) shown on a card for a skill that has not run yet
     notRun: "Not run yet",
-    // when: shown on a card for a skill that has not run yet, saying what it will do
+    // when: (inferred) shown on a card for a skill that has not run yet, saying what it will do
     firstRun: (steps, checks) => `When you run it, it will do ${steps === 1 ? "1 step" : steps + " steps"} and then check ${checks === 1 ? "1 check" : checks + " checks"}.`,
-    // when: how long ago a run was, in the history line
+    // when: (inferred) how long ago a run was, in the history line
     justNow: "just now",
-    // when: how long ago a run was, in the history line, in minutes
+    // when: (inferred) how long ago a run was, in the history line, in minutes
     minutesAgo: (n) => `${n} minutes ago`,
-    // when: how long ago a run was, when it was earlier today
+    // when: (inferred) how long ago a run was, when it was earlier today
     today: "today",
-    // when: how long ago a run was, when it was yesterday
+    // when: (inferred) how long ago a run was, when it was yesterday
     yesterday: "yesterday",
     // Watching for a task a person repeats. The switch says what it is for, because "watch what I do" with no reason
     // beside it is a switch nobody turns on.
-    // when: shown beside the watch button when watching is off
+    // when: (inferred) shown beside the watch button when watching is off
     watchOff: "Dastur can notice a task you repeat and offer to keep it as a skill. It watches only if you ask, and only on this PC.",
-    // when: shown beside it when watching is on
+    // when: (inferred) shown beside it when watching is on
     watchOn: "Watching. It keeps a suggestion on this PC and nothing else, and it never runs anything by itself.",
-    // when: the button that starts watching for a repeated task
+    // when: (inferred) the button that starts watching for a repeated task
     watchStart: "Watch for repeats",
-    // when: the button that stops watching
+    // when: (inferred) the button that stops watching
     watchStop: "Stop watching",
-    // when: the heading of the suggestion shown when a task was repeated
+    // when: (inferred) the heading of the suggestion shown when a task was repeated
     offerTitle: "Keep this as a skill?",
-    // when: the line under it, saying how many times it was done and how many steps it would be
+    // when: (inferred) the line under it, saying how many times it was done and how many steps it would be
     offerWhy: (times, steps) => `You did this ${times} times. As a skill it is ${steps === 1 ? "1 step" : steps + " steps"}, and it can check itself.`,
-    // when: shown when the suggestion would update a skill that already exists
+    // when: (inferred) shown when the suggestion would update a skill that already exists
     offerRefine: "This updates a skill you already have.",
-    // when: the button that keeps the suggestion as a skill
+    // when: (inferred) the button that keeps the suggestion as a skill
     offerKeep: "Keep it",
-    // when: the button that dismisses it
+    // when: (inferred) the button that dismisses it
     offerNot: "Not now",
-    // when: shown after the suggestion was kept, with the name
+    // when: (inferred) shown after the suggestion was kept, with the name
     offerKept: (name) => `Kept "${name}". It is on the shelf.`,
-    // when: shown after the suggestion was dismissed
+    // when: (inferred) shown after the suggestion was dismissed
     offerDismissed: "Not kept. It will not ask about this one again.",
-    // when: shown beside the pictures button when pictures are off
+    // when: (inferred) shown beside the pictures button when pictures are off
     evidenceOff: "Dastur can keep a picture of every step, so a run can be looked at afterwards.",
-    // when: shown beside it when a picture is being kept of every step
+    // when: (inferred) shown beside it when a picture is being kept of every step
     evidenceOn: "Keeping a picture of every step. Each run takes a little longer.",
-    // when: the button that starts keeping a picture of every step
+    // when: (inferred) the button that starts keeping a picture of every step
     evidenceStart: "Keep pictures",
-    // when: the button that stops keeping them
+    // when: (inferred) the button that stops keeping them
     evidenceStop: "Stop keeping pictures",
-    // when: the label on a step's picture
+    // when: (inferred) the label on a step's picture
     stepPicture: "Picture",
-    // when: shown where a step's picture would be when there is none
+    // when: (inferred) shown where a step's picture would be when there is none
     stepNoPicture: "There is no picture for this step.",
     // The version is put in by renderUpdate, isolated so a number does not jump sides in an Arabic line.
-    // when: shown in the window when a newer Dastur exists, with its version
+    // when: (inferred) shown in the window when a newer Dastur exists, with its version
     updateSays: (v) => `A newer Dastur is out: ${v}`,
-    // when: the button that opens the download
+    // when: (inferred) the button that opens the download
     updateGet: "Download",
     // Steps and assertions, said in the language the window is in. The engine's own sentences are English and stay
     // that way in the log and the command line; a card a person reads is not a log.
-    // when: the word used for a control inside a step's sentence when the run recorded nothing about it
+    // when: (inferred) the word used for a control inside a step's sentence when the run recorded nothing about it
     it: "it",
-    // when: the words that put a step inside a named program
+    // when: (inferred) the words that put a step inside a named program
     inProgram: (p) => ` in ${p}`,
     // The found line's numbers, with the words between them: the literals stay left-to-right, the sentence does not.
-    // when: the words that show where a control is, with its position and size
+    // when: (inferred) the words that show where a control is, with its position and size
     foundAt: (at, size) => `<span class="ltr num">${esc(at)} ${esc(size)}</span>`,
     // A step that looked for its control and found nothing. It replaces the found line rather than following it.
-    // when: shown as the found thing when nothing on the screen matched the control
+    // when: (inferred) shown as the found thing when nothing on the screen matched the control
     noControlMatched: "no control matched",
     // The five rule names in the decision line under a run. The ids are the engine's, and they are the same words.
     // The rules that can decide a step, in the window's language. A rule the table does not know is said as a rule
     // rather than printed as its id: a raw token on screen is the fault this whole line of work is about.
-    // when: the word for the way a step was decided, in the decision line
+    // when: (inferred) the word for the way a step was decided, in the decision line
     ruleName: (id) => ({ geometry: "geometry", description: "description", window: "window", shape: "shape", model: "model" })[id] || t().ruleOther,
-    // when: the word used when the way a step was decided has no name
+    // when: (inferred) the word used when the way a step was decided has no name
     ruleOther: "a rule",
-    // when: how a step that opens a program reads, in the card and in the run log
+    // when: (inferred) how a step that opens a program reads, in the card and in the run log
     stepOpen: (p) => `open ${p}`,
-    // when: how a step that presses a control reads, in the card and in the run log
+    // when: (inferred) how a step that presses a control reads, in the card and in the run log
     stepPress: (c, w) => `press ${c}${w}`,
-    // when: how a step that puts the cursor in a control reads
+    // when: (inferred) how a step that puts the cursor in a control reads
     stepFocus: (c, w) => `put the cursor in ${c}${w}`,
-    // when: how a step that types into a control reads
+    // when: (inferred) how a step that types into a control reads
     stepType: (c, w) => `type into ${c}${w}`,
-    // when: how a step that clicks a control reads
+    // when: (inferred) how a step that clicks a control reads
     stepClick: (c, w) => `click ${c}${w}`,
-    // when: how a step that presses keys reads
+    // when: (inferred) how a step that presses keys reads
     stepKeys: (k) => `press ${k}`,
-    // when: how a step that waits for a window reads
+    // when: (inferred) how a step that waits for a window reads
     stepWaitWindow: (p) => `wait for ${p} to open`,
-    // when: how a step that waits for a control to appear reads
+    // when: (inferred) how a step that waits for a control to appear reads
     stepWaitElement: (c) => `wait for ${c} to appear`,
-    // when: how a step that waits for a control to go away reads
+    // when: (inferred) how a step that waits for a control to go away reads
     stepWaitGone: (c) => `wait for ${c} to go away`,
-    // when: how a step that waits a fixed moment reads
+    // when: (inferred) how a step that waits a fixed moment reads
     stepWaitMoment: "wait a moment",
-    // when: how a check that a window is on screen reads
+    // when: (inferred) how a check that a window is on screen reads
     assertWindow: (v) => `the window ${v} is on screen`,
-    // when: how a check that a value is in a control reads
+    // when: (inferred) how a check that a value is in a control reads
     assertText: (v, c) => `${v} is in ${c}`,
-    // when: how a check that a control is on screen reads
+    // when: (inferred) how a check that a control is on screen reads
     assertElement: (c) => `${c} is on screen`,
-    // when: how a check that a control reads a value reads
+    // when: (inferred) how a check that a control reads a value reads
     assertValue: (c, v) => `${c} reads ${v}`,
-    // when: how a check that a file exists reads
+    // when: (inferred) how a check that a file exists reads
     assertFile: (v) => `the file ${v} exists`,
-    // when: how a check that a program is running reads
+    // when: (inferred) how a check that a program is running reads
     assertProcess: (p) => `${p} is running`,
     // Why a step went where it went. The policy's own sentences are English and stay in the log; these are the same
     // facts said in the window's language.
-    // when: the line under a step when the control was exactly where the skill put it
+    // when: (inferred) the line under a step when the control was exactly where the skill put it
     whyWhereRecorded: (c, w, s) => `${c} is at ${w} on ${s}, exactly where the skill put it`,
-    // when: the line under a step when the control was found inside its window although the window moved
+    // when: (inferred) the line under a step when the control was found inside its window although the window moved
     whyWindowMoved: (c, w, s) => `${c} is ${w} inside its window, on ${s}: the window moved, the control did not`,
-    // when: the line under a step when the control was found on the screen although the window moved
+    // when: (inferred) the line under a step when the control was found on the screen although the window moved
     whyScreenMoved: (c, s) => `${c} is on ${s} where the skill recorded it, though the window moved`,
-    // when: the line under a step when the control was found by its automation id
+    // when: (inferred) the line under a step when the control was found by its automation id
     whyById: (c) => `${c} was found by its automation id, so it is the same control even on a screen that is not the recorded one`,
-    // when: the line under a step when the control was found by name and type
+    // when: (inferred) the line under a step when the control was found by name and type
     whyByName: (c, s) => `${c} was found by name and type on ${s}`,
-    // when: the line under a step when the window is right and the control has not appeared yet
+    // when: (inferred) the line under a step when the window is right and the control has not appeared yet
     whyWindowRight: (w) => `the window ${w} is on screen, so the window is right and the control is not visible yet`,
-    // when: the line under a step when this screen had been worked out before
+    // when: (inferred) the line under a step when this screen had been worked out before
     whyLearnedBefore: (why, when, who) => `this screen has been worked out before: ${why} (learned ${when} from ${who})`,
-    // when: the line under a step when the window has no words for why it was chosen
+    // when: (inferred) the line under a step when the window has no words for why it was chosen
     whyUnknown: "this step was decided, and the window has no words for why: the log has it",
   },
   ar: {

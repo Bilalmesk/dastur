@@ -11,7 +11,12 @@ line immediately above it (other comment lines may sit between, as long as the `
 line has to say a state, not repeat the sentence: "shown when the goal has no quoted content" is a when, "the goal has
 no quoted content so name the words" is the sentence again wearing a comment's clothes.
 
-What it prints: the number of entries it read, the number with a when-line, and every key without one.
+A line that begins with "(inferred)" is accepted and counted separately. It marks a moment written from the sentence
+and the key rather than read from the place that renders it: a guess made visible, so the next person can spot-check it
+instead of trusting it. A wrong when-line is worse than a missing one, because it reads as knowledge.
+
+What it prints: the number of entries it read, the number with a when-line, how many of those are inferred, and every
+key without one.
 """
 import re
 import sys
@@ -35,6 +40,7 @@ def en_block(text: str) -> list[str]:
 def main() -> int:
     lines = en_block(TABLE.read_text(encoding="utf-8"))
     read = 0
+    inferred = 0
     missing = []
     thin = []
     pending_comment: list[str] = []
@@ -58,6 +64,8 @@ def main() -> int:
         read += 1
         whens = [WHEN.match(c) for c in pending_comment]
         whens = [m.group(1).strip() for m in whens if m]
+        if whens and whens[-1].startswith("(inferred)"):
+            inferred += 1
         if not whens:
             missing.append(key)
         elif len(whens[-1].split()) < 3:
@@ -65,8 +73,8 @@ def main() -> int:
             thin.append((key, whens[-1]))
         pending_comment = []
 
-    print(f"check-string-notes: read {read} sentence(s); {read - len(missing)} carry the moment they are shown, "
-          f"{len(missing)} do not")
+    print(f"check-string-notes: read {read} sentence(s); {read - len(missing)} carry the moment they are shown "
+          f"({inferred} of them marked inferred, read from the sentence rather than the code), {len(missing)} do not")
     for key in missing:
         print(f"  {key}: no // when: line")
     for key, when in thin:
