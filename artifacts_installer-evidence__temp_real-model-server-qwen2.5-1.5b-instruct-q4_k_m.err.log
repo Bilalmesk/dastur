@@ -1,18 +1,36 @@
-0.00.005.677 I srv  llama_server: initializing ...
-0.00.038.364 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
-0.00.039.644 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-0.00.046.411 I srv    load_model: loading model 'D:\a\_temp\model\qwen2.5-1.5b-instruct-q4_k_m.gguf'
-0.00.511.230 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
-0.01.458.850 I cmn          init: llama threadpool init, n_threads = 4
-0.01.661.908 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
-0.01.661.969 I srv    load_model: prompt sharing between slots is disabled: single slot
-0.01.675.939 I srv  server_run_i: model loaded
-0.01.676.172 I srv  server_on_li: listening on http://localhost:18501
-0.08.049.008 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
-0.08.049.091 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
-0.21.569.585 I slot print_timing: id  0 | task 0 | prompt eval time =   11067.17 ms /  1151 tokens (    9.62 ms per token,   104.00 tokens per second)
-0.21.569.610 I slot print_timing: id  0 | task 0 |        eval time =    2453.94 ms /    45 tokens (   55.77 ms per token,    17.93 tokens per second)
-0.21.569.611 I slot print_timing: id  0 | task 0 |       total time =   13521.12 ms /  1196 tokens
-0.21.569.613 I slot print_timing: id  0 | task 0 |    graphs reused =         43
-0.21.569.614 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
-0.21.569.863 I slot      release: id  0 | task 0 | stop processing: n_tokens = 1195, truncated = 0
+0.00.004.284 I srv  llama_server: initializing ...
+0.00.027.746 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.028.922 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.036.445 I srv    load_model: loading model 'D:\a\_temp\model\qwen2.5-1.5b-instruct-q4_k_m.gguf'
+0.00.430.888 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.944.388 I cmn          init: llama threadpool init, n_threads = 4
+0.01.052.756 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+0.01.052.813 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.01.065.694 I srv  server_run_i: model loaded
+0.01.065.837 I srv  server_on_li: listening on http://localhost:18501
+0.07.801.262 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.07.801.345 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.16.486.105 I slot print_timing: id  0 | task 0 | prompt eval time =    6214.32 ms /  1261 tokens (    4.93 ms per token,   202.92 tokens per second)
+0.16.486.123 I slot print_timing: id  0 | task 0 |        eval time =    2470.49 ms /    46 tokens (   54.90 ms per token,    18.21 tokens per second)
+0.16.486.125 I slot print_timing: id  0 | task 0 |       total time =    8684.81 ms /  1307 tokens
+0.16.486.127 I slot print_timing: id  0 | task 0 |    graphs reused =         43
+0.16.486.128 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.16.486.357 I slot      release: id  0 | task 0 | stop processing: n_tokens = 1306, truncated = 0
+0.16.802.837 W srv    operator(): got exception: {"error":{"code":500,"message":"image input is not supported - hint: if this is unexpected, you may need to provide the mmproj","type":"server_error"}}
+0.16.954.203 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 1306, t_last = 16482214
+0.16.967.036 I slot launch_slot_: id  0 | task 47 | processing task, is_child = 0
+0.25.640.420 I slot print_timing: id  0 | task 47 | prompt eval time =    6180.10 ms /  1241 tokens (    4.98 ms per token,   200.81 tokens per second)
+0.25.640.433 I slot print_timing: id  0 | task 47 |        eval time =    2493.32 ms /    46 tokens (   55.41 ms per token,    18.05 tokens per second)
+0.25.640.435 I slot print_timing: id  0 | task 47 |       total time =    8673.42 ms /  1287 tokens
+0.25.640.438 I slot print_timing: id  0 | task 47 |    graphs reused =         87
+0.25.640.439 I slot print_timing: id  0 | task 47 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.25.640.536 I slot      release: id  0 | task 47 | stop processing: n_tokens = 1396, truncated = 0
+0.25.920.058 W srv    operator(): got exception: {"error":{"code":500,"message":"image input is not supported - hint: if this is unexpected, you may need to provide the mmproj","type":"server_error"}}
+0.26.071.334 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 1396, t_last = 25636482
+0.26.085.160 I slot launch_slot_: id  0 | task 94 | processing task, is_child = 0
+0.34.977.636 I slot print_timing: id  0 | task 94 | prompt eval time =    6408.12 ms /  1288 tokens (    4.98 ms per token,   201.00 tokens per second)
+0.34.977.648 I slot print_timing: id  0 | task 94 |        eval time =    2484.40 ms /    46 tokens (   55.21 ms per token,    18.11 tokens per second)
+0.34.977.649 I slot print_timing: id  0 | task 94 |       total time =    8892.52 ms /  1334 tokens
+0.34.977.650 I slot print_timing: id  0 | task 94 |    graphs reused =        131
+0.34.977.652 I slot print_timing: id  0 | task 94 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.34.977.739 I slot      release: id  0 | task 94 | stop processing: n_tokens = 1443, truncated = 0

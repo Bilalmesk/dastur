@@ -1,8 +1,0 @@
-{
-  "endpoint": "http://127.0.0.1:18500/v1",
-  "model": "stub-plan",
-  "isConfigured": true,
-  "language": "",
-  "observe": false,
-  "evidence": false
-}
