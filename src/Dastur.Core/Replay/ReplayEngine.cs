@@ -732,6 +732,7 @@ public sealed class ReplayEngine
         var start = _clock.NowMs;
         var checks = 0;
         var longest = 0L;
+        var delay = options.PollMs;
         while (true)
         {
             var askedAt = _clock.NowMs;
@@ -739,11 +740,26 @@ public sealed class ReplayEngine
             var took = _clock.NowMs - askedAt;
             checks++;
             if (took > longest) longest = took;
-            if (ok) return new WaitResult(true, checks, longest, _clock.NowMs - start);
-            if (_clock.NowMs - start >= timeoutMs) return new WaitResult(false, checks, longest, _clock.NowMs - start);
-            _clock.Sleep(options.PollMs);
+            var elapsed = _clock.NowMs - start;
+            if (ok) return new WaitResult(true, checks, longest, elapsed);
+            if (elapsed >= timeoutMs) return new WaitResult(false, checks, longest, elapsed);
+            _clock.Sleep(delay);
+            delay = NextPoll(delay, elapsed, options.PollMs);
         }
     }
+
+    /// <summary>
+    /// How long to wait before asking again. A window that is coming almost always comes within the first second, so the
+    /// first second is asked about often and the rest rarely: 545 checks in a fifteen-second wait is a second of work
+    /// spent looking at a screen that had not changed, and a person watching a skill run hears the fan rather than
+    /// seeing the window. The window still appears at the same moment - what falls is the cost of noticing.
+    /// </summary>
+    private static int NextPoll(int current, long elapsedMs, int configured) => elapsedMs switch
+    {
+        < 1000 => Math.Max(configured, 25),
+        < 5000 => Math.Max(configured, 100),
+        _ => Math.Max(configured, 250),
+    };
 
     private sealed record WaitResult(bool Ok, int Checks, long LongestCheckMs, long ElapsedMs)
     {

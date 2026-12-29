@@ -62,3 +62,77 @@ public class WaitRecordTests
         Assert.Contains("checks", step.Detail);
     }
 }
+
+/// <summary>
+/// A wait that lasts seconds must not ask the screen thousands of times. A window that is coming almost always comes
+/// within the first second, so the first second is asked about often and the rest rarely: the window still appears at
+/// the same moment, and the cost of noticing it falls by an order of magnitude.
+/// </summary>
+public class WaitBackoffTests
+{
+    [Fact]
+    public void A_six_second_wait_asks_the_screen_far_fewer_times_than_a_fixed_poll_would()
+    {
+        var resolver = new FakeResolver();
+        var clock = new FakeClock();
+        var desktop = new FakeDesktop();
+        var engine = new ReplayEngine(resolver, new FakeInput(), desktop, clock);
+        var skill = new Skill
+        {
+            Name = "wait",
+            Steps =
+            {
+                new Step { Index = 0, Kind = StepKind.Launch, Text = "notepad.exe" },
+                new Step
+                {
+                    Index = 1, Kind = StepKind.Wait, TimeoutMs = 6000,
+                    Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "Untitled - Notepad" },
+                },
+            },
+        };
+
+        var result = engine.Run(skill);
+
+        var step = result.Steps.Last();
+        Assert.False(step.Ok);
+        // A fixed 25 ms poll over six seconds is 240 checks. Forty of those buy a 25 ms first second; after that the
+        // screen is asked every 100 ms and then every 250 ms, so the same six seconds costs under a third as much.
+        var checks = int.Parse(System.Text.RegularExpressions.Regex.Match(step.Detail, @"\((\d+) check").Groups[1].Value);
+        Assert.True(checks < 120, $"a six-second wait asked {checks} times: {step.Detail}");
+        Assert.Contains("did not appear within 6000 ms", step.Detail);
+
+        // And the waits it chose are the shape asked for: often inside the first second, rarely after five.
+        Assert.Contains(25, clock.Sleeps);
+        Assert.Contains(100, clock.Sleeps);
+        Assert.Contains(250, clock.Sleeps);
+        Assert.DoesNotContain(clock.Sleeps, ms => ms is not (25 or 100 or 250));
+    }
+
+    [Fact]
+    public void A_window_that_appears_at_once_is_still_seen_at_once()
+    {
+        var resolver = new FakeResolver();
+        resolver.Windows.Add("Untitled - Notepad");
+        var clock = new FakeClock();
+        var engine = new ReplayEngine(resolver, new FakeInput(), new FakeDesktop(), clock);
+        var skill = new Skill
+        {
+            Name = "wait",
+            Steps =
+            {
+                new Step
+                {
+                    Index = 0, Kind = StepKind.Wait, TimeoutMs = 6000,
+                    Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "Untitled - Notepad" },
+                },
+            },
+        };
+
+        var result = engine.Run(skill);
+
+        var step = Assert.Single(result.Steps);
+        Assert.True(step.Ok, step.Detail);
+        Assert.Contains("appeared after 0 ms (1 check", step.Detail);
+        Assert.Empty(clock.Sleeps);
+    }
+}

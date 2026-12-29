@@ -231,3 +231,18 @@ like the app going quiet: no question, no answer, and a run that appears to hang
 
 That is why the check exists and why it fails rather than warns: a sentence in a table is a promise about what the window
 says, and nothing else verifies the promise. Do not delete it because it "only" checks strings.
+
+## A wait asks the screen often while a window is arriving, and rarely after that
+
+A wait for a window asked 545 times in fifteen seconds. Almost every window that is coming comes within the first
+second, so the other fourteen seconds were a second and a half of work spent looking at a screen that had not changed,
+and a person watching a skill run hears the fan before they see the window.
+
+The poll is therefore not a constant: 25 ms through the first second, 100 ms to five, 250 ms after. The moment the
+window is noticed does not move, because the first second is untouched - what falls is the cost of noticing it. The
+change is measured on the runner the same way everything else is: the same two skills, the same bounds, built from the
+commit the push builds on and from the push itself, with the check count read out of the run's own record and the cost
+read as the CPU the process spent, sampled while it ran because a process's CPU cannot be read once it has exited.
+
+The rule: **a number the app spends is measured against the same run without the change, and the half that must not
+move is measured too.** A poll rate is a cost, not a promise; the promise is that the window is seen when it appears.

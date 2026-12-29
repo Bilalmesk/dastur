@@ -48,6 +48,11 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Two commits, not one: the measurement below runs the app as it was before this push and as it is after it,
+          # and a shallow clone would leave the before half with nothing to build - which is a measurement that
+          # quietly compares a thing with itself.
+          fetch-depth: 2
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -1325,6 +1330,89 @@ jobs:
             # was false and the assertion was my expectation rather than a fact. A measurement that asserts what it
             # expects measures nothing, so the code is recorded and the difference is a finding for the report.
             Say "a window that opened after the bound was recorded as '$($slowRecord.Status)', code '$($slowRecord.ReasonCode)': '$($slowRecord.Reason)'"
+
+            # Before and after, on this machine, in this run. The back-off changes how often the app asks the screen;
+            # the claim it rests on is that a window is noticed at the same moment while the asking costs less. Both
+            # halves are measured the same way: the same two skills with the same bounds, once with the command line
+            # built from the commit this push builds on and once with the one built from this commit. The number of
+            # times the screen was asked and the moment the window was noticed are read out of the run's own record;
+            # the cost is the CPU the process spent, sampled while it ran, because a process's CPU cannot be read once
+            # it has exited and a wall clock would measure the waiting rather than the looking.
+            Say "measuring what asking the screen costs, before this change and after it"
+            $parentSha = (git rev-parse HEAD^ 2>&1 | Out-String).Trim()
+            if ($parentSha -notmatch '^[0-9a-f]{40}$') { throw "the commit this push builds on could not be resolved, so the before half of this measurement has nothing to build: $parentSha" }
+            $beforeDir = Join-Path $env:RUNNER_TEMP "dastur-before"
+            git worktree remove --force $beforeDir 2>&1 | Out-Null
+            git worktree add --detach $beforeDir $parentSha 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "the tree at $parentSha could not be checked out, so the before half of this measurement is missing" }
+            dotnet build src\Dastur.Cli -c Release 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "the command line as it is now did not build, so the after half of this measurement is missing" }
+            dotnet build (Join-Path $beforeDir "src\Dastur.Cli") -c Release 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "the command line as it was at $parentSha did not build, so the before half of this measurement is missing" }
+            $afterDll = Join-Path $PWD "src\Dastur.Cli\bin\Release\net9.0-windows\dastur.dll"
+            $beforeDll = Join-Path $beforeDir "src\Dastur.Cli\bin\Release\net9.0-windows\dastur.dll"
+            foreach ($dll in @($beforeDll, $afterDll)) {
+              if (-not (Test-Path $dll)) { throw "the command line to be measured is not there: $dll" }
+            }
+
+            # One wait, one process, measured from outside: the CPU it spent is sampled every 20 ms while it runs, and
+            # the verdict it reached is read from the history it wrote. Anything the run printed is kept in a file, so
+            # a run that fails to start says so instead of reading as a wait that cost nothing.
+            function Measure-Wait($dll, $skillId, $lib, $label) {
+              $outFile = Join-Path $env:RUNNER_TEMP "measure-$skillId-$label.out"
+              $errFile = Join-Path $env:RUNNER_TEMP "measure-$skillId-$label.err"
+              $cpuMs = 0
+              $p = Start-Process -FilePath "dotnet" -ArgumentList "$dll run $skillId --library $lib --trigger schedule" -PassThru -NoNewWindow -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+              while (-not $p.HasExited) {
+                try { $cpuMs = [int]$p.TotalProcessorTime.TotalMilliseconds } catch { }
+                Start-Sleep -Milliseconds 20
+              }
+              $history = Join-Path $lib "history\$skillId.jsonl"
+              if (-not (Test-Path $history)) {
+                $said = ((Get-Content $outFile -ErrorAction SilentlyContinue) + (Get-Content $errFile -ErrorAction SilentlyContinue)) -join " | "
+                throw "the run of $skillId ($label) wrote no history, so nothing here was measured: $said"
+              }
+              $record = (Get-Content $history | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
+              $asked = [regex]::Match([string]$record.Reason, '\((\d+) checks?')
+              $noticed = [regex]::Match([string]$record.Reason, 'appeared after (\d+) ms')
+              if (-not $asked.Success) { throw "the record of $skillId ($label) does not say how many times the screen was asked, so the cost has no denominator: '$($record.Reason)'" }
+              return [pscustomobject]@{
+                CpuMs = $cpuMs
+                Asked = [int]$asked.Groups[1].Value
+                Noticed = $(if ($noticed.Success) { [int]$noticed.Groups[1].Value } else { -1 })
+                Status = [string]$record.Status
+                Reason = [string]$record.Reason
+              }
+            }
+
+            $measureBefore = Join-Path $env:RUNNER_TEMP "measure-skills-before"
+            $measureAfter = Join-Path $env:RUNNER_TEMP "measure-skills-after"
+            foreach ($dir in @($measureBefore, $measureAfter)) {
+              Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+              New-Item -ItemType Directory -Force -Path $dir | Out-Null
+              Copy-Item (Join-Path $quietLib "quiet-tool.skill.json") $dir
+              Copy-Item (Join-Path $slowLib "slow-tool.skill.json") $dir
+            }
+            # A stub left over from the leg above would already be on screen, and a wait that finds last run's window
+            # measures nothing. Each side starts from nothing.
+            Get-Process quiet-tool, slow-tool -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 500
+            $quietBefore = Measure-Wait $beforeDll "quiet-tool" $measureBefore "before"
+            Get-Process quiet-tool -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            $slowBefore = Measure-Wait $beforeDll "slow-tool" $measureBefore "before"
+            Get-Process slow-tool -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 500
+            $quietAfter = Measure-Wait $afterDll "quiet-tool" $measureAfter "after"
+            Get-Process quiet-tool -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            $slowAfter = Measure-Wait $afterDll "slow-tool" $measureAfter "after"
+            Get-Process slow-tool -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            git worktree remove --force $beforeDir 2>&1 | Out-Null
+
+            # Both halves are printed, never asserted against each other: a comparison that fails when the numbers move
+            # is an assertion about how fast a runner is, and the fact to record is what the two measured.
+            Say "asking the screen, a window that is already there: before $($quietBefore.Noticed) ms and $($quietBefore.Asked) checks, $($quietBefore.CpuMs) ms of CPU; after $($quietAfter.Noticed) ms and $($quietAfter.Asked) checks, $($quietAfter.CpuMs) ms of CPU"
+            Say "asking the screen, a 15000 ms wait: before $($slowBefore.Asked) checks and $($slowBefore.CpuMs) ms of CPU; after $($slowAfter.Asked) checks and $($slowAfter.CpuMs) ms of CPU"
+            Say "the run that noticed a window already there said, before: '$($quietBefore.Reason)'; after: '$($quietAfter.Reason)'"
 
             # The verdicts are a record, not a log line. Each leg's verdict is compared with docs/restore-verdicts.txt, so
             # a behaviour change is an event somebody has to acknowledge rather than a line that drifts in a log nobody
