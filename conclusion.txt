@@ -1,1 +1,1 @@
-failed @ 832e46e (checks/offer-ui)
+passed @ 2e58d14 (checks/offer-ui)
