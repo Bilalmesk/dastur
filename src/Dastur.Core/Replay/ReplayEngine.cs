@@ -274,7 +274,16 @@ public sealed class ReplayEngine
                 return (StepStatus.Ok, "launched");
 
             case StepKind.Wait:
-                return ExecuteWait(step, timeout, options, ctx);
+            {
+                // A wait step names a window, not a program. The program that window belongs to is the one the skill
+                // launched before it, and that is what to ask about when the window does not appear: asking whether a
+                // process called "Untitled - Notepad" exists answers no every time, and that is how the app came to
+                // tell a person their program was not running while it was running.
+                var launched = skill.Steps
+                    .Where(s => s.Index < step.Index && s.Kind == StepKind.Launch && !string.IsNullOrWhiteSpace(s.Text))
+                    .LastOrDefault()?.Text;
+                return ExecuteWait(step, timeout, options, ctx, launched);
+            }
 
             case StepKind.Keys:
             {
@@ -352,7 +361,28 @@ public sealed class ReplayEngine
         }
     }
 
-    private (StepStatus Status, string Detail) ExecuteWait(Step step, int timeout, RunOptions options, Context ctx)
+    /// <summary>
+    /// The program a window title names, if it names one. A wait step gives a window, and a window's title usually
+    /// carries its program - "Untitled - Notepad" ends with it, and "Notepad" is it. Asking whether a process called
+    /// "Untitled - Notepad" exists answers no every time, which is how the app came to tell a person their program was
+    /// not running while it was running. Every word of the title is asked about instead, and the first that names a
+    /// running program is the one the window belongs to.
+    /// </summary>
+    private string? TitleProgram(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return null;
+        var words = title.Split(new[] { ' ', '-', '–', '—', ':', '|', '(', ')', '[', ']', '.', ',' },
+            StringSplitOptions.RemoveEmptyEntries);
+        foreach (var word in words)
+        {
+            if (word.Length < 3) continue;
+            if (_desktop.ProcessRunning(word)) return word;
+        }
+        return null;
+    }
+
+    private (StepStatus Status, string Detail) ExecuteWait(
+        Step step, int timeout, RunOptions options, Context ctx, string? launched = null)
     {
         var wait = step.Wait ?? new WaitFor { Kind = WaitKind.Delay, Value = "0" };
         switch (wait.Kind)
@@ -365,22 +395,42 @@ public sealed class ReplayEngine
                 var shown = WaitUntil(() => _resolver.WindowPresent(wait.Value ?? ""), timeout, options);
                 if (shown.Ok) return (StepStatus.Ok, shown.Describe($"the window \"{wait.Value}\" appeared", ""));
 
-                // A window cannot appear for a program that is not running, and a person whose skill was written
-                // against a program that is closed, renamed or uninstalled needs to be told which of those it is.
-                var program = LaunchTrouble.Program(wait.Value);
-                var running = _desktop.ProcessRunning(wait.Value ?? "");
-                // Two different situations, and the person is told which: the program is open and its window did not
-                // come, or the program is not running at all. The second is the one where the fix is to open it.
+                // Three situations, and they are not the same sentence. The program the skill launched is running and
+                // has not drawn its window - it may still be starting, or it may have hung. The program it launched
+                // started and has gone, so no window is coming. Or the skill never launched anything and this wait is
+                // for an app the person opens, in which case the app knows nothing about the program and says only
+                // what it knows: the window is not there.
+                var launchedRunning = launched is not null && _desktop.ProcessRunning(launched);
+                var titleProgram = TitleProgram(wait.Value);
+                var running = launchedRunning || titleProgram is not null;
+                var program = launched is not null ? LaunchTrouble.Program(launched) : (titleProgram ?? LaunchTrouble.Program(wait.Value));
+
+                if (!running)
+                {
+                    // Nothing on this machine is running under any name the window's title carries, so the program is
+                    // not running and opening it is what a person can do. The name is the one the title gave, because
+                    // that is the only name the app has here.
+                    ctx.Failure = new FailureReason
+                    {
+                        Code = "program-not-running",
+                        Window = wait.Value ?? "",
+                        Program = program,
+                    };
+                    return (StepStatus.Failed,
+                        $"{program} is not running, so its window never appeared - open it, or check that the skill names the program you use");
+                }
+
                 ctx.Failure = new FailureReason
                 {
-                    Code = running ? "window-not-present" : "program-not-running",
+                    Code = "window-not-present",
                     Window = wait.Value ?? "",
-                    Program = program,
-                    WaitMs = running ? timeout : null,
+                    // Only filled when the program is known to be running: the sentence that says "X is running, but"
+                    // must not be built from a name nobody confirmed.
+                    Program = running ? program : "",
+                    WaitMs = timeout,
                 };
-                return (StepStatus.Failed, running
-                    ? shown.Describe("", $"the window \"{wait.Value}\" did not appear within {timeout} ms")
-                    : $"{program} is not running, so its window never appeared - open it, or check that the skill names the program you use");
+                return (StepStatus.Failed,
+                    shown.Describe("", $"\"{wait.Value}\" did not appear within {timeout} ms, and {program} is running"));
             }
             case WaitKind.ElementPresent:
             {

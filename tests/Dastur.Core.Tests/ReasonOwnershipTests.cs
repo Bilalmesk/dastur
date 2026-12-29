@@ -17,10 +17,14 @@ public class ReasonOwnershipTests
         Name = "two steps",
         Steps =
         {
+            // The program the skill launches, so the wait below has a program to ask about: a wait names a window, and
+            // the app asks whether the program it launched is running - not whether a process called "a-window-that-
+            // never-comes" exists, which was the false sentence.
+            new Step { Index = 0, Kind = StepKind.Launch, Text = "notepad.exe", WindowTitle = "notepad", TimeoutMs = 1000 },
             // Fails to be found, and is then run at the position it was recorded at, which is a success.
             new Step
             {
-                Index = 0, Kind = StepKind.Click, WindowTitle = "notepad", TimeoutMs = 1000,
+                Index = 1, Kind = StepKind.Click, WindowTitle = "notepad", TimeoutMs = 1000,
                 Target = new ElementTarget
                 {
                     Name = "Save",
@@ -30,7 +34,7 @@ public class ReasonOwnershipTests
             // Then a window that never comes: a different failure, and the one the run has to report.
             new Step
             {
-                Index = 1, Kind = StepKind.Wait, TimeoutMs = 2000,
+                Index = 2, Kind = StepKind.Wait, TimeoutMs = 2000,
                 Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "a-window-that-never-comes" },
             },
         },
@@ -41,8 +45,8 @@ public class ReasonOwnershipTests
     public void A_reason_does_not_survive_the_step_that_made_it()
     {
         var desktop = new FakeDesktop();
-        // The program whose window never comes is running, so this is the window failure and not the program one.
-        desktop.Processes.Add("a-window-that-never-comes");
+        // The skill launches notepad and the fake starts it, so the program is running and this is the window failure
+        // and not the program one.
         var resolver = new FakeResolver();
         // The first step's window is on screen and its control is not found, so the policy says to look again and the
         // step is run at its recorded position: a success, which is what makes this a test of what is left behind.
@@ -101,14 +105,13 @@ public class ReasonOwnershipTests
     public void The_step_that_failed_says_which_window_it_waited_for()
     {
         var desktop = new FakeDesktop();
-        desktop.Processes.Add("a-window-that-never-comes");
         var resolver = new FakeResolver();
         resolver.Windows.Add("notepad");
         var engine = new ReplayEngine(resolver, new FakeInput(), desktop, new FakeClock());
 
         var result = engine.Run(TwoSteps(), new Dictionary<string, string>(), new RunOptions { AllowCoordinateFallback = true });
 
-        Assert.Equal(1, result.FailedStep);
+        Assert.Equal(2, result.FailedStep);
         Assert.Equal(2000, result.ReasonInfo?.WaitMs);
     }
 }

@@ -4761,3 +4761,33 @@ full volume, and the error the app receives may not be the same one a person's f
 proved would be the sentence for the VHD's failure. If it is attempted, the thing to compare is the error code the app
 receives, not the fact that the write failed. Until then this file says which sentences a person has seen and which a
 test asserts, and that one is a test.
+
+### The restore, measured
+
+Six conditions break a window manager. Three of them are measured on the runner now, and the measurement changed what
+the first fix was.
+
+**A press that lands and nothing happens is recorded as `verified`.** A stub window with one button that writes a marker
+and changes nothing else, a skill that presses it, and the only check a compiled click-only skill ever gets - that the
+window is still open, which it is, because nothing changed. The run said `VERIFIED in 531 ms`. The same press with a
+check that could fail - a file the button never writes - was recorded as `failed`. So the verdict is entirely the
+assertion's, and a skill with no check that could have failed cannot disagree with itself. That is the definition of
+success doing exactly what it says, and it is the fault behind every cell of the matrix that can report success while
+doing nothing.
+
+**A window wait told a person their program was not running while it was running.** A program that opens its window
+after the 15 s bound was recorded as `failed` with code `program-not-running` and the sentence "Slow tool is not running,
+so its window never appeared". The program was running - it was sleeping before it drew its window. `ExecuteWait` asked
+`ProcessRunning(wait.Value)`, where the value is the *window title*, so it looked for a process called "Slow tool" and
+found none. A false sentence, said confidently, of exactly the class the sentence sweep was about, found by measuring
+instead of reading.
+
+Fixed: a wait now asks about the program the skill launched, and where the skill launched nothing, about any word of the
+window's title that names a running process. When the program is running the sentence says so - "«Slow tool» did not
+appear within 15000 ms, and slow-tool is running. It may still be starting: wait a little longer, or check whether it has
+hung" - and when nothing is running it keeps the sentence that was already true.
+
+**The verdicts are a record, not a log line.** `docs/restore-verdicts.txt` holds one line per leg, and the installer run
+compares each measured verdict against it: a verdict that moves without the file moving fails the run and names both. So
+the fix landing is an event somebody acknowledges, and the recorded line becomes the regression guard for that condition
+afterwards. A line is only written from a run whose preconditions passed and whose failure was not the runner's.

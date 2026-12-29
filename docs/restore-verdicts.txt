@@ -8,10 +8,12 @@
 # arrived, the history exists, the stub was built. A verdict written from a broken harness becomes the truth, and the
 # next honest run is the one that looks wrong.
 #
-# Measured 2026-12-29 in run 6c49290, three legs:
+# Measured 2026-12-29 in run 6c49290, three legs. The slow-tool line moved the same day: the run measured
+# `program-not-running`, the sentence that said a running program was not running, and it now says
+# `window-not-present` because the wait asks about the program the skill launched instead of the window's title:
 #   quiet-tool   a press lands and nothing happens, and the skill's only check is that the window is open.
 #   strict-tool  the same press, with a check that could fail (a file the button never writes).
 #   slow-tool    a program that opens its window after the wait's 15 s bound.
 quiet-tool|verified
 strict-tool|failed (assertion-file)
-slow-tool|failed (program-not-running)
+slow-tool|failed (window-not-present)
