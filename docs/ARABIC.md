@@ -22,6 +22,8 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **"assertion-window"** — (a) => `بحثت المهارة عن نافذة باسم ${theirs(a.wanted)} فلم تكن مفتوحة، والنوافذ على الشاشة ${theirList(a.sawList) || theirs(a.saw || t().nothingThere)}`  ·  (a) => `the skill looked for a window named ${theirs(a.wanted)}, and it is not open; the windows on the screen are ${theirList(a.sawList) || theirs(a.saw || t().nothingThere)}`
 - **"assertion-process"** — (a) => `تحقّقت المهارة من أن ${theirs(a.wanted)} يعمل، فوجدته لا يعمل`  ·  (a) => `the skill checked whether ${theirs(a.wanted)} is running, and it is not`
 - **"assertion-file"** — (a) => `تحقّقت المهارة من وجود ${theirs(a.wanted)}، فلم تجده`  ·  (a) => `the skill checked whether ${theirs(a.wanted)} is there, and it is not`
+- **"no-check"** — (a) => `كل خطوة نُفّذت، ولا شيء هنا يتحقق مما فعله ${theirs(a.control || t().thatControl)}، فهذه الجولة لا تدّعي أنها نجحت`  ·  (a) => `every step ran, and nothing here checks what ${theirs(a.control || t().thatControl)} did, so this run does not claim it worked`
+- **"assertion-gone"** — (a) => `توقّعت المهارة أن ${at(a)} لم يبقَ على الشاشة، فوجدته ما زال عليها`  ·  (a) => `the skill expected ${at(a)} to be gone, and it is still on the screen`
 - **modelTestOk** — (name, ms) => `${theirs(name)} أجاب في ${num(ms)} مللي ثانية، فالعنوان يعمل.`  ·  (name, ms) => `${theirs(name)} answered in ${ms} ms, so this address works.`
 - **modelHttp** — (status) => `أجاب العنوان برمز ${num(status)}، فهو موجود لكنه لا يجيب كما يجيب النموذج.`  ·  (status) => `The address answered ${status}, so it is there but it would not answer as a model.`
 - **modelSet** — (name) => `سيستخدم ${theirs(name)}`  ·  (name) => `Ask will use ${name}`
@@ -68,6 +70,7 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **assertValue** — (c, v) => `${c} يعرض ${v}`  ·  (c, v) => `${c} reads ${v}`
 - **assertFile** — (v) => `الملف ${v} موجود`  ·  (v) => `the file ${v} exists`
 - **assertProcess** — (p) => `${p} قيد التشغيل`  ·  (p) => `${p} is running`
+- **assertGone** — (c) => `${c} لم يبقَ على الشاشة`  ·  (c) => `${c} is gone`
 - **whyWhereRecorded** — (c, w, s) => `${c} عند ${w} على ${s}، تماماً حيث وضعتها المهارة`  ·  (c, w, s) => `${c} is at ${w} on ${s}, exactly where the skill put it`
 - **whyWindowMoved** — (c, w, s) => `${c} عند ${w} داخل نافذتها، على ${s}: تحرّكت النافذة ولم يتحرّك العنصر`  ·  (c, w, s) => `${c} is ${w} inside its window, on ${s}: the window moved, the control did not`
 - **whyScreenMoved** — (c, s) => `${c} على ${s} حيث سجّلتها المهارة، وإن كانت النافذة قد تحرّكت`  ·  (c, s) => `${c} is on ${s} where the skill recorded it, though the window moved`
@@ -178,6 +181,7 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **healed** — تم التحقق بعد إصلاح  ·  Verified, healed
 - **paused** — متوقفة بانتظارك  ·  Paused for you
 - **failed** — فشل  ·  Failed
+- **unverified** — تم التشغيل، بلا تحقق  ·  Ran, nothing checked
 - **never** — لم تُشغَّل بعد  ·  Not run yet
 - **historyTitle** — آخر التشغيلات  ·  Last runs
 - **learnedTitle** — ما عُرف على هذه الشاشة  ·  Learned on this screen
