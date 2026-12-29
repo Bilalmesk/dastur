@@ -1632,12 +1632,19 @@ public sealed class MainForm : Form
                         }
                         Post(new { type = "check-answer", id, answer = "added", said = candidate?.Describe() ?? "" });
                     }
-                    else
+                    else if (string.Equals(answer, "not-now", StringComparison.OrdinalIgnoreCase))
                     {
                         skill.DeclinedChecks.RemoveAll(d => d.Describes == describes);
                         skill.DeclinedChecks.Add(new DeclinedCheck { Describes = describes, DeclinedAt = DateTimeOffset.Now });
                         _library.Save(skill);
                         Post(new { type = "check-answer", id, answer = "declined" });
+                    }
+                    else
+                    {
+                        // Every answer that was not "add" used to be recorded as a decline, so a button renamed on the
+                        // page would have written a decision the person never made. An answer the app does not know is
+                        // said out loud instead of being turned into one.
+                        Post(new { type = "check-answer", id, answer = "failed", said = "unknown answer: " + answer });
                     }
                 }
                 catch (Exception ex)
@@ -5100,7 +5107,57 @@ public sealed class MainForm : Form
                 report["offerHasBothAnswers"] = offer.TryGetProperty("hasAdd", out var ha) && ha.GetBoolean() &&
                                                 offer.TryGetProperty("hasLater", out var hl) && hl.GetBoolean();
                 report["assertionsBeforeOffer"] = taught.Assertions.Count;
-                if (report["offerShown"] is true)
+                var declineOffer = Environment.GetCommandLineArgs().Contains("--selfdecline");
+                if (report["offerShown"] is true && declineOffer)
+                {
+                    // The other answer. The rule lives in Core and has its own test; this is the seam the test cannot
+                    // see - whether pressing "Not now" ever writes the decline in the first place.
+                    await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('offerLater').click()");
+                    var waitedDecline = 0;
+                    while (waitedDecline < 10_000 && _library.Load(taught.Id).DeclinedChecks.Count == 0)
+                    {
+                        await Task.Delay(250);
+                        waitedDecline += 250;
+                    }
+                    var declined = _library.Load(taught.Id);
+                    report["declineOnFile"] = declined.DeclinedChecks.Count;
+                    report["declinedDescribes"] = declined.DeclinedChecks.FirstOrDefault()?.Describes ?? "";
+                    report["assertionsAfterDecline"] = declined.Assertions.Count;
+
+                    // Declining a check while it holds must buy silence: the person has already said no, and the offer
+                    // coming back on the next recording would make the answer worth nothing.
+                    using (var quiet = new UiaResolver())
+                    {
+                        var holding = Dastur.Core.Replay.CheckOffers.For(
+                            declined, new Dictionary<string, string>(), quiet, new Dastur.Windows.WinDesktop());
+                        report["offersWhileHolding"] = holding.Count;
+                    }
+
+                    // And the one thing that brings it back: a run that shows the check would have failed. A declined
+                    // check has no stored value to edit, so the condition is broken where it lives - on the screen the
+                    // check reads - and then put back the way the run left it.
+                    var bodyField = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
+                    using (var breaker = new UiaResolver())
+                    {
+                        var found = ElementMatcher.Choose(bodyField, breaker.Find(bodyField)).Element;
+                        report["brokeTheField"] = found is not null &&
+                            breaker.SetValue(found, "a line the check does not expect", out _);
+                    }
+                    using (var afterBreak = new UiaResolver())
+                    {
+                        var back = Dastur.Core.Replay.CheckOffers.For(
+                            _library.Load(taught.Id), new Dictionary<string, string>(), afterBreak, new Dastur.Windows.WinDesktop());
+                        report["offersWhenBroken"] = back.Count;
+                        report["offerBackSays"] = back.FirstOrDefault()?.Assertion.Describe() ?? "";
+                        report["offerBackWouldFail"] = back.FirstOrDefault()?.WouldFail ?? false;
+                    }
+                    using (var restorer = new UiaResolver())
+                    {
+                        var found = ElementMatcher.Choose(bodyField, restorer.Find(bodyField)).Element;
+                        if (found is not null) restorer.SetValue(found, typedInTheBar, out _);
+                    }
+                }
+                else if (report["offerShown"] is true)
                 {
                     await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('offerAdd').click()");
                     var waited2 = 0;

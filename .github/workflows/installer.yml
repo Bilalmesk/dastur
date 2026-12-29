@@ -2542,6 +2542,40 @@ jobs:
               throw "with the accepted check's condition broken on disk the skill still replayed as 'verified', so the check is attached to the panel rather than to the thing: '$($teachJson.acceptedCheck)'"
             }
             Say "with the same check's condition broken on disk it replays as '$($teachJson.replayBrokenStatus)', so the check is attached to the thing"
+            # The other answer, and the seam a unit test cannot see: pressing "Not now" has to reach the skill file, the
+            # decline has to buy silence while the check still holds, and the offer has to come back the moment a run
+            # shows the check would have failed. A rule proved in Core with the button unwired is a rule nobody meets.
+            $decline = Join-Path $env:RUNNER_TEMP "selftest-decline"
+            Remove-Item "$decline.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfteach", $decline, "--selfdecline" | Out-Null
+            $deadline = (Get-Date).AddSeconds(260)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$decline.json")) { Start-Sleep -Seconds 3 }
+            if (-not (Test-Path "$decline.json")) { throw "the app never wrote its decline report" }
+            $declineSaid = Get-Content "$decline.json" -Raw
+            Say "declining the offer said: $declineSaid"
+            $declineJson = $declineSaid | ConvertFrom-Json
+            if (-not $declineJson.ok) { throw "the decline check failed: $($declineJson.error)" }
+            if (-not $declineJson.offerShown) { throw "no offer was shown, so there was nothing to decline: $declineSaid" }
+            if (-not $declineJson.offerHasBothAnswers) { throw "the offer had no 'Not now' to press: '$($declineJson.offerSaid)'" }
+            if ([int]$declineJson.declineOnFile -lt 1) {
+              throw "pressing 'Not now' left the skill with no decline on file ($($declineJson.declineOnFile)), so the button and the rule are not connected"
+            }
+            Say "pressing 'Not now' wrote the decline into the skill: '$($declineJson.declinedDescribes)'"
+            if ([int]$declineJson.assertionsAfterDecline -ne [int]$declineJson.assertionsBeforeOffer) {
+              throw "declining a check changed the skill's checks from $($declineJson.assertionsBeforeOffer) to $($declineJson.assertionsAfterDecline)"
+            }
+            if ([int]$declineJson.offersWhileHolding -ne 0) {
+              throw "a declined check that still holds was offered again ($($declineJson.offersWhileHolding) offer(s)), so declining buys nothing"
+            }
+            Say "while the declined check still holds there is nothing on offer, so the answer was honoured rather than the offer broken"
+            if (-not $declineJson.brokeTheField) { throw "the check's condition could not be broken on the screen, so the second half of this leg proved nothing: $declineSaid" }
+            if ([int]$declineJson.offersWhenBroken -lt 1) {
+              throw "with the declined check's condition broken there was still no offer, so a decline now outlives the reason a person would want the check"
+            }
+            if (-not $declineJson.offerBackWouldFail) {
+              throw "the offer came back for a check that would not have failed, which is the weakest reason to ask: '$($declineJson.offerBackSays)'"
+            }
+            Say "with the condition broken the offer comes back saying '$($declineJson.offerBackSays)', because it would have failed"
             # The bound is a ceiling and the baseline is what the wait took on the run that established it: more than
             # five times that is a regression worth saying out loud. A warning keyed to half a fifteen-second ceiling
             # could never fire, and a warning that cannot fire is decoration.
