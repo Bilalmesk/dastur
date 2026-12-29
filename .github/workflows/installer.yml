@@ -1215,6 +1215,107 @@ jobs:
             }
             Say "the library has been saved many times and has no temporary file left in it"
 
+            # Two measurements of the restore itself, not fixes. The first asks what the app says when a press lands
+            # and nothing happens: the button writes a marker so the press is proved to have arrived, and the skill's
+            # only check is that the window is still open - which it is, because the press changed nothing. The second
+            # asks what happens when the app takes longer to open its window than the bound allows.
+            #
+            # Neither asserts the verdict. A characterisation test that asserts "this is broken" goes red the day
+            # somebody fixes it, and a red that means "the fix landed" teaches people to ignore red. The verdict is
+            # printed instead, and the assertions are about the things that must be true for the measurement to mean
+            # anything: that the press arrived, and that a record was written.
+            Say "measuring what a run says when a press lands and nothing happens"
+            $quietLib = Join-Path $env:RUNNER_TEMP "quiet-skills"
+            Remove-Item $quietLib -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path $quietLib | Out-Null
+            $quietMark = Join-Path $env:RUNNER_TEMP "quiet-pressed.txt"
+            $quietNever = Join-Path $env:RUNNER_TEMP "quiet-never-written.txt"
+            Remove-Item $quietMark, $quietNever -ErrorAction SilentlyContinue
+            $quietScript = Join-Path $env:RUNNER_TEMP "quiet-window.ps1"
+            $quietSource = @(
+              'Add-Type -AssemblyName System.Windows.Forms',
+              '$form = New-Object System.Windows.Forms.Form',
+              '$form.Text = "Quiet tool"',
+              '$form.Width = 340',
+              '$form.Height = 170',
+              '$button = New-Object System.Windows.Forms.Button',
+              '$button.Text = "Go"',
+              '$button.Name = "Go"',
+              '$button.Left = 40',
+              '$button.Top = 40',
+              '$button.Width = 220',
+              ('$button.Add_Click({ Set-Content -Path "' + $quietMark + '" -Value "pressed" })'),
+              '$form.Controls.Add($button)',
+              '[System.Windows.Forms.Application]::Run($form)'
+            ) -join "`n"
+            Set-Content -Path $quietScript -Encoding utf8 -Value $quietSource
+            $quietSteps = @(
+              @{ index = 0; kind = "launch"; text = ('pwsh -Sta -NoProfile -ExecutionPolicy Bypass -File "' + $quietScript + '"'); timeoutMs = 20000 },
+              @{ index = 1; kind = "wait"; wait = @{ kind = "windowPresent"; value = "Quiet tool" }; windowTitle = "Quiet tool"; timeoutMs = 15000 },
+              @{ index = 2; kind = "invoke"; target = @{ process = "pwsh"; controlType = "Button"; name = "Go" }; windowTitle = "Quiet tool"; timeoutMs = 5000 }
+            )
+            $quietRecorded = @{ machine = "the runner"; windows = "Windows"; dpiScale = 1 }
+            $quietSkill = @{ schemaVersion = "1"; id = "quiet-tool"; name = "press a button that does nothing"; recordedAt = (Get-Date).ToString("o"); recordedOn = $quietRecorded; steps = $quietSteps; assertions = @(@{ kind = "windowPresent"; value = "Quiet tool" }) }
+            Set-Content -Path (Join-Path $quietLib "quiet-tool.skill.json") -Value ($quietSkill | ConvertTo-Json -Depth 12) -Encoding utf8
+            $quietOut = & $cli run quiet-tool --library $quietLib --trigger schedule 2>&1
+            Say "the run said: $($quietOut -join ' | ')"
+            $quietHistory = Join-Path $quietLib "history\quiet-tool.jsonl"
+            if (-not (Test-Path $quietHistory)) { throw "the run of a skill whose button does nothing wrote no history, so nothing here was measured: $($quietOut -join ' | ')" }
+            if (-not (Test-Path $quietMark)) { throw "the button was never pressed, so nothing here was measured: no marker at $quietMark" }
+            $quietRecord = (Get-Content $quietHistory | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
+            Say "a press that landed and changed nothing was recorded as '$($quietRecord.Status)', with the reason '$($quietRecord.Reason)'"
+
+            # The same press with a check that could fail: the file the button does not write. If the verdict moves,
+            # the verdict is the assertion's and not the press's - which is the whole point of the measurement.
+            $strictSkill = @{ schemaVersion = "1"; id = "strict-tool"; name = "press it and check a file that never appears"; recordedAt = (Get-Date).ToString("o"); recordedOn = $quietRecorded; steps = $quietSteps; assertions = @(@{ kind = "fileExists"; value = $quietNever }) }
+            Set-Content -Path (Join-Path $quietLib "strict-tool.skill.json") -Value ($strictSkill | ConvertTo-Json -Depth 12) -Encoding utf8
+            $strictOut = & $cli run strict-tool --library $quietLib --trigger schedule 2>&1
+            Say "the run with a check that could fail said: $($strictOut -join ' | ')"
+            $strictHistory = Join-Path $quietLib "history\strict-tool.jsonl"
+            if (-not (Test-Path $strictHistory)) { throw "the run with a check that could fail wrote no history: $($strictOut -join ' | ')" }
+            $strictRecord = (Get-Content $strictHistory | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
+            if ($strictRecord.Status -eq "verified") {
+              throw "a skill whose check could not be true was recorded as verified, so the verdict is not the check's: '$($strictRecord.Reason)'"
+            }
+            Say "the same press with a check that could fail was recorded as '$($strictRecord.Status)': '$($strictRecord.Reason)'"
+
+            # And an app that takes longer to open its window than the bound allows.
+            Say "measuring what a run says when the window opens after the bound"
+            $slowScript = Join-Path $env:RUNNER_TEMP "slow-window.ps1"
+            $slowSource = @(
+              'Start-Sleep -Seconds 20',
+              'Add-Type -AssemblyName System.Windows.Forms',
+              '$form = New-Object System.Windows.Forms.Form',
+              '$form.Text = "Slow tool"',
+              '$form.Width = 300',
+              '$form.Height = 150',
+              '[System.Windows.Forms.Application]::Run($form)'
+            ) -join "`n"
+            Set-Content -Path $slowScript -Encoding utf8 -Value $slowSource
+            $slowLib = Join-Path $env:RUNNER_TEMP "slow-skills"
+            Remove-Item $slowLib -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path $slowLib | Out-Null
+            $slowSkill = @{ schemaVersion = "1"; id = "slow-tool"; name = "wait for a window that is late"; recordedAt = (Get-Date).ToString("o"); recordedOn = $quietRecorded; steps = @(
+                @{ index = 0; kind = "launch"; text = ('pwsh -Sta -NoProfile -ExecutionPolicy Bypass -File "' + $slowScript + '"'); timeoutMs = 20000 },
+                @{ index = 1; kind = "wait"; wait = @{ kind = "windowPresent"; value = "Slow tool" }; windowTitle = "Slow tool"; timeoutMs = 15000 }
+              ); assertions = @(@{ kind = "windowPresent"; value = "Slow tool" }) }
+            Set-Content -Path (Join-Path $slowLib "slow-tool.skill.json") -Value ($slowSkill | ConvertTo-Json -Depth 12) -Encoding utf8
+            $slowOut = & $cli run slow-tool --library $slowLib --trigger schedule 2>&1
+            Say "the run waiting for a late window said: $($slowOut -join ' | ')"
+            $slowHistory = Join-Path $slowLib "history\slow-tool.jsonl"
+            if (-not (Test-Path $slowHistory)) { throw "the run waiting for a late window wrote no history: $($slowOut -join ' | ')" }
+            $slowRecord = (Get-Content $slowHistory | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
+            if ($slowRecord.Status -eq "verified") {
+              throw "a window that never appeared within the bound was recorded as verified: '$($slowRecord.Reason)'"
+            }
+            if ($slowRecord.ReasonCode -ne "window-not-present") {
+              throw "the failure for a late window did not name the wait as the reason: code '$($slowRecord.ReasonCode)', reason '$($slowRecord.Reason)'"
+            }
+            Say "a window that opened after the bound was recorded as '$($slowRecord.Status)': '$($slowRecord.Reason)'"
+            foreach ($stub in @("Quiet tool", "Slow tool")) {
+              Get-Process pwsh -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq $stub } | ForEach-Object { try { $_.Kill() } catch { } }
+            }
+
             # The same chip in the Arabic window. The tail that says when it next runs used to be the app's English in this
             # machine's date format, sitting inside an Arabic line; it is now the window's own sentence from the instant
             # Windows reports, and no leg had read it on a screen - the table and the strings sweep only prove the sentence
