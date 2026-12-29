@@ -1,0 +1,1 @@
+passed: check-published: ci-installer-evidence holds runs/262d9d005df87fd92c2027886bb4caa490349498/run.json for 262d9d005df87fd92c2027886bb4caa490349498; the root says the newest run ended as 'failed @ 262d9d0 (checks/blink-sweep)'
