@@ -4719,6 +4719,12 @@ skill's file open and asks the window to rename it now reads the reason the app 
 and the installed Arabic window said: "لم يُحفظ ذلك: برنامج آخر يفتح ذلك الملف الآن." - the in-use sentence, for an in-use
 failure. Seven tests hold the mapping, including that an IO failure with a reason nobody recognises claims nothing.
 
+Three of the four were read on a screen, in two runs, and the third is the one a person meets by pointing Dastur at a
+folder under Program Files or a drive mounted read-only: the check takes write permission off the library folder with a
+deny rule for the account the app runs as, asks for the rename, and the installed Arabic window said "لم يُحفظ ذلك: رفض
+ويندوز الإذن بالكتابة في مجلد المهارة." The rule comes off again before the shelf is cleaned up, so a failure cannot
+leave a folder nobody can write to.
+
 Both of those were read on a screen, in one run: the in-use sentence above, and the one for a failure Windows gives a
 reason for that the app does not pass on. That case is produced honestly rather than approximated - the check deletes the
 library folder under the window, which is what a pulled drive or a moved folder looks like, and the rename then meets
@@ -4744,7 +4750,14 @@ quote. The leg fails if the Arabic body carries English, which is the assertion 
 `(inferred)` because the moment was written from the sentence rather than read from the site that renders it. A wrong
 when-line is worse than a missing one - it reads as knowledge - so the guesses are visible and counted separately.
 
-Nothing in this file is unproven now. Every sentence a run can put in front of a person has been read back from the
-installed app on the Windows runner, in the run named beside it. Two are proved by a unit test alone and say so where
-they are described: the permission and disk-full sentences for a save, because the runner cannot refuse a write that way
-honestly, and that is stated rather than implied.
+Nothing in this file is unproven now, and one sentence is asserted rather than seen. Every sentence a run can put in
+front of a person has been read back from the installed app on the Windows runner, in the run named beside it, except
+the disk-full sentence for a save: `SaveFailure.Code` maps a full disk from Windows' own error, seven tests hold the
+mapping, and no run has shown the sentence on a screen.
+
+That one is not closed from here, and the reason is worth writing down rather than leaving as "not done". A fixed-size
+virtual disk mounted on the runner would produce *a* full-disk failure, but through the storage stack rather than a real
+full volume, and the error the app receives may not be the same one a person's full disk produces - so the sentence
+proved would be the sentence for the VHD's failure. If it is attempted, the thing to compare is the error code the app
+receives, not the fact that the write failed. Until then this file says which sentences a person has seen and which a
+test asserts, and that one is a test.
