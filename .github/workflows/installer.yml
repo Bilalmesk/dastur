@@ -1460,32 +1460,33 @@ jobs:
             # rather than merely better - and every answer is printed, because a miss that says how it looked is a fact
             # and a miss that says the window never existed is the fault this leg exists to catch.
             Say "measuring a window that comes and goes between two looks"
-            $blinkSrc = @(
-              'using System;',
-              'using System.Threading;',
-              'using System.Windows.Forms;',
-              'public class BlinkTool {',
-              '  [STAThread] public static void Main(string[] args) {',
-              '    var life = args.Length > 0 ? int.Parse(args[0]) : 150;',
-              '    var form = new Form(); form.Text = "Blink tool"; form.Width = 300; form.Height = 150;',
-              '    form.Shown += (s, e) => { var t = new System.Windows.Forms.Timer(); t.Interval = life; t.Tick += (a, b) => { t.Stop(); form.Close(); }; t.Start(); };',
-              '    Application.Run(form);',
-              '  }',
-              '}'
-            ) -join "`n"
-            $blinkSrcPath = Join-Path $env:RUNNER_TEMP "blink-tool.cs"
-            Set-Content -Path $blinkSrcPath -Value $blinkSrc -Encoding utf8
-            $blinkExe = Join-Path $env:RUNNER_TEMP "blink-tool.exe"
-            & $csc /nologo /target:winexe /out:$blinkExe /r:System.Windows.Forms.dll /r:System.Drawing.dll $blinkSrcPath
-            if (-not (Test-Path $blinkExe)) { throw "the stub window that blinks could not be built: $blinkExe" }
-
             $sweep = @()
             foreach ($life in @(50, 100, 150)) {
+              # The lifetime is compiled into its own stub: a launch step names a program, and "$exe 50" is a program
+              # called that, which does not exist - the first version of this sweep failed on the launch and reported an
+              # empty sentence as if it had measured a wait.
+              $blinkSrc = @(
+                'using System;',
+                'using System.Windows.Forms;',
+                'public class BlinkTool {',
+                '  [STAThread] public static void Main() {',
+                '    var form = new Form(); form.Text = "Blink tool"; form.Width = 300; form.Height = 150;',
+                ('    form.Shown += (s, e) => { var t = new System.Windows.Forms.Timer(); t.Interval = ' + $life + '; t.Tick += (a, b) => { t.Stop(); form.Close(); }; t.Start(); };'),
+                '    Application.Run(form);',
+                '  }',
+                '}'
+              ) -join "`n"
+              $blinkSrcPath = Join-Path $env:RUNNER_TEMP "blink-tool-$life.cs"
+              Set-Content -Path $blinkSrcPath -Value $blinkSrc -Encoding utf8
+              $blinkExe = Join-Path $env:RUNNER_TEMP "blink-tool-$life.exe"
+              & $csc /nologo /target:winexe /out:$blinkExe /r:System.Windows.Forms.dll /r:System.Drawing.dll $blinkSrcPath
+              if (-not (Test-Path $blinkExe)) { throw "the stub window that blinks for $life ms could not be built: $blinkExe" }
+
               $blinkLib = Join-Path $env:RUNNER_TEMP "blink-skills-$life"
               Remove-Item $blinkLib -Recurse -Force -ErrorAction SilentlyContinue
               New-Item -ItemType Directory -Force -Path $blinkLib | Out-Null
               $blinkSkill = @{ schemaVersion = "1"; id = "blink-tool"; name = "wait for a window that has already gone"; recordedAt = (Get-Date).ToString("o"); recordedOn = $quietRecorded; steps = @(
-                  @{ index = 0; kind = "launch"; text = "$blinkExe $life"; timeoutMs = 20000 },
+                  @{ index = 0; kind = "launch"; text = $blinkExe; timeoutMs = 20000 },
                   @{ index = 1; kind = "wait"; wait = @{ kind = "delay"; value = "5000" }; timeoutMs = 6000 },
                   @{ index = 2; kind = "wait"; wait = @{ kind = "windowPresent"; value = "Blink tool" }; windowTitle = "Blink tool"; timeoutMs = 10000 }
                 ); assertions = @(@{ kind = "windowPresent"; value = "Blink tool" }) }
@@ -1496,17 +1497,18 @@ jobs:
               $blinkRecord = (Get-Content $blinkHistory | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
               $blinkWait = @($blinkRecord.Steps | Where-Object { [string]$_.Kind -eq 'wait' }) | Select-Object -Last 1
               $blinkSaid = if ($null -ne $blinkWait) { [string]$blinkWait.Detail } else { "" }
+              if ([string]::IsNullOrWhiteSpace($blinkSaid)) {
+                throw "the run for a $life ms window recorded no sentence for its wait, so nothing here was measured: $($blinkOut -join ' | ')"
+              }
               $caught = $blinkRecord.Status -ne "failed"
               Say "a window that existed for $life ms while the wait looked every 250 ms was $(if ($caught) { 'CAUGHT' } else { 'missed' }): '$blinkSaid'"
-              # A miss may say how it looked and that the program is gone; it may never say the window never appeared,
-              # because it cannot know that.
               if ($blinkSaid -match "never appeared") {
                 throw "a wait that could not have seen a $life ms window says the window never appeared, which it cannot know: '$blinkSaid'"
               }
               if ($blinkSaid -notmatch "\(\d+ checks?, the longest taking \d+ ms, up to \d+ ms apart\)") {
                 throw "the wait for a $life ms window does not say how often it looked, so a reader cannot tell a window that was never there from one it missed: '$blinkSaid'"
               }
-              $sweep += [pscustomobject]@{ LifeMs = $life; Caught = $caught; Said = $blinkSaid }
+              $sweep += [pscustomobject]@{ LifeMs = $life; Caught = $caught }
               Get-Process blink-tool -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             }
             Say ("the sweep: " + (($sweep | ForEach-Object { "$($_.LifeMs) ms " + $(if ($_.Caught) { "caught" } else { "missed" }) }) -join ', '))
