@@ -1,0 +1,21 @@
+# How many of the skills this repository ships come out unverified: a run that did every step, in a skill that holds no
+# check that could fail, so it does not claim it worked.
+#
+# The number is a measure of how weak the compiler's synthesis is, not of the people who record skills. It may only fall
+# because the compiler learned to notice something the recording shows - a press that closed its window, text that
+# appeared - and never because the definition of a check got looser.
+#
+# The rule that governs it, and it outranks the number every time:
+#
+#   SOUNDNESS FIRST. A check that can fail when the work actually succeeded is worse than no check, because it teaches
+#   the person that the app's verdicts cannot be trusted, which is the one thing this whole change exists to establish.
+#   A check that cannot fail is worth nothing; a check that can fail wrongly is worth less than nothing. Never trade
+#   soundness for the rate.
+#
+# A rise fails the test outright. A fall needs this file to move with it, and a line saying what the compiler learned,
+# in the same commit - so the number can only move deliberately, in either direction, and the diff carries the reason.
+
+0 of 2 skills the app ships have no check that could fail
+# The sample types a note and checks the text is on the control, which is a check a press could change. Two skills is a
+# small population and this is not yet a fact about the product; widening it to the recordings the test suite compiles
+# comes before anyone quotes it as one.

@@ -214,6 +214,12 @@ public sealed class FailureReason
     /// <summary>The program the window belongs to, as the skill named it. Never translated.</summary>
     public string Program { get; set; } = "";
 
+    /// <summary>The control nothing checked, in the target's own words. Never translated.</summary>
+    public string Control { get; set; } = "";
+
+    /// <summary>How many steps have no check that could fail. The window says the number; the sentence names the first.</summary>
+    public int? Count { get; set; }
+
     /// <summary>What an assertion wanted, and what it saw instead. The target's words, never translated.</summary>
     public string Wanted { get; set; } = "";
     public string Saw { get; set; } = "";
@@ -259,7 +265,17 @@ public sealed class RunResult
     /// <summary>True when a step was rewritten by the healer during this run.</summary>
     public bool Healed { get; init; }
     public List<Healing.HealRecord> Healing { get; init; } = new();
-    public string Status => Busy ? "busy" : Verified ? (Healed ? "verified-healed" : "verified") : (Paused ? "paused" : "failed");
+
+    /// <summary>
+    /// Every step ran and every check passed, and the skill holds no check that could have failed for a step that can
+    /// do nothing quietly. It is not a failure - the work was done - and it is not a success either: this run cannot
+    /// tell the two apart, so it does not claim the second.
+    /// </summary>
+    public bool Unverified { get; init; }
+    public string Status => Busy ? "busy"
+        : Unverified ? "unverified"
+        : Verified ? (Healed ? "verified-healed" : "verified")
+        : (Paused ? "paused" : "failed");
     public int? FailedStep { get; init; }
     public string? FailedAt { get; init; }
     public string? Reason { get; init; }

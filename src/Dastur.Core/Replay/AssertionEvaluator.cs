@@ -41,6 +41,7 @@ public static class AssertionEvaluator
                     AssertionKind.WindowPresent => FailureCodes.AssertionWindow,
                     AssertionKind.ProcessRunning => FailureCodes.AssertionProcess,
                     AssertionKind.FileExists => FailureCodes.AssertionFile,
+                    AssertionKind.ElementGone => FailureCodes.AssertionGone,
                     _ => null,
                 } : null,
                 Wanted = checked_.Wanted,
@@ -114,6 +115,17 @@ public static class AssertionEvaluator
                 return resolver.IsPresent(assertion.Target)
                     ? At(true, "element present", null, null, assertion.Target)
                     : At(false, $"{assertion.Target.Describe()} is not present", null, null, assertion.Target);
+            }
+
+            case AssertionKind.ElementGone:
+            {
+                // Asked of the live screen every time, like every other check: nothing here is read back from the
+                // recording. A press that closed its window leaves the control gone; a press that did nothing leaves it
+                // where it was, and this is what notices.
+                if (assertion.Target is null) return new(false, "gone assertion has no target", null, null, null);
+                return resolver.IsPresent(assertion.Target)
+                    ? At(false, $"{assertion.Target.Describe()} is still on screen", null, null, assertion.Target)
+                    : At(true, "element gone", null, null, assertion.Target);
             }
 
             case AssertionKind.ElementValue:

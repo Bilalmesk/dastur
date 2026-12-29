@@ -6,11 +6,21 @@ namespace Dastur.Core.Tests;
 
 public class EngineTests
 {
+    // The file the work saves. A press can do nothing and still look done, so a skill that means to be verified needs a
+    // check that could fail on account of the press; a window being on screen is not one, because the window was there
+    // before the press. These tests are about the engine's behaviour rather than about the verdict, so the skill they
+    // run holds the check a person would have added.
+    private const string SavedFile = @"C:\work\note.txt";
+
     private static Skill SkillWith(params Step[] steps) => new()
     {
         Name = "test",
         Steps = steps.Select((s, i) => { s.Index = i; return s; }).ToList(),
-        Assertions = { new Assertion { Kind = AssertionKind.WindowPresent, Value = "Notepad" } },
+        Assertions =
+        {
+            new Assertion { Kind = AssertionKind.WindowPresent, Value = "Notepad" },
+            new Assertion { Kind = AssertionKind.FileExists, Value = SavedFile },
+        },
     };
 
     private static (ReplayEngine Engine, FakeResolver Resolver, FakeInput Input, FakeDesktop Desktop, FakeClock Clock) Rig()
@@ -18,6 +28,7 @@ public class EngineTests
         var resolver = new FakeResolver();
         var input = new FakeInput();
         var desktop = new FakeDesktop();
+        desktop.Files.Add(SavedFile);
         var clock = new FakeClock();
         resolver.Windows.Add("Notepad");
         // The program is running in these tests; whether its window shows up is the thing under test.

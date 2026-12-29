@@ -91,6 +91,10 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .pill.verified{color:var(--accent);background:var(--accent-soft)}
 .pill.healed{color:var(--healed);background:var(--healed-soft)}
 .pill.failed{color:var(--failed);background:var(--failed-soft)}
+/* A run that did every step in a skill with no check that could fail. Not the verified accent, because nothing was
+   verified, and not the failed red, because nothing failed: the dashed edge is the shape of a claim the app is not
+   making. */
+.pill.unverified{color:#4A5057;background:var(--idle-soft);border:1px dashed #8A9099}
 .pill.paused,.pill.never{color:#4A5057;background:var(--idle-soft)}
 /* A run that is going says so on its card, so the shelf answers "what is happening" without opening anything. */
 .pill.running{color:var(--accent);background:var(--accent-soft)}
@@ -121,6 +125,7 @@ h1{font-size:23px;font-weight:650;letter-spacing:-.01em}
 .verdict .why{padding-inline-start:15px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
 .dot.healed{background:var(--healed)} .dot.failed{background:var(--failed)} .dot.paused,.dot.never{background:var(--idle)}
+.dot.unverified{background:var(--idle);box-shadow:0 0 0 1.5px #fff inset, 0 0 0 1px #8A9099}
 .panel .body{padding:14px 20px;overflow:auto}
 .steplist{display:flex;flex-direction:column;gap:9px}
 /* The number sits on the first line of the step, not halfway down it: a step is two lines now, and a number floating
@@ -163,6 +168,7 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .tick.heal{background:var(--healed-soft);color:var(--healed)}
 .tick.failed{background:var(--failed-soft);color:var(--failed)}
 .tick.paused{background:var(--idle-soft);color:#4A5057}
+.tick.unverified{background:var(--idle-soft);color:#4A5057;border:1px dashed #8A9099}
 .empty{padding:40px 20px;color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
 
 /* A run in progress: the steps appear as they happen, so a person watching sees the work, not a spinner. */

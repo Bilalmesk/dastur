@@ -2103,7 +2103,8 @@ public sealed class MainForm : Form
                     type = "ran",
                     id,
                     status = result.Status,
-                    verified = result.Verified,
+                    // A run that cannot say the work happened does not get the page's tick, whatever its steps did.
+                    verified = result.Verified && !result.Unverified,
                     ms = result.TotalMs,
                     reason = result.Reason,
                 })));

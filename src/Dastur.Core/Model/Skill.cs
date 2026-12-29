@@ -166,6 +166,12 @@ public enum AssertionKind
     ElementValue,
     FileExists,
     ProcessRunning,
+    /// <summary>
+    /// The control is not on the screen any more. A press that closes its own window is checkable this way, and it is
+    /// evaluated against the live app at run time like every other check: a run where the press did nothing finds the
+    /// control still there and fails.
+    /// </summary>
+    ElementGone,
 }
 
 public sealed class Assertion

@@ -19,4 +19,8 @@ public static class FailureCodes
     public const string AssertionWindow = "assertion-window";
     public const string AssertionProcess = "assertion-process";
     public const string AssertionFile = "assertion-file";
+    /// <summary>The control was still on the screen when the skill said it would be gone.</summary>
+    public const string AssertionGone = "assertion-gone";
+    /// <summary>Every step ran, and nothing in the skill could have caught one that did nothing.</summary>
+    public const string NoCheck = "no-check";
 }

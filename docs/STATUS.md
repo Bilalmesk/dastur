@@ -4791,3 +4791,30 @@ hung" - and when nothing is running it keeps the sentence that was already true.
 compares each measured verdict against it: a verdict that moves without the file moving fails the run and names both. So
 the fix landing is an event somebody acknowledges, and the recorded line becomes the regression guard for that condition
 afterwards. A line is only written from a run whose preconditions passed and whose failure was not the runner's.
+
+**A run now has three verdicts, and the third one is the honest one.** `verified` meant every step was done and no check
+failed, which for a press, a click, a typed key or a typed word can both be true while the step did nothing. The verdict
+is now `verified`, `failed` or `unverified`: the run did what it was told and cannot tell whether it worked, so it does not
+claim it did. It is worked out when the run ends, from the skill, so a skill recorded before this existed is judged the
+same way as one recorded after it. The rule for what counts as a check for a silent step is in `SilentSteps`, and the
+part that matters is the one that was wrong before: **a window being on screen does not cover a press**, because the
+window was there before the press.
+
+What it changed, measured rather than assumed: the quiet-tool leg of the restore measurement - a press that lands and
+changes nothing, with the window as its only check - is now recorded as `unverified` instead of `verified`.
+`docs/restore-verdicts.txt` moved in the same commit, with the reason written next to it. The shelf card says
+"Ran, nothing checked" in a dashed neutral pill, not the verified accent and not the failed red; the record says
+"every step ran, and nothing here checks what "Go" did, so this run does not claim it worked"; and the tray says nothing,
+because an unverified run did what it was told.
+
+**The rate is the measure, not the verdict.** `docs/unverified-rate.txt` holds how many of the skills this repository
+ships come out unverified - **0 of 2** as of this change, because the sample types a note and checks the text is there,
+which is a check a press could change - and a test fails when the number moves, so a fall has to be the compiler learning
+something rather than the bar being lowered.
+
+**What the compiler still cannot synthesize, said plainly.** A press that closes its own window ought to be checkable
+with `ElementGone`, and the assertion kind exists and asks the live screen at run time (proved in `VerdictTests`), but the
+compiler does not add it: the recorder records no window closing, so a press followed by a different window coming
+forward is indistinguishable from a press followed by the person switching windows. Synthesizing it from that would be a
+check that fails on a correct run, which is worse than no check. Recording the window going away is the prerequisite, and
+until then those skills stay unverified - which is the truth about them.

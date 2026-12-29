@@ -246,3 +246,55 @@ read as the CPU the process spent, sampled while it ran because a process's CPU 
 
 The rule: **a number the app spends is measured against the same run without the change, and the half that must not
 move is measured too.** A poll rate is a cost, not a promise; the promise is that the window is seen when it appears.
+
+## A run has three verdicts, and the third one is the honest one
+
+"Verified" meant every step was done and no check failed. For a press, a click, a typed key or a typed word, both of
+those can be true while the step did nothing at all: nothing throws when a press misses, so the run walks to the end and
+the record says it worked. That is how a press that landed and changed nothing was recorded as verified on the runner.
+
+A run now ends as **verified**, **failed** or **unverified**. Unverified is not a failure - the work was done - and it is
+not a success: this run cannot tell the two apart, so it does not claim the second. It lands in the record, not in the
+tray: an unverified run did what it was told, and a balloon for that is the app asking to be thanked for its honesty.
+
+What counts as a check for a silent step is the whole design. Only a check the step could change counts, and a window
+being present never does, because the window was on screen before the press. Text on the control the step typed into, a
+file, a program, an element that appeared or went, a control's value: those count. The rule lives in `SilentSteps`, and
+it is read when the run ends rather than stamped into the skill when it was recorded, so a skill taught before this
+existed is judged the same way as one taught after it.
+
+The measure of the work is the rate, not the verdict: how many skills come out unverified. That number may only fall
+because the compiler learned to notice something - a press that closed its window, text that appeared - and never
+because the definition of a check got looser. `docs/unverified-rate.txt` holds it over the skills this repository ships
+and a test fails when it moves, so the next person has to say which of the two happened.
+
+## Soundness before power, and the rate never buys a check
+
+A check a compiler adds for a step that can fail silently has two properties, and they are not equal.
+
+**Soundness:** it does not fail when the work actually succeeded. **Power:** it can fail when the work did not. A window
+being present is perfectly sound and completely powerless - that is the press recorded as verified with nothing checked.
+Element-gone inferred from a recording that never recorded a window closing is powerful and unsound: the press may have
+closed the dialog, or the person may simply have switched windows, and the check cannot tell. It would fail on a correct
+run, and an unsound check is worse than no check, because it teaches the person that the app's verdicts cannot be
+trusted - the one thing this work exists to establish.
+
+So: soundness first, always. A check that cannot fail is worth nothing; a check that can fail wrongly is worth less than
+nothing. The unverified rate is the measure of the work, and it may only fall because the compiler learned something the
+recording actually shows, never because the bar moved and never by buying a check with soundness.
+
+## A number nobody diffs is a number nobody reads
+
+Three things in this repository are the same idea: a fact about the app that is written down, checked on every run, and
+that fails the run when it moves without the file moving. They live in `docs/` and they are:
+
+- **`restore-verdicts.txt`** - what each restore measurement leg last said. A verdict that moves without the line moving
+  fails the installer run and names both.
+- **`unverified-rate.txt`** - how many of the skills the app ships cannot say they worked. A rise fails outright; a fall
+  moves the file with a line saying what the compiler learned.
+- **`FIXTURE-SWEEP.md`** - what the sweep for fixtures written to fit the code found, and the date. The next sweep is a
+  diff against it rather than a fresh judgement.
+
+The fourth one belongs here, in `docs/`, with the same two properties: a recorded value, and a check that fails when the
+value moves without an explanation. A new file in a new place with its own conventions is how a pattern turns into
+archaeology - so when a fact is worth measuring once, it is worth measuring the same way as these three.

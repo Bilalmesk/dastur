@@ -208,9 +208,29 @@ public sealed class ReplayEngine
         // A run that never started, because a value could not be written, is not a success just because no step
         // failed: it did nothing, and it says so.
         var verified = !failed && !paused && failedStep is null && failedAssertion is null && failedAt is null;
+
+        // And a run whose steps can do nothing without saying so is not a success either, when the skill holds no check
+        // that could have caught it. The skill is read here, at the end of the run, so a skill recorded before this
+        // existed is judged the same way as one recorded after: the verdict is about this run and this skill, not about
+        // what the compiler knew on the day it was taught.
+        var uncheckedSteps = verified ? SilentSteps.Unchecked(skill) : new List<Step>();
+        var unverified = uncheckedSteps.Count > 0;
+        if (unverified)
+        {
+            detail ??= SilentSteps.Sentence(uncheckedSteps);
+            ctx.Failure ??= new FailureReason
+            {
+                Code = FailureCodes.NoCheck,
+                Control = uncheckedSteps[0].Target?.Name ?? uncheckedSteps[0].Target?.AutomationId ?? "",
+                Window = uncheckedSteps[0].WindowTitle ?? "",
+                Count = uncheckedSteps.Count,
+            };
+        }
+
         var result = new RunResult
         {
             Verified = verified,
+            Unverified = unverified,
             Paused = paused,
             Healed = ctx.Healed,
             FailedStep = failedStep?.Index,

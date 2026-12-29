@@ -25,6 +25,9 @@ const strings = {
     paused: "Paused for you",
     // when: a run that stopped before it finished: the status word on a card and in a verdict line
     failed: "Failed",
+    // when: a run that did every step, in a skill that holds no check that could have failed - it cannot say the work
+    // happened, so it does not say it worked: the status word on a card and in a verdict line
+    unverified: "Ran, nothing checked",
     // when: a skill that has not run yet: its status word
     never: "Not run yet",
     // "1 steps" is the kind of thing that makes a careful person trust the rest of the window less.
@@ -121,6 +124,10 @@ const strings = {
     goneSub: "Nothing was created there and nothing was taken away. If your skills are in another folder, open Dastur without one to use the library in your own profile, or start it with the folder your skills are in.",
     // when: shown under the decisions heading when the skill has run and every step did what it says
     noDecisionsNeeded: "Nothing had to be decided: every step did what the skill says.",
+    // when: the reason a run gives when every step ran and nothing in the skill could have caught one that did nothing
+    "no-check": (a) => `every step ran, and nothing here checks what ${theirs(a.control || t().thatControl)} did, so this run does not claim it worked`,
+    // when: the reason a check gives when the control it expected to be gone is still on the screen
+    "assertion-gone": (a) => `the skill expected ${at(a)} to be gone, and it is still on the screen`,
     // when: shown on the shelf when there is no skill yet
     none: "Nothing on the shelf yet.",
     // The shelf's sentence is about the shelf. It was being used under a skill's Checks heading as well, so a skill with
@@ -448,6 +455,8 @@ const strings = {
     assertFile: (v) => `the file ${v} exists`,
     // when: (inferred) how a check that a program is running reads
     assertProcess: (p) => `${p} is running`,
+    // when: (inferred) how a check that a control has gone away reads
+    assertGone: (c) => `${c} is gone`,
     // Why a step went where it went. The policy's own sentences are English and stay in the log; these are the same
     // facts said in the window's language.
     // when: (inferred) the line under a step when the control was exactly where the skill put it
@@ -479,6 +488,7 @@ const strings = {
     healed: "تم التحقق بعد إصلاح",
     paused: "متوقفة بانتظارك",
     failed: "فشل",
+    unverified: "تم التشغيل، بلا تحقق",
     never: "لم تُشغَّل بعد",
     // Arabic counts in bands: one, two, three-to-ten, then the singular again. The file already did this for
     // "minutes ago"; the counts that matter most were the ones that did not.
@@ -526,6 +536,8 @@ const strings = {
     "assertion-window": (a) => `بحثت المهارة عن نافذة باسم ${theirs(a.wanted)} فلم تكن مفتوحة، والنوافذ على الشاشة ${theirList(a.sawList) || theirs(a.saw || t().nothingThere)}`,
     "assertion-process": (a) => `تحقّقت المهارة من أن ${theirs(a.wanted)} يعمل، فوجدته لا يعمل`,
     "assertion-file": (a) => `تحقّقت المهارة من وجود ${theirs(a.wanted)}، فلم تجده`,
+    "assertion-gone": (a) => `توقّعت المهارة أن ${at(a)} لم يبقَ على الشاشة، فوجدته ما زال عليها`,
+    "no-check": (a) => `كل خطوة نُفّذت، ولا شيء هنا يتحقق مما فعله ${theirs(a.control || t().thatControl)}، فهذه الجولة لا تدّعي أنها نجحت`,
     goneTitle: "لا يوجد مجلد في هذا العنوان، فلم يفتح دستور مكتبة.",
     goneSub: "لم يُنشأ شيء هناك ولم يُحذف شيء. إن كانت مهاراتك في مجلد آخر، فافتح دستور بلا مجلد لتستخدم المكتبة في ملفك الشخصي، أو شغّله على المجلد الذي فيه مهاراتك.",
     noDecisionsNeeded: "لم تكن هناك حاجة إلى قرار: كل خطوة فعلت ما تقوله المهارة.",
@@ -688,6 +700,7 @@ const strings = {
     assertValue: (c, v) => `${c} يعرض ${v}`,
     assertFile: (v) => `الملف ${v} موجود`,
     assertProcess: (p) => `${p} قيد التشغيل`,
+    assertGone: (c) => `${c} لم يبقَ على الشاشة`,
     whyWhereRecorded: (c, w, s) => `${c} عند ${w} على ${s}، تماماً حيث وضعتها المهارة`,
     whyWindowMoved: (c, w, s) => `${c} عند ${w} داخل نافذتها، على ${s}: تحرّكت النافذة ولم يتحرّك العنصر`,
     whyScreenMoved: (c, s) => `${c} على ${s} حيث سجّلتها المهارة، وإن كانت النافذة قد تحرّكت`,
@@ -1009,6 +1022,7 @@ function assertionSaid(a, fallback) {
     case "ElementValue": return L.assertValue(control, value);
     case "FileExists": return L.assertFile(value);
     case "ProcessRunning": return L.assertProcess(lit(a.program || a.value || ""));
+    case "ElementGone": return L.assertGone(control);
     default: return esc(fallback || "");
   }
 }

@@ -14,6 +14,11 @@
 #   quiet-tool   a press lands and nothing happens, and the skill's only check is that the window is open.
 #   strict-tool  the same press, with a check that could fail (a file the button never writes).
 #   slow-tool    a program that opens its window after the wait's 15 s bound.
-quiet-tool|verified
+#
+# The quiet-tool line moved on the same day, and not because the press changed: the press landed and changed nothing
+# then too. It was recorded as `verified` because a window being on screen was counted as a check, and the window was
+# there before the press. A run with no check that could fail is now `unverified`, which is the third verdict and the
+# reason it exists: the same press, the same nothing, and the record no longer calls it a success.
+quiet-tool|unverified
 strict-tool|failed (assertion-file)
 slow-tool|failed (window-not-present)

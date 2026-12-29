@@ -288,11 +288,14 @@ public sealed class UiBridge
     private static string StatusOf(RunRecord? run)
     {
         if (run is null) return "never";
+        // Before healing, and before verified: a run that cannot say the work happened cannot say it was healed either.
+        if (string.Equals(run.Status, "unverified", StringComparison.OrdinalIgnoreCase)) return "unverified";
         if (run.Healed || string.Equals(run.Status, "verified-healed", StringComparison.OrdinalIgnoreCase)) return "healed";
         return run.Status.ToLowerInvariant() switch
         {
             "verified" => "verified",
             "paused" => "paused",
+            "unverified" => "unverified",
             _ => "failed",
         };
     }
@@ -304,6 +307,8 @@ public sealed class UiBridge
         {
             "healed" => "Verified, healed",
             "verified" => "Verified",
+            // Not a failure and not a pass: the steps were done and nothing could tell whether they worked.
+            "unverified" => "Ran, nothing checked",
             "paused" => "Paused for you",
             _ => string.IsNullOrEmpty(run.FailedAt) ? "Failed" : "Failed at " + run.FailedAt,
         };
