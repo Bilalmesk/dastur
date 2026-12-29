@@ -71,44 +71,48 @@ public class WaitRecordTests
 public class WaitBackoffTests
 {
     [Fact]
-    public void A_six_second_wait_asks_the_screen_far_fewer_times_than_a_fixed_poll_would()
+    public void A_wait_widens_only_when_nothing_suggests_a_window_is_coming()
     {
-        var resolver = new FakeResolver();
-        var clock = new FakeClock();
-        var desktop = new FakeDesktop();
-        var engine = new ReplayEngine(resolver, new FakeInput(), desktop, clock);
-        var skill = new Skill
+        // Two waits, both six seconds, both finding nothing. The difference is whether a program the skill launched is
+        // running and has not drawn its window: while one is, the wait keeps looking every 25 ms, because a window that
+        // appears and goes inside a tenth of a second is caught by a fast look and missed by a slow one. With nothing on
+        // its way, fast looking has bought nothing and the wait widens.
+        static (Skill Skill, FakeDesktop Desktop, FakeResolver Resolver) Rig(bool programRunning)
         {
-            Name = "wait",
-            Steps =
+            var resolver = new FakeResolver();
+            var desktop = new FakeDesktop();
+            var wait = new Step
             {
-                new Step { Index = 0, Kind = StepKind.Launch, Text = "notepad.exe" },
-                new Step
-                {
-                    Index = 1, Kind = StepKind.Wait, TimeoutMs = 6000,
-                    Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "Untitled - Notepad" },
-                },
-            },
-        };
+                Index = programRunning ? 1 : 0, Kind = StepKind.Wait, TimeoutMs = 6000,
+                Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "Untitled - Notepad" },
+            };
+            var skill = new Skill { Name = "wait", Steps = { wait } };
+            // The skill that launched something has a program on its way; the one that launched nothing has not, and
+            // that is the case where fast looking buys nothing.
+            if (programRunning) skill.Steps.Insert(0, new Step { Index = 0, Kind = StepKind.Launch, Text = "notepad.exe" });
+            // Either way notepad is on this machine: the wait knows the program is running, so its sentence carries the
+            // count. What differs is whether the skill launched it, which is the only thing that says a window is coming.
+            desktop.Processes.Add("notepad");
+            return (skill, desktop, resolver);
+        }
 
-        var result = engine.Run(skill);
+        var withProgram = Rig(programRunning: true);
+        var running = new ReplayEngine(withProgram.Resolver, new FakeInput(), withProgram.Desktop, new FakeClock());
+        var runningStep = running.Run(withProgram.Skill).Steps.Last();
+        Assert.False(runningStep.Ok);
+        var runningChecks = int.Parse(System.Text.RegularExpressions.Regex.Match(runningStep.Detail, @"\((\d+) check").Groups[1].Value);
+        // Five seconds of looking every 25 ms is the price of catching a window that blinks, and it is worth it: the
+        // saving that came from widening early was saved on the second the window was most likely to appear.
+        Assert.InRange(runningChecks, 180, 240);
 
-        var step = result.Steps.Last();
-        Assert.False(step.Ok);
-        // A fixed 25 ms poll over six seconds is 240 checks. Forty of those buy a 25 ms first second; after that the
-        // screen is asked every 100 ms and then every 250 ms, so the same six seconds costs under a third as much.
-        var checks = int.Parse(System.Text.RegularExpressions.Regex.Match(step.Detail, @"\((\d+) check").Groups[1].Value);
-        Assert.True(checks < 120, $"a six-second wait asked {checks} times: {step.Detail}");
-        Assert.Contains("was not on screen at any of the looks within 6000 ms", step.Detail);
-        // A wait that backed off says so, because a window that came and went between two looks is not a window that
-        // never appeared, and the record has to let a reader tell the two apart.
-        Assert.Contains("up to 250 ms apart", step.Detail);
-
-        // And the waits it chose are the shape asked for: often inside the first second, rarely after five.
-        Assert.Contains(25, clock.Sleeps);
-        Assert.Contains(100, clock.Sleeps);
-        Assert.Contains(250, clock.Sleeps);
-        Assert.DoesNotContain(clock.Sleeps, ms => ms is not (25 or 100 or 250));
+        var withoutProgram = Rig(programRunning: false);
+        var idle = new ReplayEngine(withoutProgram.Resolver, new FakeInput(), withoutProgram.Desktop, new FakeClock());
+        var idleStep = idle.Run(withoutProgram.Skill).Steps.Last();
+        Assert.False(idleStep.Ok);
+        var idleChecks = int.Parse(System.Text.RegularExpressions.Regex.Match(idleStep.Detail, @"\((\d+) check").Groups[1].Value);
+        Assert.True(idleChecks < runningChecks, $"a wait with nothing coming asked {idleChecks} times and one with a program starting asked {runningChecks}");
+        Assert.Contains("was not on screen at any of the looks within 6000 ms", idleStep.Detail);
+        Assert.Contains("up to 250 ms apart", idleStep.Detail);
     }
 
     [Fact]

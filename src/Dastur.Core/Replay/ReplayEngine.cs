@@ -412,7 +412,8 @@ public sealed class ReplayEngine
                 return (StepStatus.Ok, "waited");
             case WaitKind.WindowPresent:
             {
-                var shown = WaitUntil(() => _resolver.WindowPresent(wait.Value ?? ""), timeout, options);
+                var shown = WaitUntil(() => _resolver.WindowPresent(wait.Value ?? ""), timeout, options,
+                    coming: launched is null ? null : () => _desktop.ProcessRunning(launched));
                 if (shown.Ok) return (StepStatus.Ok, shown.Describe($"the window \"{wait.Value}\" appeared", ""));
 
                 // Three situations, and they are not the same sentence. The program the skill launched is running and
@@ -750,7 +751,7 @@ public sealed class ReplayEngine
     /// forty slow asks means the thing was late, one slow ask means asking was what took the time - and a record that
     /// only carries the total cannot tell them apart.
     /// </summary>
-    private WaitResult WaitUntil(Func<bool> condition, int timeoutMs, RunOptions options)
+    private WaitResult WaitUntil(Func<bool> condition, int timeoutMs, RunOptions options, Func<bool>? coming = null)
     {
         var start = _clock.NowMs;
         var checks = 0;
@@ -769,7 +770,7 @@ public sealed class ReplayEngine
             if (elapsed >= timeoutMs) return new WaitResult(false, checks, longest, elapsed, longestGap);
             _clock.Sleep(delay);
             if (delay > longestGap) longestGap = delay;
-            delay = NextPoll(delay, elapsed, options.PollMs);
+            delay = NextPoll(elapsed, options.PollMs, coming?.Invoke() ?? false);
         }
     }
 
@@ -779,12 +780,18 @@ public sealed class ReplayEngine
     /// spent looking at a screen that had not changed, and a person watching a skill run hears the fan rather than
     /// seeing the window. The window still appears at the same moment - what falls is the cost of noticing.
     /// </summary>
-    private static int NextPoll(int current, long elapsedMs, int configured) => elapsedMs switch
+    private static int NextPoll(long elapsedMs, int configured, bool coming)
     {
-        < 1000 => Math.Max(configured, 25),
-        < 5000 => Math.Max(configured, 100),
-        _ => Math.Max(configured, 250),
-    };
+        // Looking often is only worth what it catches. A window that comes and goes inside a tenth of a second is caught
+        // by a fast look and missed by a slow one, so the wait stays fast while there is something to suggest a window is
+        // on its way - the program the skill launched is running and has not drawn it yet - and widens once that is no
+        // longer true, or once five seconds of fast looking has bought nothing. The first second is fast regardless,
+        // because almost every window that is coming comes at once.
+        if (elapsedMs < 1000) return Math.Max(configured, 25);
+        if (coming && elapsedMs < 5000) return Math.Max(configured, 25);
+        if (elapsedMs < 5000) return Math.Max(configured, 100);
+        return Math.Max(configured, 250);
+    }
 
     private sealed record WaitResult(bool Ok, int Checks, long LongestCheckMs, long ElapsedMs, int LongestGapMs)
     {
