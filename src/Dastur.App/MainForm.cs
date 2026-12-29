@@ -3083,6 +3083,16 @@ public sealed class MainForm : Form
                     RecordedAt = now,
                     RecordedOn = new Dastur.Core.Model.RecordedOn { Machine = "this PC", Windows = Environment.OSVersion.VersionString, ScreenWidth = 1024, ScreenHeight = 768, DpiScale = 1 },
                 };
+                // The card that says it was verified has to hold the check that made it say so, or the shelf shows a
+                // skill claiming a verdict with nothing behind it - which is the fault the verdict is meant to end.
+                if (!unverified)
+                {
+                    skill.Assertions.Add(new Dastur.Core.Model.Assertion
+                    {
+                        Kind = Dastur.Core.Model.AssertionKind.WindowPresent,
+                        Value = "notepad",
+                    });
+                }
                 _library.Save(skill);
                 seeded.Add(id);
                 // The record the engine writes for a skill like this one, through the same RunResult the engine returns,
@@ -3102,16 +3112,16 @@ public sealed class MainForm : Form
                     $" const card = cards.find((c) => ((c.querySelector('h3') || {{}}).textContent || '').trim() === {wanted});" +
                     " if (!card) return JSON.stringify({ found: false });" +
                     " const pill = card.querySelector('.pill');" +
-                    " const lines = [...card.querySelectorAll('small')].map((e) => (e.textContent || '').trim());" +
-                    " return JSON.stringify({ found: true, pill: (pill || {}).textContent || '', pillClass: (pill || {}).className || '', lines }); })()");
+                    " const foot = card.querySelector('.foot');" +
+                    " return JSON.stringify({ found: true, pill: (pill || {}).textContent || '', pillClass: (pill || {}).className || ''," +
+                    " lines: (card.innerText || '').replace(/\\s+/g, ' ').trim(), foot: (foot || {}).textContent || '' }); })()");
                 var card_ = JsonDocument.Parse(JsonSerializer.Deserialize<string>(said) ?? "{}").RootElement;
                 var key = unverified ? "unverified" : "verified";
                 report[key + "Found"] = card_.TryGetProperty("found", out var f) && f.GetBoolean();
                 report[key + "Pill"] = card_.TryGetProperty("pill", out var pi) ? pi.GetString() : "";
                 report[key + "Class"] = card_.TryGetProperty("pillClass", out var pc) ? pc.GetString() : "";
-                report[key + "Lines"] = card_.TryGetProperty("lines", out var ls)
-                    ? string.Join(" | ", ls.EnumerateArray().Select(l => l.GetString() ?? ""))
-                    : "";
+                report[key + "Lines"] = card_.TryGetProperty("lines", out var ls) ? ls.GetString() ?? "" : "";
+                report[key + "Foot"] = card_.TryGetProperty("foot", out var ft) ? ft.GetString() ?? "" : "";
             }
             report["lang"] = _lang;
             report["ok"] = true;

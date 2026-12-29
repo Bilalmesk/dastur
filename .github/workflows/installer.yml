@@ -1478,11 +1478,20 @@ jobs:
             # The words, not the measurement. A duration is what the run took on this machine, and a slower runner would
             # make a correct card fail for a reason that has nothing to do with the verdict: the shape of the line is the
             # fact, and the number in it is printed for a person to read rather than asserted.
-            if ($verdictSaid.unverifiedLines -notmatch "^Ran, nothing checked in \d+ ms") {
-              throw "the line under the unverified card does not say what happened in the window's words: '$($verdictSaid.unverifiedLines)'"
+            # The card is the pill, the line under the name, and the foot that counts what the skill holds. Read the
+            # whole card and assert the parts: the words, the count of checks, and - for the card that claims a verdict -
+            # the check it claims it made. The durations are printed, never asserted.
+            if ($verdictSaid.unverifiedFoot -notmatch "\b0 assertions\b") {
+              throw "the unverified card does not say that it holds no checks: '$($verdictSaid.unverifiedFoot)'"
             }
-            if ($verdictSaid.unverifiedLines -notmatch "0 assertions") {
-              throw "the unverified card does not say that it holds no checks: '$($verdictSaid.unverifiedLines)'"
+            if ($verdictSaid.verifiedFoot -notmatch "\b1 assertion\b") {
+              throw "the verified card does not show the one check behind its word: '$($verdictSaid.verifiedFoot)'"
+            }
+            if ($verdictSaid.unverifiedLines -match "\bVerified\b") {
+              throw "the unverified card says 'Verified' somewhere in it: '$($verdictSaid.unverifiedLines)'"
+            }
+            if ($verdictSaid.verifiedLines -notmatch "\bVerified\b") {
+              throw "the verified card does not say it was verified: '$($verdictSaid.verifiedLines)'"
             }
             if ($verdictSaid.unverifiedPill -eq $verdictSaid.verifiedPill -or $verdictSaid.unverifiedClass -eq $verdictSaid.verifiedClass) {
               throw "the two verdicts come out looking the same on the shelf, so the card is not saying which happened: '$($verdictSaid.unverifiedPill)' vs '$($verdictSaid.verifiedPill)'"
