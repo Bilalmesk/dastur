@@ -20,6 +20,24 @@ offers the checks the compiler could add, or the choice to leave it:
 
 Both answers are final for that skill. The offer is not repeated on the shelf, not in the panel, and not on a schedule.
 
+## Evaluate the check before offering it
+
+The offer is not a question about the future. The run has just finished, the recording holds what the screen looked like,
+and the check is a condition on state the run captured - so the answer is available at the moment of asking, and it is the
+premise of the sentence:
+
+- **A check that would have failed on the run just completed** is the strongest offer there is, because the person has the
+  reason in front of them: "the dialog was still open when it finished - check that next time?"
+- **A check that would have passed** is the weakest, because nothing is wrong and the offer asks them to maintain
+  something for no reason. Offer it as "this held - check it every time?" and expect most people to say not now, or do not
+  offer it at all.
+- **A check that cannot be evaluated against the finished run** is not ready to be offered, which is the same rule as a
+  check that cannot fail.
+
+So the order at the end of a recording is: synthesize, evaluate against the run that just happened, and only then decide
+whether there is an offer and what it says. That is one more step in the same moment, and it makes the offer evidence
+rather than a prompt.
+
 ## What it must not do
 
 - **Not nag.** One appearance per recording. A skill the person answered about never asks again, whichever answer they gave.
