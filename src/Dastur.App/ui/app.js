@@ -1272,6 +1272,9 @@ function showCheckOffer(id, offer) {
     return;
   }
   openOffer = { id, offer };
+  // What this offer is about, on the element: the page answers with the name it was given, and anything reading the page
+  // can answer the same way instead of working out a name of its own.
+  box.dataset.describes = offer.describes || "";
   box.hidden = false;
   box.innerHTML = `<span>${esc(t().offerSaid(offer.kind, lit(offer.control || offer.value || ""), offer.wouldFail))}</span>` +
     `<button id="offerAdd">${esc(t().offerAdd)}</button><button id="offerLater">${esc(t().offerLater)}</button>`;

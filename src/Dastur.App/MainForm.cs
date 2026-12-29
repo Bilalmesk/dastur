@@ -5155,12 +5155,34 @@ public sealed class MainForm : Form
                 report["offerSaid"] = offer.TryGetProperty("said", out var sd) ? sd.GetString() : "";
                 report["offerHasBothAnswers"] = offer.TryGetProperty("hasAdd", out var ha) && ha.GetBoolean() &&
                                                 offer.TryGetProperty("hasLater", out var hl) && hl.GetBoolean();
+                // The check the page is offering, read off the page itself: the proof answers as the page answers, with
+                // the name the page would send, rather than a name it worked out for itself.
+                report["offerDescribes"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.getElementById('checkOffer')||{}).dataset?.describes || ''"), 300);
                 report["assertionsBeforeOffer"] = taught.Assertions.Count;
                 var declineOffer = Environment.GetCommandLineArgs().Contains("--selfdecline");
                 if (report["offerShown"] is true && declineOffer)
                 {
-                    // The other answer. The rule lives in Core and has its own test; this is the seam the test cannot
-                    // see - whether pressing "Not now" ever writes the decline in the first place.
+                    // The answer nobody knows, sent the way the page sends it while the question is still open. It must
+                    // never become a decision, it must be said out loud, and it must leave the question answerable: a
+                    // complaint that consumes the request is silence with better manners.
+                    var declinesBefore = _library.Load(taught.Id).DeclinedChecks.Count;
+                    await _web.CoreWebView2.ExecuteScriptAsync(
+                        "window.chrome.webview.postMessage({type:'check-answer', id:" + JsonSerializer.Serialize(taught.Id) +
+                        ", describes:" + JsonSerializer.Serialize(report["offerDescribes"] ?? "") +
+                        ", answer:'nonsense'})");
+                    await Task.Delay(1500);
+                    report["declinesBeforeNonsense"] = declinesBefore;
+                    report["declinesAfterNonsense"] = _library.Load(taught.Id).DeclinedChecks.Count;
+                    report["nonsenseSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(document.getElementById('checkOffer')||{}).innerText || ''"), 200);
+                    report["answersAfterNonsense"] = string.Equals(
+                        Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                            "(document.getElementById('offerAdd') && document.getElementById('offerLater')) ? 'both' : 'gone'"), 20),
+                        "both", StringComparison.Ordinal);
+
+                    // And now the real answer. The rule lives in Core and has its own test; this is the seam the test
+                    // cannot see - whether pressing "Not now" ever writes the decline in the first place.
                     await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('offerLater').click()");
                     // Whether the page's own handler ran at all: it hides the box before it posts, so a box still on
                     // screen means the click never reached a button and no decline could have been sent.
@@ -5179,25 +5201,6 @@ public sealed class MainForm : Form
                     report["declineOnFile"] = declined.DeclinedChecks.Count;
                     report["declinedDescribes"] = declined.DeclinedChecks.FirstOrDefault()?.Describes ?? "";
                     report["assertionsAfterDecline"] = declined.Assertions.Count;
-
-                    // An answer the app does not know must never become one it does. Sent the way the page sends it,
-                    // with a name nobody uses: the skill must gain no second decline, and the window must say so.
-                    var declinesBefore = declined.DeclinedChecks.Count;
-                    await _web.CoreWebView2.ExecuteScriptAsync(
-                        "window.chrome.webview.postMessage({type:'check-answer', id:" + JsonSerializer.Serialize(taught.Id) +
-                        ", describes:" + JsonSerializer.Serialize(report["declinedDescribes"] ?? "") +
-                        ", answer:'nonsense'})");
-                    await Task.Delay(1500);
-                    report["declinesBeforeNonsense"] = declinesBefore;
-                    report["declinesAfterNonsense"] = _library.Load(taught.Id).DeclinedChecks.Count;
-                    report["nonsenseSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
-                        "(document.getElementById('checkOffer')||{}).innerText || ''"), 200);
-                    // Saying it must not consume the question: the two answers have to be on screen again afterwards, or
-                    // the person is told their answer failed and given no way to give another one.
-                    report["answersAfterNonsense"] = string.Equals(
-                        Trim(await _web.CoreWebView2.ExecuteScriptAsync(
-                            "(document.getElementById('offerAdd') && document.getElementById('offerLater')) ? 'both' : 'gone'"), 20),
-                        "both", StringComparison.Ordinal);
 
                     // Declining a check while it holds must buy silence: the person has already said no, and the offer
                     // coming back on the next recording would make the answer worth nothing.
