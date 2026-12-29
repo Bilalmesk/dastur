@@ -5091,6 +5091,32 @@ public sealed class MainForm : Form
             report["barTypingInSteps"] = taught is not null &&
                 taught.Steps.Any(x => (x.Text ?? "").Contains(typedInTheBar, StringComparison.OrdinalIgnoreCase));
 
+            // The run comes before the offer, because the two answer different questions: what the skill does on its
+            // own, and what a check would say about it. Running it after the check was added would let the check colour
+            // the verdict the third state exists to report - and the offer is only honest if it is made about the skill
+            // as the person just recorded it.
+            async Task<Dastur.Core.History.RunRecord?> RunIt(string id)
+            {
+                var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+                var before = history.Read(id).Count;
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(id) + "})");
+                var waited = 0;
+                while (waited < 60_000 && history.Read(id).Count <= before)
+                {
+                    await Task.Delay(1000);
+                    waited += 1000;
+                }
+                return history.Read(id).LastOrDefault();
+            }
+
+            if (taught is not null)
+            {
+                var alone = await RunIt(taught.Id);
+                report["replayStatus"] = alone?.Status.ToString() ?? "";
+                report["replayMs"] = alone?.TotalMs ?? 0;
+            }
+
             // The offer at the end of a recording: read off the page, answered, and then proved twice - once with the
             // check holding, once with its condition broken on disk, because a check that cannot fail is not a check and
             // an offer that only ever adds a green line has done nothing.
@@ -5186,49 +5212,24 @@ public sealed class MainForm : Form
                 }
             }
 
-            // And it has to run: what was recorded is only a skill if replaying it works.
+            // And what the accepted check does to the same run: the skill that could not say it worked now says it
+            // does, and then fails when its check is broken. Both runs are the same skill and the same screen, so the
+            // only thing that changed between them is the check.
             if (taught is not null)
             {
-                var before = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"))
-                    .Read(taught.Id).Count;
-                await _web.CoreWebView2.ExecuteScriptAsync(
-                    "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(taught.Id) + "})");
-
-                var runWaited = 0;
-                Dastur.Core.History.RunRecord? last = null;
-                var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
-                while (runWaited < 60_000 && history.Read(taught.Id).Count <= before)
-                {
-                    await Task.Delay(1000);
-                    runWaited += 1000;
-                }
-
-                last = history.Read(taught.Id).LastOrDefault();
-                report["replayStatus"] = last?.Status.ToString() ?? "";
-                report["replayMs"] = last?.TotalMs ?? 0;
-
-                // The other half: break the accepted check on disk and run again. If the card still says verified, the
-                // check is attached to the panel rather than to the thing.
                 var added = _library.Load(taught.Id).Assertions.LastOrDefault();
                 if (added is not null)
                 {
+                    report["replayWithCheckStatus"] = (await RunIt(taught.Id))?.Status.ToString() ?? "";
                     var original = added.Value;
                     added.Value = "a sentence nothing on this screen says";
                     _library.Save(taught);
-                    var beforeBroken = history.Read(taught.Id).Count;
-                    await _web.CoreWebView2.ExecuteScriptAsync(
-                        "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(taught.Id) + "})");
-                    var brokenWaited = 0;
-                    while (brokenWaited < 60_000 && history.Read(taught.Id).Count <= beforeBroken)
-                    {
-                        await Task.Delay(1000);
-                        brokenWaited += 1000;
-                    }
-                    report["replayBrokenStatus"] = history.Read(taught.Id).LastOrDefault()?.Status.ToString() ?? "";
+                    report["replayBrokenStatus"] = (await RunIt(taught.Id))?.Status.ToString() ?? "";
                     added.Value = original;
                     _library.Save(taught);
                 }
             }
+
 
             report["ok"] = true;
             report["teachMs"] = clock.ElapsedMilliseconds;

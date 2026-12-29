@@ -40,19 +40,22 @@ public class CheckOfferTests
     {
         var (resolver, desktop) = Rig();
         var body = Build.Edit("Body", "body");
-        var save = Build.Button("Save", "save");
+        var other = Build.Edit("Other", "other");
         resolver.Elements.Add(body);
-        // The field does not hold what was typed, and the button is still on the screen: one check would have failed, the
-        // other would have passed.
+        resolver.Elements.Add(other);
+        // The first field does not hold what was typed into it and the second one does: one check would have failed, the
+        // other would have passed, and the failing one is the one worth asking about.
         resolver.Texts[body.Name ?? "Body"] = "";
-        var skill = new Skill { Name = "note", Steps = { Build.Type(body, "hello"), Build.Invoke(save) } };
+        resolver.Texts[other.Name ?? "Other"] = "there";
+        var skill = new Skill { Name = "note", Steps = { Build.Type(body, "hello"), Build.Type(other, "there") } };
 
         var offers = CheckOffers.For(skill, new Dictionary<string, string>(), resolver, desktop);
 
         Assert.Equal(2, offers.Count);
         Assert.True(offers[0].WouldFail);
-        Assert.Equal(AssertionKind.TextPresent, offers[0].Assertion.Kind);
+        Assert.Equal("hello", offers[0].Assertion.Value);
         Assert.False(offers[1].WouldFail);
+        Assert.Equal("there", offers[1].Assertion.Value);
     }
 
     [Fact]
@@ -105,5 +108,17 @@ public class CheckOfferTests
         resolver.Texts[body.Name ?? "Body"] = "";
         var back = Assert.Single(CheckOffers.For(skill, new Dictionary<string, string>(), resolver, desktop));
         Assert.True(back.WouldFail);
+    }
+
+    [Fact]
+    public void A_press_suggests_no_check_because_pressing_something_does_not_make_it_disappear()
+    {
+        var (resolver, desktop) = Rig();
+        var save = Build.Button("Save", "save");
+        resolver.Elements.Add(save);
+        var skill = new Skill { Name = "note", Steps = { Build.Invoke(save) } };
+
+        Assert.Empty(CheckOffers.For(skill, new Dictionary<string, string>(), resolver, desktop));
+        Assert.Empty(CheckOffers.Candidates(skill));
     }
 }

@@ -11,7 +11,12 @@ public sealed record CheckOffer(Assertion Assertion, bool WouldFail);
 /// The checks a skill could be given, worked out at the end of a run and answered against the screen as it is now.
 ///
 /// The offer a person is shown is not a question about the future: the run has just finished, the screen still holds what
-/// it left, so a candidate check can be asked of the live app before anybody is asked anything. A check that would have
+/// it left, so a candidate check can be asked of the live app before anybody is asked anything.
+///
+/// A candidate is only what the run's own steps make true. A press used to suggest that its control would be gone
+/// afterwards, which is true of almost nothing: pressing Save leaves Save on the screen, so a person who had just taught a
+/// skill that worked was told "right now that is not true" about his own recording. An offer that invents a fault is worse
+/// than no offer, because the fault is the reason the offer is worth answering. A check that would have
 /// failed is the strongest thing to offer, because the reason is in front of the person; a check that would have passed
 /// is the weakest, because nothing is wrong; and a check that cannot be answered at all is not ready to be offered -
 /// which is the same rule as a check that cannot fail.
@@ -34,9 +39,6 @@ public static class CheckOffers
                         candidates.Add(new Assertion { Kind = AssertionKind.TextPresent, Value = text!, Target = step.Target });
                     break;
                 }
-                case StepKind.Invoke or StepKind.Focus or StepKind.Click when step.Target is not null:
-                    candidates.Add(new Assertion { Kind = AssertionKind.ElementGone, Value = step.Target.Name ?? "", Target = step.Target });
-                    break;
                 case StepKind.Launch when !string.IsNullOrWhiteSpace(step.Text):
                     candidates.Add(new Assertion { Kind = AssertionKind.ProcessRunning, Value = LaunchTrouble.Program(step.Text!) });
                     break;
@@ -65,9 +67,6 @@ public static class CheckOffers
                     }
                     break;
                 }
-                case StepKind.Invoke or StepKind.Focus or StepKind.Click when step.Target is not null:
-                    candidates.Add(new Assertion { Kind = AssertionKind.ElementGone, Value = step.Target.Name ?? "", Target = step.Target });
-                    break;
                 case StepKind.Launch when !string.IsNullOrWhiteSpace(step.Text):
                     candidates.Add(new Assertion { Kind = AssertionKind.ProcessRunning, Value = LaunchTrouble.Program(step.Text!) });
                     break;

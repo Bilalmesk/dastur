@@ -2534,10 +2534,10 @@ jobs:
               throw "pressing 'Add the check' left the skill with $($teachJson.assertionsAfterAccept) assertion(s), the same as before: '$($teachJson.acceptedCheck)'"
             }
             Say "the check it added is '$($teachJson.acceptedCheck)', and the skill now holds $($teachJson.assertionsAfterAccept) check(s)"
-            if ($teachJson.replayStatus -ne "verified") {
-              throw "a taught skill with the check it just accepted replayed as '$($teachJson.replayStatus)' instead of 'verified' - the check the offer added does not hold on the run that follows it"
+            if ($teachJson.replayWithCheckStatus -ne "verified") {
+              throw "a taught skill with the check it just accepted replayed as '$($teachJson.replayWithCheckStatus)' instead of 'verified' - the check the offer added does not hold on the run that follows it"
             }
-            Say "with that check the skill replays as 'verified'"
+            Say "with that check the same skill replays as 'verified', where on its own it was '$($teachJson.replayStatus)'"
             if ($teachJson.replayBrokenStatus -eq "verified") {
               throw "with the accepted check's condition broken on disk the skill still replayed as 'verified', so the check is attached to the panel rather than to the thing: '$($teachJson.acceptedCheck)'"
             }
