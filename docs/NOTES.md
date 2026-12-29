@@ -347,7 +347,9 @@ against this list before it is pushed:
 - **The screen is small and there is no real desktop** - 1024x768 at 1x, windows that exist but nobody looking at them.
 - **Earlier legs leave processes behind.** A second Dastur holds the hotkeys and makes the uninstaller fail; a stub from
   one leg is the window another leg finds first.
-- **A push during a run makes two runs fight over the evidence branch.** Wait for the run.
+- **A run's log speaks only for the head it ran on.** Two branches in flight are fine; what is not fine is attributing one
+  run's evidence to a branch state that changed after it started. So evidence says which head and which run it came from,
+  and a merge takes the run whose log you actually read.
 - **Timings are slower and they vary.** Assert the shape of a line and print the number; never assert the number.
 
 The rule under it: **a harness change has every failure mode a product change has, and the cheapest way to find them is
@@ -388,3 +390,17 @@ Three things to get right when it is built, because this is how the fix usually 
   program is a bad trade, because the person feels the second one.
 - **Keep the interval for what it is good at.** Until the event wait exists, the interval stays fast while there is
   evidence a window is on its way and widens when there is none, and every failed wait says how often it looked.
+
+## A state observed now can only support a claim about now
+
+"Is not running, so its window never appeared" takes a fact about this instant and asserts an absence over the past. It is
+false in exactly the case a wait cannot see: the program that opened its window and closed again before the wait began.
+The honest sentence says what is true - the program is not running now, so its window is not on the screen - offers what
+the reader can do, and admits the past is unknown rather than filling it in.
+
+This is the third costume of one fault in a day. A poll that looked a few times and reported "it never appeared" is the
+same shape; a search that could only return a prefix and answered "nothing" is the same shape. The sentence was about an
+interval, or a history, and the evidence was about an instant.
+
+The rule: **before writing a sentence about what did not happen, ask what was actually observed, and for how long.** If
+the answer is "one look, now", the sentence is about that look.
