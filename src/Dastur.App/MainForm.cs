@@ -5132,6 +5132,12 @@ public sealed class MainForm : Form
                 var alone = await RunIt(taught.Id);
                 report["replayStatus"] = alone?.Status.ToString() ?? "";
                 report["replayMs"] = alone?.TotalMs ?? 0;
+                // And the word on the card, read off the page beside the numbers it sits with: "nothing checked" next to
+                // "3 assertions" is one line contradicting itself, and only the page can say which word it drew.
+                report["cardPill"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.querySelector('.card.sel .pill')||{}).innerText || ''"), 80);
+                report["cardFoot"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(document.querySelector('.card.sel .foot')||{}).innerText || ''"), 80);
             }
 
             // The offer at the end of a recording: read off the page, answered, and then proved twice - once with the

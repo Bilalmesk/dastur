@@ -2522,6 +2522,16 @@ jobs:
             if ($teachJson.replayStatus -ne "unverified") {
               throw "a taught skill whose press nothing can check replayed as '$($teachJson.replayStatus)' instead of 'unverified', so the third verdict is not reaching a skill taught in the window: $teachSaid"
             }
+            # The word on the card has to agree with the numbers beside it on the same line: a skill holding checks that
+            # all passed cannot be described as having checked nothing, and the only place that sentence is drawn is the
+            # page.
+            Say "the card for the taught skill says '$($teachJson.cardPill)' above '$($teachJson.cardFoot)'"
+            if ($teachJson.cardPill -match "nothing checked") {
+              throw "the card says 'nothing checked' while its own foot reads '$($teachJson.cardFoot)', so the sentence contradicts the numbers beside it"
+            }
+            if ($teachJson.cardPill -notmatch "checks? passed") {
+              throw "the card for a run whose checks all passed says '$($teachJson.cardPill)', which does not say they passed: '$($teachJson.cardFoot)'"
+            }
             # The offer at the end of the recording: shown, answered, and proved twice.
             Say "the offer at the end of the recording said '$($teachJson.offerSaid)'"
             if (-not $teachJson.offerShown) {
