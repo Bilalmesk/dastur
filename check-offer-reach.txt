@@ -1,1 +1,1 @@
-offer reach: one caller in the program (var offer = OfferFor(skill);), one drawer on the page (showCheckOffer(message.kept ? message.id : "", message.offer);), the prefix tied to wouldFail, and no timer on either path
+offer reach: showCheckOffer is called from 2 places in app.js; it is drawn once, from the message that says a recording was kept
