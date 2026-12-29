@@ -46,6 +46,7 @@ const strings = {
     offerLater: "Not now",
     // when: after the check was added, saying what will be checked from now on in the person's words
     offerAdded: (said) => `from now on, ${said}`,
+    // when: the answer to the offer could not be acted on, shown where the offer was
     offerNotUnderstood: (said) => `I could not record that answer: ${said}`,
     // "1 steps" is the kind of thing that makes a careful person trust the rest of the window less.
     // when: a count of the steps a skill has, on its card and in the run line
@@ -518,6 +519,7 @@ const strings = {
     offerAdd: "أضف التحقّق",
     offerLater: "ليس الآن",
     offerAdded: (said) => `من الآن فصاعداً، ${theirs(said)}`,
+    // when: the answer to the offer could not be acted on, shown where the offer was
     offerNotUnderstood: (said) => `لم أستطع تسجيل ذلك الجواب: ${theirs(said)}`,
     // Arabic counts in bands: one, two, three-to-ten, then the singular again. The file already did this for
     // "minutes ago"; the counts that matter most were the ones that did not.
