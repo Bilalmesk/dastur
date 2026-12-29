@@ -2260,6 +2260,28 @@ jobs:
             if (-not $notifyJson.namesTheSkill) { throw "the notification does not name the skill that failed: '$($notifyJson.shown)'" }
             if ($notifyJson.englishInSaid) { throw "the notification on an Arabic window carries English ('$($notifyJson.englishInSaid)'): '$($notifyJson.shown)'" }
             if ([int]$notifyJson.toldTwice -ne 0) { throw "the same failure was told again on the next look: '$($notifyJson.said)'" }
+
+            # The other sentence the tray says without the window, and the last one in STATUS that no run had shown: a
+            # timetable Windows would not take back. The headline used to name nothing, over whatever the person was
+            # doing and gone in seconds. The count of problems is whatever the machine has - a task left behind by
+            # another library is reported too, by design - so the leg reads the shape: something failed, the headline is
+            # not the nameless one, and the body says which skill it was about.
+            if ([int]$notifyJson.timetableProblems -lt 1) {
+              throw "the check could not make a timetable fail to be put back, so the headline was never reached: '$notifySaid'"
+            }
+            if ($notifyJson.timetableIsGeneric) {
+              throw "the headline for a timetable that could not be put back names nothing, which is the fault this exists for: '$($notifyJson.timetableTitle)'"
+            }
+            if (-not $notifyJson.timetableBodyNamesTheSkill) {
+              throw "the notification's body does not say which skill's timetable failed: '$($notifyJson.timetableBody)'"
+            }
+            if ([int]$notifyJson.timetableProblems -eq 1 -and -not $notifyJson.timetableNamesTheSkill) {
+              throw "there was one timetable and a name to use, and the headline did not use it: '$($notifyJson.timetableTitle)'"
+            }
+            if ($notifyJson.timetableLatinInTitle) {
+              throw "the headline on an Arabic window carries English ('$($notifyJson.timetableLatinInTitle)'): '$($notifyJson.timetableTitle)'"
+            }
+            Say "a timetable that could not be put back was announced as '$($notifyJson.timetableTitle)', with '$($notifyJson.timetableBody)' under it"
             Say "the tray would say '$($notifyJson.shown)' in the Arabic window, and says it once"
 
             # The second failure kind: the program is open and its window never came. The skill waits for a window Dastur

@@ -4295,6 +4295,51 @@ public sealed class MainForm : Form
             report["englishInSaid"] = string.Join(",", System.Text.RegularExpressions.Regex
                 .Matches(LastNotification, "[A-Za-z]{3,}").Select(m => m.Value).Distinct());
             try { _library.Delete(id); } catch { }
+
+            // The other thing the tray says without the window: a timetable Windows would not take back. Its headline used
+            // to name nothing - "A timetable could not be put back" - and it arrives over whatever the person was doing
+            // and is gone in seconds, so it was the one line with no context around it to fill the gap in.
+            //
+            // A schedule the app cannot read is the honest way to make one fail: a library a person edited, or one
+            // written by an older Dastur, and the timetable cannot be put back because what it says cannot be read. The
+            // count of problems is whatever this machine has - a task left behind by another library is reported too,
+            // and that is the design - so the check reads the shape rather than a number.
+            const string timetableName = "إرسال التقرير";
+            var timetableId = "notify-timetable";
+            var timetableSkill = new Dastur.Core.Model.Skill { Id = timetableId, Name = timetableName };
+            timetableSkill.Steps.Add(new Dastur.Core.Model.Step { Index = 0, Kind = Dastur.Core.Model.StepKind.Wait, TimeoutMs = 1000 });
+            _library.Save(timetableSkill);
+            var index = _library.ReadIndex();
+            index.Schedules[timetableId] = "whenever it feels like it";
+            _library.WriteIndex(index);
+
+            var check = Dastur.Windows.ScheduledTimetables.Reconcile(_library, ScheduledExecutable());
+            var names = TimetableNames(check.Problems);
+            var title = Dastur.Core.Notify.TrayText.TimetableTitle(_lang == "ar", names);
+            var body = string.Join("; ", check.Problems.Take(3).Select(p => $"{p.SkillId}: {p.Detail}"));
+            ShowNotification(title, body, ToolTipIcon.Warning);
+            report["timetableProblems"] = check.Problems.Count;
+            report["timetableNames"] = string.Join(" | ", names);
+            report["timetableTitle"] = title;
+            report["timetableBody"] = body;
+            report["timetableShown"] = LastNotification;
+            report["timetableNamesTheSkill"] = title.Contains(timetableName, StringComparison.Ordinal);
+            report["timetableIsGeneric"] =
+                title.Trim() == Dastur.Core.Notify.TrayText.TimetableTitle(_lang == "ar", Array.Empty<string>()).Trim();
+            report["timetableBodyNamesTheSkill"] = body.Contains(timetableId, StringComparison.Ordinal);
+            report["timetableLatinInTitle"] = string.Join(",", System.Text.RegularExpressions.Regex
+                .Matches(title, "[A-Za-z]{3,}").Select(m => m.Value).Distinct());
+
+            // And the shelf is left as it was found: the schedule goes, and the skill with it.
+            try
+            {
+                var after = _library.ReadIndex();
+                after.Schedules.Remove(timetableId);
+                _library.WriteIndex(after);
+            }
+            catch { }
+            try { _library.Delete(timetableId); } catch { }
+
             report["ok"] = true;
         }
         catch (Exception ex)
