@@ -1339,8 +1339,14 @@ jobs:
             # the cost is the CPU the process spent, sampled while it ran, because a process's CPU cannot be read once
             # it has exited and a wall clock would measure the waiting rather than the looking.
             Say "measuring what asking the screen costs, before this change and after it"
-            $parentSha = (git rev-parse HEAD^ 2>&1 | Out-String).Trim()
-            if ($parentSha -notmatch '^[0-9a-f]{40}$') { throw "the commit this push builds on could not be resolved, so the before half of this measurement has nothing to build: $parentSha" }
+            # The commit to measure against is pinned, not taken as HEAD^: after the back-off lands, HEAD^ holds the
+            # back-off too, and the two halves would be the same program measured twice.
+            $baselinePath = Join-Path $PWD "docs/poll-baseline.txt"
+            if (-not (Test-Path $baselinePath)) { throw "docs/poll-baseline.txt is missing, so there is nothing to measure the poll against" }
+            $parentSha = (Get-Content $baselinePath | Where-Object { $_.Trim().Length -gt 0 -and -not $_.Trim().StartsWith("#") } | Select-Object -Last 1)
+            if ($null -eq $parentSha) { $parentSha = "" }
+            $parentSha = $parentSha.Trim()
+            if ($parentSha -notmatch '^[0-9a-f]{40}$') { throw "docs/poll-baseline.txt holds no commit to measure against, so the before half of this measurement has nothing to build: '$parentSha'" }
             $beforeDir = Join-Path $env:RUNNER_TEMP "dastur-before"
             git worktree remove --force $beforeDir 2>&1 | Out-Null
             git worktree add --detach $beforeDir $parentSha 2>&1 | Out-Null
@@ -1373,9 +1379,14 @@ jobs:
                 throw "the run of $skillId ($label) wrote no history, so nothing here was measured: $said"
               }
               $record = (Get-Content $history | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
-              $asked = [regex]::Match([string]$record.Reason, '\((\d+) checks?')
-              $noticed = [regex]::Match([string]$record.Reason, 'appeared after (\d+) ms')
-              if (-not $asked.Success) { throw "the record of $skillId ($label) does not say how many times the screen was asked, so the cost has no denominator: '$($record.Reason)'" }
+              # The count and the moment are on the wait step's own line. The run's reason carries them only when the run
+              # failed, and a successful run has no reason at all - reading it there is how this measurement first went
+              # red on main, having measured a field that is empty exactly when the wait worked.
+              $waitStep = @($record.Steps | Where-Object { [string]$_.Kind -eq 'wait' }) | Select-Object -Last 1
+              $detail = if ($null -ne $waitStep) { [string]$waitStep.Detail } else { "" }
+              $asked = [regex]::Match($detail, '\((\d+) checks?')
+              $noticed = [regex]::Match($detail, 'appeared after (\d+) ms')
+              if (-not $asked.Success) { throw "the record of $skillId ($label) does not say how many times the screen was asked, so the cost has no denominator: '$detail'" }
               return [pscustomobject]@{
                 CpuMs = $cpuMs
                 Asked = [int]$asked.Groups[1].Value

@@ -1,0 +1,10 @@
+# The commit the poll back-off is measured against: the app as it was before the wait stopped asking every 25 ms.
+#
+# The measurement compares the same two skills, built from this commit and from the push, and prints the check count and
+# the CPU each spent. It is pinned here rather than taken as HEAD^ because HEAD^ moves with every push: after the first
+# push both sides would hold the back-off, the two halves would be the same program, and the comparison would print a
+# difference of zero forever while looking like a measurement.
+#
+# Changing this line is how the baseline moves on purpose. A sha that does not build fails the run and says so, rather
+# than quietly measuring nothing.
+e990d6b598636b27106eb5dd051fb95b6f8fc9e7
