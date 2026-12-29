@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/9e8cc827bc12b8e1ae0e1b891c9da34214e3e317/run.json for 9e8cc827bc12b8e1ae0e1b891c9da34214e3e317; the root says the newest run ended as 'failed @ 9e8cc82 (checks/offer-ui)'
