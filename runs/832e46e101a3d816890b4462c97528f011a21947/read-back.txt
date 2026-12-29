@@ -1,1 +1,0 @@
-passed: check-published: ci-ask-evidence holds runs/832e46e101a3d816890b4462c97528f011a21947/run.json for 832e46e101a3d816890b4462c97528f011a21947; the root says the newest run ended as 'failed @ 832e46e (checks/offer-ui)'
