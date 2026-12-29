@@ -1611,6 +1611,42 @@ public sealed class MainForm : Form
                 }
                 break;
 
+            case "check-answer":
+            {
+                var id = Field(e.WebMessageAsJson, "id");
+                var describes = Field(e.WebMessageAsJson, "describes");
+                var answer = Field(e.WebMessageAsJson, "answer");
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(describes)) break;
+                try
+                {
+                    var skill = _library.Load(id);
+                    if (string.Equals(answer, "add", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var candidate = Dastur.Core.Replay.CheckOffers
+                            .Candidates(skill)
+                            .FirstOrDefault(a => a.Describe() == describes);
+                        if (candidate is not null)
+                        {
+                            skill.Assertions.Add(candidate);
+                            _library.Save(skill);
+                        }
+                        Post(new { type = "check-answer", id, answer = "added", said = candidate?.Describe() ?? "" });
+                    }
+                    else
+                    {
+                        skill.DeclinedChecks.RemoveAll(d => d.Describes == describes);
+                        skill.DeclinedChecks.Add(new DeclinedCheck { Describes = describes, DeclinedAt = DateTimeOffset.Now });
+                        _library.Save(skill);
+                        Post(new { type = "check-answer", id, answer = "declined" });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Post(new { type = "check-answer", id, answer = "failed", said = ex.Message });
+                }
+                break;
+            }
+
             case "run":
             {
                 var id = Field(e.WebMessageAsJson, "id");
@@ -2836,9 +2872,13 @@ public sealed class MainForm : Form
                 }
 
                 _library.Save(skill);
+                // The skill is kept before anything is offered, so a person who closes the window has a skill rather than
+                // a half-finished recording. Then the one check worth asking about: the strongest of the checks the run
+                // itself can answer, which is the one whose failure is on the screen it left.
+                var offer = OfferFor(skill);
                 BeginInvoke(new Action(() => Post(new
                 {
-                    type = "taught", kept = true, name = skill.Name, steps = skill.Steps.Count,
+                    type = "taught", kept = true, name = skill.Name, steps = skill.Steps.Count, id = skill.Id, offer,
                 })));
             }
             catch (Exception ex)
@@ -3051,6 +3091,36 @@ public sealed class MainForm : Form
     /// it names two things at once - the position and the screen - and it only appears when the screen is the one the
     /// skill was recorded on, so the fixture writes a skill recorded on this screen with the editor's real bounds.
     /// </summary>
+    /// <summary>
+    /// The one check worth offering at the end of a recording, answered against the screen the run left behind. Only the
+    /// strongest is offered: a person who has just taught something is not going to answer four questions, and the rest of
+    /// the candidates live on the skill's own page. Nothing is offered when no candidate can be answered.
+    /// </summary>
+    private object? OfferFor(Skill skill)
+    {
+        try
+        {
+            using var resolver = new Dastur.Windows.UiaResolver();
+            var desktop = new Dastur.Windows.WinDesktop();
+            var offers = Dastur.Core.Replay.CheckOffers.For(skill, new Dictionary<string, string>(), resolver, desktop);
+            var best = offers.FirstOrDefault();
+            if (best is null) return null;
+            return new
+            {
+                describes = best.Assertion.Describe(),
+                wouldFail = best.WouldFail,
+                kind = best.Assertion.Kind.ToString(),
+                value = best.Assertion.Value,
+                control = best.Assertion.Target?.Name ?? best.Assertion.Target?.AutomationId ?? "",
+            };
+        }
+        catch
+        {
+            // A screen that cannot be read is not a reason to fail a recording that has already been kept.
+            return null;
+        }
+    }
+
     /// <summary>
     /// The card for a run that cannot say it worked. Everything else about the three verdicts is machinery; what a person
     /// meets is one word and one line on a shelf, so the card is drawn from a real history record and read back out of

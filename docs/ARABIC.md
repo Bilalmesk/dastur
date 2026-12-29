@@ -9,6 +9,8 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 
 ## Sentences with a value inside them
 
+- **offerSaid** — (kind, control, wouldFail) => { const what = kind === "TextPresent" ? `سيكون النص في ${control} عند انتهاء التشغيل` : kind === "ElementGone" ? `سيكون ${control} قد اختفى عند انتهاء التشغيل` : `سيكون ${control} قيد التشغيل عند انتهاء التشغيل`; return wouldFail ? `هذا غير صحيح الآن: ${what}` : what; }  ·  (kind, control, wouldFail) => { const what = kind === "TextPresent" ? `the text will be in ${control} when the run finishes` : kind === "ElementGone" ? `${control} will be gone when the run finishes` : `${control} will be running when the run finishes`; return wouldFail ? `right now that is not true: ${what}` : what; }
+- **offerAdded** — (said) => `من الآن فصاعداً، ${theirs(said)}`  ·  (said) => `from now on, ${said}`
 - **steps** — (n) => (n === 1 ? "خطوة واحدة" : n === 2 ? "خطوتان" : n <= 10 ? `${n} خطوات` : `${n} خطوة`)  ·  (n) => (n === 1 ? "1 step" : `${n} steps`)
 - **assertions** — (n) => (n === 1 ? "تحقّق واحد" : n === 2 ? "تحقّقان" : n <= 10 ? `${n} تحقّقات` : `${n} تحقّقاً`)  ·  (n) => (n === 1 ? "1 assertion" : `${n} assertions`)
 - **verdict** — (status, ms) => status === "never" ? "لم تُشغَّل بعد" : `${strings.ar[status]} في ${num(ms)} مللي ثانية`  ·  (status, ms) => status === "never" ? "Not run yet" : `${strings.en[status]} in ${ms} ms`
@@ -110,6 +112,8 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 
 ## The offer to keep a skill
 
+- **offerAdd** — أضف التحقّق  ·  Add the check
+- **offerLater** — ليس الآن  ·  Not now
 - **teachHint** — أرِني مهمة مرة واحدة لتصبح مهارة تشغّلها متى شئت.  ·  Show me a task once and it becomes a skill you can run, hotkey or schedule.
 - **teach** — علّم مهارة  ·  Teach a skill
 - **teachAnother** — علّم مهارة أخرى  ·  Teach another skill

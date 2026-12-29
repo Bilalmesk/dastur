@@ -174,6 +174,17 @@ public enum AssertionKind
     ElementGone,
 }
 
+/// <summary>
+/// The checks this skill's person has been offered and declined, by the words the check describes itself in. It is what
+/// keeps the offer from becoming a nag: a check that was declined is never offered again on a timer, and only comes back
+/// when a later run's recording shows it would have failed.
+/// </summary>
+public sealed class DeclinedCheck
+{
+    public string Describes { get; set; } = "";
+    public DateTimeOffset DeclinedAt { get; set; }
+}
+
 public sealed class Assertion
 {
     public AssertionKind Kind { get; set; }
@@ -265,6 +276,9 @@ public sealed class Skill
     public List<Parameter> Parameters { get; set; } = new();
     public List<Step> Steps { get; set; } = new();
     public List<Assertion> Assertions { get; set; } = new();
+
+    /// <summary>Checks this person was offered and said not now to, so the offer does not come back on a timer.</summary>
+    public List<DeclinedCheck> DeclinedChecks { get; set; } = new();
 
     /// <summary>How this skill came to exist: "taught" when a person did the task once, "asked" when a model worked it out.</summary>
     public string? Origin { get; set; }

@@ -30,6 +30,22 @@ const strings = {
     unverified: "Ran, nothing checked",
     // when: a skill that has not run yet: its status word
     never: "Not run yet",
+    // when: the one check offered at the end of a recording, saying what it would ask from now on, and whether that is
+    // already true of the screen the recording left behind
+    offerSaid: (kind, control, wouldFail) => {
+      const what = kind === "TextPresent"
+        ? `the text will be in ${control} when the run finishes`
+        : kind === "ElementGone"
+          ? `${control} will be gone when the run finishes`
+          : `${control} will be running when the run finishes`;
+      return wouldFail ? `right now that is not true: ${what}` : what;
+    },
+    // when: the button on that offer that adds the check
+    offerAdd: "Add the check",
+    // when: the button on that offer that keeps the skill as it is
+    offerLater: "Not now",
+    // when: after the check was added, saying what will be checked from now on in the person's words
+    offerAdded: (said) => `from now on, ${said}`,
     // "1 steps" is the kind of thing that makes a careful person trust the rest of the window less.
     // when: a count of the steps a skill has, on its card and in the run line
     steps: (n) => (n === 1 ? "1 step" : `${n} steps`),
@@ -490,6 +506,17 @@ const strings = {
     failed: "فشل",
     unverified: "تم التشغيل، بلا تحقق",
     never: "لم تُشغَّل بعد",
+    offerSaid: (kind, control, wouldFail) => {
+      const what = kind === "TextPresent"
+        ? `سيكون النص في ${control} عند انتهاء التشغيل`
+        : kind === "ElementGone"
+          ? `سيكون ${control} قد اختفى عند انتهاء التشغيل`
+          : `سيكون ${control} قيد التشغيل عند انتهاء التشغيل`;
+      return wouldFail ? `هذا غير صحيح الآن: ${what}` : what;
+    },
+    offerAdd: "أضف التحقّق",
+    offerLater: "ليس الآن",
+    offerAdded: (said) => `من الآن فصاعداً، ${theirs(said)}`,
     // Arabic counts in bands: one, two, three-to-ten, then the singular again. The file already did this for
     // "minutes ago"; the counts that matter most were the ones that did not.
     steps: (n) => (n === 1 ? "خطوة واحدة" : n === 2 ? "خطوتان" : n <= 10 ? `${n} خطوات` : `${n} خطوة`),
@@ -1201,6 +1228,30 @@ function card(skill, index) {
       ${skill.schedule ? `<span class="sched">${scheduleText(skill)}${skill.scheduleNextAt ? " · " + whenNext(skill.scheduleNextAt) : ""}</span>` : ""}
     </div>
   </div>`;
+}
+
+// The one check worth offering at the end of a recording: a sentence in the window's words, and two answers. It appears
+// once, where the result of the recording already is, and never on a schedule - the app only sends it when a run has
+// shown the check would have failed, or when the check has not been declined.
+function showCheckOffer(id, offer) {
+  const box = document.getElementById("checkOffer");
+  if (!box) return;
+  if (!id || !offer) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = `<span>${esc(t().offerSaid(offer.kind, lit(offer.control || offer.value || ""), offer.wouldFail))}</span>` +
+    `<button id="offerAdd">${esc(t().offerAdd)}</button><button id="offerLater">${esc(t().offerLater)}</button>`;
+  const send = (answer) => () => {
+    box.hidden = true;
+    if (window.chrome?.webview) {
+      window.chrome.webview.postMessage({ type: "check-answer", id, describes: offer.describes, answer });
+    }
+  };
+  document.getElementById("offerAdd").onclick = send("add");
+  document.getElementById("offerLater").onclick = send("not-now");
 }
 
 function panel(skill) {
@@ -2002,7 +2053,16 @@ window.chrome?.webview?.addEventListener("message", (event) => {
       ? `${t().keptAs(message.name)} · ${esc(t().steps(message.steps))}`
       : stopLine(message);
     line.dataset.reason = message.kept ? "kept" : "not-kept";
+    showCheckOffer(message.kept ? message.id : "", message.offer);
     if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
+  }
+
+  if (message?.type === "check-answer") {
+    const box = document.getElementById("checkOffer");
+    if (box) {
+      box.hidden = message.answer !== "added";
+      box.innerHTML = message.answer === "added" ? esc(t().offerAdded(message.said || "")) : "";
+    }
   }
 
   if (message?.type === "hotkeySet" || message?.type === "scheduled") {

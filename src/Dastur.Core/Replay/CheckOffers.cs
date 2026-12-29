@@ -18,6 +18,33 @@ public sealed record CheckOffer(Assertion Assertion, bool WouldFail);
 /// </summary>
 public static class CheckOffers
 {
+    /// <summary>The assertions a skill's silent steps suggest, before any of them is answered against a screen.</summary>
+    public static List<Assertion> Candidates(Skill skill, IReadOnlyDictionary<string, string>? values = null)
+    {
+        values ??= new Dictionary<string, string>();
+        var candidates = new List<Assertion>();
+        foreach (var step in skill.Steps)
+        {
+            switch (step.Kind)
+            {
+                case StepKind.SetText when step.Target is not null && !string.IsNullOrEmpty(step.Text):
+                {
+                    var (text, missing) = ParamBinder.Bind(step.Text, values);
+                    if (missing.Count == 0 && !string.IsNullOrWhiteSpace(text))
+                        candidates.Add(new Assertion { Kind = AssertionKind.TextPresent, Value = text!, Target = step.Target });
+                    break;
+                }
+                case StepKind.Invoke or StepKind.Focus or StepKind.Click when step.Target is not null:
+                    candidates.Add(new Assertion { Kind = AssertionKind.ElementGone, Value = step.Target.Name ?? "", Target = step.Target });
+                    break;
+                case StepKind.Launch when !string.IsNullOrWhiteSpace(step.Text):
+                    candidates.Add(new Assertion { Kind = AssertionKind.ProcessRunning, Value = LaunchTrouble.Program(step.Text!) });
+                    break;
+            }
+        }
+        return candidates;
+    }
+
     public static List<CheckOffer> For(
         Skill skill,
         IReadOnlyDictionary<string, string> values,
@@ -52,7 +79,9 @@ public static class CheckOffers
         foreach (var candidate in candidates)
         {
             if (!seen.Add(candidate.Describe())) continue;
-            // A check the skill already holds is not an offer: it is what the skill already says.
+            // A check the skill already holds is not an offer: it is what the skill already says. And one the person has
+            // already declined is not offered again on a timer - it comes back only when a run shows it would have failed,
+            // which is the caller's decision, made from the WouldFail below.
             if (skill.Assertions.Any(a => a.Describe() == candidate.Describe())) continue;
 
             var probe = new Skill { Id = skill.Id, Name = skill.Name, Assertions = { candidate } };
@@ -64,6 +93,12 @@ public static class CheckOffers
         }
 
         // The ones that would have failed come first: a person with the reason in front of them is the one worth asking.
-        return offers.OrderByDescending(o => o.WouldFail).ToList();
+        // A declined check is filtered out here unless it would have failed on this run, which is the one thing that
+        // brings an offer back.
+        var declined = skill.DeclinedChecks.Select(d => d.Describes).ToHashSet(StringComparer.Ordinal);
+        return offers
+            .Where(o => o.WouldFail || !declined.Contains(o.Assertion.Describe()))
+            .OrderByDescending(o => o.WouldFail)
+            .ToList();
     }
 }

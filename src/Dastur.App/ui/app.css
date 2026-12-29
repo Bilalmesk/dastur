@@ -366,3 +366,10 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
   .grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
   .panel{width:320px;flex:0 1 320px;min-width:280px}
 }
+
+/* The one check offered at the end of a recording. It sits under the line that says the skill was kept, in the same
+   place the result is, and it is not a dialog: a person who ignores it has a skill. */
+.checkoffer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:#4A5057}
+.checkoffer span{flex:1 1 240px}
+.checkoffer button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #C9CDD2;background:#fff;cursor:pointer}
+.checkoffer button:hover{background:var(--idle-soft)}
