@@ -1,1 +1,1 @@
-passed @ 36a1767 (checks/offer-ui)
+passed @ b7179db (checks/offer-ui)
