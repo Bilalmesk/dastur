@@ -1,143 +1,0 @@
-commit: 8e7eb5669834d1101b109af54e54bf7bf380f4d6
-at: 2026-12-29T00:13:12Z
-
-== ask-install.txt
-Chocolatey v2.8.0
-Installing the following packages:
-innosetup
-By installing, you accept licenses for the packages.
-InnoSetup v6.7.1 already installed.
- Use --force to reinstall, specify a version to install, or try upgrade.
-
-Chocolatey installed 0/1 packages. 
- See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
-
-Warnings:
- - InnoSetup - InnoSetup v6.7.1 already installed.
- Use --force to reinstall, specify a version to install, or try upgrade.
-Inno Setup 6 Command-Line Compiler
-Copyright (C) 1997-2026 Jordan Russell. All rights reserved.
-Portions Copyright (C) 2000-2026 Martijn Laan. All rights reserved.
-Portions Copyright (C) 2001-2004 Alex Yackimoff. All rights reserved.
-https://www.innosetup.com
-
-Compiler engine version: Inno Setup 6.7.1
-Non-commercial use only
-
-Preprocessing
-   Reading file: C:\Program Files (x86)\Inno Setup 6\ISPPBuiltins.iss
-Parsing [Setup] section, line 13
-Parsing [Setup] section, line 14
-Parsing [Setup] section, line 15
-Parsing [Setup] section, line 16
-Parsing [Setup] section, line 17
-Parsing [Setup] section, line 18
-Parsing [Setup] section, line 19
-Parsing [Setup] section, line 20
-Parsing [Setup] section, line 21
-Parsing [Setup] section, line 22
-Parsing [Setup] section, line 23
-Parsing [Setup] section, line 26
-Parsing [Setup] section, line 27
-Parsing [Setup] section, line 28
-Parsing [Setup] section, line 29
-Parsing [Setup] section, line 30
-Parsing [Setup] section, line 31
-Parsing [Setup] section, line 32
-Parsing [Setup] section, line 34
-Parsing [Setup] section, line 35
-Parsing [Setup] section, line 36
-Parsing [Setup] section, line 37
-Parsing [Setup] section, line 38
-Creating output directory: D:\a\dastur\dastur\dist
-Reading file (WizardImageFile)
-   Reading file: D:\a\dastur\dastur\installer\dastur-wizard.bmp
-Reading file (WizardSmallImageFile)
-   Reading file: D:\a\dastur\dastur\installer\dastur-wizard-small.bmp
-Preparing Setup program executable
-   Verification successful
-   Updating icons (Setup.e32)
-   Updating version info (Setup.e32)
-Determining language code pages
-Parsing [Languages] section, line 41
-   Reading file: C:\Program Files (x86)\Inno Setup 6\Default.isl
-Parsing [Languages] section, line 45
-   Reading file: C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl
-   Messages in script file
-Reading default messages from Default.isl
-Parsing [Languages] section, line 41
-   Reading file: C:\Program Files (x86)\Inno Setup 6\Default.isl
-Parsing [Languages] section, line 45
-   Reading file: C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl
-Parsing [LangOptions], [Messages], and [CustomMessages] sections
-   Messages in script file
-Reading [Code] section
-Parsing [Tasks] section, line 63
-Parsing [Tasks] section, line 67
-Parsing [Icons] section, line 74
-Parsing [Icons] section, line 75
-Parsing [Icons] section, line 76
-Parsing [Icons] section, line 77
-Parsing [UninstallDelete] section, line 98
-Parsing [Run] section, line 83
-Parsing [UninstallRun] section, line 94
-Parsing [Files] section, line 70
-Parsing [Files] section, line 71
-Creating setup files
-   Verification successful
-   Updating icons (Setup.exe)
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Accessibility.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clretwrc.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clrgc.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clrgcexp.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clrjit.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\coreclr.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\createdump.exe
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.Core.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.Core.pdb
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.deps.json
-   Compressing: D:\a\dastur\dastur\installer
-== ask-proof.txt
-FAILED: the window said nothing after Do it: {"modelConfigured":true,"lang":"en","viewShownAfterMs":3,"viewShown":"ask","emptyBoxWaitedMs":0,"emptyBoxCode":"empty","emptyBoxSaid":0,"emptyBoxMarkup":"Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right.","emptyBoxText":"Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right.","emptyBoxExample":"Put the words hello into the note and save it","goalHintBeforeTyping":0,"goalHintSaid":"Name the words in quotes, and say how you would know it worked. Then the app types those words itself and checks the result, and what worked is kept as a skill you can run again.","askGoalEmpty":"true","goalInkSameAsExample":"false","askGoalInk":"rgb(0, 0, 0) / example rgb(154, 160, 166)","modelSavedAfterMs":0,"modelLineAfterMs":1,"modelSavedName":"self-test-model","modelSavedUrl":"http://127.0.0.1:9/v1","modelSavedLine":"Saved \u00B7 Ask will use self-test-model","modelSavedToDisk":true,"modelSaveShown":true,"modelTestBadBusy":0,"modelTestBadWaitedMs":2063,"modelTestBadSaid":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadCode":"no-answer","modelTestBadMarkup":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadInk":"mstate bad / rgb(163, 58, 50)","askWithModelSaid":"It was not kept: the run did the same thing again and again without anything changing, so it stopped.","askWithModelWhy":"ask-stuck","askWithModelMarkup":"It was not kept: the run did the same thing again and again without anything changing, so it stopped.","askWithModelMs":39008,"askWithModelPlain":true,"modelClearedAfterMs":0,"modelClearedToDisk":true,"goal":"put the words \u0022hello from the window\u0022 into the body field and press Save note - you will know it worked when the status line says it saved","askStateBefore":"It was not kept: the run did the same thing again and again without anything changing, so it stopped.","askReasonBefore":"not-kept","stopButtonWhileAsking":"shown","goalHintShown":"","askSteps":"1 click \u0022Save note\u0022 in Dastur.TestTarget 34 ms 2 click \u0022Save note\u0022 in Dastur.TestTarget 37 ms 3 type \u0022hello from the window\u0022 into \u0022Body\u0022 in Dastur.TestTarget 1016 ms 4 click \u0022Save note\u0022 in Dastur.TestTarget 48 ms 5 click \u0022Save note\u0022 in Dastur.TestTarget 118 ms 6 click \u0022Save note\u0022 in Dastur.TestTarget 41 ms","windowBackMs":0,"picture":"selftest-ask-model-answered.png","ok":true,"askSaid":"","askWindowSeen":"Dastur Target / Dastur.TestTarget","askScreenSeen":"Body=hello from the window | Save note= | Saved to D:\\a\\_temp\\dastur-ask-note.txt= | ?=Dastur Target | System= | System= | Minimize= | Maximize= | Close=","askEvidence":"on screen: the ask says to look for \u0022when the status line says it saved\u0022, so the app looks for: saved, and for the words it put in quotes: \u0022hello from the window\u0022","askStepEvidence":"[{\u0022done\u0022:true,\u0022index\u0022:1,\u0022said\u0022:\u0022the words the ask put in quotes are not on the screen yet: \\\u0022hello from the window\\\u0022\u0022,\u0022screen\u0022:\u0022Edit:Body= | Button:Save note= | Text:Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt= | TitleBar:=Dastur Target | MenuBar:System= | MenuItem:System= | Button:Minimize= | Button:Maximize= | Button:Close=\u0022,\u0022window\u0022:\u0022Dastur Target\u0022},{\u0022done\u0022:true,\u0022index\u0022:2,\u0022said\u0022:\u0022the words the ask put in quotes are not on the screen yet: \\\u0022hello from the window\\\u0022\u0022,\u0022screen\u0022:\u0022Edit:Body= | Button:Save note= | Text:Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt= | TitleBar:=Dastur Target | MenuBar:System= | MenuItem:System= | Button:Minimize= | Button:Maximize= | Button:Close=\u0022,\u0022window\u0022:\u0022Dastur Target\u002
-== ask-publish.txt
-  Determining projects to restore...
-  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 11.51 sec).
-  Restored D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj (in 11.54 sec).
-  Restored D:\a\dastur\dastur\src\Dastur.Windows\Dastur.Windows.csproj (in 11.54 sec).
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(388,49): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(393,40): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(509,60): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(516,40): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(265,87): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(223,79): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(231,81): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(236,79): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-  Dastur.Core -> D:\a\dastur\dastur\src\Dastur.Core\bin\Release\net9.0\Dastur.Core.dll
-  Dastur.Windows -> D:\a\dastur\dastur\src\Dastur.Windows\bin\Release\net9.0-windows\Dastur.Windows.dll
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(4268,24): warning CS1998: This async method lacks 'await' operators and will run synchronously. Consider using the 'await' operator to await non-blocking API calls, or 'await Task.Run(...)' to do CPU-bound work on a background thread. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(4712,38): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(4725,38): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(5273,33): warning CS8604: Possible null reference argument for parameter 'skill' in 'RunRecord SkillHistory.Append(Skill skill, RunResult result, DateTimeOffset startedAt, string machine, IReadOnlyDictionary<int, string>? evidence = null, string? runId = null, string trigger = "manual")'. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(5383,46): warning CS8604: Possible null reference argument for parameter 'jsonQuoted' in 'string MainForm.Trim(string jsonQuoted, int max)'. [D:\a\d
-== dastur-ask-note.txt
-hello from the window
-== selftest-ask-model-answered.png
-‰PNG
-
-   IHDR         ºº   sRGB ®Îé   gAMA  ±üa   	pHYs  Ã  ÃÇo¨d  ÿ¥IDATx^ì	˜ÕÕşı[¾¸$&jŒK1&Æ%j4Dã®	.qK"£Ñ¢Qc>L¢Q\@AT$¸ ";‚ã;3Ã6û°3ûÊ 3¬*îçÿœê¾=·Nİª®î®êéå=Ïó{ª«î­[·nUWß÷­[Õ<3u51ƒ¦­I‰g§—w¦:<W¸6TÏX×!™¹ŞÂmy(ÌZGÏÏî†ÎYŸQü{îÏg CçmLˆÏßä›TÖM¹]aE›³’Š·8–ù×“È<ñòw²n™ZO/^,©};²}d^™?dÒu¼ä¶ävå²\F^;yı÷[ ó¥Šü½Š!sÖ‘ùâå—ı†00õ•ä²³6$È&2s£ƒÁ36qôÓ„ì§Šìç«¾¾\RÛøå¦ĞÉÓÓ×„ÂSÓVÇi¦<ŠSW¹"ó&C¢eÊüéâÉ÷Wfä‚ ‘_ª0F^@)şa $¶nXÈs¶¬‘b)^92/H)ÂƒDß<2¯Ì²é:¯ä¶ävå²\F^ï:ùï·@æKù{RÈç¯À‚Ÿ…½_ıÆ4 ûÁ©"ûùª¯/—……Ô2~É l¤Ğ–é™?]H!ŞQÀ HyáèäÅ04` Äâ@bë†…ì0gÉ
-)–@z‘"<HôíÈã.óÊü¹„ÜwyşËe¹Œ¼Şu4ò7 ŞoÌ—*ò÷.(¤Ï_ ‚£/˜aÈ>qªÈ~¾êëËea!µŒ_` DB[¦Kdşt!…xG‘õ€ş¥‘_¦0‘ ‘:ÓÅN¦‡F ùãÖÑH‘ï…ìd²ÃÙaó"•uÃBv˜³…d…ŒKÙ„Ü—tî—Ï™Œ¬»[ıe\Aò<‘Ë¼e'º~G#¯wÙ†üÍHù{—iÈşD˜úPrYƒ¸OGŸ0C}âT‘ı|Õ×—ËÂBê¿$c È¼ñòëè"Z¦™ò¤)´eºDæORˆwYm È/O*ÈA¼/½Ì4òBïb'ó
- Oä*ÈrİdËad‡Í‹TÖMÙ1Îv’"RÌdr_Ò¹_R<g:~ê/óä
-òÜç‰\æ…,;Ñõ;yÌ6äoFªÈß»LCö'ÂÀÔ‡’ËbD½Cgot,óÂÑgL²œ*²Ÿ¯úúrYXHã—l1 d¯¼É …¶L—ÈüéB
-ñ@y!ˆ÷¥—yƒF^è$‰æO	 ÈÿT/äºÉ–ÃÈ›©¬›*²cœí$+D¤˜QHq˜Ë1dÛd:~ê/ó„Üf:¶+ÏyyşËe^È²]¿£‘×ÁlCşf¤Šü½Ë4d"L}(¹,†A´{Á@"&€£Ï˜&d?8Ud?_õõå²°Ç/0 "H¡-Ó%2ºB¼£8@
-ùtz?åË/FÈ/&!/tÉâV®¼€{cøAI ·,ST‘âœñJ÷³~<ä¿ÕH²“";:^x­#;`ÉF™ÙÑíHLu2-óƒÙ†{ñŸÌ#ÛSÖÙOıe>Æíû"¿Sıı’u0ÕG.Ï4äõ7]Èß’xÈõ“-Gş¾¦·>†Ûò°qöéâ`è£y"×"û£ñHtÙ¯5õue8¤fÈT¤÷#èeŞxùÃD
-ót!…y¦#<ã¶Ü0 2y¡K·rå…ÚÃ?b?B†4™'U¤8—?´^i¦t?È&ÙÎ‡ìÀxáµì8%CeJdµ#1ÕÉ´ÌR<dR¸¹‰7¯üÀ?ÙØ²Î~ê/ó1nßùêèï—¬ƒ©>ry¦!¯¿éBş–ÄC®Ÿl9ò÷5]¸õ1Ü–‡³OCÍ¹~ÙG¢ëÈ~­©¯+ûÀ‰ 5C¦"…¼A/óÆË&R˜§)°3)à·å~€¡È]²¸•+/ÔŞ.ø	û2¤É<©"Å¹ü¡õJ3¥ûAşø3Év>dÆ¯udÇ)Â(S";¨‰©N¦e~â!ÛÂÍM¼yå‰‘mí)Ï?õ—ù˜lù¾Èï¸éû.—gòú›.äoI<äúÉ–#_Ó…[ÃmyØ8ûtq0ôÑ<‘ëG‘ıÑx$ºì×šúº²œR3d*RÈûô2o¼üa"…yº;Ó‘q[î Œ¼ ¥y¡öÆpÁO€Ø!MæI)Îå­Wš)İòÇŸ‰×ù•dğ*Kvœ’!Œ2%²ƒš	˜:ıRÄëìË¼Ù†n xò±½åyÆdË÷E~ÇMßw¹<Ó×ßlCş&%‹ü=·>†ÛòĞ‰>Ó/qöõ¢úhÈõ£È~g<]Gö£M}kÙçN©2)äız™7^ş0‘Â<S‘‚<İHÏ¸-÷CèÀ¸y«é½âå4¥h9E¦ê³Z®x§h…léÅ+i\ÑzÇÄ„ü²wò‚¦‹±¼P{c¸à'€ú’ËMyREŠsùCë•fJ÷ƒüñgd‡#¼¶%;NÉF™ÙAÍL~)âuöeŞlC
-7<ùØærŸ™lù¾Èï¸éû.—gòú›mÈß¤ ‘¿ãÉâÖÇp[:ñ >R3d*RÈûô2o¼üa"…v¦"yº‘q[î‡P€×n²ù¤¢ÕôæÂõí,XgŸ7ğV’L.ZmmóõE›_‰ü²wò‚¦‹±¼P{c¸à'€ú’ËMyREŠsùCë•fJ÷ƒüñgdÇ"¼¶%;NÉF™ÙAÍL~)âuöeŞlC
-7<ùØærŸ¯ï‹\ß­Œt ¿ã¦ï»\iÈëo¶!“‚Fş'‹[ÃmyèÄ?€øHÍ©H!ïGĞË¼ñò‡‰Ú™ŠäéF
-xÆm¹¢=L†Á[K*hzézš4wMš¿Ê&Ò¥ØBø+x[“æ,£é¥èí¥•/Šü‚§yá2]˜dºÖÒYvè4ãø
-)ÂƒDş˜{¡wdg"hL!ÙAJ²c™mÈÎ}:uĞ‘"'Ğ‘ys—TZÈå&^`$€¡=ÈïF¦#¿û™¼ög"ò·2Yäï{ºĞû~ú9²?$²/çƒø÷‹³?›dÿ;¤ŞÚC.©Ë’EŞ š§™6¤ØNty:‘B>YB1 ¦”UÓ¼UôîÂrzcîrš4o¥C¨‡okòÜeôÎ‚rš·ª’
-–UÛ¾ò›.äÅÇt’éş$òÇÙ½Ó ;AcêğÈPºÄlCvÊÓ¬ƒ5ñ„Ì›ë$l $ˆ,dò»‘éÈï~¦#¯ı™ˆü­Lùû.ôş‡Ÿ~ì‰ìËùÂ ìıâìÏ¦Ùÿ)À¥öËÂFjµd‘‚=h` $†òÉŠ°hCíÚ÷‘EÛ©mï‡´sïG´sßGÖ´Í‚—D­QvìùĞöÙb÷‡´}wôóşüAŒmŠ]ûhÛ.F>·ìÜK[[w[Ÿ·ïÚG‹Ö×Ù¾ò›.äÅÇt’éş$òÇÙ½Ó ;AcêğÈPºÄlCvÊ;)jâ	™7×IÄ  ù…ünd:òZ”éÈk&"+“Eş¾§½ÿá§Ÿ#ûCA"ûr¾0{¿8û³éAö¿ƒ@
-p©=ä²°‘Z-Y¤` ‰!…|²„b Ì]]EÛvRSënªki£š­­T·}7ÕnÛM5-»¨ºe'U5G¨hn£Š¦VÚÂ4¶ÒæÆVÚÔØJvĞ†úí´¡n­¯ÛNë˜Úí´¶¶…Êk·ÑššZSİB««[hUU3­¬j¦•ÍT¶±––m¨¥UM´rK=½_ºÁö…_Ø ‘/RY×NÇ òÇ#]ÈÄ ‘?Î^èÙ™S‡Gv„Ò…ì$v4²“¯£-óv4RÔÄ62o® ¸!¿ÙŒ¼NeòÚŸ‰ÈßÊd‘¿ïéBïøéçÈşPÈ>/ÂŞ/Îşlzıï \j¹,l¤VK)Øƒ@bH!Ÿ,¡ ï•m¡º­;¨qÇ.ªmi£êæTÛ²ËÿU,ş·²ğgZ©¢©67îˆÿşÿí–ÀÂŸ Kø×0Û¬)ÿÕU[-á¿²2"ş—U4ÑÒõ5T¶±†Vni åëhÒû?È/lĞÈ‹Œ©¬k@Èg/ôNƒìL©Ã#;BéBv;Ù‘×™–y;)jâ	™7×é(@mWGæ‹ünd3ò:•	Èk&"+“Eş¾§½ÿá§Ÿ#ûCA"ûx¾0{¿8û³éAö¿ƒ@
-p©=ä²°‘Z-Y¤` ‰!…|²„b L^¸‰ª·S [Û¨ªyGäÿV%şÛ,Xô+ñşõòÿ6Kü¯aª£wı«¶Òª(+øÎ‹ÿf*ÛÜHKØ ØPC+¶4RÙú3ßş¥“_Ø ‘/RY×€ ‘?Î^èÙ™S‡Gv„Ò…ì$v4²#¯3-ó¦)^¼ë&[N.ĞQâ[Šÿ¨ğF~7²yÊäµ?‘¿•É"ßÓ…ŞÿğÓÏ‘ı¡ ‘}<_„½_œıÙô ûßA ¸ÔrYØH­–,R°€ÄB>Y1 ı¤U´*¶Rı¶T³µ*wPeS+U6·E†úGÙÔ¸#*üwXwüYø·‹ÿˆğ·†û+áÏÃı+#Ãı­»şÍ´ÜÿM´ls#•nj Åë«©tC-ßÒ@KÖVÒˆ9ö/„üÂ&‹¼˜¤yñŒ`¸ §	ùãùCïÇLæMCÓ æ½ –¹uhd‡'hd§/S‘æFŠ/’]/“b8‘mÒÑí#ëL}äz¹„üÎÆûêé™zİQÈëc¦"Ï‚ş]“åÊßÕxËƒF
-üxÈ>H²ÈşSĞÈş_GŸ4udß7“z Q¤P7‰u™dâ!…¼N¼t7 Q¤¨)Ê]&Rè»Šğâìõ´¹¶‘ê¶í¤ª¦´¥amiØş±çüëwX¨¡ş<¼‹üêZiİİßJË™ÊÈ”çy¨ÿrÆÿáÏwş­»ÿëhÑÚªÈ(€Mõ´hÍ6Ó~‚Ë/b²ÈBºÉ†rš?ñ?Xñ~´dŞt  s‘àFŠ/’]/
-== selftest-ask-model.json
-{"modelConfigured":true,"lang":"en","viewShownAfterMs":3,"viewShown":"ask","emptyBoxWaitedMs":0,"emptyBoxCode":"empty","emptyBoxSaid":0,"emptyBoxMarkup":"Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right.","emptyBoxText":"Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right.","emptyBoxExample":"Put the words hello into the note and save it","goalHintBeforeTyping":0,"goalHintSaid":"Name the words in quotes, and say how you would know it worked. Then the app types those words itself and checks the result, and what worked is kept as a skill you can run again.","askGoalEmpty":"true","goalInkSameAsExample":"false","askGoalInk":"rgb(0, 0, 0) / example rgb(154, 160, 166)","modelSavedAfterMs":0,"modelLineAfterMs":1,"modelSavedName":"self-test-model","modelSavedUrl":"http://127.0.0.1:9/v1","modelSavedLine":"Saved \u00B7 Ask will use self-test-model","modelSavedToDisk":true,"modelSaveShown":true,"modelTestBadBusy":0,"modelTestBadWaitedMs":2063,"modelTestBadSaid":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadCode":"no-answer","modelTestBadMarkup":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadInk":"mstate bad / rgb(163, 58, 50)","askWithModelSaid":"It was not kept: the run did the same thing again and again without anything changing, so it stopped.","askWithModelWhy":"ask-stuck","askWithModelMarkup":"It was not kept: the run did the same thing again and again without anything changing, so it stopped.","askWithModelMs":39008,"askWithModelPlain":true,"modelClearedAfterMs":0,"modelClearedToDisk":true,"goal":"put the words \u0022hello from the window\u0022 into the body field and press Save note - you will know it worked when the status line says it saved","askStateBefore":"It was not kept: the run did the same thing again and again without anything changing, so it stopped.","askReasonBefore":"not-kept","stopButtonWhileAsking":"shown","goalHintShown":"","askSteps":"1 click \u0022Save note\u0022 in Dastur.TestTarget 34 ms 2 click \u0022Save note\u0022 in Dastur.TestTarget 37 ms 3 type \u0022hello from the window\u0022 into \u0022Body\u0022 in Dastur.TestTarget 1016 ms 4 click \u0022Save note\u0022 in Dastur.TestTarget 48 ms 5 click \u0022Save note\u0022 in Dastur.TestTarget 118 ms 6 click \u0022Save note\u0022 in Dastur.TestTarget 41 ms","windowBackMs":0,"picture":"selftest-ask-model-answered.png","ok":true,"askSaid":"","askWindowSeen":"Dastur Target / Dastur.TestTarget","askScreenSeen":"Body=hello from the window | Save note= | Saved to D:\\a\\_temp\\dastur-ask-note.txt= | ?=Dastur Target | System= | System= | Minimize= | Maximize= | Close=","askEvidence":"on screen: the ask says to look for \u0022when the status line says it saved\u0022, so the app looks for: saved, and for the words it put in quotes: \u0022hello from the window\u0022","askStepEvidence":"[{\u0022done\u0022:true,\u0022index\u0022:1,\u0022said\u0022:\u0022the words the ask put in quotes are not on the screen yet: \\\u0022hello from the window\\\u0022\u0022,\u0022screen\u0022:\u0022Edit:Body= | Button:Save note= | Text:Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt= | TitleBar:=Dastur Target | MenuBar:System= | MenuItem:System= | Button:Minimize= | Button:Maximize= | Button:Close=\u0022,\u0022window\u0022:\u0022Dastur Target\u0022},{\u0022done\u0022:true,\u0022index\u0022:2,\u0022said\u0022:\u0022the words the ask put in quotes are not on the screen yet: \\\u0022hello from the window\\\u0022\u0022,\u0022screen\u0022:\u0022Edit:Body= | Button:Save note= | Text:Saved to D:\\\\a\\\\_temp\\\\dastur-ask-note.txt= | TitleBar:=Dastur Target | MenuBar:System= | MenuItem:System= | Button:Minimize= | Button:Maximize= | Button:Close=\u0022,\u0022window\u0022:\u0022Dastur Target\u0022},{\u0022done\u0022:true,\u0022index\u0022:3
