@@ -87,6 +87,18 @@ So the guard is not scoped to the place it was found. `TrayArabicTests` calls ev
 Arabic, and fails on any Latin word in it; a second test fails when a public sentence is added to the class without a
 case in that list. A guard scoped to the one place a bug was found catches only that bug.
 
+**The guard was made to fail before it was trusted.** An assertion nobody has seen fail is a comment with syntax, so both
+halves were broken on purpose and watched:
+
+- the Arabic timetable body was pointed back at the engine's English, and the first test failed with
+  `timetable, body for one carries English (the,engine,English,detail): the engine's English detail` - it named the
+  sentence and the words, which is what makes a failure actionable rather than a red X;
+- a public sentence was added to the class with no case in the list, and the second test failed showing
+  `["NotYetGuarded", ...]` against `["RunFailed", ...]`.
+
+Both mutations were reverted and the suite went back to green. A guard that has only ever passed is a guard whose
+failure mode is unknown - and the failure mode is the only part that will ever matter.
+
 ## A check may depend on the app's behaviour and on nothing else
 
 Three checks failed in one night, in two projects, and they were one fault: each depended on something the run does
