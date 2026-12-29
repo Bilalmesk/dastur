@@ -68,6 +68,25 @@ This matters more here than anywhere: Dastur's claim is that a replay is determi
 fails on sampling moments is that promise failing in its own house, and it teaches everyone to distrust red, which is
 the one habit that makes a verification tool useless.
 
+## What the tray says in each language
+
+Windows draws the tray's sentences, so they have no page around them saying whose program this is. That makes the
+language they arrive in part of the message, and the rule has two halves:
+
+- **English keeps the engine's sentence.** An English reader wants the detail - which control, which file, what Windows
+  said - and a bug report should be quotable.
+- **Arabic says what the person can do, and the window carries the rest.** An Arabic reader gets an instruction, not a
+  diagnosis in translation. The skill's name stays in the headline, where the person looks first.
+
+The fault this exists for: the timetable notification was announcing a failure with the engine's own English underneath
+an Arabic headline - `"whenever it feels like it" is not a schedule this can read` - one line below a sentence that had
+just been fixed for exactly that reason. It surfaced in the tray because the tray is where the app speaks with no page
+around it, but the fault is "English text reaching an Arabic window" and it can arrive anywhere.
+
+So the guard is not scoped to the place it was found. `TrayArabicTests` calls every sentence the tray class can draw, in
+Arabic, and fails on any Latin word in it; a second test fails when a public sentence is added to the class without a
+case in that list. A guard scoped to the one place a bug was found catches only that bug.
+
 ## A check may depend on the app's behaviour and on nothing else
 
 Three checks failed in one night, in two projects, and they were one fault: each depended on something the run does
