@@ -1616,7 +1616,12 @@ public sealed class MainForm : Form
                 var id = Field(e.WebMessageAsJson, "id");
                 var describes = Field(e.WebMessageAsJson, "describes");
                 var answer = Field(e.WebMessageAsJson, "answer");
-                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(describes)) break;
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(describes))
+                {
+                    // Dropped in silence, an answer with no check named looked exactly like an answer that was taken.
+                    Post(new { type = "check-answer", id, answer = "failed", said = "the answer did not say which check it was about" });
+                    break;
+                }
                 try
                 {
                     var skill = _library.Load(id);
@@ -5162,6 +5167,13 @@ public sealed class MainForm : Form
                     // The other answer. The rule lives in Core and has its own test; this is the seam the test cannot
                     // see - whether pressing "Not now" ever writes the decline in the first place.
                     await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('offerLater').click()");
+                    // Whether the page's own handler ran at all: it hides the box before it posts, so a box still on
+                    // screen means the click never reached a button and no decline could have been sent.
+                    await Task.Delay(400);
+                    report["declineBoxHidden"] = string.Equals(
+                        Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                            "((document.getElementById('checkOffer')||{}).hidden === true) ? 'hidden' : 'still there'"), 20),
+                        "hidden", StringComparison.Ordinal);
                     var waitedDecline = 0;
                     while (waitedDecline < 10_000 && _library.Load(taught.Id).DeclinedChecks.Count == 0)
                     {

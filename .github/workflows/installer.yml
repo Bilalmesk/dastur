@@ -2560,6 +2560,12 @@ jobs:
             # The other answer, and the seam a unit test cannot see: pressing "Not now" has to reach the skill file, the
             # decline has to buy silence while the check still holds, and the offer has to come back the moment a run
             # shows the check would have failed. A rule proved in Core with the button unwired is a rule nobody meets.
+            # Its own library, because a recording of the same name in the same library lands on the skill the accept
+            # leg already gave a check to: the offer then has nothing to say, the decline is written against a skill that
+            # is not the one on the page, and the leg proves nothing while looking like it ran.
+            $declineLib = Join-Path $env:RUNNER_TEMP "decline-skills"
+            New-Item -ItemType Directory -Force -Path $declineLib | Out-Null
+            $env:DASTUR_LIBRARY = $declineLib
             $decline = Join-Path $env:RUNNER_TEMP "selftest-decline"
             Remove-Item "$decline.json" -ErrorAction SilentlyContinue
             Start-Process -FilePath $exe -ArgumentList "--selfteach", $decline, "--selfdecline" | Out-Null
@@ -2601,6 +2607,7 @@ jobs:
               throw "the offer came back for a check that would not have failed, which is the weakest reason to ask: '$($declineJson.offerBackSays)'"
             }
             Say "with the condition broken the offer comes back saying '$($declineJson.offerBackSays)', because it would have failed"
+            $env:DASTUR_LIBRARY = $teachLib
             # The bound is a ceiling and the baseline is what the wait took on the run that established it: more than
             # five times that is a regression worth saying out loud. A warning keyed to half a fifteen-second ceiling
             # could never fire, and a warning that cannot fire is decoration.
