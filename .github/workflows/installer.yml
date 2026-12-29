@@ -1429,6 +1429,57 @@ jobs:
             Say "asking the screen, a 15000 ms wait: before $($slowBefore.Asked) checks and $($slowBefore.CpuMs) ms of CPU; after $($slowAfter.Asked) checks and $($slowAfter.CpuMs) ms of CPU"
             Say "the run that noticed a window already there said, before: '$($quietBefore.Reason)'; after: '$($quietAfter.Reason)'"
 
+            # The card, read on the machine a person reads it on. Everything else about the three verdicts is machinery;
+            # what a person meets is one word and one line on a shelf. The suite runs on Linux, so the mapping from a
+            # record's status to the word on a card has been asserted and never seen - and the claim that matters most,
+            # that a skill with no check cannot come out looking like a skill whose check passed, can only be checked by
+            # looking at both cards on one screen.
+            Say "reading the card for a run that cannot say it worked, and the card beside it for one that can"
+            $verdictShot = Join-Path $env:RUNNER_TEMP "selftest-verdict.png"
+            $verdictReport = "$verdictShot.json"
+            Remove-Item $verdictReport -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfverdict", $verdictShot | Out-Null
+            $verdictDeadline = (Get-Date).AddSeconds(120)
+            while ((Get-Date) -lt $verdictDeadline -and -not (Test-Path $verdictReport)) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path $verdictReport)) { throw "the cards for the two verdicts were never read: no report at $verdictReport" }
+            $verdictSaid = Get-Content $verdictReport -Raw | ConvertFrom-Json
+            if (-not $verdictSaid.ok) { throw "the cards for the two verdicts could not be read: $($verdictSaid.error)" }
+            Say "the card for a run with no check that could fail says '$($verdictSaid.unverifiedPill)' in class '$($verdictSaid.unverifiedClass)': $($verdictSaid.unverifiedLines)"
+            Say "the card beside it, for a run whose check passed, says '$($verdictSaid.verifiedPill)' in class '$($verdictSaid.verifiedClass)': $($verdictSaid.verifiedLines)"
+            if (-not $verdictSaid.unverifiedFound -or -not $verdictSaid.verifiedFound) {
+              throw "one of the two cards was not on the shelf, so nothing here was compared: unverified found '$($verdictSaid.unverifiedFound)', verified found '$($verdictSaid.verifiedFound)'"
+            }
+            if ($verdictSaid.unverifiedPill -ne "Ran, nothing checked") {
+              throw "the card for a run that cannot say it worked says '$($verdictSaid.unverifiedPill)' instead of 'Ran, nothing checked'"
+            }
+            if ($verdictSaid.verifiedPill -ne "Verified") {
+              throw "the card for a run whose check passed says '$($verdictSaid.verifiedPill)' instead of 'Verified'"
+            }
+            # A class token, not a substring: "unverified" contains "verified", and a check that greps for one would pass
+            # on the other - which is the fault this whole piece exists to remove, in the shape of a check.
+            if (-not (($verdictSaid.unverifiedClass -split ' ') -contains "unverified")) {
+              throw "the unverified card is not drawn in the unverified class, so it is not coloured as its own verdict: '$($verdictSaid.unverifiedClass)'"
+            }
+            if (($verdictSaid.unverifiedClass -split ' ') -contains "verified") {
+              throw "the unverified card carries the verified class as well: '$($verdictSaid.unverifiedClass)'"
+            }
+            if (-not (($verdictSaid.verifiedClass -split ' ') -contains "verified")) {
+              throw "the verified card is not drawn in the verified class: '$($verdictSaid.verifiedClass)'"
+            }
+            # The words, not the measurement. A duration is what the run took on this machine, and a slower runner would
+            # make a correct card fail for a reason that has nothing to do with the verdict: the shape of the line is the
+            # fact, and the number in it is printed for a person to read rather than asserted.
+            if ($verdictSaid.unverifiedLines -notmatch "^Ran, nothing checked in \d+ ms") {
+              throw "the line under the unverified card does not say what happened in the window's words: '$($verdictSaid.unverifiedLines)'"
+            }
+            if ($verdictSaid.unverifiedLines -notmatch "0 assertions") {
+              throw "the unverified card does not say that it holds no checks: '$($verdictSaid.unverifiedLines)'"
+            }
+            if ($verdictSaid.unverifiedPill -eq $verdictSaid.verifiedPill -or $verdictSaid.unverifiedClass -eq $verdictSaid.verifiedClass) {
+              throw "the two verdicts come out looking the same on the shelf, so the card is not saying which happened: '$($verdictSaid.unverifiedPill)' vs '$($verdictSaid.verifiedPill)'"
+            }
+            Say "the two cards differ in word and in class, and the unverified one says it holds no checks"
+
             # The verdicts are a record, not a log line. Each leg's verdict is compared with docs/restore-verdicts.txt, so
             # a behaviour change is an event somebody has to acknowledge rather than a line that drifts in a log nobody
             # diffs - and once a condition is fixed, the recorded line becomes its regression guard without ever having

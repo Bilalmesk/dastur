@@ -279,7 +279,9 @@ public sealed class MainForm : Form
     private bool _helpDone;
     private readonly string? _helpTo;
     private bool _shelfDone;
+    private bool _verdictDone;
     private readonly string? _shelfTo;
+    private readonly string? _verdictTo;
     private bool _freshDone;
     private bool _emptyDone;
     private bool _askKeptDone;
@@ -308,7 +310,7 @@ public sealed class MainForm : Form
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
         string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null, string? learnedTo = null,
-        string? waitingTo = null, string? helpTo = null, string? shelfTo = null, string? freshTo = null,
+        string? waitingTo = null, string? helpTo = null, string? shelfTo = null, string? verdictTo = null, string? freshTo = null,
         string? narrowTo = null,
         string? emptyTo = null,
         bool noSeed = false,
@@ -352,6 +354,7 @@ public sealed class MainForm : Form
         _waitingTo = waitingTo;
         _helpTo = helpTo;
         _shelfTo = shelfTo;
+        _verdictTo = verdictTo;
         _freshTo = freshTo;
         _narrowTo = narrowTo;
         _emptyTo = emptyTo;
@@ -1042,6 +1045,19 @@ public sealed class MainForm : Form
                         await ProveShelfAsync(_shelfTo);
                     };
                     shelfTimer.Start();
+                }
+
+                if (_verdictTo is not null && !_verdictDone)
+                {
+                    _verdictDone = true;
+                    var verdictTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    verdictTimer.Tick += async (_, _) =>
+                    {
+                        verdictTimer.Stop();
+                        verdictTimer.Dispose();
+                        await ProveVerdictAsync(_verdictTo);
+                    };
+                    verdictTimer.Start();
                 }
 
                 if (_helpTo is not null && !_helpDone)
@@ -3021,6 +3037,87 @@ public sealed class MainForm : Form
     /// it names two things at once - the position and the screen - and it only appears when the screen is the one the
     /// skill was recorded on, so the fixture writes a skill recorded on this screen with the editor's real bounds.
     /// </summary>
+    /// <summary>
+    /// The card for a run that cannot say it worked. Everything else about the three verdicts is machinery; what a person
+    /// meets is one word and one line on a shelf, so the card is drawn from a real history record and read back out of
+    /// the page - the word, the class that colours it, and the line under it. A run with no check that could fail must
+    /// not come out looking like a run whose check passed, and the only way to know that is to look at both.
+    /// </summary>
+    private async Task ProveVerdictAsync(string path)
+    {
+        var report = new Dictionary<string, object?>();
+        var seeded = new List<string>();
+        try
+        {
+            var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+            var now = DateTimeOffset.UtcNow;
+            // Two skills, so the page shows both verdicts at once and the two cards can be compared on the same screen:
+            // one whose press nothing could check, and one whose press a check could have caught. If those two ever come
+            // out looking the same, the change has not done its job, and no assertion about a string would notice it.
+            var plan = new (string Name, bool Unverified)[]
+            {
+                ("a press nobody checked", true),
+                ("a press with a check", false),
+            };
+            foreach (var (name, unverified) in plan)
+            {
+                var id = "verdict-" + Guid.NewGuid().ToString("n")[..8];
+                var skill = new Dastur.Core.Model.Skill
+                {
+                    Id = id,
+                    Name = name,
+                    RecordedAt = now,
+                    RecordedOn = new Dastur.Core.Model.RecordedOn { Machine = "this PC", Windows = Environment.OSVersion.VersionString, ScreenWidth = 1024, ScreenHeight = 768, DpiScale = 1 },
+                };
+                _library.Save(skill);
+                seeded.Add(id);
+                // The record the engine writes for a skill like this one, through the same RunResult the engine returns,
+                // so the word on the card is the one the engine produced rather than one this proof made up.
+                history.Append(skill, new Dastur.Core.Replay.RunResult { TotalMs = 120, Verified = true, Unverified = unverified },
+                    now, Environment.MachineName);
+            }
+
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            await Task.Delay(900);
+
+            foreach (var (name, unverified) in plan)
+            {
+                var wanted = JsonSerializer.Serialize(name);
+                var said = await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                    $" const card = cards.find((c) => ((c.querySelector('h3') || {{}}).textContent || '').trim() === {wanted});" +
+                    " if (!card) return JSON.stringify({ found: false });" +
+                    " const pill = card.querySelector('.pill');" +
+                    " const lines = [...card.querySelectorAll('small')].map((e) => (e.textContent || '').trim());" +
+                    " return JSON.stringify({ found: true, pill: (pill || {}).textContent || '', pillClass: (pill || {}).className || '', lines }); })()");
+                var card_ = JsonDocument.Parse(JsonSerializer.Deserialize<string>(said) ?? "{}").RootElement;
+                var key = unverified ? "unverified" : "verified";
+                report[key + "Found"] = card_.TryGetProperty("found", out var f) && f.GetBoolean();
+                report[key + "Pill"] = card_.TryGetProperty("pill", out var pi) ? pi.GetString() : "";
+                report[key + "Class"] = card_.TryGetProperty("pillClass", out var pc) ? pc.GetString() : "";
+                report[key + "Lines"] = card_.TryGetProperty("lines", out var ls)
+                    ? string.Join(" | ", ls.EnumerateArray().Select(l => l.GetString() ?? ""))
+                    : "";
+            }
+            report["lang"] = _lang;
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+        finally
+        {
+            foreach (var id in seeded)
+            {
+                try { _library.Delete(id); } catch { }
+            }
+        }
+        try { File.WriteAllText(path + ".json", JsonSerializer.Serialize(report)); } catch { }
+        Quit();
+    }
+
     /// <summary>
     /// The shelf's order, driven on purpose: six skills, three of which have run at known times, and names that are
     /// deliberately not in alphabetical order so an unordered shelf cannot pass by accident.

@@ -64,6 +64,8 @@ internal static class Program
         var waitingTo = Arg(args, "--selfwaiting");
         var helpTo = Arg(args, "--selfhelp");
         var shelfTo = Arg(args, "--selfshelf");
+        // The card for a run that cannot say it worked: the one thing a person sees of the three verdicts.
+        var verdictTo = Arg(args, "--selfverdict");
         var freshTo = Arg(args, "--selffresh");
         var narrowTo = Arg(args, "--selfnarrow");
         // The shelf with nothing on it: the state a person meets when the sample could not be written, or after they have
@@ -124,7 +126,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, freshTo, narrowTo, emptyTo, noSeed, askKeptTo,
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, verdictTo, freshTo, narrowTo, emptyTo, noSeed, askKeptTo,
             readbackProcess, readbackExpect);
 
         if (editTo is not null)
@@ -227,6 +229,18 @@ internal static class Program
                 form.Quit();
             };
             shelfTimeout.Start();
+        }
+
+        if (verdictTo is not null)
+        {
+            var verdictTimeout = new System.Windows.Forms.Timer { Interval = 120_000 };
+            verdictTimeout.Tick += (_, _) =>
+            {
+                verdictTimeout.Stop();
+                File.WriteAllText(verdictTo + ".json", "{\"ok\":false,\"error\":\"the verdict card check did not finish within 120 seconds\"}");
+                form.Quit();
+            };
+            verdictTimeout.Start();
         }
 
         if (helpTo is not null)

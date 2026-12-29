@@ -4818,3 +4818,13 @@ compiler does not add it: the recorder records no window closing, so a press fol
 forward is indistinguishable from a press followed by the person switching windows. Synthesizing it from that would be a
 check that fails on a correct run, which is worse than no check. Recording the window going away is the prerequisite, and
 until then those skills stay unverified - which is the truth about them.
+
+**The card line is read on the Windows run now, and until that run is green it is asserted and not seen.** The mapping
+from a record's status to the word on a card lives in the Windows-only project and the test suite runs on Linux, so the
+card said "Ran, nothing checked" by construction and nothing had ever looked at one. That is the standard the tray class
+was closed on, so it is said plainly rather than implied: the card was asserted, not seen.
+
+The installer run now draws two cards on one shelf - one for a run whose press nothing checked, one for a run whose
+check passed - and reads each card's word, the class that colours it, and the line under it. It compares them as class
+tokens rather than substrings, because "unverified" contains "verified" and a check that greps for one would pass on the
+other, which is the fault this piece exists to remove arriving in the shape of a check.

@@ -314,3 +314,17 @@ pinned reference that silently stops resolving is the same failure arriving a se
 
 The rule: **a comparison's reference is a recorded value, not a relative one.** `HEAD^`, "the previous run", "the last
 time" - anything that moves with the thing being compared - turns a measurement into a mirror.
+
+## When one word in the vocabulary contains another, every comparison is by token
+
+"Unverified" contains "verified". A check that asks whether a card's class mentions "verified" passes on the card that
+says the run could not be verified - the check agrees for a reason unrelated to what it is checking, which is the same
+fault as a flag with several questions in it, or a summary standing in for the type. The card read compares class tokens,
+never substrings, and the same rule applies wherever a vocabulary grows a word out of another.
+
+The way to find this fault is to try to make the check pass on the wrong input: feed it the card that should fail and see
+whether it does. A check nobody has tried to break is a check nobody knows the shape of.
+
+And the other half of the same lesson: a check asserts the invariant parts and prints the measured ones. "Ran, nothing
+checked in 120 ms" has one measured number in it; asserting it makes a correct card fail on a slower machine for a reason
+unrelated to the verdict, and teaches people to re-run rather than to look.
