@@ -4854,3 +4854,15 @@ and widens only when nothing is coming, or after five seconds of fast looking ha
 than the first version on the case that was measured, and it is the right trade: the saving came from widening on the
 second a window was most likely to appear. Any interval still has a gap, so the end of this road is the window event
 rather than a better interval; the order and the cost of that are written in NOTES.
+
+**What the polled wait catches, measured.** A stub that shows its window and closes itself was built with three lifetimes -
+50, 100 and 150 ms - and each run waited five seconds first, so the looking was in its slow phase. All three were MISSED,
+and the record said so honestly each time: "blink-tool-50 is not running now, so its window is not on the screen ... It may
+have opened and closed before this wait began (97 checks, the longest taking 5 ms, up to 250 ms apart)".
+
+Read as what it is: an upper bound on the polled wait, not a property of the app. Dastur polls - 25 ms through the first
+second, 25 ms while the launched program is running and has not drawn its window (up to five seconds), then 100 ms, then
+250 ms, with no event-based wait anywhere - so a window shorter than the gap that appears late is not seen. The stub's own
+shown-to-timer overhead is inside every number, the runner is shared, and the load of the earlier legs is not controlled.
+The answer is not a faster interval; it is the event wait, and NOTES carries its order and its cost.
+
