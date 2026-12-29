@@ -4376,8 +4376,11 @@ jobs:
             # deleting.
             # The proof starts its own windows, and one of them can still be closing when this leg begins. Close those and
             # say so; anything else holding the library is a fault and is named rather than killed.
-            foreach ($left in @(Get-CimInstance Win32_Process -Filter "Name='Dastur.exe'" | Where-Object { $_.CommandLine -match "--selfteach" })) {
-              Say "the proof's own window ($($left.ProcessId)) was still open, so it is closed before the delete leg"
+            # Every window this job's proofs started carries one of the harness's own report paths on its command line, and
+            # they are named "selftest-*". Those are closed here, with the flag they were started with said out loud, because
+            # a leg that leaves its window open is the harness's own litter; anything else holding the library is a fault.
+            foreach ($left in @(Get-CimInstance Win32_Process -Filter "Name='Dastur.exe'" | Where-Object { $_.CommandLine -match "selftest-" })) {
+              Say "a proof's own window ($($left.ProcessId)) was still open: $($left.CommandLine)"
               Stop-Process -Id $left.ProcessId -Force -ErrorAction SilentlyContinue
             }
             if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "any other Dastur to end before the delete leg" -TimeoutMs 30000 -PollMs 250)) {
