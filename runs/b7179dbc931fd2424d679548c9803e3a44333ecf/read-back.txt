@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/b7179dbc931fd2424d679548c9803e3a44333ecf/run.json for b7179dbc931fd2424d679548c9803e3a44333ecf; the root says the newest run ended as 'failed @ b7179db (checks/offer-ui)'
