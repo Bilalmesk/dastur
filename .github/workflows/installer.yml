@@ -984,7 +984,7 @@ jobs:
             # The report itself first: a report that says the window gave up has no counts in it, and reading them as
             # zero would turn "the check never ran" into "the panel had nothing to say".
             if (-not $panelArJson.pageLoaded -or $panelArJson.error) {
-              throw "the Arabic window did not draw the finished run at all: '$($panelArJson.error)' (it gave up on $($panelArJson.gaveUpOn), foreground '$($panelArJson.foreground)', last step it reached '$($panelArJson.captureStage)')"
+              throw "the Arabic window did not draw the finished run at all: '$($panelArJson.error)' (it gave up on $($panelArJson.gaveUpOn), foreground '$($panelArJson.foreground)', last step it reached '$($panelArJson.captureStage)', and the run itself last said '$($panelArJson.lastRunEvent)')"
             }
             # And when it does finish, it says which step it reached: the same record that tells a give-up where it
             # stopped, read on the run that worked, so the field is proved to be wired before the day it is needed.

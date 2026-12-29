@@ -2087,9 +2087,13 @@ public sealed class MainForm : Form
             // Each step's fields, so the line a person watches arrive during a run is in their language too. Read once,
             // before the run: the file does not change under it, and a lookup per step would be a read per step.
             var stepShapes = skill.Steps.ToDictionary(x => x.Index, x => x.Shape());
+            LastRunEvent = "asked to run " + id + " at " + DateTimeOffset.Now.ToString("HH:mm:ss");
+            LastRunEvent = "asked to run " + id + " at " + DateTimeOffset.Now.ToString("HH:mm:ss");
             var result = new SkillRunner(_library).Run(skill, trigger: trigger,
                 healer: null, evidence: wantPictures, shouldStop: () => _stopRequested, onStep: step =>
-                BeginInvoke(new Action(() => Post(new
+                {
+                    LastRunEvent = $"step {step.Index} finished at {DateTimeOffset.Now:HH:mm:ss}";
+                    BeginInvoke(new Action(() => Post(new
                 {
                     type = "step",
                     // Which skill this step belongs to: a run started from a key or from outside the window sends steps
@@ -2101,15 +2105,25 @@ public sealed class MainForm : Form
                     shape = stepShapes.TryGetValue(step.Index, out var shape) ? shape : null,
                     ok = step.Ok,
                     ms = step.ElapsedMs,
-                }))),
-                onWaiting: (index, window) => BeginInvoke(new Action(() => Post(new
+                })));
+                },
+                onWaiting: (index, window) =>
                 {
-                    type = "waiting",
-                    id,
-                    index,
-                    window = window ?? "",
-                }))),
+                    // Kept where the proof that waits for this run can read it: a timeout should say what the run was
+                    // doing rather than that nothing happened.
+                    LastRunEvent = $"waiting for step {index} at {DateTimeOffset.Now:HH:mm:ss}";
+                    BeginInvoke(new Action(() => Post(new
+                    {
+                        type = "waiting",
+                        id,
+                        index,
+                        window = window ?? "",
+                    })));
+                },
                 ceilingMs: ceilingMs, allowCoordinates: allowCoordinates);
+            LastRunEvent = result.Busy
+                ? $"refused at {DateTimeOffset.Now:HH:mm:ss}: another run of it was going"
+                : $"finished as {result.Status} at {DateTimeOffset.Now:HH:mm:ss}";
             // A run that stood aside for one already going says so in its own words: the status word would read
             // "busy" on the line where a person expects to see whether their skill worked.
             BeginInvoke(new Action(() => Post(result.Busy
@@ -8038,6 +8052,13 @@ public sealed class MainForm : Form
 
     /// <summary>How the run this check started ended, from the history: a failed run leaves no decision line either.</summary>
     public string PanelRunStatus { get; private set; } = "";
+
+    /// <summary>
+    /// The last thing a run said about itself, for the proof that waits for a run to end. A wait that times out with only
+    /// "waiting for the run's record" cannot tell a run that was refused because another was going from a run stuck
+    /// inside a step, and those need different answers: the first never started, the second is somewhere on the screen.
+    /// </summary>
+    public string LastRunEvent { get; private set; } = "";
 
     /// <summary>
     /// How far the panel-after-a-run capture got before it gave up. The give-up record used to say only that the run and
