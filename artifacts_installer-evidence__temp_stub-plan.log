@@ -6,7 +6,7 @@ action-question | launched=True typed=False | controls: 18 | chosen: no field fo
       3. Text name="C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent" id="HeaderTextBlock" class="TextBlock" at=92,43 164x16 value="C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent"
       4. Button name="Close Tab" id="CloseButton" class="Button" at=260,39 32x24
       5. SplitButton name="New Tab" id="NewTabButton" class="Microsoft.UI.Xaml.Controls.SplitButton" at=303,39 63x24 help="Press the button to open a new terminal tab with your defaul..."
-      6. Text name="Default" id="" class="TermControl" at=26,67 1028x586 value="{"level":"INFO","ts":1798504471.7904377,"logger":"hosted-compute-agent","msg":"H..." help="C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agen..."
+      6. Text name="Default" id="" class="TermControl" at=26,67 1028x586 value="{"level":"INFO","ts":1798506576.929972,"logger":"hosted-compute-agent","msg":"HC..." help="C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agen..."
       7. ScrollBar name="Vertical" id="ScrollBar" class="ScrollBar" at=1038,67 16x586
       8. Button name="Vertical Small Decrease" id="VerticalSmallDecrease" class="RepeatButton" at=1038,67 16x16
       9. Button name="Vertical Large Decrease" id="VerticalLargeDecrease" class="RepeatButton" at=1038,83 16x449

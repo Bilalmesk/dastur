@@ -1,11 +1,11 @@
 Dastur installer
 
 file:    artifacts_installer-evidence_dastur_dastur_dist_Dastur-Setup-0.1.0.exe
-size:    71880359 bytes
-sha256:  9b33b5761419ec3d50f4663ac6efa6ddd5baf1f669e4143c1df905b4711b33cc
-commit:  14e15c10b20a9160cbe491137e3a38e0a37d5637
-run:     https://github.com/Bilalmesk/dastur/actions/runs/52418145916
-pinned:  runs/14e15c10b20a9160cbe491137e3a38e0a37d5637/artifacts_installer-evidence_dastur_dastur_dist_Dastur-Setup-0.1.0.exe
+size:    71890991 bytes
+sha256:  d70718eb5b64c2839b2d155e78417f904b777ea69bde22dc283b5ac49d688c5d
+commit:  9bf69dd657b6b59c2d615e09eef710d0f2e0f71b
+run:     https://github.com/Bilalmesk/dastur/actions/runs/52422973303
+pinned:  runs/9bf69dd657b6b59c2d615e09eef710d0f2e0f71b/artifacts_installer-evidence_dastur_dastur_dist_Dastur-Setup-0.1.0.exe
 
 To check the file you downloaded, in the folder holding it:
     sha256sum -c artifacts_installer-evidence_dastur_dastur_dist_Dastur-Setup-0.1.0.exe.sha256
