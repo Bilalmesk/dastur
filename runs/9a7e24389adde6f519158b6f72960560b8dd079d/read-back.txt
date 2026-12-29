@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/9a7e24389adde6f519158b6f72960560b8dd079d/run.json for 9a7e24389adde6f519158b6f72960560b8dd079d; the root says the newest run ended as 'passed @ 9a7e243 (checks/blink-sweep)'
