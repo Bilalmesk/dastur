@@ -353,3 +353,17 @@ against this list before it is pushed:
 The rule under it: **a harness change has every failure mode a product change has, and the cheapest way to find them is
 to run it where it will run.** The list is what turns "I will remember next time" into something the next person can
 follow.
+
+## Main is not the place to try a new measurement
+
+The workflow runs on a push to main and on a push to a `checks/**` branch, and its own comments say why the branch exists:
+that is where a check is proved, and only main or a tag may put a build at the front door. The path was there the whole
+time and nothing made anybody reach for it - which is the same fault as a guard that cannot fail, and it cost three red
+runs on main in one night.
+
+So a change to the harness - a new proof, a new measurement, a change to how the runner builds something - gets a
+`checks/` branch and its own run before it goes anywhere near main. Main stops being where the measurement is tried, and
+every red on main is a red about the app.
+
+This is the environment list one step further: the runner is not the machine you build on, and main is not the place you
+try a new measurement.
