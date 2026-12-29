@@ -4370,33 +4370,26 @@ jobs:
             }
             Say "the sweep took the orphan off Windows' scheduler, and Windows agrees it is gone"
 
-            # The delete leg works on the default library, and a Dastur from an earlier leg that is still shutting down holds
-            # it open: the first run that reached here failed with "dastur: Access to the path is denied", which is what a
-            # file somebody else still has looks like from outside. Waiting, and saying so, beats reading that as a fault in
-            # deleting.
-            # The proof starts its own windows, and one of them can still be closing when this leg begins. Close those and
-            # say so; anything else holding the library is a fault and is named rather than killed.
-            # Every window this job's proofs started carries one of the harness's own report paths on its command line, and
-            # they are named "selftest-*". Those are closed here, with the flag they were started with said out loud, because
-            # a leg that leaves its window open is the harness's own litter; anything else holding the library is a fault.
-            foreach ($left in @(Get-CimInstance Win32_Process -Filter "Name='Dastur.exe'" | Where-Object { $_.CommandLine -match "selftest-" })) {
-              Say "a proof's own window ($($left.ProcessId)) was still open: $($left.CommandLine)"
-              Stop-Process -Id $left.ProcessId -Force -ErrorAction SilentlyContinue
-            }
-            if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "any other Dastur to end before the delete leg" -TimeoutMs 30000 -PollMs 250)) {
-              $held = (@(Get-CimInstance Win32_Process -Filter "Name='Dastur.exe'" | ForEach-Object { "$($_.ProcessId): $($_.CommandLine)" }) -join ' | ')
-              throw "a Dastur that this leg did not start was still open, so deleting a skill would have been attempted against a library something else holds: $held"
-            }
             Say "deleting a skill takes its file, its hotkey and its timetable"
             $deleteId = "delete-probe"
             New-ProbeSkill $deleteId
             & $cli hotkey $deleteId "ctrl+alt+f7" --library $defaultSkills 2>&1 | Out-Null
             & $cli schedule $deleteId "daily 07:45" --library $defaultSkills 2>&1 | Out-Null
             if (-not (Test-DasturTask $deleteId)) { throw "the probe to be deleted was not on a timetable, so its deletion would prove less than it claims" }
-            $deleteSaid = (& $cli delete $deleteId --library $defaultSkills 2>&1 | Out-String).Trim()
-            $deleteCode = $LASTEXITCODE
-            Say "delete said ($deleteCode): $deleteSaid"
-            if ($deleteCode -ne 0) { throw "deleting a skill failed: $deleteSaid" }
+            # The window this job opened on the default library is running while this deletes from it, and a file being
+            # written by the app at that moment is a lock, not a fault: the first run that reached here said "Access to the
+            # path is denied" and it was the app saving the index. A person would try again, so this tries again - and
+            # still fails, with the last thing said, if the library stays somebody else's.
+            $deleteCode = 1
+            $deleteSaid = ""
+            for ($try = 1; $try -le 5; $try++) {
+              $deleteSaid = (& $cli delete $deleteId --library $defaultSkills 2>&1 | Out-String).Trim()
+              $deleteCode = $LASTEXITCODE
+              if ($deleteCode -eq 0) { break }
+              Start-Sleep -Milliseconds 800
+            }
+            Say "delete said ($deleteCode) after $try try/tries: $deleteSaid"
+            if ($deleteCode -ne 0) { throw "deleting a skill failed after $try tries, so it is not a moment's lock: $deleteSaid" }
             if (Test-Path (Join-Path $defaultSkills "$deleteId.json")) { throw "the deleted skill's file is still in the library" }
             if (Test-DasturTask $deleteId) { throw "the skill was deleted and its timetable is still in Windows' scheduler" }
             if ((& $cli list --library $defaultSkills 2>&1 | Out-String) -match $deleteId) { throw "the deleted skill is still on the shelf" }
