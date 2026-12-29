@@ -1,5 +1,16 @@
 # Notes
 
+**What Dastur is for, in one sentence.** Dastur is the only one of the five desktop agents that has the recording, the
+screen, the process list and the window tree in its hand *before* it acts - so it can name the condition that is about
+to break the run instead of discovering it afterwards, and it is the only one that can refuse to claim success when it
+has no check that could have failed.
+
+The four it is measured against are model-driven: they look at the screen again every time, so a renamed window or a
+moved monitor costs them nothing but latency, and they are slow and never quite the same twice. Dastur replays a
+recorded skill in 192 to 339 ms with no model, which means it is fast and it breaks when the world moves. Matching them
+is not the goal and never was. Every decision after this one should be recognisable as serving the sentence above: name
+the condition, and do not claim success without a check that could have failed.
+
 Things this project learned the hard way, written once so the next person does not learn them again.
 
 ## An assertion has to key on something that identifies the thing it asserts about
