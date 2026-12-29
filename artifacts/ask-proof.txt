@@ -1,1 +1,3 @@
-FAILED: the ask check failed: the ask check did not finish within 14 minutes
+the ask took 4642 ms in total over 7 step(s); the slowest step was 83 ms (bar 1500 ms, measured 56-70 ms)
+the Ask step list the window drew: 1 click "Save note" in Dastur.TestTarget 83 ms 2 click "Save note" in Dastur.TestTarget 50 ms 3 click "Save note" in Dastur.TestTarget 47 ms 4 click "Save note" in Dastur.TestTarget 59 ms 5 click "Save note" in Dastur.TestTarget 55 ms 6 click "Save note" in Dastur.TestTarget 51 ms 7 press ctrl+s 81 ms
+the picture of the Ask view: D:\a\_temp\selftest-ask-model-answered.png (171051 bytes)
