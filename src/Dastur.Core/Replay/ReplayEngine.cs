@@ -428,17 +428,20 @@ public sealed class ReplayEngine
 
                 if (!running)
                 {
-                    // Nothing on this machine is running under any name the window's title carries, so the program is
-                    // not running and opening it is what a person can do. The name is the one the title gave, because
-                    // that is the only name the app has here.
+                    // Nothing on this machine is running under any name the window's title carries. That is what the
+                    // app knows, and it is all it may say: a program that opened its window and closed again before this
+                    // wait began is not running either, and "its window never appeared" would be false about it. So the
+                    // sentence says the program is gone now and the window is not on the screen, which is true of both.
                     ctx.Failure = new FailureReason
                     {
                         Code = "program-not-running",
                         Window = wait.Value ?? "",
                         Program = program,
+                        Count = shown.Checks,
+                        GapMs = shown.LongestGapMs,
                     };
-                    return (StepStatus.Failed,
-                        $"{program} is not running, so its window never appeared - open it, or check that the skill names the program you use");
+                    return (StepStatus.Failed, shown.Describe("",
+                        $"{program} is not running now, so its window is not on the screen - open it, or check that the skill names the program you use. It may have opened and closed before this wait began"));
                 }
 
                 ctx.Failure = new FailureReason

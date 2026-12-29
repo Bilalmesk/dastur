@@ -19,6 +19,6 @@
 # then too. It was recorded as `verified` because a window being on screen was counted as a check, and the window was
 # there before the press. A run with no check that could fail is now `unverified`, which is the third verdict and the
 # reason it exists: the same press, the same nothing, and the record no longer calls it a success.
-quiet-tool|unverified
+quiet-tool|unverified (no-check)
 strict-tool|failed (assertion-file)
 slow-tool|failed (window-not-present)

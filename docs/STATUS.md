@@ -4819,12 +4819,32 @@ forward is indistinguishable from a press followed by the person switching windo
 check that fails on a correct run, which is worse than no check. Recording the window going away is the prerequisite, and
 until then those skills stay unverified - which is the truth about them.
 
-**The card line is read on the Windows run now, and until that run is green it is asserted and not seen.** The mapping
-from a record's status to the word on a card lives in the Windows-only project and the test suite runs on Linux, so the
-card said "Ran, nothing checked" by construction and nothing had ever looked at one. That is the standard the tray class
-was closed on, so it is said plainly rather than implied: the card was asserted, not seen.
+**The card line has been read, on a Windows machine, for both verdicts at once.** The installer run draws two cards on
+one shelf - one for a run whose press nothing checked, one for a run whose check passed - and reads each card's word, the
+class that colours it and the foot that counts what the skill holds. What it read:
 
-The installer run now draws two cards on one shelf - one for a run whose press nothing checked, one for a run whose
-check passed - and reads each card's word, the class that colours it, and the line under it. It compares them as class
-tokens rather than substrings, because "unverified" contains "verified" and a check that greps for one would pass on the
-other, which is the fault this piece exists to remove arriving in the shape of a check.
+- "a press nobody checked": pill `Ran, nothing checked`, class `pill unverified`, foot `0 steps · 0 assertions`.
+- "a press with a check": pill `Verified`, class `pill verified`, foot `0 steps · 1 assertion`.
+
+The two differ in word and in class, and the card that cannot say it worked says it holds no checks. Until this run the
+card line was asserted and not seen: the mapping lives in the Windows-only project and the test suite runs on Linux, which
+is exactly the gap that let the tray class go unread for as long as it did. The check compares class tokens, not
+substrings, because "unverified" contains "verified" and a check that greps for one would pass on the other.
+
+**A wait that looked a few times cannot say the window never appeared.** The back-off buys its saving by looking less
+often, and what pays for it is a window that comes and goes between two looks. The wait then found nothing and said the
+window never appeared - which it cannot know. Two sentences were wrong in that way and both are fixed: a wait that found
+nothing now says how the looking was done ("was not on screen at any of the looks within 15000 ms, and slow-tool is
+running (116 checks, the longest taking 5 ms, up to 250 ms apart)"), and a wait whose program is gone now says the program
+is not running now rather than that its window never appeared, because a program that opened its window and closed again
+is not running either.
+
+A leg proves it: a stub shows its window for 150 ms, the skill waits five seconds first, and the wait then looks every
+250 ms. The run fails if the app claims the window never appeared instead of saying how often it looked.
+
+**The interval widens on evidence, not on the clock.** Looking often is only worth what it catches, so the wait stays at
+25 ms while the program the skill launched is running and has not drawn its window - evidence that one is on its way -
+and widens only when nothing is coming, or after five seconds of fast looking has bought nothing. That costs more checks
+than the first version on the case that was measured, and it is the right trade: the saving came from widening on the
+second a window was most likely to appear. Any interval still has a gap, so the end of this road is the window event
+rather than a better interval; the order and the cost of that are written in NOTES.

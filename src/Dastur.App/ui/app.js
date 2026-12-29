@@ -105,7 +105,7 @@ const strings = {
       ? `${theirs(a.window || t().theWindow)} was not on screen at any of the ${num(a.count)} looks over ${num(a.waitMs)} ms, up to ${num(a.gapMs)} ms apart, and ${theirs(a.program)} is running. It may still be starting: wait a little longer, or check whether it has hung`
       : `${theirs(a.window || t().theWindow)} was not on screen at any of the ${num(a.count)} looks over ${num(a.waitMs)} ms, up to ${num(a.gapMs)} ms apart. Check that the program is open, and that the skill names the window you use`,
     // when: the reason a run gives when the program it needed is not running
-    "program-not-running": (a) => `${theirs(a.program || a.window)} is not running, so its window never appeared. Open it, or check that the skill names the program you use`,
+    "program-not-running": (a) => `${theirs(a.program || a.window)} is not running now, so its window is not on the screen. Open it, or check that the skill names the program you use - it may have opened and closed before this wait began`,
     // when: the reason a check gives when the control held something other than the skill says
     "assertion-value": (a) => `the skill checked what ${at(a)} holds, and it is not what the skill says it should be: it holds ${theirs(a.saw || t().nothingThere)}, and the skill expected ${theirs(a.wanted)}`,
     // when: the reason a check gives when the control it wanted is not on the screen
@@ -529,7 +529,7 @@ const strings = {
     "window-not-present": (a) => a.program
       ? `لم تكن نافذة ${theirs(a.window || t().theWindow)} على الشاشة في أي من ${num(a.count)} نظرة خلال ${num(a.waitMs)} مللي ثانية، بينها ${num(a.gapMs)} مللي ثانية، و${theirs(a.program)} يعمل. قد يكون ما زال يبدأ: انتظر قليلاً، أو تحقّق من أنه لم يتوقّف`
       : `لم تكن نافذة ${theirs(a.window || t().theWindow)} على الشاشة في أي من ${num(a.count)} نظرة خلال ${num(a.waitMs)} مللي ثانية، بينها ${num(a.gapMs)} مللي ثانية. تأكّد أن البرنامج مفتوح، وأن المهارة تسمّي النافذة التي تستعملها`,
-    "program-not-running": (a) => `البرنامج ${theirs(a.program || a.window)} لا يعمل، فلم تظهر نافذته. افتحه، أو تأكّد أن المهارة تسمّي البرنامج الذي تستعمله`,
+    "program-not-running": (a) => `البرنامج ${theirs(a.program || a.window)} لا يعمل الآن، فنافذته ليست على الشاشة. افتحه، أو تأكّد أن المهارة تسمّي البرنامج الذي تستعمله؛ قد يكون فتحها وأغلقها قبل أن تبدأ هذه الانتظارة`,
     "assertion-value": (a) => `تحقّقت المهارة من ${at(a)}، فوجدت ${theirs(a.saw || t().nothingThere)}، وكانت تتوقّع ${theirs(a.wanted)}`,
     "assertion-present": (a) => `بحثت المهارة عن ${at(a)} فلم تجده على الشاشة`,
     "assertion-text": (a) => `في ${at(a)} بحثت المهارة عن ${theirs(a.wanted)} فلم تجده، والذي فيه ${theirs(a.saw || t().nothingThere)}`,
