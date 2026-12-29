@@ -4860,9 +4860,19 @@ rather than a better interval; the order and the cost of that are written in NOT
 and the record said so honestly each time: "blink-tool-50 is not running now, so its window is not on the screen ... It may
 have opened and closed before this wait began (97 checks, the longest taking 5 ms, up to 250 ms apart)".
 
-Read as what it is: an upper bound on the polled wait, not a property of the app. Dastur polls - 25 ms through the first
-second, 25 ms while the launched program is running and has not drawn its window (up to five seconds), then 100 ms, then
-250 ms, with no event-based wait anywhere - so a window shorter than the gap that appears late is not seen. The stub's own
-shown-to-timer overhead is inside every number, the runner is shared, and the load of the earlier legs is not controlled.
-The answer is not a faster interval; it is the event wait, and NOTES carries its order and its cost.
+**Which phase those misses belong to.** All three are post-back-off, because the sweep waits five seconds before it starts
+looking - the honest worst case, and not the same as "Dastur misses 50 ms windows". The first second polls every 25 ms and
+would very likely catch one. So the fact is: a short window early in a run is caught, a short window after the back-off is
+not, and the boundary is the back-off rather than the poll being uniformly too slow.
+
+**How much that matters.** What blinks five seconds into a run is a splash, a transient tooltip, a passing notification.
+What persists is a save dialog, a permission prompt, a UAC prompt, an error box - and the second kind is what this tool is
+for, and it does not blink. So this is a real gap with a small practical surface: worth fixing on its merits next to the
+recording offer and the panel trace, not ahead of them.
+
+Read the numbers as what they are: an upper bound on the polled wait, not a property of the app. Dastur polls - 25 ms
+through the first second, 25 ms while the launched program is running and has not drawn its window (up to five seconds),
+then 100 ms, then 250 ms, with no event-based wait anywhere. The stub's own shown-to-timer overhead is inside every number,
+the runner is shared, and the load of the earlier legs is not controlled. The answer is not a faster interval; it is the
+event wait, and NOTES carries its order and its cost.
 
