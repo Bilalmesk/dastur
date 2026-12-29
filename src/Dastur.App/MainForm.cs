@@ -5229,21 +5229,26 @@ public sealed class MainForm : Form
                 }
             }
 
-            // And what the accepted check does to the same run: the skill that could not say it worked now says it
-            // does, and then fails when its check is broken. Both runs are the same skill and the same screen, so the
-            // only thing that changed between them is the check.
+            // And what the accepted check does to the same run. Two facts, and the second is the one that matters: with
+            // the check holding, a taught skill still cannot claim it worked, because the press it ends with is silent
+            // and no check covers it - the third verdict saying what it cannot prove. Broken, the same skill must fail,
+            // and that is the accepted check being attached to the thing rather than to the panel.
             if (taught is not null)
             {
-                var added = _library.Load(taught.Id).Assertions.LastOrDefault();
+                // One instance, saved: the check is changed on the copy that is written back. Editing an assertion on a
+                // separate load and saving the older instance discards the edit, which is how the first run of this leg
+                // broke nothing and reported the same verdict twice.
+                var withCheck = _library.Load(taught.Id);
+                var added = withCheck.Assertions.LastOrDefault();
                 if (added is not null)
                 {
                     report["replayWithCheckStatus"] = (await RunIt(taught.Id))?.Status.ToString() ?? "";
                     var original = added.Value;
                     added.Value = "a sentence nothing on this screen says";
-                    _library.Save(taught);
+                    _library.Save(withCheck);
                     report["replayBrokenStatus"] = (await RunIt(taught.Id))?.Status.ToString() ?? "";
                     added.Value = original;
-                    _library.Save(taught);
+                    _library.Save(withCheck);
                 }
             }
 

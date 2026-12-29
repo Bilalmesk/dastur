@@ -2534,12 +2534,17 @@ jobs:
               throw "pressing 'Add the check' left the skill with $($teachJson.assertionsAfterAccept) assertion(s), the same as before: '$($teachJson.acceptedCheck)'"
             }
             Say "the check it added is '$($teachJson.acceptedCheck)', and the skill now holds $($teachJson.assertionsAfterAccept) check(s)"
-            if ($teachJson.replayWithCheckStatus -ne "verified") {
-              throw "a taught skill with the check it just accepted replayed as '$($teachJson.replayWithCheckStatus)' instead of 'verified' - the check the offer added does not hold on the run that follows it"
+            # Accepting a check for the field it was offered for does not make the skill claim it worked: the press it
+            # ends with is still silent and no check covers it. That is the third verdict doing its job, and asserting
+            # 'verified' here would be asking the app to lie about a press nothing watched.
+            if ($teachJson.replayWithCheckStatus -ne "unverified") {
+              throw "a taught skill whose last step is a press nothing checks replayed as '$($teachJson.replayWithCheckStatus)' instead of 'unverified' - accepting a check for one field must not cover a press"
             }
-            Say "with that check the same skill replays as 'verified', where on its own it was '$($teachJson.replayStatus)'"
-            if ($teachJson.replayBrokenStatus -eq "verified") {
-              throw "with the accepted check's condition broken on disk the skill still replayed as 'verified', so the check is attached to the panel rather than to the thing: '$($teachJson.acceptedCheck)'"
+            Say "with that check the skill still replays as 'unverified' ($($teachJson.acceptedCheck)), because the press it ends with is silent and the check it accepted is about the field"
+            # Broken on disk, the same skill must FAIL - not merely stop being verified. A check whose failure does not
+            # turn into a failed run is a check nothing reads.
+            if ($teachJson.replayBrokenStatus -ne "failed") {
+              throw "with the accepted check's condition broken on disk the skill replayed as '$($teachJson.replayBrokenStatus)' instead of 'failed', so the check is attached to the panel rather than to the thing: '$($teachJson.acceptedCheck)'"
             }
             Say "with the same check's condition broken on disk it replays as '$($teachJson.replayBrokenStatus)', so the check is attached to the thing"
             # The other answer, and the seam a unit test cannot see: pressing "Not now" has to reach the skill file, the
