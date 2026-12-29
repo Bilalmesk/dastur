@@ -973,6 +973,13 @@ jobs:
             # directory, so a lingering one makes this window load no page at all - which the leg then reports as a run
             # that never finished. That is what happened on cd2fb0c: pageLoaded false, stateMs 2, a Notepad in front.
             Get-Process Dastur -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            # And the runtime the window draws with outlives the window that was killed under it, holding the profile
+            # directory this one needs. Two seconds and a hope is what produced "pageLoaded false, stateMs 2" twice - on
+            # cd2fb0c and again on 7826dac - where the leg then reports a run that never finished. So wait for it to go.
+            Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            if (-not (Wait-Until { @(Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Count -eq 0 } "the drawing runtime from an earlier window to end" -TimeoutMs 20000 -PollMs 250)) {
+              throw "the WebView2 runtime from an earlier window was still running, so this window would load no page and the leg would report a run that never finished"
+            }
             Start-Sleep -Seconds 2
             Start-Process -FilePath $exe -ArgumentList "--selftest", $panelAr, "--panel-after-run", "--lang", "ar" | Out-Null
             $deadline = (Get-Date).AddSeconds(240)
