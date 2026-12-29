@@ -2242,6 +2242,27 @@ jobs:
             }
             Say "with the library folder gone the Arabic window said '$($saveJson.unknownSaid)', and the English sentence is the one that names the folder"
 
+            # The third case: Windows refuses the write for permission. A library in a folder the person cannot write to
+            # is a real fault - a folder under Program Files, a drive mounted read-only - and it is the one of the four
+            # that is neither in use nor full. The sentence is read off the screen, from the line a person looks at, not
+            # from the code path that chose it.
+            if (-not $saveJson.deniedApplied) {
+              throw "the check could not take write permission off the library folder, so the permission sentence was never reached: '$($saveSaid)'"
+            }
+            if (-not $saveJson.deniedSaysSomethingNew) {
+              throw "the window said nothing new when the folder it had to write to refused permission: it said '$($saveJson.deniedSaid)' and before it said '$($saveJson.unknownSaid)'"
+            }
+            if ($saveJson.deniedCode -ne "save-denied") {
+              throw "a write Windows refused for permission was reported as '$($saveJson.deniedCode)': '$($saveJson.deniedSaid)'"
+            }
+            if (-not $saveJson.deniedSaysTheTablesSentence) {
+              throw "the window did not say the sentence its own table holds for a write refused for permission: it said '$($saveJson.deniedSaid)' and the table holds '$($saveJson.deniedTableSentence)'"
+            }
+            if ($saveJson.deniedSaid -match "[A-Za-z]{3,}") {
+              throw "the sentence for a write refused for permission carries English in the Arabic window: '$($saveJson.deniedSaid)'"
+            }
+            Say "a save into a folder Windows refuses to write said '$($saveJson.deniedSaid)'"
+
             # The tray is where a person meets Dastur when they are not looking at it, and its words are drawn by
             # Windows - there is no page to ask. A notification in English on an Arabic machine is worse than an English
             # panel, because the panel at least has Arabic around it saying whose program this is.

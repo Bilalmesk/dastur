@@ -4466,6 +4466,64 @@ public sealed class MainForm : Form
                 unknownWanted.Length > 0 && unknownSaid.Contains(unknownWanted, StringComparison.Ordinal);
             report["unknownNamesTheFolder"] = unknownSaid.Contains(root, StringComparison.Ordinal);
             report["unknownFolder"] = root;
+
+            // The third case: Windows refuses the write for permission. A library in a folder the person cannot write to
+            // is a real fault - it is what happens when someone points Dastur at a folder under Program Files, or a
+            // drive that is mounted read-only - and it is the one of the four that is neither in use nor full.
+            try
+            {
+                if (File.Exists(root)) File.Delete(root);
+                if (!Directory.Exists(root)) Directory.CreateDirectory(root);
+                _library.Save(skill);
+                var acl = new System.IO.DirectoryInfo(root).GetAccessControl();
+                var me = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+                var deny = new System.Security.AccessControl.FileSystemAccessRule(
+                    me,
+                    System.Security.AccessControl.FileSystemRights.CreateFiles | System.Security.AccessControl.FileSystemRights.WriteData,
+                    System.Security.AccessControl.AccessControlType.Deny);
+                acl.AddAccessRule(deny);
+                new System.IO.DirectoryInfo(root).SetAccessControl(acl);
+                report["deniedApplied"] = true;
+
+                var beforeDenied = unknownSaid;
+                await _web.CoreWebView2.ExecuteScriptAsync(
+                    "window.chrome.webview.postMessage({type:'rename', id:" + JsonSerializer.Serialize(id) +
+                    ", name:'a name the folder will not take'})");
+
+                var deniedSaid = beforeDenied;
+                var deniedWaited = 0;
+                while (deniedWaited < 30_000)
+                {
+                    await Task.Delay(500);
+                    deniedWaited += 500;
+                    deniedSaid = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(document.getElementById('lastResult')||{}).innerText || ''"), 400);
+                    if (deniedSaid != beforeDenied && deniedSaid.Trim().Length > 0) break;
+                }
+                report["deniedWaitedMs"] = deniedWaited;
+                report["deniedSaid"] = deniedSaid;
+                report["deniedSaysSomethingNew"] = deniedSaid != beforeDenied && deniedSaid.Trim().Length > 0;
+                report["deniedCode"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "((document.getElementById('lastResult')||{}).dataset||{}).reason || ''"), 100);
+                var deniedWanted = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(function(){var el=document.getElementById('lastResult');var c=el&&el.dataset?el.dataset.reason:'';" +
+                    "var s=(typeof t==='function'&&c)?(t()[c]||''):'';" +
+                    "return s.replace('{folder}'," + JsonSerializer.Serialize(root) + ");})()"), 400);
+                report["deniedTableSentence"] = deniedWanted;
+                report["deniedSaysTheTablesSentence"] =
+                    deniedWanted.Length > 0 && deniedSaid.Contains(deniedWanted, StringComparison.Ordinal);
+
+                // The rule has to come off again or the shelf cannot be cleaned up, so it comes off here rather than in
+                // the finally block where a failure would leave it on.
+                var clean = new System.IO.DirectoryInfo(root).GetAccessControl();
+                clean.RemoveAccessRule(deny);
+                new System.IO.DirectoryInfo(root).SetAccessControl(clean);
+                report["deniedRemoved"] = true;
+            }
+            catch (Exception ex)
+            {
+                report["deniedError"] = ex.Message;
+            }
             // The Arabic sentence names no path on purpose - a Latin folder dropped into an Arabic line reorders the
             // words around it - so the folder is asserted on the English entry instead of on the screen.
             report["englishSaveFailedHasFolder"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
