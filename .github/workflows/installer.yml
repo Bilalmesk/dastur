@@ -3687,7 +3687,10 @@ jobs:
               if (-not (Test-Path "$again.json")) { throw "the second pass: $($leg.what) wrote no report at all - a leg that worked once and not twice is a leg that left something behind" }
               $againJson = (Get-Content "$again.json" -Raw) | ConvertFrom-Json
               if (-not $againJson.ok) { throw "the second pass: $($leg.what) did not finish: $($againJson.error)" }
-              $gotCode = if ($againJson.recordReasonCode) { $againJson.recordReasonCode } elseif ($againJson.decisionWhyKind) { $againJson.decisionWhyKind } elseif ($againJson.shelfOrder) { "shelf" } elseif ($againJson.freshSaid) { "fresh" } else { "" }
+              # "no-check" is the code a run carries when it did every step and nothing could tell whether they worked.
+              # It is about the verdict, not about the decision this leg exists to prove, so a leg that succeeded into
+              # unverified is read for its decision kind rather than for the verdict's code.
+              $gotCode = if ($againJson.recordReasonCode -and $againJson.recordReasonCode -ne "no-check") { $againJson.recordReasonCode } elseif ($againJson.decisionWhyKind) { $againJson.decisionWhyKind } elseif ($againJson.shelfOrder) { "shelf" } elseif ($againJson.freshSaid) { "fresh" } else { "" }
               if ($gotCode -ne $leg.code) {
                 throw "the second pass: $($leg.what) came out as '$gotCode' and not '$($leg.code)' - the same leg on the same machine has to produce the same failure twice"
               }
