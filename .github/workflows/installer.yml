@@ -3062,7 +3062,11 @@ jobs:
             if (-not $whereJson.ok) { throw "the where-recorded check did not finish: $($whereJson.error)" }
             # The precondition: the run finished, it decided, and the decision really was the one this kind is about. A leg
             # that reads a line from a decision of another kind proves nothing about this one.
-            if ($whereJson.recordStatus -notin @("verified", "verified-healed")) {
+            # These legs are about how a control was found - the decision rule and the sentence it produced - not about
+            # the verdict. A skill built to test a decision rule holds no check that could fail on account of its press,
+            # so it comes back unverified now, and that is the verdict working rather than the rule failing. The verdict
+            # itself is proved by the teach leg, the two cards and the restore measurements.
+            if ($whereJson.recordStatus -notin @("verified", "verified-healed", "unverified")) {
               throw "a skill whose control was exactly where it was recorded did not run: '$($whereJson.recordStatus)'"
             }
             if ($whereJson.decisionWhyKind -ne "where-recorded") {
@@ -3095,7 +3099,7 @@ jobs:
             Say "the window whose control was found by its id said: $byIdSaid"
             $byIdJson = $byIdSaid | ConvertFrom-Json
             if (-not $byIdJson.ok) { throw "the by-id check did not finish: $($byIdJson.error)" }
-            if ($byIdJson.recordStatus -notin @("verified", "verified-healed")) {
+            if ($byIdJson.recordStatus -notin @("verified", "verified-healed", "unverified")) {
               throw "a skill whose control is found by its id did not run: '$($byIdJson.recordStatus)'"
             }
             if ($byIdJson.decisionWhyKind -ne "by-id") {
@@ -3135,7 +3139,7 @@ jobs:
             Say "the window whose control was found by its name said: $byNameSaid"
             $byNameJson = $byNameSaid | ConvertFrom-Json
             if (-not $byNameJson.ok) { throw "the by-name check did not finish: $($byNameJson.error)" }
-            if ($byNameJson.recordStatus -notin @("verified", "verified-healed")) {
+            if ($byNameJson.recordStatus -notin @("verified", "verified-healed", "unverified")) {
               throw "a skill whose control is found by its name did not run: '$($byNameJson.recordStatus)'"
             }
             if ($byNameJson.decisionWhyKind -ne "by-name") {
@@ -3176,7 +3180,7 @@ jobs:
             if ($movedJson.windowMoved -ne "yes") {
               throw "the notepad window did not move, so the case where the control is not where the skill put it was not driven ('$($movedJson.windowMoved)')"
             }
-            if ($movedJson.recordStatus -notin @("verified", "verified-healed")) {
+            if ($movedJson.recordStatus -notin @("verified", "verified-healed", "unverified")) {
               throw "a skill whose control is no longer where it was recorded did not run: '$($movedJson.recordStatus)'"
             }
             if ($movedJson.decisionWhyKind -ne "screen-moved") {
@@ -3219,7 +3223,7 @@ jobs:
             if ($windowMovedJson.windowMoved -ne "yes") {
               throw "the notepad window did not move, so the case where the window moved and the control did not was not driven ('$($windowMovedJson.windowMoved)')"
             }
-            if ($windowMovedJson.recordStatus -notin @("verified", "verified-healed")) {
+            if ($windowMovedJson.recordStatus -notin @("verified", "verified-healed", "unverified")) {
               throw "a skill whose window moved around its control did not run: '$($windowMovedJson.recordStatus)'"
             }
             if ($windowMovedJson.decisionWhyKind -ne "window-moved") {
@@ -3307,7 +3311,7 @@ jobs:
             $learnedJson = $learnedSaid | ConvertFrom-Json
             if (-not $learnedJson.ok) { throw "the learned-before check did not finish: $($learnedJson.error)" }
             if ([string]::IsNullOrWhiteSpace($learnedJson.learnedKey)) { throw "the check wrote no shape key, so the learned entry could not have matched anything" }
-            if ($learnedJson.recordStatus -notin @("verified", "verified-healed")) {
+            if ($learnedJson.recordStatus -notin @("verified", "verified-healed", "unverified")) {
               throw "a skill whose screen was worked out before did not run: '$($learnedJson.recordStatus)' ('$($learnedJson.recordReason)')"
             }
             if ($learnedJson.decisionWhyKind -ne "learned-before") {
