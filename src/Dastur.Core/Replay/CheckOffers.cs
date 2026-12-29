@@ -27,6 +27,11 @@ public sealed record CheckOffer(Assertion Assertion, bool WouldFail);
 /// conservative and this class asks instead: the one place a person can vouch for a fact the run established and the
 /// machine must not assert on its own.
 ///
+/// The honest boundary of all this: a taught skill that ends in a press stays unverified even after a check is accepted,
+/// because the check is about the field and the press is still silent. The offer's job is to narrow what the app cannot
+/// vouch for, never to make it claim more than it knows - and a card that said verified there would be claiming a press
+/// nothing watched.
+///
 /// A candidate is only what the run's own steps make true. A press used to suggest that its control would be gone
 /// afterwards, which is true of almost nothing: pressing Save leaves Save on the screen, so a person who had just taught a
 /// skill that worked was told "right now that is not true" about his own recording. An offer that invents a fault is worse
