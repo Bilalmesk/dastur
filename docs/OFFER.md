@@ -38,9 +38,21 @@ So the order at the end of a recording is: synthesize, evaluate against the run 
 whether there is an offer and what it says. That is one more step in the same moment, and it makes the offer evidence
 rather than a prompt.
 
+## When it comes back
+
+"Once" needs a rule for what brings the offer back, or it becomes either nagging or permanent silence. The rule is
+evidence, not a schedule:
+
+- The offer is made once for a given check. If the person says not now, that skill is never offered that check again on a
+  timer.
+- It comes back only when a later run's recording shows that check **would have failed** - a new fact, in the same shape as
+  the first offer, carrying the new run's evidence.
+- So declining is respected, and a real defect the person has now hit twice still reaches them.
+
 ## What it must not do
 
-- **Not nag.** One appearance per recording. A skill the person answered about never asks again, whichever answer they gave.
+- **Not nag.** One appearance per recording, and afterwards only the evidence rule above. A skill the person answered about
+  never asks again on a timer.
 - **Not invent a check.** The offer may only name checks the compiler can actually add, and the check it adds must be
   evaluated against the live app at run time - the recording decides what to ask, never what the answer is.
 - **Not block keeping the skill.** The skill is saved first, then the offer is made. A person who closes the window has a
@@ -53,8 +65,17 @@ In the panel, in the same block where a failed step says why and where a run tha
 doing. One place a person looks when a skill did not do what they expected, whether it failed, was refused, or could not
 say.
 
+## What "Verified" means once a check is added
+
+"Verified" means the check ran against that run and held - not that the check is well formed. A check that cannot be
+evaluated leaves the run unverified and the card says so, rather than falling back to Verified.
+
 ## How it will be proved
 
 A taught skill is recorded in the installed app, the offer is read off the page, the check it offers is accepted, and the
 skill is then run twice: once with the app behaving, where the check holds and the card says "Verified", and once with the
 check's condition broken, where it fails. If the added check cannot fail, it is not a check and the offer has done nothing.
+
+The proof leaves nothing behind: a real recording writes a skill into the library and a second copy of it would be the kind
+of thing a person finds a week later and cannot explain. It runs in a throwaway profile or deletes what it made, and says
+which.
