@@ -46,6 +46,7 @@ const strings = {
     offerLater: "Not now",
     // when: after the check was added, saying what will be checked from now on in the person's words
     offerAdded: (said) => `from now on, ${said}`,
+    offerNotUnderstood: (said) => `I could not record that answer: ${said}`,
     // "1 steps" is the kind of thing that makes a careful person trust the rest of the window less.
     // when: a count of the steps a skill has, on its card and in the run line
     steps: (n) => (n === 1 ? "1 step" : `${n} steps`),
@@ -517,6 +518,7 @@ const strings = {
     offerAdd: "أضف التحقّق",
     offerLater: "ليس الآن",
     offerAdded: (said) => `من الآن فصاعداً، ${theirs(said)}`,
+    offerNotUnderstood: (said) => `لم أستطع تسجيل ذلك الجواب: ${theirs(said)}`,
     // Arabic counts in bands: one, two, three-to-ten, then the singular again. The file already did this for
     // "minutes ago"; the counts that matter most were the ones that did not.
     steps: (n) => (n === 1 ? "خطوة واحدة" : n === 2 ? "خطوتان" : n <= 10 ? `${n} خطوات` : `${n} خطوة`),
@@ -2060,8 +2062,12 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   if (message?.type === "check-answer") {
     const box = document.getElementById("checkOffer");
     if (box) {
-      box.hidden = message.answer !== "added";
-      box.innerHTML = message.answer === "added" ? esc(t().offerAdded(message.said || "")) : "";
+      // An answer the app could not act on is said out loud where the offer was. Hiding the box and saying nothing
+      // would leave a person believing they answered, which is the one thing an answer must never do.
+      box.hidden = message.answer === "declined";
+      box.innerHTML = message.answer === "added" ? esc(t().offerAdded(message.said || ""))
+        : message.answer === "failed" ? esc(t().offerNotUnderstood(message.said || ""))
+        : "";
     }
   }
 

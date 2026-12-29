@@ -5124,6 +5124,19 @@ public sealed class MainForm : Form
                     report["declinedDescribes"] = declined.DeclinedChecks.FirstOrDefault()?.Describes ?? "";
                     report["assertionsAfterDecline"] = declined.Assertions.Count;
 
+                    // An answer the app does not know must never become one it does. Sent the way the page sends it,
+                    // with a name nobody uses: the skill must gain no second decline, and the window must say so.
+                    var declinesBefore = declined.DeclinedChecks.Count;
+                    await _web.CoreWebView2.ExecuteScriptAsync(
+                        "window.chrome.webview.postMessage({type:'check-answer', id:" + JsonSerializer.Serialize(taught.Id) +
+                        ", describes:" + JsonSerializer.Serialize(report["declinedDescribes"] ?? "") +
+                        ", answer:'nonsense'})");
+                    await Task.Delay(1500);
+                    report["declinesBeforeNonsense"] = declinesBefore;
+                    report["declinesAfterNonsense"] = _library.Load(taught.Id).DeclinedChecks.Count;
+                    report["nonsenseSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                        "(document.getElementById('checkOffer')||{}).innerText || ''"), 200);
+
                     // Declining a check while it holds must buy silence: the person has already said no, and the offer
                     // coming back on the next recording would make the answer worth nothing.
                     using (var quiet = new UiaResolver())

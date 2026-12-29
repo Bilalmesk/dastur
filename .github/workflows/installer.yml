@@ -2564,6 +2564,16 @@ jobs:
             if ([int]$declineJson.assertionsAfterDecline -ne [int]$declineJson.assertionsBeforeOffer) {
               throw "declining a check changed the skill's checks from $($declineJson.assertionsBeforeOffer) to $($declineJson.assertionsAfterDecline)"
             }
+            # An answer the app does not know must never be recorded as one it does. This sends a name nobody uses and
+            # requires two things: no second decline on the skill, and a sentence where the offer was. Hiding the box and
+            # saying nothing would leave a person believing they had answered.
+            if ([int]$declineJson.declinesAfterNonsense -ne [int]$declineJson.declinesBeforeNonsense) {
+              throw "an answer the app does not know was recorded as a decline: $($declineJson.declinesBeforeNonsense) before, $($declineJson.declinesAfterNonsense) after"
+            }
+            if ($declineJson.nonsenseSaid -notmatch "could not record that answer") {
+              throw "an answer the app could not act on was not said out loud, so the person believes they answered: '$($declineJson.nonsenseSaid)'"
+            }
+            Say "an answer the app does not know wrote no decline and said '$($declineJson.nonsenseSaid)'"
             if ([int]$declineJson.offersWhileHolding -ne 0) {
               throw "a declined check that still holds was offered again ($($declineJson.offersWhileHolding) offer(s)), so declining buys nothing"
             }
