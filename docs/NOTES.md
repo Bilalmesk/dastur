@@ -79,6 +79,33 @@ This matters more here than anywhere: Dastur's claim is that a replay is determi
 fails on sampling moments is that promise failing in its own house, and it teaches everyone to distrust red, which is
 the one habit that makes a verification tool useless.
 
+## The steps that cannot fail loudly are the ones that need a check
+
+A launch that cannot start its program throws. So does a wait that times out, and so does an assertion that is false.
+Those steps are already honest: their failure is loud, it names itself, and it stops the run.
+
+The steps with a silent failure mode are the other three - press, type, click - plus geometry, which is not a step at all
+but the thing that decides where a press goes. SendInput returns success when Windows drops the input at an integrity
+boundary; a press at a stale coordinate lands on whatever is there now; a click on a window that has moved does nothing
+and says nothing. Those are the cells in the restore matrix that can report success while doing nothing, and they are the
+ones a post-condition has to land on.
+
+It follows that a post-condition is already free wherever the step throws, and the work is not "add a check to every
+step". It is: for the steps whose failure is silence, the run's verdict cannot rest on "nothing threw". And where a skill
+has no check that could have failed for such a step, the honest verdict is not "verified" - it is "ran, and nothing here
+could tell whether it worked".
+
+## A recorded verdict may only come from a run that measured the app
+
+The measurement legs write their verdicts to a record, and the record becomes the thing every later run is compared
+against. That makes one failure mode expensive: writing the line from a run that was broken for a reason which is not the
+app - a stub that did not build, a runner without the right compiler, a precondition that never held. The artefact then
+becomes the truth, and the next honest run is the one that looks wrong.
+
+So a verdict is written only when the leg's own preconditions passed and the run was not the runner's fault: the press
+arrived, the history exists, the stub was built. If a leg is red for a reason that is about the machine, the record stays
+as it was and the run is not a measurement.
+
 ## What the tray says in each language
 
 Windows draws the tray's sentences, so they have no page around them saying whose program this is. That makes the
