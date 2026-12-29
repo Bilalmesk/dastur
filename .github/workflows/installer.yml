@@ -2474,7 +2474,15 @@ jobs:
             }
             Say "the name typed into the bar with real keys ($($teachJson.typedInTheBar)) is nowhere in the taught skill"
             if ($teachJson.taughtSteps -lt 2) { throw "the taught skill has $($teachJson.taughtSteps) step(s): $teachSaid" }
-            if ($teachJson.replayStatus -ne "verified") { throw "the taught skill did not replay: $teachSaid" }
+            # A taught skill holds a type and a press, and the compiler's derived check is that the window is open -
+            # which was on screen before the press, so it cannot tell whether the press did anything. That is exactly the
+            # case the third verdict exists for: the replay runs every step and does not claim it worked. The check here
+            # asserts the new truth rather than the old one, and it is the third verdict's own proof on a skill a person
+            # taught in the window: 'verified' would mean a press nothing checked was called a success again.
+            if ($teachJson.replayStatus -ne "unverified") {
+              throw "a taught skill whose press nothing can check replayed as '$($teachJson.replayStatus)' instead of 'unverified', so the third verdict is not reaching a skill taught in the window: $teachSaid"
+            }
+            Say "the taught skill replayed as 'unverified' in $($teachJson.replayMs) ms, because nothing in it can tell whether the press did anything - the third verdict, on a skill a person taught"
             # The bound is a ceiling and the baseline is what the wait took on the run that established it: more than
             # five times that is a regression worth saying out loud. A warning keyed to half a fifteen-second ceiling
             # could never fire, and a warning that cannot fire is decoration.
