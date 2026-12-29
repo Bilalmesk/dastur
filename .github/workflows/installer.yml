@@ -1500,8 +1500,17 @@ jobs:
               if ([string]::IsNullOrWhiteSpace($blinkSaid)) {
                 throw "the run for a $life ms window recorded no sentence for its wait, so nothing here was measured: $($blinkOut -join ' | ')"
               }
+              # Three outcomes, not two. A lifetime whose stub never launched is a fault in the harness, not a finding
+              # about the threshold, and the two must never read the same: "missed" is a measurement, "did-not-run" is
+              # a broken instrument, and only one of them is about how fast the looking is.
+              $launchStep = @($blinkRecord.Steps | Where-Object { [string]$_.Kind -eq 'launch' }) | Select-Object -First 1
+              if ($null -eq $launchStep -or -not $launchStep.Ok) {
+                $why = if ($null -ne $launchStep) { [string]$launchStep.Detail } else { "no launch step in the record" }
+                Say "a window that was meant to exist for $life ms DID NOT RUN: '$why'"
+                throw "the $life ms stub never launched, so nothing about the threshold was measured: '$why'"
+              }
               $caught = $blinkRecord.Status -ne "failed"
-              Say "a window that existed for $life ms while the wait looked every 250 ms was $(if ($caught) { 'CAUGHT' } else { 'missed' }): '$blinkSaid'"
+              Say "a window that existed for $life ms while the wait looked every 250 ms was $(if ($caught) { 'CAUGHT' } else { 'MISSED' }): '$blinkSaid'"
               if ($blinkSaid -match "never appeared") {
                 throw "a wait that could not have seen a $life ms window says the window never appeared, which it cannot know: '$blinkSaid'"
               }
@@ -1512,6 +1521,10 @@ jobs:
               Get-Process blink-tool -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             }
             Say ("the sweep: " + (($sweep | ForEach-Object { "$($_.LifeMs) ms " + $(if ($_.Caught) { "caught" } else { "missed" }) }) -join ', '))
+            # What this number is and is not. It is measured by the app's own polled wait on this runner, under the load
+            # the legs before it left behind, against a stub whose timer starts when its form is shown - so it measures
+            # the looking, not the limit of what a person's window can be. An event wait would have no gap to measure.
+            Say "the sweep measures a polled wait: 25 ms while the launched program is running, then 100, then 250. The stub's own shown-to-timer overhead is in every number, the runner is a shared machine, and the load of the earlier legs is not controlled. Treat every lifetime above as an upper bound on what the polled wait catches, not as a property of the app."
             if (-not ($sweep | Where-Object { $_.Caught })) {
               Say "no window in the sweep was caught: the looking is too slow for every window shorter than 250 ms, which is the number that matters"
             }
