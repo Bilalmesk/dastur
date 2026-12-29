@@ -7,4 +7,8 @@
 #
 # Changing this line is how the baseline moves on purpose. A sha that does not build fails the run and says so, rather
 # than quietly measuring nothing.
+#
+# It will usually be older than the clone. The checkout on the runner is two commits deep, so a baseline a few commits
+# back is simply not there, and the run fetches it by name before building it. That is not the pin being wrong; only a
+# fetch that still leaves it missing is, and that is what the sentence in the workflow is about.
 e990d6b598636b27106eb5dd051fb95b6f8fc9e7

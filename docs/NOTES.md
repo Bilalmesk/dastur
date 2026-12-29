@@ -328,3 +328,28 @@ whether it does. A check nobody has tried to break is a check nobody knows the s
 And the other half of the same lesson: a check asserts the invariant parts and prints the measured ones. "Ran, nothing
 checked in 120 ms" has one measured number in it; asserting it makes a correct card fail on a slower machine for a reason
 unrelated to the verdict, and teaches people to re-run rather than to look.
+
+## The runner is not the machine you build on
+
+Twice in one night a measurement went red on main, and both times the fault was the harness meeting the runner for the
+first time: a field that is empty exactly when the run succeeded, and a baseline commit that was not in a shallow clone.
+Neither was findable by reading the code. So the differences are written down, and every new measurement is checked
+against this list before it is pushed:
+
+- **The clone is shallow** - two commits. Any commit older than that is not there; fetch it by name rather than assuming
+  a relative reference (`HEAD^`, "the previous run") points at what you meant.
+- **It is Windows and the suite is not.** The App project - the page, the string tables, the mapping from a record to the
+  word on a card - cannot be proved by the tests that run on Linux. If the claim is about what a person sees, the proof
+  belongs on the runner.
+- **Nobody is there.** No interactive prompt, no one to click: a step that waits for input waits until the job times out.
+- **The only way out is the evidence branch.** A step's output that is not written to a published file is invisible, and
+  an invisible failure looks like a pass.
+- **The screen is small and there is no real desktop** - 1024x768 at 1x, windows that exist but nobody looking at them.
+- **Earlier legs leave processes behind.** A second Dastur holds the hotkeys and makes the uninstaller fail; a stub from
+  one leg is the window another leg finds first.
+- **A push during a run makes two runs fight over the evidence branch.** Wait for the run.
+- **Timings are slower and they vary.** Assert the shape of a line and print the number; never assert the number.
+
+The rule under it: **a harness change has every failure mode a product change has, and the cheapest way to find them is
+to run it where it will run.** The list is what turns "I will remember next time" into something the next person can
+follow.
