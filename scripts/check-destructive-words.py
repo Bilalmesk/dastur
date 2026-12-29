@@ -10,6 +10,9 @@ written down is a word that will ship without being read, and a word in the docu
 document about an app that no longer exists.
 
     python3 scripts/check-destructive-words.py
+BLIND SPOT: a text scan of two lists. It assumes the app's words are literals in the file it reads and the document's are
+lines in the table it parses; a word built from parts, or a document row shaped differently, makes the comparison say
+nothing about that word. It compares sets, not meanings.
 """
 import re
 import sys

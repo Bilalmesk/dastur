@@ -18,6 +18,11 @@ dependency installed is a check that will be skipped:
   5. every PowerShell block in a workflow has its braces and parentheses closed, which is the fault that took a run
      down on 28 Dec: a block was replaced and one closing brace was left behind, the script would not parse, nothing in
      it ran, and the proof the run publishes was never written - so the failure looked like a silent one.
+BLIND SPOT: this is a text scan of the workflow files, not a run. It assumes a step names what it needs in the shapes it
+looks for - `uses:`, a path in `run:`, a script filename - and a step that builds a name at run time (a variable, a
+matrix, a loop) is invisible to it. It cannot go blind to behaviour, because it never reads behaviour: if a step stops
+matching one of its shapes, the check goes quiet about that step rather than red. Pair any new step shape with a shape
+added here.
 """
 from __future__ import annotations
 

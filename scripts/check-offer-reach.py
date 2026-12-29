@@ -18,6 +18,12 @@ nor the page's drawer contains a timer of any kind.
 
 Usage: python3 scripts/check-offer-reach.py
 Exit:  0 when the offer is reachable from one place only, 1 when something else can reach it.
+BLIND SPOT: a text scan, and this one has already been blind twice - it skipped any line holding the word `function`, so a
+one-line reminder was invisible, and it counted drawers rather than naming them, so the complaint's redraw looked like a
+new place a person is asked. It assumes the offer is reached by calling `OfferFor(` or `showCheckOffer(` by name on a line
+this can see, and that a timer would be spelled with one of the words in PERIODIC. A call made through a delegate, an alias,
+a renamed variable, or a scheduler spelled differently is invisible. The behavioural half is the installer's teach leg,
+which presses the buttons and reads the page; this is the other one.
 """
 import re
 import sys

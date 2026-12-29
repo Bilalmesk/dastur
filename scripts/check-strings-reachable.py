@@ -12,6 +12,10 @@ token (`"key"` anywhere in the source). Anything else is a key nothing can reach
 Usage: python3 scripts/check-strings-reachable.py [--list]
 Exit:  0 when every key is reachable, 1 when one is not or when the tables disagree or are too small to be worth
        reading.
+BLIND SPOT: a text scan. It assumes the page asks for a key as `t().key` or `t()['key']`, and the program mentions it as a
+quoted token. A key built by concatenation (`t()["offer" + "Said"]`), read through a variable (`const k = "offerAdd";
+t()[k]`) or emitted by a table this does not parse is counted unreachable - or reachable - on spelling alone. The runtime
+audit that reports what the page actually asked for is the behavioural half; this is the other one.
 """
 import json
 import re

@@ -12,6 +12,10 @@ to be one of two things - our own words, or a value inside a marking call. A slo
 parameters outside a marking call is a value pasted raw, and that is what fails.
 
     python3 scripts/check-arabic-marks.py
+BLIND SPOT: a text scan of the `ar` table. It assumes a value arrives in a `${...}` slot and is marked with `theirs()` or
+`num()`. A sentence that builds its value through a helper (`said(...)`, a template built earlier) is judged by the call
+site's shape, not by what the helper does; a marking call wrapped inside another expression can read as unmarked. It cannot
+tell whether the Arabic is right, only whether a value was marked.
 """
 import re
 import sys

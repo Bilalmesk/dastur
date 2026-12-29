@@ -17,6 +17,9 @@ instead of trusting it. A wrong when-line is worse than a missing one, because i
 
 What it prints: the number of entries it read, the number with a when-line, how many of those are inferred, and every
 key without one.
+BLIND SPOT: a text scan. It assumes one `// when:` block above each entry in the `en` table and takes the comment's word
+for it - a `when:` line that describes the wrong moment passes. Entries produced by a helper rather than written in the
+table are read as tokens and never asked for a note.
 """
 import re
 import sys
