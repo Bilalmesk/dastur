@@ -1,1 +1,1 @@
-docs/ARABIC.md matches the window's table
+docs/ARABIC.md is not what the window says: run python3 scripts/arabic-list.py and commit the result
