@@ -66,8 +66,13 @@ def call_sites(text, name):
     for m in re.finditer(re.escape(name) + r"\s*\(", text):
         line_start = text.rfind("\n", 0, m.start()) + 1
         line = text[line_start:text.find("\n", m.start())]
-        # a declaration carries a modifier or a return type in front of it
-        if re.search(r"\b(private|public|internal|protected|static|async|Task|object|void|function)\b", line.split(name)[0]):
+        # A declaration carries a modifier or a return type in front of it. In JavaScript only the word `function`
+        # directly before the name makes it a declaration: a call written on the same line as a declaration - which is
+        # how a reminder would be written - is a caller, and treating it as a declaration is how this check missed one.
+        before = line.split(name)[0]
+        if re.search(r"\bfunction\s*$", before):
+            continue
+        if re.search(r"\b(private|public|internal|protected|static|async|Task|object|void)\b", before):
             continue
         out.append((m.start(), line.strip()))
     return out
