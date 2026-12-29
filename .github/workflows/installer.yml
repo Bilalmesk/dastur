@@ -2595,6 +2595,12 @@ jobs:
               throw "an answer the app could not act on was not said out loud, so the person believes they answered: '$($declineJson.nonsenseSaid)'"
             }
             Say "an answer the app does not know wrote no decline and said '$($declineJson.nonsenseSaid)'"
+            # And the question is still there to answer: a complaint that consumes the request is silence with better
+            # manners, and the person is left believing they answered either way.
+            if (-not $declineJson.answersAfterNonsense) {
+              throw "after an answer the app could not act on, the two answers were gone: the person is told their answer failed and given no way to give another"
+            }
+            Say "the two answers are still on screen after the complaint"
             if ([int]$declineJson.offersWhileHolding -ne 0) {
               throw "a declined check that still holds was offered again ($($declineJson.offersWhileHolding) offer(s)), so declining buys nothing"
             }

@@ -1259,14 +1259,19 @@ function card(skill, index) {
 // The one check worth offering at the end of a recording: a sentence in the window's words, and two answers. It appears
 // once, where the result of the recording already is, and never on a schedule - the app only sends it when a run has
 // shown the check would have failed, or when the check has not been declined.
+// The offer on screen, so a complaint about an answer can put the same question back rather than taking it away.
+let openOffer = null;
+
 function showCheckOffer(id, offer) {
   const box = document.getElementById("checkOffer");
   if (!box) return;
   if (!id || !offer) {
     box.hidden = true;
     box.innerHTML = "";
+    openOffer = null;
     return;
   }
+  openOffer = { id, offer };
   box.hidden = false;
   box.innerHTML = `<span>${esc(t().offerSaid(offer.kind, lit(offer.control || offer.value || ""), offer.wouldFail))}</span>` +
     `<button id="offerAdd">${esc(t().offerAdd)}</button><button id="offerLater">${esc(t().offerLater)}</button>`;
@@ -2086,12 +2091,23 @@ window.chrome?.webview?.addEventListener("message", (event) => {
   if (message?.type === "check-answer") {
     const box = document.getElementById("checkOffer");
     if (box) {
-      // An answer the app could not act on is said out loud where the offer was. Hiding the box and saying nothing
-      // would leave a person believing they answered, which is the one thing an answer must never do.
-      box.hidden = message.answer === "declined";
-      box.innerHTML = message.answer === "added" ? esc(t().offerAdded(message.said || ""))
-        : message.answer === "failed" ? esc(t().offerNotUnderstood(message.said || ""))
-        : "";
+      // An answer the app could not act on is said out loud AND the question is put back: saying it and consuming the
+      // request would be silence with better manners. Hiding the box and saying nothing leaves a person believing they
+      // answered, which is the one thing an answer must never do.
+      if (message.answer === "failed") {
+        const said = esc(t().offerNotUnderstood(message.said || ""));
+        if (openOffer) {
+          showCheckOffer(openOffer.id, openOffer.offer);
+          box.insertAdjacentHTML("afterbegin", `<div class="offernote">${said}</div>`);
+        } else {
+          box.hidden = false;
+          box.innerHTML = said;
+        }
+      } else {
+        box.hidden = message.answer === "declined";
+        box.innerHTML = message.answer === "added" ? esc(t().offerAdded(message.said || "")) : "";
+        if (message.answer !== "added") openOffer = null;
+      }
     }
   }
 

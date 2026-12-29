@@ -5192,6 +5192,12 @@ public sealed class MainForm : Form
                     report["declinesAfterNonsense"] = _library.Load(taught.Id).DeclinedChecks.Count;
                     report["nonsenseSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                         "(document.getElementById('checkOffer')||{}).innerText || ''"), 200);
+                    // Saying it must not consume the question: the two answers have to be on screen again afterwards, or
+                    // the person is told their answer failed and given no way to give another one.
+                    report["answersAfterNonsense"] = string.Equals(
+                        Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                            "(document.getElementById('offerAdd') && document.getElementById('offerLater')) ? 'both' : 'gone'"), 20),
+                        "both", StringComparison.Ordinal);
 
                     // Declining a check while it holds must buy silence: the person has already said no, and the offer
                     // coming back on the next recording would make the answer worth nothing.

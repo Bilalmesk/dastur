@@ -373,3 +373,5 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .checkoffer span{flex:1 1 240px}
 .checkoffer button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #C9CDD2;background:#fff;cursor:pointer}
 .checkoffer button:hover{background:var(--idle-soft)}
+/* What the window says when an answer could not be acted on. It sits above the question, which stays answerable. */
+.offernote{flex:1 1 100%;color:#8A4B00}
