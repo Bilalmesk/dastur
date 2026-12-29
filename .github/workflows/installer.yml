@@ -1482,7 +1482,10 @@ jobs:
             if ($blinkSaid -match "never appeared" -or $blinkSaid -match "did not appear") {
               throw "a wait that could not have seen a window that came and went says the window never appeared, which it cannot know: '$blinkSaid'"
             }
-            if ($blinkSaid -notmatch "looks" -or $blinkSaid -notmatch "ms apart") {
+            # How the looking was done, whatever sentence carried it: a count of looks and the longest gap between them.
+            # The first version of this check looked for the word "looks", which is in one sentence and not the other -
+            # a check that knows one wording is a check that will be right about one wording.
+            if ($blinkSaid -notmatch "\(\d+ checks?, the longest taking \d+ ms, up to \d+ ms apart\)") {
               throw "the wait does not say how often it looked, so a reader cannot tell a window that was never there from one it missed: '$blinkSaid'"
             }
 
