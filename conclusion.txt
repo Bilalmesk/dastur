@@ -1,1 +1,1 @@
-passed @ 911b935 (checks/offer-ui)
+passed @ 9e8cc82 (checks/offer-ui)
