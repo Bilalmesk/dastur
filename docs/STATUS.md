@@ -4842,6 +4842,12 @@ is not running either.
 A leg proves it: a stub shows its window for 150 ms, the skill waits five seconds first, and the wait then looks every
 250 ms. The run fails if the app claims the window never appeared instead of saying how often it looked.
 
+**What the poll change is worth, said as it measured.** The 15-second wait asks 209 times instead of 545, the window that
+is already there is still noticed at the same moment (65 ms against 66 ms), and the CPU cost did not move - 453 ms on
+both sides of the comparison, so the earlier reading of a CPU saving did not reproduce and is withdrawn. The claim that
+survives is the ask count: 62 per cent fewer looks is 62 per cent fewer chances to disturb what is being watched or to be
+throttled, and detection is unchanged and now measurable.
+
 **The interval widens on evidence, not on the clock.** Looking often is only worth what it catches, so the wait stays at
 25 ms while the program the skill launched is running and has not drawn its window - evidence that one is on its way -
 and widens only when nothing is coming, or after five seconds of fast looking has bought nothing. That costs more checks

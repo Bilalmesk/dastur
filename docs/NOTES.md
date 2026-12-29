@@ -404,3 +404,18 @@ interval, or a history, and the evidence was about an instant.
 
 The rule: **before writing a sentence about what did not happen, ask what was actually observed, and for how long.** If
 the answer is "one look, now", the sentence is about that look.
+
+## A check that knows one wording is right about one wording
+
+Three times in one night a check could not disagree with the program, and each time in a different costume:
+
+- **A print that never fired.** The measurement read the check count out of the run's reason, and a run that succeeded has
+  no reason, so the first thing it measured on a working wait was an empty string.
+- **A guard that could not fail.** The comparison's reference was `HEAD^`, which moved with the thing it compared, so
+  both halves were the same program and the difference was zero in the shape of a measurement.
+- **A check that matched a phrase.** The blink leg rejected a correct sentence because it looked for the word "looks",
+  which belongs to the other sentence. The app had done the right thing and the check was too narrow.
+
+The rule: **assert the shape both cases share, not the wording one case happens to use.** A count and a gap survive being
+written in better words later; a phrase does not. And the way to find this fault is always the same - try to make the check
+pass on the wrong input, and try to make it fail on a right one.
