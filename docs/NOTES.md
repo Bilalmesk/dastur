@@ -367,3 +367,24 @@ every red on main is a red about the app.
 
 This is the environment list one step further: the runner is not the machine you build on, and main is not the place you
 try a new measurement.
+
+## Waiting for a window is an event, not an interval
+
+Any poll has a gap, and a window that opens and closes inside the gap is not seen at all - and the wait then reports, with
+full confidence, that it never appeared. Recording how often the app looked makes that honest; it does not make it right.
+The person whose skill has a short window is still told their run never happened.
+
+So the end of this road is not a better interval. The app already speaks to the UI Automation layer that raises the
+window-open event, so the wait can subscribe to it and stop guessing.
+
+Three things to get right when it is built, because this is how the fix usually fails:
+
+- **Subscribe first, then check the state once, then wait.** A handler attached after the fact misses the window that
+  opened while it was being attached, and the wait then sits there certain that nothing happened. Subscribe, check, wait,
+  in that order.
+- **Measure what the handler costs the program being watched.** Cross-process UI Automation handlers arrive late, arrive
+  more than once, and in some applications slow the target down. So the test is not only "did we catch the blink" but
+  "did the program behave the same with the handler attached as without it". Trading a missed window for a slower
+  program is a bad trade, because the person feels the second one.
+- **Keep the interval for what it is good at.** Until the event wait exists, the interval stays fast while there is
+  evidence a window is on its way and widens when there is none, and every failed wait says how often it looked.
