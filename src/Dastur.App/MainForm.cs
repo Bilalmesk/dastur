@@ -5084,6 +5084,38 @@ public sealed class MainForm : Form
             report["barTypingInSteps"] = taught is not null &&
                 taught.Steps.Any(x => (x.Text ?? "").Contains(typedInTheBar, StringComparison.OrdinalIgnoreCase));
 
+            // The offer at the end of a recording: read off the page, answered, and then proved twice - once with the
+            // check holding, once with its condition broken on disk, because a check that cannot fail is not a check and
+            // an offer that only ever adds a green line has done nothing.
+            if (taught is not null)
+            {
+                var offerSaid = await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const b = document.getElementById('checkOffer');" +
+                    " if (!b || b.hidden) return JSON.stringify({ shown: false });" +
+                    " return JSON.stringify({ shown: true, said: (b.innerText || '').replace(/\\s+/g, ' ').trim()," +
+                    " hasAdd: !!document.getElementById('offerAdd'), hasLater: !!document.getElementById('offerLater') }); })()");
+                var offer = JsonDocument.Parse(JsonSerializer.Deserialize<string>(offerSaid) ?? "{}").RootElement;
+                report["offerShown"] = offer.TryGetProperty("shown", out var sh) && sh.GetBoolean();
+                report["offerSaid"] = offer.TryGetProperty("said", out var sd) ? sd.GetString() : "";
+                report["offerHasBothAnswers"] = offer.TryGetProperty("hasAdd", out var ha) && ha.GetBoolean() &&
+                                                offer.TryGetProperty("hasLater", out var hl) && hl.GetBoolean();
+                report["assertionsBeforeOffer"] = taught.Assertions.Count;
+                if (report["offerShown"] is true)
+                {
+                    await _web.CoreWebView2.ExecuteScriptAsync("document.getElementById('offerAdd').click()");
+                    var waited2 = 0;
+                    while (waited2 < 10_000 && _library.Load(taught.Id).Assertions.Count == taught.Assertions.Count)
+                    {
+                        await Task.Delay(250);
+                        waited2 += 250;
+                    }
+                    var afterAccept = _library.Load(taught.Id);
+                    report["assertionsAfterAccept"] = afterAccept.Assertions.Count;
+                    report["acceptedCheck"] = afterAccept.Assertions.LastOrDefault()?.Describe() ?? "";
+                    taught = afterAccept;
+                }
+            }
+
             // And it has to run: what was recorded is only a skill if replaying it works.
             if (taught is not null)
             {
@@ -5104,6 +5136,28 @@ public sealed class MainForm : Form
                 last = history.Read(taught.Id).LastOrDefault();
                 report["replayStatus"] = last?.Status.ToString() ?? "";
                 report["replayMs"] = last?.TotalMs ?? 0;
+
+                // The other half: break the accepted check on disk and run again. If the card still says verified, the
+                // check is attached to the panel rather than to the thing.
+                var added = _library.Load(taught.Id).Assertions.LastOrDefault();
+                if (added is not null)
+                {
+                    var original = added.Value;
+                    added.Value = "a sentence nothing on this screen says";
+                    _library.Save(taught);
+                    var beforeBroken = history.Read(taught.Id).Count;
+                    await _web.CoreWebView2.ExecuteScriptAsync(
+                        "window.chrome.webview.postMessage({type:'run',id:" + JsonSerializer.Serialize(taught.Id) + "})");
+                    var brokenWaited = 0;
+                    while (brokenWaited < 60_000 && history.Read(taught.Id).Count <= beforeBroken)
+                    {
+                        await Task.Delay(1000);
+                        brokenWaited += 1000;
+                    }
+                    report["replayBrokenStatus"] = history.Read(taught.Id).LastOrDefault()?.Status.ToString() ?? "";
+                    added.Value = original;
+                    _library.Save(taught);
+                }
             }
 
             report["ok"] = true;

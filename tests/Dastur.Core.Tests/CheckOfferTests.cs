@@ -84,4 +84,26 @@ public class CheckOfferTests
         Assert.Equal(AssertionKind.ProcessRunning, offer.Assertion.Kind);
         Assert.True(offer.WouldFail);   // the fake has no such program running
     }
+
+    [Fact]
+    public void A_declined_check_stays_away_until_a_run_shows_it_would_have_failed()
+    {
+        var (resolver, desktop) = Rig();
+        var body = Build.Edit("Body", "body");
+        resolver.Elements.Add(body);
+        resolver.Texts[body.Name ?? "Body"] = "hello";
+        var skill = new Skill { Name = "note", Steps = { Build.Type(body, "hello") } };
+        var candidates = CheckOffers.For(skill, new Dictionary<string, string>(), resolver, desktop);
+        var declined = Assert.Single(candidates).Assertion.Describe();
+
+        // Declined while the check holds: it is not offered again.
+        skill.DeclinedChecks.Add(new DeclinedCheck { Describes = declined, DeclinedAt = DateTimeOffset.UnixEpoch });
+        Assert.Empty(CheckOffers.For(skill, new Dictionary<string, string>(), resolver, desktop));
+
+        // The same declined check, on a screen where it would have failed: the offer comes back, because the person now
+        // has a reason in front of them rather than a question about the future.
+        resolver.Texts[body.Name ?? "Body"] = "";
+        var back = Assert.Single(CheckOffers.For(skill, new Dictionary<string, string>(), resolver, desktop));
+        Assert.True(back.WouldFail);
+    }
 }

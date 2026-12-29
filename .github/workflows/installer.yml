@@ -2522,7 +2522,26 @@ jobs:
             if ($teachJson.replayStatus -ne "unverified") {
               throw "a taught skill whose press nothing can check replayed as '$($teachJson.replayStatus)' instead of 'unverified', so the third verdict is not reaching a skill taught in the window: $teachSaid"
             }
-            Say "the taught skill replayed as 'unverified' in $($teachJson.replayMs) ms, because nothing in it can tell whether the press did anything - the third verdict, on a skill a person taught"
+            # The offer at the end of the recording: shown, answered, and proved twice.
+            Say "the offer at the end of the recording said '$($teachJson.offerSaid)'"
+            if (-not $teachJson.offerShown) {
+              throw "a taught skill whose press nothing can check was kept with no offer on the page, so the label has no way to become a question"
+            }
+            if (-not $teachJson.offerHasBothAnswers) {
+              throw "the offer was shown without both answers, so a person can add a check but cannot decline one: '$($teachJson.offerSaid)'"
+            }
+            if ([int]$teachJson.assertionsAfterAccept -le [int]$teachJson.assertionsBeforeOffer) {
+              throw "pressing 'Add the check' left the skill with $($teachJson.assertionsAfterAccept) assertion(s), the same as before: '$($teachJson.acceptedCheck)'"
+            }
+            Say "the check it added is '$($teachJson.acceptedCheck)', and the skill now holds $($teachJson.assertionsAfterAccept) check(s)"
+            if ($teachJson.replayStatus -ne "verified") {
+              throw "a taught skill with the check it just accepted replayed as '$($teachJson.replayStatus)' instead of 'verified' - the check the offer added does not hold on the run that follows it"
+            }
+            Say "with that check the skill replays as 'verified'"
+            if ($teachJson.replayBrokenStatus -eq "verified") {
+              throw "with the accepted check's condition broken on disk the skill still replayed as 'verified', so the check is attached to the panel rather than to the thing: '$($teachJson.acceptedCheck)'"
+            }
+            Say "with the same check's condition broken on disk it replays as '$($teachJson.replayBrokenStatus)', so the check is attached to the thing"
             # The bound is a ceiling and the baseline is what the wait took on the run that established it: more than
             # five times that is a regression worth saying out loud. A warning keyed to half a fifteen-second ceiling
             # could never fire, and a warning that cannot fire is decoration.
