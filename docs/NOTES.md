@@ -298,3 +298,19 @@ that fails the run when it moves without the file moving. They live in `docs/` a
 The fourth one belongs here, in `docs/`, with the same two properties: a recorded value, and a check that fails when the
 value moves without an explanation. A new file in a new place with its own conventions is how a pattern turns into
 archaeology - so when a fact is worth measuring once, it is worth measuring the same way as these three.
+
+## A check whose reference moves with the thing it compares measures nothing, and says so quietly
+
+The poll measurement compared the app as it is with the app as it was, and took "as it was" to be `HEAD^`. That is the
+commit before the one being built, so the moment the change landed, `HEAD^` held the change too: both halves were the
+same program, and the comparison printed a difference of zero in the shape of a measurement. Zero difference reads as
+"no change", which is exactly what a real measurement would have said if the change had done nothing - the instrument
+fails silently, in the shape of a good answer.
+
+The reference is pinned now, in `docs/poll-baseline.txt`, and the run fails when the pinned commit cannot be resolved or
+will not build, with a sentence saying which. Two properties make the pin trustworthy: the commit has to stay reachable -
+an ancestor of main that nobody rewrites - and the harness has to say so in words when it cannot find it, because a
+pinned reference that silently stops resolving is the same failure arriving a second time in a different costume.
+
+The rule: **a comparison's reference is a recorded value, not a relative one.** `HEAD^`, "the previous run", "the last
+time" - anything that moves with the thing being compared - turns a measurement into a mirror.

@@ -1347,6 +1347,10 @@ jobs:
             if ($null -eq $parentSha) { $parentSha = "" }
             $parentSha = $parentSha.Trim()
             if ($parentSha -notmatch '^[0-9a-f]{40}$') { throw "docs/poll-baseline.txt holds no commit to measure against, so the before half of this measurement has nothing to build: '$parentSha'" }
+            # A pin that stops resolving is the same fault as HEAD^ arriving in a different costume, and a bare git error
+            # is a message nobody reads. Say which commit and what has to be true of it.
+            git cat-file -e "$parentSha^{commit}" 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "docs/poll-baseline.txt pins $parentSha and this clone cannot resolve it. The baseline has to stay reachable - an ancestor of main that nobody rewrites - or the before half of the poll measurement has nothing to build" }
             $beforeDir = Join-Path $env:RUNNER_TEMP "dastur-before"
             git worktree remove --force $beforeDir 2>&1 | Out-Null
             git worktree add --detach $beforeDir $parentSha 2>&1 | Out-Null
