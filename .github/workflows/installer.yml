@@ -4374,8 +4374,15 @@ jobs:
             # it open: the first run that reached here failed with "dastur: Access to the path is denied", which is what a
             # file somebody else still has looks like from outside. Waiting, and saying so, beats reading that as a fault in
             # deleting.
-            if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "any Dastur from an earlier leg to end before the delete leg" -TimeoutMs 30000 -PollMs 250)) {
-              throw "a Dastur window was still open, so deleting a skill would have been attempted against a library something else holds"
+            # The proof starts its own windows, and one of them can still be closing when this leg begins. Close those and
+            # say so; anything else holding the library is a fault and is named rather than killed.
+            foreach ($left in @(Get-CimInstance Win32_Process -Filter "Name='Dastur.exe'" | Where-Object { $_.CommandLine -match "--selfteach" })) {
+              Say "the proof's own window ($($left.ProcessId)) was still open, so it is closed before the delete leg"
+              Stop-Process -Id $left.ProcessId -Force -ErrorAction SilentlyContinue
+            }
+            if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "any other Dastur to end before the delete leg" -TimeoutMs 30000 -PollMs 250)) {
+              $held = (@(Get-CimInstance Win32_Process -Filter "Name='Dastur.exe'" | ForEach-Object { "$($_.ProcessId): $($_.CommandLine)" }) -join ' | ')
+              throw "a Dastur that this leg did not start was still open, so deleting a skill would have been attempted against a library something else holds: $held"
             }
             Say "deleting a skill takes its file, its hotkey and its timetable"
             $deleteId = "delete-probe"
