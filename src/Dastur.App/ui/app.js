@@ -28,6 +28,11 @@ const strings = {
     // when: a run that did every step, in a skill that holds no check that could have failed - it cannot say the work
     // happened, so it does not say it worked: the status word on a card and in a verdict line
     unverified: "Ran, nothing checked",
+    // when: a run that finished with its checks true but with a step nothing covered: the counts are on the same card, so
+    // this word must not say "nothing checked" beside them
+    unverifiedSome: (n) => (Number(n) === 1
+      ? "Ran, 1 check passed, not everything checked"
+      : `Ran, ${n} checks passed, not everything checked`),
     // when: a skill that has not run yet: its status word
     never: "Not run yet",
     // when: the one check offered at the end of a recording, saying what it would ask from now on, and whether that is
@@ -54,7 +59,12 @@ const strings = {
     // when: a count of the checks a run makes, on the card and in the run line
     assertions: (n) => (n === 1 ? "1 assertion" : `${n} assertions`),
     // when: the status of a run and how long it took, on the card and in the history line
-    verdict: (status, ms) => status === "never" ? "Not run yet" : `${strings.en[status]} in ${ms} ms`,
+    verdict: (status, ms, checks) => {
+      if (status === "never") return "Not run yet";
+      // The word, not the raw status: a run with checks that passed cannot be described as having checked nothing.
+      const word = status === "unverified" && checks > 0 ? strings.en.unverifiedSome(checks) : strings.en[status];
+      return `${word} in ${ms} ms`;
+    },
     // when: the heading over the steps of the run the card is showing, shown when a card is open
     stepsTitle: "Steps",
     // when: the heading over the checks a run made, shown when a card is open
@@ -507,6 +517,8 @@ const strings = {
     paused: "متوقفة بانتظارك",
     failed: "فشل",
     unverified: "تم التشغيل، بلا تحقق",
+    // when: a run that finished with its checks true but with a step nothing covered
+    unverifiedSome: (n) => `تم التشغيل، ونجح ${theirs(n)} تحقّق، ولم يُتحقَّق من كل شيء`,
     never: "لم تُشغَّل بعد",
     offerSaid: (kind, control, wouldFail) => {
       const what = kind === "TextPresent"
@@ -525,7 +537,11 @@ const strings = {
     // "minutes ago"; the counts that matter most were the ones that did not.
     steps: (n) => (n === 1 ? "خطوة واحدة" : n === 2 ? "خطوتان" : n <= 10 ? `${n} خطوات` : `${n} خطوة`),
     assertions: (n) => (n === 1 ? "تحقّق واحد" : n === 2 ? "تحقّقان" : n <= 10 ? `${n} تحقّقات` : `${n} تحقّقاً`),
-    verdict: (status, ms) => status === "never" ? "لم تُشغَّل بعد" : `${strings.ar[status]} في ${num(ms)} مللي ثانية`,
+    verdict: (status, ms, checks) => {
+      if (status === "never") return "لم تُشغَّل بعد";
+      const word = status === "unverified" && checks > 0 ? strings.ar.unverifiedSome(num(checks)) : strings.ar[status];
+      return `${word} في ${num(ms)} مللي ثانية`;
+    },
     stepsTitle: "الخطوات",
     assertionsTitle: "التحقّقات",
     historyTitle: "آخر التشغيلات",
@@ -1160,7 +1176,13 @@ function whySaid(d) {
 }
 
 function statusPill(skill) {
-  return `<div class="pill ${skill.status}">${esc(t()[skill.status])}</div>`;
+  // "Ran, nothing checked" is the truth for a skill that holds no check. Beside a count of checks that passed it is a
+  // sentence contradicting its own numbers on the same line, and a person reads that as the card being broken - so the
+  // word says what is true of this skill, and the line under it names the step nothing covered.
+  const word = skill.status === "unverified" && (skill.assertions ?? 0) > 0
+    ? t().unverifiedSome(skill.assertions)
+    : t()[skill.status];
+  return `<div class="pill ${skill.status}">${esc(word)}</div>`;
 }
 
 // "Nothing had to be decided: every step did what the skill says" is the truth about a run that ran. A run that stopped
@@ -1280,7 +1302,7 @@ function panel(skill) {
   // count that broke in half ("Failed in 5 ms · 2 / assertions"), and the dot sat between the two lines belonging to
   // neither of them.
   verdict.innerHTML = `<div class="line"><span class="dot ${skill.status}"></span><span>${
-    skill.status === "never" ? esc(t().notRun) : `${t().verdict(skill.status, skill.ms)} · ${t().assertions(skill.assertions)}`
+    skill.status === "never" ? esc(t().notRun) : `${t().verdict(skill.status, skill.ms, skill.assertions)} · ${t().assertions(skill.assertions)}`
   }</span></div>${skill.status === "failed" && whyOf(skill) ? `<div class="why">${whyOf(skill)}</div>` : ""}${
     // A skill that has never run has no verdict, no decisions and no reason, and three empty sections read as a run that
     // said nothing. What it does have is what it will do, which is the thing a person wants to know before pressing Run.
