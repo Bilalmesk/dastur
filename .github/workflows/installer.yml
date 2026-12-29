@@ -4370,6 +4370,13 @@ jobs:
             }
             Say "the sweep took the orphan off Windows' scheduler, and Windows agrees it is gone"
 
+            # The delete leg works on the default library, and a Dastur from an earlier leg that is still shutting down holds
+            # it open: the first run that reached here failed with "dastur: Access to the path is denied", which is what a
+            # file somebody else still has looks like from outside. Waiting, and saying so, beats reading that as a fault in
+            # deleting.
+            if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "any Dastur from an earlier leg to end before the delete leg" -TimeoutMs 30000 -PollMs 250)) {
+              throw "a Dastur window was still open, so deleting a skill would have been attempted against a library something else holds"
+            }
             Say "deleting a skill takes its file, its hotkey and its timetable"
             $deleteId = "delete-probe"
             New-ProbeSkill $deleteId
