@@ -13,12 +13,18 @@ At the end of a recording, when the compiled skill has a step nothing could chec
 offers the checks the compiler could add, or the choice to leave it:
 
 - **A sentence**, in the window's language: this skill will run, and nothing in it can tell whether it worked.
-- **The checks that are actually available**, one button each, named by what they would ask: "the text stays in the
-  message", "the dialog is gone". Only checks the compiler can synthesize from what the recording saw are offered - a
-  button that cannot be kept is worse than no button.
+- **One offer, not several.** The single strongest check - the one whose failure is clearest on the screen the run left -
+  with one button, named by what it would ask: "the text stays in the message", "the dialog is gone". He has just finished
+  teaching something; a stack of four proposed checks at that moment is a chore wearing the clothes of a feature. The rest
+  of the candidates live on the skill's own page, where he can look at them when he is already thinking about that skill.
+  One offer at a time also keeps the accept/decline record simple, which the return rule depends on.
 - **Not now**, which keeps the skill as it is and makes the card say "Ran, nothing checked" - honestly, and once.
 
 Both answers are final for that skill. The offer is not repeated on the shelf, not in the panel, and not on a schedule.
+
+After "Add the check", the panel confirms in one plain sentence what will be checked from now on - "the text will be in the
+message when the run finishes", not an assertion expression and not a step name. A check the person cannot describe back
+is one they will be surprised by the first time it fails, and a surprise failure teaches them to ignore the panel.
 
 ## Evaluate the check before offering it
 
