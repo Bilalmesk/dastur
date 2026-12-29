@@ -4876,3 +4876,7 @@ then 100 ms, then 250 ms, with no event-based wait anywhere. The stub's own show
 the runner is shared, and the load of the earlier legs is not controlled. The answer is not a faster interval; it is the
 event wait, and NOTES carries its order and its cost.
 
+**Next: the offer at the end of a recording.** A taught skill replays unverified because nothing in it can tell whether the
+press did anything, and the card says so honestly - but a label nobody can resolve is wallpaper. The offer is a one-time
+sentence at the moment the skill is kept, naming the checks the compiler can actually add, with "Not now" as the other
+answer. Its shape and what it must not do are in `docs/OFFER.md`; it is not built yet.
