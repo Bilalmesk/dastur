@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/db0c6b728edf5608de32d8de01337e00d8886e3f/run.json for db0c6b728edf5608de32d8de01337e00d8886e3f; the root says the newest run ended as 'failed @ db0c6b7 (checks/honest-line)'
