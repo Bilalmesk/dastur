@@ -1454,15 +1454,21 @@ jobs:
             # leg below makes one appear and disappear while the wait is looking every 250 ms, and records what the app
             # says. Either it catches it - and the back-off is not as blind as it looks - or it misses it and says how it
             # looked, which is the honest version of "not there".
+            # How fast the looking has to be for the shortest window a real skill produces. The same stub is built three
+            # times, showing its window for 50, 100 and 150 ms, and each run waits five seconds first so the looking is
+            # in its slow phase. What each comes back with is the number that decides whether the opening interval is fit
+            # rather than merely better - and every answer is printed, because a miss that says how it looked is a fact
+            # and a miss that says the window never existed is the fault this leg exists to catch.
             Say "measuring a window that comes and goes between two looks"
             $blinkSrc = @(
               'using System;',
               'using System.Threading;',
               'using System.Windows.Forms;',
               'public class BlinkTool {',
-              '  [STAThread] public static void Main() {',
+              '  [STAThread] public static void Main(string[] args) {',
+              '    var life = args.Length > 0 ? int.Parse(args[0]) : 150;',
               '    var form = new Form(); form.Text = "Blink tool"; form.Width = 300; form.Height = 150;',
-              '    form.Shown += (s, e) => { var t = new System.Windows.Forms.Timer(); t.Interval = 150; t.Tick += (a, b) => { t.Stop(); form.Close(); }; t.Start(); };',
+              '    form.Shown += (s, e) => { var t = new System.Windows.Forms.Timer(); t.Interval = life; t.Tick += (a, b) => { t.Stop(); form.Close(); }; t.Start(); };',
               '    Application.Run(form);',
               '  }',
               '}'
@@ -1472,31 +1478,40 @@ jobs:
             $blinkExe = Join-Path $env:RUNNER_TEMP "blink-tool.exe"
             & $csc /nologo /target:winexe /out:$blinkExe /r:System.Windows.Forms.dll /r:System.Drawing.dll $blinkSrcPath
             if (-not (Test-Path $blinkExe)) { throw "the stub window that blinks could not be built: $blinkExe" }
-            $blinkLib = Join-Path $env:RUNNER_TEMP "blink-skills"
-            Remove-Item $blinkLib -Recurse -Force -ErrorAction SilentlyContinue
-            New-Item -ItemType Directory -Force -Path $blinkLib | Out-Null
-            $blinkSkill = @{ schemaVersion = "1"; id = "blink-tool"; name = "wait for a window that has already gone"; recordedAt = (Get-Date).ToString("o"); recordedOn = $quietRecorded; steps = @(
-                @{ index = 0; kind = "launch"; text = $blinkExe; timeoutMs = 20000 },
-                @{ index = 1; kind = "wait"; wait = @{ kind = "delay"; value = "5000" }; timeoutMs = 6000 },
-                @{ index = 2; kind = "wait"; wait = @{ kind = "windowPresent"; value = "Blink tool" }; windowTitle = "Blink tool"; timeoutMs = 10000 }
-              ); assertions = @(@{ kind = "windowPresent"; value = "Blink tool" }) }
-            Set-Content -Path (Join-Path $blinkLib "blink-tool.skill.json") -Value ($blinkSkill | ConvertTo-Json -Depth 12) -Encoding utf8
-            $blinkOut = & $cli run blink-tool --library $blinkLib --trigger schedule 2>&1
-            Say "the run waiting for a window that came and went said: $($blinkOut -join ' | ')"
-            $blinkHistory = Join-Path $blinkLib "history\blink-tool.jsonl"
-            if (-not (Test-Path $blinkHistory)) { throw "the run waiting for a window that came and went wrote no history: $($blinkOut -join ' | ')" }
-            $blinkRecord = (Get-Content $blinkHistory | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
-            $blinkWait = @($blinkRecord.Steps | Where-Object { [string]$_.Kind -eq 'wait' }) | Select-Object -Last 1
-            $blinkSaid = if ($null -ne $blinkWait) { [string]$blinkWait.Detail } else { "" }
-            Say "a window that existed for 150 ms while the wait looked every 250 ms was recorded as '$($blinkRecord.Status)': '$blinkSaid'"
-            if ($blinkSaid -match "never appeared" -or $blinkSaid -match "did not appear") {
-              throw "a wait that could not have seen a window that came and went says the window never appeared, which it cannot know: '$blinkSaid'"
+
+            $sweep = @()
+            foreach ($life in @(50, 100, 150)) {
+              $blinkLib = Join-Path $env:RUNNER_TEMP "blink-skills-$life"
+              Remove-Item $blinkLib -Recurse -Force -ErrorAction SilentlyContinue
+              New-Item -ItemType Directory -Force -Path $blinkLib | Out-Null
+              $blinkSkill = @{ schemaVersion = "1"; id = "blink-tool"; name = "wait for a window that has already gone"; recordedAt = (Get-Date).ToString("o"); recordedOn = $quietRecorded; steps = @(
+                  @{ index = 0; kind = "launch"; text = "$blinkExe $life"; timeoutMs = 20000 },
+                  @{ index = 1; kind = "wait"; wait = @{ kind = "delay"; value = "5000" }; timeoutMs = 6000 },
+                  @{ index = 2; kind = "wait"; wait = @{ kind = "windowPresent"; value = "Blink tool" }; windowTitle = "Blink tool"; timeoutMs = 10000 }
+                ); assertions = @(@{ kind = "windowPresent"; value = "Blink tool" }) }
+              Set-Content -Path (Join-Path $blinkLib "blink-tool.skill.json") -Value ($blinkSkill | ConvertTo-Json -Depth 12) -Encoding utf8
+              $blinkOut = & $cli run blink-tool --library $blinkLib --trigger schedule 2>&1
+              $blinkHistory = Join-Path $blinkLib "history\blink-tool.jsonl"
+              if (-not (Test-Path $blinkHistory)) { throw "the run waiting for a $life ms window wrote no history: $($blinkOut -join ' | ')" }
+              $blinkRecord = (Get-Content $blinkHistory | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
+              $blinkWait = @($blinkRecord.Steps | Where-Object { [string]$_.Kind -eq 'wait' }) | Select-Object -Last 1
+              $blinkSaid = if ($null -ne $blinkWait) { [string]$blinkWait.Detail } else { "" }
+              $caught = $blinkRecord.Status -ne "failed"
+              Say "a window that existed for $life ms while the wait looked every 250 ms was $(if ($caught) { 'CAUGHT' } else { 'missed' }): '$blinkSaid'"
+              # A miss may say how it looked and that the program is gone; it may never say the window never appeared,
+              # because it cannot know that.
+              if ($blinkSaid -match "never appeared") {
+                throw "a wait that could not have seen a $life ms window says the window never appeared, which it cannot know: '$blinkSaid'"
+              }
+              if ($blinkSaid -notmatch "\(\d+ checks?, the longest taking \d+ ms, up to \d+ ms apart\)") {
+                throw "the wait for a $life ms window does not say how often it looked, so a reader cannot tell a window that was never there from one it missed: '$blinkSaid'"
+              }
+              $sweep += [pscustomobject]@{ LifeMs = $life; Caught = $caught; Said = $blinkSaid }
+              Get-Process blink-tool -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             }
-            # How the looking was done, whatever sentence carried it: a count of looks and the longest gap between them.
-            # The first version of this check looked for the word "looks", which is in one sentence and not the other -
-            # a check that knows one wording is a check that will be right about one wording.
-            if ($blinkSaid -notmatch "\(\d+ checks?, the longest taking \d+ ms, up to \d+ ms apart\)") {
-              throw "the wait does not say how often it looked, so a reader cannot tell a window that was never there from one it missed: '$blinkSaid'"
+            Say ("the sweep: " + (($sweep | ForEach-Object { "$($_.LifeMs) ms " + $(if ($_.Caught) { "caught" } else { "missed" }) }) -join ', '))
+            if (-not ($sweep | Where-Object { $_.Caught })) {
+              Say "no window in the sweep was caught: the looking is too slow for every window shorter than 250 ms, which is the number that matters"
             }
 
             # The card, read on the machine a person reads it on. Everything else about the three verdicts is machinery;

@@ -419,3 +419,15 @@ Three times in one night a check could not disagree with the program, and each t
 The rule: **assert the shape both cases share, not the wording one case happens to use.** A count and a gap survive being
 written in better words later; a phrase does not. And the way to find this fault is always the same - try to make the check
 pass on the wrong input, and try to make it fail on a right one.
+
+## An instrument's name is part of the instrument
+
+A leg named "a control found where it was recorded" read the record's reason code, and when a run started carrying
+"no-check" - a fact about the verdict - the leg reported that the decision had changed between two identical passes. The
+name said one thing and the code measured another. The same night, in another project, a print labelled `minus1` emitted an
+active count, and a row count was printed from an unpadded height while the work was done on the padded one. Both produced
+leads that survived a whole report before being retracted.
+
+The rule: **a measurement whose label and value disagree will be believed anyway, which makes it worse than no
+measurement.** The test for a check is not whether it passes, but whether its name and its assertion are about the same
+field. Read the name, then read what the code touches, and if they differ, the name is a lie the next reader will trust.
