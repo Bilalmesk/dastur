@@ -28,15 +28,29 @@ internal static class Program
             StartPosition = FormStartPosition.CenterScreen,
         };
 
+        // Two fields on purpose. A skill that types into one control is already fully covered by the checks the
+        // compiler derives for it, so there is nothing honest for the app to offer at the end of that recording. A
+        // skill that types into two is the case the offer exists for: the compiler checks the last one, and the first
+        // is a fact the run established that nothing was checking.
+        var title = new TextBox
+        {
+            Name = "title",
+            AccessibleName = "Title",
+            Left = 16,
+            Top = 16,
+            Width = 512,
+            Height = 28,
+        };
+
         var body = new TextBox
         {
             Name = "body",
             AccessibleName = "Body",
             Multiline = true,
             Left = 16,
-            Top = 16,
+            Top = 56,
             Width = 512,
-            Height = 150,
+            Height = 110,
         };
 
         // The window as a person using the app in Arabic sees it: the same button, its words in Arabic. A step
@@ -71,6 +85,7 @@ internal static class Program
             status.Text = "Saved to " + outputPath;
         };
 
+        form.Controls.Add(title);
         form.Controls.Add(body);
         form.Controls.Add(save);
         form.Controls.Add(status);

@@ -13,6 +13,12 @@ public sealed record CheckOffer(Assertion Assertion, bool WouldFail);
 /// The offer a person is shown is not a question about the future: the run has just finished, the screen still holds what
 /// it left, so a candidate check can be asked of the live app before anybody is asked anything.
 ///
+/// The offer fires only where the compiler left a gap. SkillCompiler.DeriveAssertions already derives the window the run
+/// ended in and the text of the last thing typed into it, so a single field in a single window has nothing left to offer
+/// and this class correctly stays silent. What leaves a gap, and so what the offer is for: a recording that types into
+/// more than one control, or that types and then works in another window, or that launches a program the compiler only
+/// covers with a window.
+///
 /// A candidate is only what the run's own steps make true. A press used to suggest that its control would be gone
 /// afterwards, which is true of almost nothing: pressing Save leaves Save on the screen, so a person who had just taught a
 /// skill that worked was told "right now that is not true" about his own recording. An offer that invents a fault is worse

@@ -5017,6 +5017,23 @@ public sealed class MainForm : Form
                     return Task.FromResult(fieldBounds is not null);
                 }, "the body field never appeared in Dastur.TestTarget, so the recording would have caught a click and nothing else", 250);
 
+                // The title first, then the body. Two controls, because a skill that types into one is already covered
+                // by the checks the compiler derives for it - the last typed step is the one it checks - so the offer
+                // has nothing honest to say about that recording. The title is the fact the run establishes and the
+                // compiler does not check, which is the whole case the offer exists for.
+                var heading = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "title" };
+                Bounds? headingBounds = null;
+                report["headingFoundAfterMs"] = await WaitFor("taughtHeading", 15_000, 68, () =>
+                {
+                    headingBounds = ElementMatcher.Choose(heading, resolver.Find(heading)).Element?.Target.LastBounds;
+                    return Task.FromResult(headingBounds is not null);
+                }, "the title field never appeared in Dastur.TestTarget, so the offer would have nothing it is right about", 250);
+
+                new WinInput().Click(headingBounds.CenterX, headingBounds.CenterY);
+                await Task.Delay(300);
+                new WinInput().TypeText("a heading for the note");
+                await Task.Delay(400);
+
                 new WinInput().Click(fieldBounds.CenterX, fieldBounds.CenterY);
                 await Task.Delay(300);
                 new WinInput().TypeText("a note from a taught hand");
@@ -5175,7 +5192,7 @@ public sealed class MainForm : Form
                     // And the one thing that brings it back: a run that shows the check would have failed. A declined
                     // check has no stored value to edit, so the condition is broken where it lives - on the screen the
                     // check reads - and then put back the way the run left it.
-                    var bodyField = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "body" };
+                    var bodyField = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "title" };
                     using (var breaker = new UiaResolver())
                     {
                         var found = ElementMatcher.Choose(bodyField, breaker.Find(bodyField)).Element;
@@ -5193,7 +5210,7 @@ public sealed class MainForm : Form
                     using (var restorer = new UiaResolver())
                     {
                         var found = ElementMatcher.Choose(bodyField, restorer.Find(bodyField)).Element;
-                        if (found is not null) restorer.SetValue(found, typedInTheBar, out _);
+                        if (found is not null) restorer.SetValue(found, "a heading for the note", out _);
                     }
                 }
                 else if (report["offerShown"] is true)
