@@ -1225,34 +1225,40 @@ jobs:
             # printed instead, and the assertions are about the things that must be true for the measurement to mean
             # anything: that the press arrived, and that a record was written.
             Say "measuring what a run says when a press lands and nothing happens"
+            # The stubs are real programs built on the runner, not scripts: a launch step takes a program, and a command
+            # line with arguments in it is not one - the first version of this leg asked for one and the app tried to
+            # start a program called `quiet-window.ps1"`, which failed loudly, which is how it was found.
+            $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+            if (-not (Test-Path $csc)) { throw "no C# compiler on this runner at $csc, so the stubs cannot be built" }
             $quietLib = Join-Path $env:RUNNER_TEMP "quiet-skills"
             Remove-Item $quietLib -Recurse -Force -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force -Path $quietLib | Out-Null
             $quietMark = Join-Path $env:RUNNER_TEMP "quiet-pressed.txt"
             $quietNever = Join-Path $env:RUNNER_TEMP "quiet-never-written.txt"
             Remove-Item $quietMark, $quietNever -ErrorAction SilentlyContinue
-            $quietScript = Join-Path $env:RUNNER_TEMP "quiet-window.ps1"
-            $quietSource = @(
-              'Add-Type -AssemblyName System.Windows.Forms',
-              '$form = New-Object System.Windows.Forms.Form',
-              '$form.Text = "Quiet tool"',
-              '$form.Width = 340',
-              '$form.Height = 170',
-              '$button = New-Object System.Windows.Forms.Button',
-              '$button.Text = "Go"',
-              '$button.Name = "Go"',
-              '$button.Left = 40',
-              '$button.Top = 40',
-              '$button.Width = 220',
-              ('$button.Add_Click({ Set-Content -Path "' + $quietMark + '" -Value "pressed" })'),
-              '$form.Controls.Add($button)',
-              '[System.Windows.Forms.Application]::Run($form)'
+            $quietSrc = @(
+              'using System;',
+              'using System.IO;',
+              'using System.Windows.Forms;',
+              'public class QuietTool {',
+              '  [STAThread] public static void Main() {',
+              '    var form = new Form(); form.Text = "Quiet tool"; form.Width = 340; form.Height = 170;',
+              '    var button = new Button(); button.Text = "Go"; button.Name = "Go"; button.Left = 40; button.Top = 40; button.Width = 220;',
+              ('    button.Click += (s, e) => File.WriteAllText(@"' + $quietMark + '", "pressed");'),
+              '    form.Controls.Add(button);',
+              '    Application.Run(form);',
+              '  }',
+              '}'
             ) -join "`n"
-            Set-Content -Path $quietScript -Encoding utf8 -Value $quietSource
+            $quietSrcPath = Join-Path $env:RUNNER_TEMP "quiet-tool.cs"
+            Set-Content -Path $quietSrcPath -Value $quietSrc -Encoding utf8
+            $quietExe = Join-Path $env:RUNNER_TEMP "quiet-tool.exe"
+            & $csc /nologo /target:winexe /out:$quietExe /r:System.Windows.Forms.dll /r:System.Drawing.dll $quietSrcPath
+            if (-not (Test-Path $quietExe)) { throw "the stub window for the measurement could not be built: $quietExe" }
             $quietSteps = @(
-              @{ index = 0; kind = "launch"; text = ('pwsh -Sta -NoProfile -ExecutionPolicy Bypass -File "' + $quietScript + '"'); timeoutMs = 20000 },
+              @{ index = 0; kind = "launch"; text = $quietExe; timeoutMs = 20000 },
               @{ index = 1; kind = "wait"; wait = @{ kind = "windowPresent"; value = "Quiet tool" }; windowTitle = "Quiet tool"; timeoutMs = 15000 },
-              @{ index = 2; kind = "invoke"; target = @{ process = "pwsh"; controlType = "Button"; name = "Go" }; windowTitle = "Quiet tool"; timeoutMs = 5000 }
+              @{ index = 2; kind = "invoke"; target = @{ process = "quiet-tool"; controlType = "Button"; name = "Go" }; windowTitle = "Quiet tool"; timeoutMs = 15000 }
             )
             $quietRecorded = @{ machine = "the runner"; windows = "Windows"; dpiScale = 1 }
             $quietSkill = @{ schemaVersion = "1"; id = "quiet-tool"; name = "press a button that does nothing"; recordedAt = (Get-Date).ToString("o"); recordedOn = $quietRecorded; steps = $quietSteps; assertions = @(@{ kind = "windowPresent"; value = "Quiet tool" }) }
@@ -1281,22 +1287,28 @@ jobs:
 
             # And an app that takes longer to open its window than the bound allows.
             Say "measuring what a run says when the window opens after the bound"
-            $slowScript = Join-Path $env:RUNNER_TEMP "slow-window.ps1"
-            $slowSource = @(
-              'Start-Sleep -Seconds 20',
-              'Add-Type -AssemblyName System.Windows.Forms',
-              '$form = New-Object System.Windows.Forms.Form',
-              '$form.Text = "Slow tool"',
-              '$form.Width = 300',
-              '$form.Height = 150',
-              '[System.Windows.Forms.Application]::Run($form)'
+            $slowSrc = @(
+              'using System;',
+              'using System.Threading;',
+              'using System.Windows.Forms;',
+              'public class SlowTool {',
+              '  [STAThread] public static void Main() {',
+              '    Thread.Sleep(20000);',
+              '    var form = new Form(); form.Text = "Slow tool"; form.Width = 300; form.Height = 150;',
+              '    Application.Run(form);',
+              '  }',
+              '}'
             ) -join "`n"
-            Set-Content -Path $slowScript -Encoding utf8 -Value $slowSource
+            $slowSrcPath = Join-Path $env:RUNNER_TEMP "slow-tool.cs"
+            Set-Content -Path $slowSrcPath -Value $slowSrc -Encoding utf8
+            $slowExe = Join-Path $env:RUNNER_TEMP "slow-tool.exe"
+            & $csc /nologo /target:winexe /out:$slowExe /r:System.Windows.Forms.dll /r:System.Drawing.dll $slowSrcPath
+            if (-not (Test-Path $slowExe)) { throw "the slow stub could not be built: $slowExe" }
             $slowLib = Join-Path $env:RUNNER_TEMP "slow-skills"
             Remove-Item $slowLib -Recurse -Force -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force -Path $slowLib | Out-Null
             $slowSkill = @{ schemaVersion = "1"; id = "slow-tool"; name = "wait for a window that is late"; recordedAt = (Get-Date).ToString("o"); recordedOn = $quietRecorded; steps = @(
-                @{ index = 0; kind = "launch"; text = ('pwsh -Sta -NoProfile -ExecutionPolicy Bypass -File "' + $slowScript + '"'); timeoutMs = 20000 },
+                @{ index = 0; kind = "launch"; text = $slowExe; timeoutMs = 20000 },
                 @{ index = 1; kind = "wait"; wait = @{ kind = "windowPresent"; value = "Slow tool" }; windowTitle = "Slow tool"; timeoutMs = 15000 }
               ); assertions = @(@{ kind = "windowPresent"; value = "Slow tool" }) }
             Set-Content -Path (Join-Path $slowLib "slow-tool.skill.json") -Value ($slowSkill | ConvertTo-Json -Depth 12) -Encoding utf8
@@ -1312,8 +1324,8 @@ jobs:
               throw "the failure for a late window did not name the wait as the reason: code '$($slowRecord.ReasonCode)', reason '$($slowRecord.Reason)'"
             }
             Say "a window that opened after the bound was recorded as '$($slowRecord.Status)': '$($slowRecord.Reason)'"
-            foreach ($stub in @("Quiet tool", "Slow tool")) {
-              Get-Process pwsh -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq $stub } | ForEach-Object { try { $_.Kill() } catch { } }
+            foreach ($stub in @("quiet-tool", "slow-tool")) {
+              Get-Process $stub -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Kill() } catch { } }
             }
 
             # The same chip in the Arabic window. The tail that says when it next runs used to be the app's English in this
