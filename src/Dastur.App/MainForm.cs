@@ -590,7 +590,9 @@ public sealed class MainForm : Form
                             // person was doing, so "a timetable" with no subject is the one line they cannot act on.
                             ShowNotification(
                                 Dastur.Core.Notify.TrayText.TimetableTitle(_lang == "ar", TimetableNames(check.Problems)),
-                                string.Join("; ", check.Problems.Take(3).Select(p => $"{p.SkillId}: {p.Detail}")),
+                                Dastur.Core.Notify.TrayText.TimetableBody(
+                                    _lang == "ar", check.Problems.Count,
+                                    string.Join("; ", check.Problems.Take(3).Select(p => $"{p.SkillId}: {p.Detail}"))),
                                 ToolTipIcon.Warning);
                         }
                         catch { }
@@ -4316,7 +4318,8 @@ public sealed class MainForm : Form
             var check = Dastur.Windows.ScheduledTimetables.Reconcile(_library, ScheduledExecutable());
             var names = TimetableNames(check.Problems);
             var title = Dastur.Core.Notify.TrayText.TimetableTitle(_lang == "ar", names);
-            var body = string.Join("; ", check.Problems.Take(3).Select(p => $"{p.SkillId}: {p.Detail}"));
+            var detail = string.Join("; ", check.Problems.Take(3).Select(p => $"{p.SkillId}: {p.Detail}"));
+            var body = Dastur.Core.Notify.TrayText.TimetableBody(_lang == "ar", check.Problems.Count, detail);
             ShowNotification(title, body, ToolTipIcon.Warning);
             report["timetableProblems"] = check.Problems.Count;
             report["timetableNames"] = string.Join(" | ", names);
@@ -4327,6 +4330,9 @@ public sealed class MainForm : Form
             report["timetableIsGeneric"] =
                 title.Trim() == Dastur.Core.Notify.TrayText.TimetableTitle(_lang == "ar", Array.Empty<string>()).Trim();
             report["timetableBodyNamesTheSkill"] = body.Contains(timetableId, StringComparison.Ordinal);
+            report["timetableEnglishBody"] = string.Join(",", System.Text.RegularExpressions.Regex
+                .Matches(body, "[A-Za-z]{3,}").Select(m => m.Value).Distinct());
+            report["timetableDetailIsTheEngines"] = detail;
             report["timetableLatinInTitle"] = string.Join(",", System.Text.RegularExpressions.Regex
                 .Matches(title, "[A-Za-z]{3,}").Select(m => m.Value).Distinct());
 

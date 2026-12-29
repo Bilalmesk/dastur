@@ -4729,14 +4729,22 @@ which has to carry it.
 
 **The tray names the timetable.** "A timetable could not be put back" named nothing, in the one place a person has no
 context to fill in. The headline now names the skill, or counts them, and keeps the old sentence only when there is
-nothing to name. Unit-tested and built; no run has shown it on a screen, because no leg can make a timetable fail to be
-put back.
+nothing to name. It is read on a screen: the check writes a schedule the app cannot read - a library a person edited, or
+one written by an older Dastur - runs the same reconcile the window runs at startup, and the installed Arabic window
+announced "تعذّرت إعادة موعد «إرسال التقرير» إلى ويندوز".
+
+That run also caught what the sentence next to it was doing: the body under the Arabic headline was the engine's own
+detail, in English - `"whenever it feels like it" is not a schedule this can read` - inside an Arabic notification, which
+is the fault the tray class exists to end. The Arabic body now says what the person can do instead and the window keeps
+the detail; the English one still carries it, because that is what an English reader wants and what a bug report should
+quote. The leg fails if the Arabic body carries English, which is the assertion that would have caught it the first time.
 
 **The rule now lives in the table.** Every entry carries one `// when:` line saying what is true when it renders, and
 `scripts/check-string-notes.py` fails the build without it: 206 entries, 206 with a moment, 145 of them marked
 `(inferred)` because the moment was written from the sentence rather than read from the site that renders it. A wrong
 when-line is worse than a missing one - it reads as knowledge - so the guesses are visible and counted separately.
 
-The one sentence still unproven, stated as unproven: the tray headline that names a timetable which could not be put
-back. It is unit-tested and built, and no run has shown it, because no leg can make Windows refuse a timetable. It stays
-in this paragraph until a run shows it.
+Nothing in this file is unproven now. Every sentence a run can put in front of a person has been read back from the
+installed app on the Windows runner, in the run named beside it. Two are proved by a unit test alone and say so where
+they are described: the permission and disk-full sentences for a save, because the runner cannot refuse a write that way
+honestly, and that is stated rather than implied.

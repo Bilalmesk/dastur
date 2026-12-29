@@ -2272,8 +2272,17 @@ jobs:
             if ($notifyJson.timetableIsGeneric) {
               throw "the headline for a timetable that could not be put back names nothing, which is the fault this exists for: '$($notifyJson.timetableTitle)'"
             }
-            if (-not $notifyJson.timetableBodyNamesTheSkill) {
-              throw "the notification's body does not say which skill's timetable failed: '$($notifyJson.timetableBody)'"
+            # The Arabic body is not the engine's detail: that detail is an English sentence built by the engine, and
+            # putting it inside an Arabic notification is the fault this class exists to end. The headline names the
+            # skill; the body says what the person can do, and the window has the rest.
+            if ([string]::IsNullOrWhiteSpace($notifyJson.timetableBody)) {
+              throw "the notification about a timetable that could not be put back says nothing under its headline: '$($notifyJson.timetableTitle)'"
+            }
+            if ($notifyJson.timetableEnglishBody) {
+              throw "the body of the Arabic notification carries the engine's English ('$($notifyJson.timetableEnglishBody)'): '$($notifyJson.timetableBody)'"
+            }
+            if ([string]::IsNullOrWhiteSpace($notifyJson.timetableDetailIsTheEngines)) {
+              throw "the check never had the engine's own detail to give the English window, so nothing here was proved"
             }
             if ([int]$notifyJson.timetableProblems -eq 1 -and -not $notifyJson.timetableNamesTheSkill) {
               throw "there was one timetable and a name to use, and the headline did not use it: '$($notifyJson.timetableTitle)'"

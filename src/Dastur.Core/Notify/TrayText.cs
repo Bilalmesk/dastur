@@ -42,6 +42,17 @@ public static class TrayText
     public static string RunFailedTitle(bool arabic) => arabic ? "لم تنجح مهارة" : "A skill did not work";
 
     /// <summary>
+    /// What goes under the timetable headline. In English it is the engine's own detail, which is what the person reads
+    /// and what a bug report should quote. In Arabic it is not: the detail is a sentence the engine built in English -
+    /// '"whenever it feels like it" is not a schedule this can read' - and putting it inside an Arabic notification is
+    /// the fault this class exists to end. The Arabic body says what the person can do instead, and the window has the
+    /// rest.
+    /// </summary>
+    public static string TimetableBody(bool arabic, int count, string englishDetail) => arabic
+        ? (count > 1 ? "افتح دستور لترى أي موعد لم يُعَد ولماذا." : "افتح دستور لترى السبب.")
+        : englishDetail;
+
+    /// <summary>
     /// A run that failed while nobody was looking. The English sentence carries the engine's reason; the Arabic one does
     /// not, because the reason is a sentence the engine built in English and putting it inside an Arabic line is the
     /// fault this exists to end. It names the skill, says when it ran, and points at the window where the reason is.
