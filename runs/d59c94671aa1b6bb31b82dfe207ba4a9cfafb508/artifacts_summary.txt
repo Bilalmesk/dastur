@@ -1,151 +1,0 @@
-commit: d59c94671aa1b6bb31b82dfe207ba4a9cfafb508
-at: 2026-12-28T19:23:23Z
-
-== ask-install.txt
-Chocolatey v2.8.0
-Installing the following packages:
-innosetup
-By installing, you accept licenses for the packages.
-InnoSetup v6.7.1 already installed.
- Use --force to reinstall, specify a version to install, or try upgrade.
-
-Chocolatey installed 0/1 packages. 
- See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
-
-Warnings:
- - InnoSetup - InnoSetup v6.7.1 already installed.
- Use --force to reinstall, specify a version to install, or try upgrade.
-Inno Setup 6 Command-Line Compiler
-Copyright (C) 1997-2026 Jordan Russell. All rights reserved.
-Portions Copyright (C) 2000-2026 Martijn Laan. All rights reserved.
-Portions Copyright (C) 2001-2004 Alex Yackimoff. All rights reserved.
-https://www.innosetup.com
-
-Compiler engine version: Inno Setup 6.7.1
-Non-commercial use only
-
-Preprocessing
-   Reading file: C:\Program Files (x86)\Inno Setup 6\ISPPBuiltins.iss
-Parsing [Setup] section, line 13
-Parsing [Setup] section, line 14
-Parsing [Setup] section, line 15
-Parsing [Setup] section, line 16
-Parsing [Setup] section, line 17
-Parsing [Setup] section, line 18
-Parsing [Setup] section, line 19
-Parsing [Setup] section, line 20
-Parsing [Setup] section, line 21
-Parsing [Setup] section, line 22
-Parsing [Setup] section, line 23
-Parsing [Setup] section, line 26
-Parsing [Setup] section, line 27
-Parsing [Setup] section, line 28
-Parsing [Setup] section, line 29
-Parsing [Setup] section, line 30
-Parsing [Setup] section, line 31
-Parsing [Setup] section, line 32
-Parsing [Setup] section, line 34
-Parsing [Setup] section, line 35
-Parsing [Setup] section, line 36
-Parsing [Setup] section, line 37
-Parsing [Setup] section, line 38
-Creating output directory: D:\a\dastur\dastur\dist
-Reading file (WizardImageFile)
-   Reading file: D:\a\dastur\dastur\installer\dastur-wizard.bmp
-Reading file (WizardSmallImageFile)
-   Reading file: D:\a\dastur\dastur\installer\dastur-wizard-small.bmp
-Preparing Setup program executable
-   Verification successful
-   Updating icons (Setup.e32)
-   Updating version info (Setup.e32)
-Determining language code pages
-Parsing [Languages] section, line 41
-   Reading file: C:\Program Files (x86)\Inno Setup 6\Default.isl
-Parsing [Languages] section, line 45
-   Reading file: C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl
-   Messages in script file
-Reading default messages from Default.isl
-Parsing [Languages] section, line 41
-   Reading file: C:\Program Files (x86)\Inno Setup 6\Default.isl
-Parsing [Languages] section, line 45
-   Reading file: C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl
-Parsing [LangOptions], [Messages], and [CustomMessages] sections
-   Messages in script file
-Reading [Code] section
-Parsing [Tasks] section, line 63
-Parsing [Tasks] section, line 67
-Parsing [Icons] section, line 74
-Parsing [Icons] section, line 75
-Parsing [Icons] section, line 76
-Parsing [Icons] section, line 77
-Parsing [UninstallDelete] section, line 98
-Parsing [Run] section, line 83
-Parsing [UninstallRun] section, line 94
-Parsing [Files] section, line 70
-Parsing [Files] section, line 71
-Creating setup files
-   Verification successful
-   Updating icons (Setup.exe)
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Accessibility.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clretwrc.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clrgc.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clrgcexp.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\clrjit.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\coreclr.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\createdump.exe
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.Core.dll
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.Core.pdb
-   Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.deps.json
-   Compressing: D:\a\dastur\dastur\installer
-== ask-proof.txt
-FAILED: the ask check failed: the ask check did not finish within 14 minutes
-
-== ask-publish.txt
-  Determining projects to restore...
-  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 12.29 sec).
-  Restored D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj (in 12.33 sec).
-  Restored D:\a\dastur\dastur\src\Dastur.Windows\Dastur.Windows.csproj (in 12.33 sec).
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(388,49): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(393,40): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(509,60): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(516,40): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(265,87): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(223,79): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(231,81): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(236,79): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-  Dastur.Core -> D:\a\dastur\dastur\src\Dastur.Core\bin\Release\net9.0\Dastur.Core.dll
-  Dastur.Windows -> D:\a\dastur\dastur\src\Dastur.Windows\bin\Release\net9.0-windows\Dastur.Windows.dll
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(4218,24): warning CS1998: This async method lacks 'await' operators and will run synchronously. Consider using the 'await' operator to await non-blocking API calls, or 'await Task.Run(...)' to do CPU-bound work on a background thread. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(4600,38): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(4613,38): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(5161,33): warning CS8604: Possible null reference argument for parameter 'skill' in 'RunRecord SkillHistory.Append(Skill skill, RunResult result, DateTimeOffset startedAt, string machine, IReadOnlyDictionary<int, string>? evidence = null, string? runId = null, string trigger = "manual")'. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(5271,46): warning CS8604: Possible null reference argument for parameter 'jsonQuoted' in 'string MainForm.Trim(string jsonQuoted, int max)'. [D:\a\d
-== dastur-ask-note.txt
-hello from the window
-== selftest-ask-model-answered.png
-‰PNG
-
-   IHDR         ºº   sRGB ®Îé   gAMA  ±üa   	pHYs  Ã  ÃÇo¨d  ÿ¥IDATx^ì	˜ÕÕşı[¾¸$&jŒK1&Æ%j4Dã¾—¸%ƒÑhÑ¨1ÆhDA	.ˆÈˆ
-.À°33lÃ0lÃ60ûÊ 3¬*âvşÏ©îÛ}ëÔ­êêîê^Şó<¿§ºêŞºuëVuõ}ßºU}ÀsÓV3húš¤x~Fy‡aªÃkSÊà™ë:„!³Ö[¸-O	³×Ñ‹s:†¡s×gÿ·ÁÁ‹ÈĞùãâß*|“ÌºÉ ·«3¬pSVòRÑfÇ2?ğz™'VşBÖ-SëéÅËÅ•)Cßl™WæO²é:^r[r»rY.#¯…¼şÆú-ù’EşŞÅ¹ëÈ|±òË~C*0õ•ä²³7ÄI™µÑÁà™Œ8úŒiBöƒ“EöóU__.KRÛøå9¦ÀÉ³3Ö¤„g¦¯ ÓLy§­rEæM„xË”ùÓÅÓ®ÌÈ@"¿T©@^8:ya ¤ø‡ßº©Bv˜³…D…ŒK±Ê‘yArH$úväq”yeşT ë®óJnKnW.Ëeäõ®£‘¿±~d¾d‘¿wA!…|ş ,øYØûÅĞoL²œ,²Ÿ¯úúrYªZÆ/Ùb ¤)´eºDæORˆw0 D^8:y1L0 "Hñ ¾uS…ì0g‰
-)–@z‘"<HôíÈã.óÊü¹„ÜwyşËe¹Œ¼Şu4ò7 ÖoÌ—,ò÷.(¤Ï_ „£/˜aÈ>q²È~¾êëËe©Bj¿À !…¶L—ÈüéB
-ñ"ë ıK#¿L©D^8‚F^èL;™2Ò` È·FŠ|/d§ ¦XÈ›É¬›*d‡9[HTÈH±”MÈ}Iç~IñœÉÈº»Õ_æÉä¹!Ï¹ÌYv¼ëw4òz—mÈßŒd‘¿w™†ìO¤SJ.‹`÷ñàèf²Oœ,²Ÿ¯úúrYªúÆ/‰ 2o¬ü:ºˆ–i¦<éB
-m™.‘ùÓ…âEV òË“òBëK/ó¼ĞÅºØÉ¼ÀùãŸ²£ã…\7ÑrÙaó"™u“EvŒ³D…ˆ3Ù„Ü—tî—Ï™ŸúË<¹‚<7äy"—y!ËwıF^³ù›‘,ò÷.Óı‰T`êCÉe¢Ş‹¡s6:–yáè3¦	ÙNÙÏW}}¹,UHã—l1 d¯¼‰ …¶L—ÈüéB
-ñ@y!ˆõ¥—yƒF^è$ñæO
- Èÿd/äº‰–ÃÈ›É¬›,²cœí$*D¤˜QHq˜Ë1dÛd:~ê/ó¤¹ÍtlWóòü—Ë¼eÇ»~G#¯ƒÙ†üÍHù{—iÈşD*0õ¡ä²Ñî ñ˜ >cšıàd‘ı|Õ×—ËR…Ô8~B
-m™.‘ùÓ…âÅRÈ§CĞû)_~1RüògòB—(nåÊ¸7†”8pûÁ2åI)Î¯t?ëÇBşø[€;)²£ã…×:²–©(S";º‰©N¦e~b#Ûb/–à“yA|dc{Ê:û©¿ÌÇ¸}_äwª£¿_²¦úÈå™†¼ş¦ù[¹~¢åÈß×táÖÇp[jœ}ºúhÈõÃÈşh,â]GökM}]Ù©2)äız™7VşT"…yºÂ<Ó‘q[î Š¼Ğ%Š[¹òBíá‚‘!CšÌ“,RœËZ¯4Sºä?“hçCv`¼ğZGvœ!eJdµ#1ÕÉ´ÌR<dR¸¹‰7¯üÀ?ÙØ²Î~ê/ó1nßùêèï—¬ƒ©>ry¦!¯¿éBş–ÄB®Ÿh9ò÷5]¸õ1Ü–§gŸ.†>š'rı0²?‹x×‘ıZS_WöãAj†LE
-y?‚^æ•?•Ha.¤ÀÎt¤€gÜ–û@†"/t‰âV®¼P{c¸àÇAäGÈ&ó$‹çò‡Ö+Í”îùãÏ$Úù/¼Ö‘§DHE™ÙAíHLu2-óƒÙ†nnâÍ+?ˆlkOyø©¿ÌÇdË÷E~ÇMßw¹<Ó×ßt!Kb!×O´ùûš.ÜúnËS³OCÍ¹~ÙE¼ëÈ~­©¯+ûÀñ 5C¦"…¼A/óÆÊŸJ¤0OR`g:RÀ3nËı  ƒ‘´t!/ÔŞ.øqù2¤É<É"Å¹ü¡õJ3¥ûAşø3±:²£’^eÉS"¤¢L‰ì f¦N¿±:û2o¶!…|loy1Ùò}‘ßqÓ÷].Ï4äõ7Û¿I‰"ƒÆ­á¶<å„Ÿé—8ûza}4Oäúad¿3ñ®#ûÑ¦¾µìsÇƒÔ™Šò~½Ì+*‘Â<S‘‚<İHÏ¸-÷CÊ€qóWÓEe4¥°Œ¦†¦ê³Z®x¯p…©ØÒ‹VÒ¸Âõ/ˆ	ùeïä-˜.ÆòBíá‚êGH.7åI)Îå­Wš)İòÇŸ‘Tàµ-ÙqJ„T”)‘ÔLÀÔé—b Vg_æÍ6¤pÁ“m.÷™É–ï‹ü›¾ïry¦!¯¿Ù†üM
-ù;(n}·å)Ç şa ÄFj†LE
-y?‚^æ•?•H¡©HAn¤€gÜ–û!¥À›‹*,A>©p5½½h}”…ëìóŞI·
-W[Û|sñ&Ç—D"¿ì¼ ¥ÓÅX^¨½1\ğã@ıÉå¦<É"Å¹ü¡õJ3¥ûAşø3²c‘
-¼¶%;N‰Š2%²ƒš	˜:ıRÄêìË¼Ù†n xò±Íå>3^ß¹¾[é@~ÇMßw¹<Ó×ßlCş&üO·>†Ûò”cÿ0 b#5C¦"…¼A/óÆÊŸJ¤ĞÎT¤ O7RÀ3nËıp€í‰`2ŞYZI3JÖÓ¤yËiÒ‚U6‘.Å~Â_ÁÛš4w9Í(Ù@ï.«r|Qä<]È—éÂ$Óı³–†Ì¶ã¸@§ÇPÀH$òÇÜ½Ó ;AcêÉRºËlCvîÓ¬ƒ9±„Ì›ë¼²°ÊB.7ñ³0e€ìA~72ùİÏtäµ?‘¿•‰"ßÓ…ŞÿğÓÏ‘ı¡ ‘}9_Ä¿_œıÙô ûßA õ†ÔrYª‘º,Qäâ y–é`c@Šíx—§)ä%%À”Òš¿ª’Ş_TN“ç•Ñ¤ù+B=Uğ¶Şš·œŞ[XNóWUÑÔå5¶/„üÂ¦yñ1]€dº` ‰üqöBï4ÈÎDĞ˜:<²#”.d'1Ûòt ë #EM,a#óæ:q q"Ë Ùƒünd:ò»ŸéÈk&"+Eş¾§½ÿá§Ÿ#ûCA"ûr¾0{¿8û³éAö¿ƒ@
-p©=ä²T#µZ¢HÁ40 âC
-ùDI‰°xC=íÜû‰Eûî©}ÏÇ´cÏ'´cï'Ö´İ‚—Bma¶ïşØöÙb×Ç´mWøónşüQ„­Š{iëN†>·îØC[ÚvYŸ·íÜK‹××Û¾ò›.äÅÇt’éş$òÇÙ½Ó ;AcêğÈPºÄlCvÊ;)jb	™7×‰Ç  ù…ünd:òZ”éÈk&"+Eş¾§½ÿá§Ÿ#ûCA"ûr¾0{¿8û³éAö¿ƒ@
-p©=ä²T#µZ¢HÁ40 âC
-ùDI‰0ou55nİAÍm»¨¾µj·´Qı¶]T·uÕ¶î¤šÖTİ¢²¥*›Ûh3ÓÔF›šÚ¨¢©66n§ÛhCıVZ_¿Ö1uÛhm]+•×m¥5µ­´¦¦•V×´ÒªêZYİB+ªZ¨tc-ßPG«*›iåæú°dƒí!¿°A#/2^$³®3 äGº?ˆA"œ½Ğ;²34¦ì¥ÙIìhd';VG[æíh¤¨‰%ldŞ\ pC~7²yÊäµ?‘¿•‰"ßÓ…ŞÿğÓÏ‘ı¡ ‘}<_„½_œıÙô ûßA ¸ÔrYª‘Z-Q¤` ñ!…|¢¤Ä ø t3ÕoÙNMÛwR]k;Õ´l§ºÖ–ø¯fñ¿……?ÓF•Íí´©i{Hø7²ğgXøo³ şl XÂ¿–ÙjMYø¯®Şb	ÿ•U!ñ¿¼²™–­¯¥Òµ´rs#•m¬§Iíÿ ¿°A#/2^$³® A"œ½Ğ;²34¦ì¥ÙIìhdG:VgZæíh¤¨‰%ldŞ\§£ µ]™t,ò»‘ÍÈëT& ¯ı™ˆü­Lùû.ôş‡Ÿ~ì‰ìãùÂ ìıâìÏ¦Ùÿ)À¥öËRÔj‰"{ĞÀ ˆ)ä%%À[‹*¨¦i5²°¥ª[¶‡îøoQâ¿İ‚E¿ÿáß ïøoµÄÿ¦&|×¿z­
-³‚ïüW²øo¡ÒMM´”€µ´bs•®¯¥1ì_:ù…y‘ñ"™uíÀ ùãì…Şi‰ 1uxdG(]ÈNbG#;Ò±:Ó2oºâÅ¹n¢åä%¾¥øïˆ: oäw#›‘×©L@^û3ù[™(ò÷=]èı?ıÙ
-ÙÇó…AØûÅÙŸM²ÿR€Kí!—¥©ÕE
-ö RÈ'J  £Ÿt£
-7PUãjØºƒj·´SUÓvªjn£ª–öĞPÿ0MÛÃÂ»uÇŸ…Tü‡„¿5Ü_	î_îoİõ¯l¡2Kü7ÓòMMTRÑHKÖ×PÉ†Z*ÛÜHK×VÑˆ¹ö/„üÂ&Š¼˜¤yña¸ §	ùãùCëÇLæMCÓ æ½ –¹uhd‡'hd§/S‘æFŠ/]/“b8‘mÒÑí#ëH}äz¹„üÎÆúêé™zİQÈëc¦"Ï‚ş]“åÊßÕXËƒF
-üXÈ>H¢ÈşSĞÈş_GŸ4ydß7“z ^¤P7‰u™db!…¼N¬t7 ^¤¨O%R”Ç»<•H¡ïFJ€—ç¬§MuMT¿uU7o§Í[isãöˆğ<çß°İBõçáı«Xä×´ÒJëîş*cªBSç¡şeŒ%şCÂŸïü[wÿ7ÖÓâµÕ¡Q ´xÍf6Ë~‚Ë/b¢ÈBºÉ†rš?±?X±~´dŞt  s‘à
-== selftest-ask-model.json
-{"ok":false,"error":"the ask check did not finish within 14 minutes"}
