@@ -4719,6 +4719,14 @@ skill's file open and asks the window to rename it now reads the reason the app 
 and the installed Arabic window said: "لم يُحفظ ذلك: برنامج آخر يفتح ذلك الملف الآن." - the in-use sentence, for an in-use
 failure. Seven tests hold the mapping, including that an IO failure with a reason nobody recognises claims nothing.
 
+Both of those were read on a screen, in one run: the in-use sentence above, and the one for a failure Windows gives a
+reason for that the app does not pass on. That case is produced honestly rather than approximated - the check deletes the
+library folder under the window, which is what a pulled drive or a moved folder looks like, and the rename then meets
+"path not found". The installed Arabic window said "لم يُحفظ ذلك، ولم يذكر ويندوز سبباً." - the sentence that claims
+nothing, because Windows named nothing the app passes on. The Arabic sentence carries no path on purpose (a Latin folder
+inside an Arabic line reorders the words around it), so the folder is asserted where it is claimed: on the English entry,
+which has to carry it.
+
 **The tray names the timetable.** "A timetable could not be put back" named nothing, in the one place a person has no
 context to fill in. The headline now names the skill, or counts them, and keeps the old sentence only when there is
 nothing to name. Unit-tested and built; no run has shown it on a screen, because no leg can make a timetable fail to be
@@ -4729,6 +4737,6 @@ put back.
 `(inferred)` because the moment was written from the sentence rather than read from the site that renders it. A wrong
 when-line is worse than a missing one - it reads as knowledge - so the guesses are visible and counted separately.
 
-The unproven one, stated as unproven: the sentence for a save Windows gives no reason for has a unit test and no screen.
-Producing an unrecognised write failure on the runner is the next piece of work; until then that sentence is the one of
-the four no run has shown.
+The one sentence still unproven, stated as unproven: the tray headline that names a timetable which could not be put
+back. It is unit-tested and built, and no run has shown it, because no leg can make Windows refuse a timetable. It stays
+in this paragraph until a run shows it.
