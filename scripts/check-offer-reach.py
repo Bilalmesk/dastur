@@ -94,16 +94,18 @@ else:
 # 2. One place in the page draws it, and that place is the taught message.
 js = PAGE.read_text(encoding="utf-8")
 drawers = call_sites(js, "showCheckOffer")
-if len(drawers) != 1:
-    problems.append(f"showCheckOffer is called from {len(drawers)} places in app.js; it is drawn once, from the message that "
-                    f"says a recording was kept")
-elif "kept" not in drawers[0][1]:
-    problems.append(f"showCheckOffer is called from something other than the taught message: '{drawers[0][1]}'")
-else:
-    body = body_around(js, drawers[0][0])
+# Two callers, and both named: the message that says a recording was kept, and the complaint that puts the same offer back
+# after an answer could not be acted on. A third caller is a third time a person is asked, and this fails on it.
+taught_callers = [d for d in drawers if "kept" in d[1]]
+redraw_callers = [d for d in drawers if "openOffer" in d[1]]
+if len(drawers) != 2 or len(taught_callers) != 1 or len(redraw_callers) != 1:
+    problems.append(f"showCheckOffer is called from {len(drawers)} places in app.js ({'; '.join(l for _, l in drawers)}); it is "
+                    f"drawn from the message that says a recording was kept, and put back only by the complaint about an answer")
+for at, line in drawers:
+    body = body_around(js, at)
     for word in PERIODIC:
         if word in body:
-            problems.append(f"the taught message handler mentions '{word}', so the offer can be redrawn on a timer")
+            problems.append(f"a caller of showCheckOffer ('{line}') mentions '{word}', so the offer can be redrawn on a timer")
 
 # 3. The prefix belongs to wouldFail and to nothing else.
 prefix_lines = [ln.strip() for ln in js.splitlines() if PREFIX in ln]
@@ -119,5 +121,5 @@ if problems:
         print("offer reach: " + p)
     sys.exit(1)
 
-print(f"offer reach: one caller in the program ({callers[0][1]}), one drawer on the page ({drawers[0][1]}), the prefix "
+print(f"offer reach: one caller in the program ({callers[0][1]}), two named drawers on the page, the prefix "
       f"tied to wouldFail, and no timer on either path")
