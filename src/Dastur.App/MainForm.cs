@@ -1615,7 +1615,8 @@ public sealed class MainForm : Form
             {
                 var id = Field(e.WebMessageAsJson, "id");
                 var describes = Field(e.WebMessageAsJson, "describes");
-                var answer = Field(e.WebMessageAsJson, "answer");
+                var said = Field(e.WebMessageAsJson, "answer");
+                var answer = Dastur.Core.Replay.CheckAnswers.Parse(said);
                 if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(describes))
                 {
                     // Dropped in silence, an answer with no check named looked exactly like an answer that was taken.
@@ -1625,32 +1626,26 @@ public sealed class MainForm : Form
                 try
                 {
                     var skill = _library.Load(id);
-                    if (string.Equals(answer, "add", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var candidate = Dastur.Core.Replay.CheckOffers
-                            .Candidates(skill)
-                            .FirstOrDefault(a => a.Describe() == describes);
-                        if (candidate is not null)
-                        {
-                            skill.Assertions.Add(candidate);
-                            _library.Save(skill);
-                        }
-                        Post(new { type = "check-answer", id, answer = "added", said = candidate?.Describe() ?? "" });
-                    }
-                    else if (string.Equals(answer, "not-now", StringComparison.OrdinalIgnoreCase))
-                    {
-                        skill.DeclinedChecks.RemoveAll(d => d.Describes == describes);
-                        skill.DeclinedChecks.Add(new DeclinedCheck { Describes = describes, DeclinedAt = DateTimeOffset.Now });
-                        _library.Save(skill);
-                        Post(new { type = "check-answer", id, answer = "declined" });
-                    }
-                    else
+                    if (answer is null)
                     {
                         // Every answer that was not "add" used to be recorded as a decline, so a button renamed on the
                         // page would have written a decision the person never made. An answer the app does not know is
                         // said out loud instead of being turned into one.
-                        Post(new { type = "check-answer", id, answer = "failed", said = "unknown answer: " + answer });
+                        Post(new { type = "check-answer", id, answer = "failed", said = "unknown answer: " + said });
+                        break;
                     }
+
+                    // The change itself lives in Core, where a test walks every answer the enum holds and fails on one
+                    // that has no arm. Here the app only saves and says what happened.
+                    var done = Dastur.Core.Replay.CheckAnswerApplier.Apply(skill, answer.Value, describes);
+                    _library.Save(skill);
+                    Post(new
+                    {
+                        type = "check-answer", id,
+                        answer = done.Added ? "added" : "declined",
+                        said = done.Said,
+                    });
+#pragma warning restore CS8509
                 }
                 catch (Exception ex)
                 {
