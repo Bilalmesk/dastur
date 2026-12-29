@@ -1,1 +1,0 @@
-offer reach: showCheckOffer is called from 2 places in app.js; it is drawn once, from the message that says a recording was kept
