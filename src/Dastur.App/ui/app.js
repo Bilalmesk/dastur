@@ -102,8 +102,8 @@ const strings = {
     // whether it has hung is what a person can do. When the skill never launched anything, the app knows only that the
     // window is not there, and says only that.
     "window-not-present": (a) => a.program
-      ? `${theirs(a.window || t().theWindow)} did not appear within ${num(a.waitMs)} ms, and ${theirs(a.program)} is running. It may still be starting: wait a little longer, or check whether it has hung`
-      : `${theirs(a.window || t().theWindow)} did not appear within ${num(a.waitMs)} ms. Check that the program is open, and that the skill names the window you use`,
+      ? `${theirs(a.window || t().theWindow)} was not on screen at any of the ${num(a.count)} looks over ${num(a.waitMs)} ms, up to ${num(a.gapMs)} ms apart, and ${theirs(a.program)} is running. It may still be starting: wait a little longer, or check whether it has hung`
+      : `${theirs(a.window || t().theWindow)} was not on screen at any of the ${num(a.count)} looks over ${num(a.waitMs)} ms, up to ${num(a.gapMs)} ms apart. Check that the program is open, and that the skill names the window you use`,
     // when: the reason a run gives when the program it needed is not running
     "program-not-running": (a) => `${theirs(a.program || a.window)} is not running, so its window never appeared. Open it, or check that the skill names the program you use`,
     // when: the reason a check gives when the control held something other than the skill says
@@ -527,8 +527,8 @@ const strings = {
     },
     controlTypeOther: "عنصر",
     "window-not-present": (a) => a.program
-      ? `لم تظهر نافذة ${theirs(a.window || t().theWindow)} خلال ${num(a.waitMs)} مللي ثانية، و${theirs(a.program)} يعمل. قد يكون ما زال يبدأ: انتظر قليلاً، أو تحقّق من أنه لم يتوقّف`
-      : `لم تظهر نافذة ${theirs(a.window || t().theWindow)} خلال ${num(a.waitMs)} مللي ثانية. تأكّد أن البرنامج مفتوح، وأن المهارة تسمّي النافذة التي تستعملها`,
+      ? `لم تكن نافذة ${theirs(a.window || t().theWindow)} على الشاشة في أي من ${num(a.count)} نظرة خلال ${num(a.waitMs)} مللي ثانية، بينها ${num(a.gapMs)} مللي ثانية، و${theirs(a.program)} يعمل. قد يكون ما زال يبدأ: انتظر قليلاً، أو تحقّق من أنه لم يتوقّف`
+      : `لم تكن نافذة ${theirs(a.window || t().theWindow)} على الشاشة في أي من ${num(a.count)} نظرة خلال ${num(a.waitMs)} مللي ثانية، بينها ${num(a.gapMs)} مللي ثانية. تأكّد أن البرنامج مفتوح، وأن المهارة تسمّي النافذة التي تستعملها`,
     "program-not-running": (a) => `البرنامج ${theirs(a.program || a.window)} لا يعمل، فلم تظهر نافذته. افتحه، أو تأكّد أن المهارة تسمّي البرنامج الذي تستعمله`,
     "assertion-value": (a) => `تحقّقت المهارة من ${at(a)}، فوجدت ${theirs(a.saw || t().nothingThere)}، وكانت تتوقّع ${theirs(a.wanted)}`,
     "assertion-present": (a) => `بحثت المهارة عن ${at(a)} فلم تجده على الشاشة`,

@@ -57,8 +57,8 @@ public class WaitRecordTests
         Assert.False(result.Verified);
         var step = Assert.Single(result.Steps);
         Assert.False(step.Ok);
-        Assert.Contains("did not appear", step.Detail);
-        Assert.Contains("did not appear within 100 ms", step.Detail);
+        Assert.Contains("was not on screen at any of the", step.Detail);
+        Assert.Contains("was not on screen at any of the looks within 100 ms", step.Detail);
         Assert.Contains("checks", step.Detail);
     }
 }
@@ -99,7 +99,10 @@ public class WaitBackoffTests
         // screen is asked every 100 ms and then every 250 ms, so the same six seconds costs under a third as much.
         var checks = int.Parse(System.Text.RegularExpressions.Regex.Match(step.Detail, @"\((\d+) check").Groups[1].Value);
         Assert.True(checks < 120, $"a six-second wait asked {checks} times: {step.Detail}");
-        Assert.Contains("did not appear within 6000 ms", step.Detail);
+        Assert.Contains("was not on screen at any of the looks within 6000 ms", step.Detail);
+        // A wait that backed off says so, because a window that came and went between two looks is not a window that
+        // never appeared, and the record has to let a reader tell the two apart.
+        Assert.Contains("up to 250 ms apart", step.Detail);
 
         // And the waits it chose are the shape asked for: often inside the first second, rarely after five.
         Assert.Contains(25, clock.Sleeps);

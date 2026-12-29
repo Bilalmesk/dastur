@@ -217,8 +217,15 @@ public sealed class FailureReason
     /// <summary>The control nothing checked, in the target's own words. Never translated.</summary>
     public string Control { get; set; } = "";
 
-    /// <summary>How many steps have no check that could fail. The window says the number; the sentence names the first.</summary>
+    /// <summary>How many steps have no check that could fail, or how many times a wait looked. The window says the number.</summary>
     public int? Count { get; set; }
+
+    /// <summary>
+    /// How long the wait was between looks, at its longest. It decides whether "not there" means "I watched the whole
+    /// time" or "I looked a few times and it was not there then": a window that came and went between two looks is the
+    /// second, and a sentence that says the window never appeared is then false.
+    /// </summary>
+    public int? GapMs { get; set; }
 
     /// <summary>What an assertion wanted, and what it saw instead. The target's words, never translated.</summary>
     public string Wanted { get; set; } = "";

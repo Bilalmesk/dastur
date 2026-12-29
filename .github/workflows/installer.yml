@@ -1438,6 +1438,54 @@ jobs:
             Say "asking the screen, a 15000 ms wait: before $($slowBefore.Asked) checks and $($slowBefore.CpuMs) ms of CPU; after $($slowAfter.Asked) checks and $($slowAfter.CpuMs) ms of CPU"
             Say "the run that noticed a window already there said, before: '$($quietBefore.Reason)'; after: '$($quietAfter.Reason)'"
 
+            # A back-off buys its saving by looking less often, and the thing that pays for it is a window that comes and
+            # goes between two looks: the wait then finds nothing and, before this, said the window never appeared. A
+            # window that existed for a tenth of a second and a window that never existed are not the same fact, so the
+            # leg below makes one appear and disappear while the wait is looking every 250 ms, and records what the app
+            # says. Either it catches it - and the back-off is not as blind as it looks - or it misses it and says how it
+            # looked, which is the honest version of "not there".
+            Say "measuring a window that comes and goes between two looks"
+            $blinkSrc = @(
+              'using System;',
+              'using System.Threading;',
+              'using System.Windows.Forms;',
+              'public class BlinkTool {',
+              '  [STAThread] public static void Main() {',
+              '    var form = new Form(); form.Text = "Blink tool"; form.Width = 300; form.Height = 150;',
+              '    form.Shown += (s, e) => { var t = new System.Windows.Forms.Timer(); t.Interval = 150; t.Tick += (a, b) => { t.Stop(); form.Close(); }; t.Start(); };',
+              '    Application.Run(form);',
+              '  }',
+              '}'
+            ) -join "`n"
+            $blinkSrcPath = Join-Path $env:RUNNER_TEMP "blink-tool.cs"
+            Set-Content -Path $blinkSrcPath -Value $blinkSrc -Encoding utf8
+            $blinkExe = Join-Path $env:RUNNER_TEMP "blink-tool.exe"
+            & $csc /nologo /target:winexe /out:$blinkExe /r:System.Windows.Forms.dll /r:System.Drawing.dll $blinkSrcPath
+            if (-not (Test-Path $blinkExe)) { throw "the stub window that blinks could not be built: $blinkExe" }
+            $blinkLib = Join-Path $env:RUNNER_TEMP "blink-skills"
+            Remove-Item $blinkLib -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path $blinkLib | Out-Null
+            $blinkSkill = @{ schemaVersion = "1"; id = "blink-tool"; name = "wait for a window that has already gone"; recordedAt = (Get-Date).ToString("o"); recordedOn = $quietRecorded; steps = @(
+                @{ index = 0; kind = "launch"; text = $blinkExe; timeoutMs = 20000 },
+                @{ index = 1; kind = "wait"; wait = @{ kind = "delay"; value = "5000" }; timeoutMs = 6000 },
+                @{ index = 2; kind = "wait"; wait = @{ kind = "windowPresent"; value = "Blink tool" }; windowTitle = "Blink tool"; timeoutMs = 10000 }
+              ); assertions = @(@{ kind = "windowPresent"; value = "Blink tool" }) }
+            Set-Content -Path (Join-Path $blinkLib "blink-tool.skill.json") -Value ($blinkSkill | ConvertTo-Json -Depth 12) -Encoding utf8
+            $blinkOut = & $cli run blink-tool --library $blinkLib --trigger schedule 2>&1
+            Say "the run waiting for a window that came and went said: $($blinkOut -join ' | ')"
+            $blinkHistory = Join-Path $blinkLib "history\blink-tool.jsonl"
+            if (-not (Test-Path $blinkHistory)) { throw "the run waiting for a window that came and went wrote no history: $($blinkOut -join ' | ')" }
+            $blinkRecord = (Get-Content $blinkHistory | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
+            $blinkWait = @($blinkRecord.Steps | Where-Object { [string]$_.Kind -eq 'wait' }) | Select-Object -Last 1
+            $blinkSaid = if ($null -ne $blinkWait) { [string]$blinkWait.Detail } else { "" }
+            Say "a window that existed for 150 ms while the wait looked every 250 ms was recorded as '$($blinkRecord.Status)': '$blinkSaid'"
+            if ($blinkSaid -match "never appeared" -or $blinkSaid -match "did not appear") {
+              throw "a wait that could not have seen a window that came and went says the window never appeared, which it cannot know: '$blinkSaid'"
+            }
+            if ($blinkSaid -notmatch "looks" -or $blinkSaid -notmatch "ms apart") {
+              throw "the wait does not say how often it looked, so a reader cannot tell a window that was never there from one it missed: '$blinkSaid'"
+            }
+
             # The card, read on the machine a person reads it on. Everything else about the three verdicts is machinery;
             # what a person meets is one word and one line on a shelf. The suite runs on Linux, so the mapping from a
             # record's status to the word on a card has been asserted and never seen - and the claim that matters most,

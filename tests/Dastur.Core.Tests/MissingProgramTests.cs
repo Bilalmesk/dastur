@@ -82,6 +82,6 @@ public class MissingProgramTests
         }));
 
         Assert.False(result.Verified);
-        Assert.Contains("did not appear within 200 ms", result.Reason);
+        Assert.Contains("was not on screen at any of the looks within 200 ms", result.Reason);
     }
 }

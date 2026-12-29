@@ -286,7 +286,7 @@ public sealed class ReplayEngine
                         // sentence should say that instead of leaving the person waiting for the next run.
                         var name = LaunchTrouble.Program(step.Text);
                         return (StepStatus.Failed, _desktop.ProcessRunning(step.Text!)
-                            ? $"launched {name} but no window matching \"{step.WindowTitle}\" appeared within {timeout} ms"
+                            ? shown.Describe("", $"launched {name} but no window matching \"{step.WindowTitle}\" was on screen at any of the looks within {timeout} ms")
                             : $"{name} started and then closed, so there was no window to wait for");
                     }
                     return (StepStatus.Ok, shown.Describe($"launched {step.Text} and its window was there", ""));
@@ -444,13 +444,16 @@ public sealed class ReplayEngine
                 {
                     Code = "window-not-present",
                     Window = wait.Value ?? "",
+                    // What a failed wait can honestly claim depends on how often it looked, so the window is told how.
+                    Count = shown.Checks,
+                    GapMs = shown.LongestGapMs,
                     // Only filled when the program is known to be running: the sentence that says "X is running, but"
                     // must not be built from a name nobody confirmed.
                     Program = running ? program : "",
                     WaitMs = timeout,
                 };
                 return (StepStatus.Failed,
-                    shown.Describe("", $"\"{wait.Value}\" did not appear within {timeout} ms, and {program} is running"));
+                    shown.Describe("", $"\"{wait.Value}\" was not on screen at any of the looks within {timeout} ms, and {program} is running"));
             }
             case WaitKind.ElementPresent:
             {
@@ -752,6 +755,7 @@ public sealed class ReplayEngine
         var start = _clock.NowMs;
         var checks = 0;
         var longest = 0L;
+        var longestGap = 0;
         var delay = options.PollMs;
         while (true)
         {
@@ -761,9 +765,10 @@ public sealed class ReplayEngine
             checks++;
             if (took > longest) longest = took;
             var elapsed = _clock.NowMs - start;
-            if (ok) return new WaitResult(true, checks, longest, elapsed);
-            if (elapsed >= timeoutMs) return new WaitResult(false, checks, longest, elapsed);
+            if (ok) return new WaitResult(true, checks, longest, elapsed, longestGap);
+            if (elapsed >= timeoutMs) return new WaitResult(false, checks, longest, elapsed, longestGap);
             _clock.Sleep(delay);
+            if (delay > longestGap) longestGap = delay;
             delay = NextPoll(delay, elapsed, options.PollMs);
         }
     }
@@ -781,12 +786,19 @@ public sealed class ReplayEngine
         _ => Math.Max(configured, 250),
     };
 
-    private sealed record WaitResult(bool Ok, int Checks, long LongestCheckMs, long ElapsedMs)
+    private sealed record WaitResult(bool Ok, int Checks, long LongestCheckMs, long ElapsedMs, int LongestGapMs)
     {
-        /// <summary>How the wait went, in words a person can read in the record.</summary>
+        /// <summary>
+        /// How the wait went, in words a person can read in the record. The gap is part of it because it changes what a
+        /// failed wait can honestly claim: a wait that looked every 25 ms and found nothing saw the whole fifteen
+        /// seconds, and one that looked every 250 ms saw a window that came and went between two looks and cannot say it
+        /// was never there. So the sentence says how the looking was done, and a reader can tell which it is.
+        /// </summary>
         public string Describe(string happened, string never) =>
             (Ok ? $"{happened} after {ElapsedMs} ms" : never)
-            + $" ({Checks} check{(Checks == 1 ? "" : "s")}, the longest taking {LongestCheckMs} ms)";
+            + $" ({Checks} check{(Checks == 1 ? "" : "s")}, the longest taking {LongestCheckMs} ms"
+            + (LongestGapMs > 0 ? $", up to {LongestGapMs} ms apart" : "")
+            + ")";
     }
 
     /// <summary>

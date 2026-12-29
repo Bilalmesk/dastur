@@ -223,7 +223,7 @@ public class EngineTests
         var result = engine.Run(skill);
 
         Assert.False(result.Verified);
-        Assert.Contains("did not appear within 1000 ms", result.Reason);
+        Assert.Contains("was not on screen at any of the looks within 1000 ms", result.Reason);
         Assert.InRange(clock.Now, 1000, 1100);
     }
 
