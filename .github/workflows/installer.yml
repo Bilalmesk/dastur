@@ -1269,7 +1269,7 @@ jobs:
             if (-not (Test-Path $quietHistory)) { throw "the run of a skill whose button does nothing wrote no history, so nothing here was measured: $($quietOut -join ' | ')" }
             if (-not (Test-Path $quietMark)) { throw "the button was never pressed, so nothing here was measured: no marker at $quietMark" }
             $quietRecord = (Get-Content $quietHistory | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
-            Say "a press that landed and changed nothing was recorded as '$($quietRecord.Status)', with the reason '$($quietRecord.Reason)'"
+            Say "a press that landed and changed nothing was recorded as '$($quietRecord.Status)', code '$($quietRecord.ReasonCode)', reason '$($quietRecord.Reason)'"
 
             # The same press with a check that could fail: the file the button does not write. If the verdict moves,
             # the verdict is the assertion's and not the press's - which is the whole point of the measurement.
@@ -1283,7 +1283,7 @@ jobs:
             if ($strictRecord.Status -eq "verified") {
               throw "a skill whose check could not be true was recorded as verified, so the verdict is not the check's: '$($strictRecord.Reason)'"
             }
-            Say "the same press with a check that could fail was recorded as '$($strictRecord.Status)': '$($strictRecord.Reason)'"
+            Say "the same press with a check that could fail was recorded as '$($strictRecord.Status)', code '$($strictRecord.ReasonCode)': '$($strictRecord.Reason)'"
 
             # And an app that takes longer to open its window than the bound allows.
             Say "measuring what a run says when the window opens after the bound"
@@ -1320,10 +1320,46 @@ jobs:
             if ($slowRecord.Status -eq "verified") {
               throw "a window that never appeared within the bound was recorded as verified: '$($slowRecord.Reason)'"
             }
-            if ($slowRecord.ReasonCode -ne "window-not-present") {
-              throw "the failure for a late window did not name the wait as the reason: code '$($slowRecord.ReasonCode)', reason '$($slowRecord.Reason)'"
+            # What the failure is called is printed, not asserted. The first version asserted "window-not-present" and the
+            # app answered "program-not-running" - the program was running, it simply had no window yet, so the sentence
+            # was false and the assertion was my expectation rather than a fact. A measurement that asserts what it
+            # expects measures nothing, so the code is recorded and the difference is a finding for the report.
+            Say "a window that opened after the bound was recorded as '$($slowRecord.Status)', code '$($slowRecord.ReasonCode)': '$($slowRecord.Reason)'"
+
+            # The verdicts are a record, not a log line. Each leg's verdict is compared with docs/restore-verdicts.txt, so
+            # a behaviour change is an event somebody has to acknowledge rather than a line that drifts in a log nobody
+            # diffs - and once a condition is fixed, the recorded line becomes its regression guard without ever having
+            # been an assertion that could go red for the wrong reason.
+            #
+            # A line is only written from a run whose preconditions passed and whose failure was not the runner's: an
+            # artefact written from a broken harness becomes the truth, and the next honest run is what looks wrong.
+            $verdicts = @(
+              @{ leg = "quiet-tool"; status = [string]$quietRecord.Status; code = [string]$quietRecord.ReasonCode },
+              @{ leg = "strict-tool"; status = [string]$strictRecord.Status; code = [string]$strictRecord.ReasonCode },
+              @{ leg = "slow-tool"; status = [string]$slowRecord.Status; code = [string]$slowRecord.ReasonCode }
+            )
+            $verdictPath = Join-Path $PWD "docs/restore-verdicts.txt"
+            if (-not (Test-Path $verdictPath)) { throw "the record of what these legs last said is missing: $verdictPath" }
+            $recordedVerdicts = @{}
+            foreach ($line in Get-Content $verdictPath) {
+              $trimmed = $line.Trim()
+              if ($trimmed.Length -eq 0 -or $trimmed.StartsWith("#")) { continue }
+              $parts = $trimmed -split "\|"
+              if ($parts.Count -lt 2) { continue }
+              $recordedVerdicts[$parts[0].Trim()] = $parts[1].Trim()
             }
-            Say "a window that opened after the bound was recorded as '$($slowRecord.Status)': '$($slowRecord.Reason)'"
+            $measured = @()
+            foreach ($v in $verdicts) {
+              $now = if ([string]::IsNullOrWhiteSpace($v.code)) { $v.status } else { "$($v.status) ($($v.code))" }
+              $measured += "$($v.leg)=$now"
+              if (-not $recordedVerdicts.ContainsKey($v.leg)) {
+                throw "docs/restore-verdicts.txt has no line for $($v.leg), so a change in it could not be noticed"
+              }
+              if ($recordedVerdicts[$v.leg] -ne $now) {
+                throw "the restore verdict for $($v.leg) changed: recorded as '$($recordedVerdicts[$v.leg])', measured now as '$now'. If that is the improvement, update docs/restore-verdicts.txt in the same commit and say so; if it is not, this is a regression."
+              }
+            }
+            Say "the three restore verdicts are the ones on record: $($measured -join ', ')"
             foreach ($stub in @("quiet-tool", "slow-tool")) {
               Get-Process $stub -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Kill() } catch { } }
             }

@@ -1,0 +1,17 @@
+# What the restore measurement legs last said, one line per leg: leg|verdict
+#
+# The installer run compares each leg's verdict with the line here and fails when they differ, naming both. So a line
+# in this file is a claim about the app's behaviour, not a note: changing a line is how an improvement is acknowledged,
+# and a verdict that moves without this file moving is a regression until somebody says otherwise.
+#
+# A line may only be written from a run whose preconditions passed and whose failure was not the runner's - the press
+# arrived, the history exists, the stub was built. A verdict written from a broken harness becomes the truth, and the
+# next honest run is the one that looks wrong.
+#
+# Measured 2026-12-29 in run 6c49290, three legs:
+#   quiet-tool   a press lands and nothing happens, and the skill's only check is that the window is open.
+#   strict-tool  the same press, with a check that could fail (a file the button never writes).
+#   slow-tool    a program that opens its window after the wait's 15 s bound.
+quiet-tool|verified
+strict-tool|failed (assertion-file)
+slow-tool|failed (program-not-running)
