@@ -19,6 +19,14 @@ public sealed record CheckOffer(Assertion Assertion, bool WouldFail);
 /// more than one control, or that types and then works in another window, or that launches a program the compiler only
 /// covers with a window.
 ///
+/// Why the compiler does not simply cover those steps itself, and so why this is not a patch over a weak compiler: its own
+/// rule is that a check has to be answerable at the end of the run, so it derives the text of the last typed step only,
+/// while that step's control is still the one on screen. A field typed into earlier may legitimately be gone by then - a
+/// dialog that closed, a panel that hid - and a check derived for it would fail on a later run through no fault of the
+/// skill. That is over-assertion, and it is the kind that teaches a person to ignore a red card. So the compiler stays
+/// conservative and this class asks instead: the one place a person can vouch for a fact the run established and the
+/// machine must not assert on its own.
+///
 /// A candidate is only what the run's own steps make true. A press used to suggest that its control would be gone
 /// afterwards, which is true of almost nothing: pressing Save leaves Save on the screen, so a person who had just taught a
 /// skill that worked was told "right now that is not true" about his own recording. An offer that invents a fault is worse
