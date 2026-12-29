@@ -1275,6 +1275,16 @@ jobs:
             if (-not (Test-Path $quietMark)) { throw "the button was never pressed, so nothing here was measured: no marker at $quietMark" }
             $quietRecord = (Get-Content $quietHistory | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -Last 1) | ConvertFrom-Json
             Say "a press that landed and changed nothing was recorded as '$($quietRecord.Status)', code '$($quietRecord.ReasonCode)', reason '$($quietRecord.Reason)'"
+            # The narrow half of the verdict proof, and the one that fails in the direction the third verdict exists for.
+            # Every other leg that accepts "unverified" alongside "verified" would go green if the app started calling an
+            # unchecked press a success again; this one would not. A check that accepts a wider set of outcomes is only
+            # safe while another check requires the narrow one.
+            if ($quietRecord.Status -ne "unverified") {
+              throw "a press that landed and changed nothing was recorded as '$($quietRecord.Status)' instead of 'unverified' - the skill's only check is that the window is open, which it was before the press, so nothing here can tell whether the press did anything"
+            }
+            if ($quietRecord.ReasonCode -ne "no-check") {
+              throw "the run that cannot say it worked gives code '$($quietRecord.ReasonCode)' instead of 'no-check': '$($quietRecord.Reason)'"
+            }
 
             # The same press with a check that could fail: the file the button does not write. If the verdict moves,
             # the verdict is the assertion's and not the press's - which is the whole point of the measurement.
