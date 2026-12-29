@@ -31,14 +31,15 @@ public class ReasonOwnershipTests
                     LastBounds = new Bounds { X = 10, Y = 10, Width = 40, Height = 20 },
                 },
             },
-            // Then a window that never comes: a different failure, and the one the run has to report.
+            // Then a window that never comes - a real window title, because a fixture named after the thing being
+            // checked ("a-window-that-never-comes") is a fixture written to fit the code rather than the world.
             new Step
             {
                 Index = 2, Kind = StepKind.Wait, TimeoutMs = 2000,
-                Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "a-window-that-never-comes" },
+                Wait = new WaitFor { Kind = WaitKind.WindowPresent, Value = "Untitled - Notepad" },
             },
         },
-        Assertions = { new Assertion { Kind = AssertionKind.WindowPresent, Value = "a-window-that-never-comes" } },
+        Assertions = { new Assertion { Kind = AssertionKind.WindowPresent, Value = "Untitled - Notepad" } },
     };
 
     [Fact]
@@ -58,7 +59,7 @@ public class ReasonOwnershipTests
         Assert.False(result.Verified);
         Assert.Equal("window-not-present", result.ReasonCode);
         Assert.NotEqual("control-not-visible", result.ReasonCode);
-        Assert.Equal("a-window-that-never-comes", result.ReasonInfo?.Window);
+        Assert.Equal("Untitled - Notepad", result.ReasonInfo?.Window);
     }
 
     /// <summary>

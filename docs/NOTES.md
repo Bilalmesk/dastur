@@ -95,6 +95,26 @@ step". It is: for the steps whose failure is silence, the run's verdict cannot r
 has no check that could have failed for such a step, the honest verdict is not "verified" - it is "ran, and nothing here
 could tell whether it worked".
 
+## A fixture named after the thing being checked is a fixture written to fit the code
+
+Two tests held a fault in place tonight, and neither was wrong about the app - they were wrong about the world.
+
+- the save leg read the sentence for a fixed reason code, so splitting one sentence into four made the leg compare
+  against the wrong case;
+- `ReasonOwnershipTests` added a fake process called `a-window-that-never-comes` so that the engine's "is this process
+  running" check would answer yes. The check was asking about the *window title* as though it were a program name - the
+  bug - and the fixture was shaped to make that answer come out right.
+
+The rule: a fixture describes something a person could have on their machine, or it describes a line of our code. A
+window title is `Untitled - Notepad`, a control is `Save everything`, a program is `notepad`. A name like
+`a-window-that-never-comes` is the test telling you which branch it wants, and a test that exists to make a branch take
+will resist the fix that removes the branch.
+
+The mechanical form, because a memory exercise is not a guard: grep the suite for fixtures shaped like the code's own
+vocabulary - hyphenated phrases that read like identifiers, names built from the thing under test, and any setup whose
+only purpose is to make one branch take. Each candidate gets one question: could a person have this on their machine? If
+not, it is rewritten against a realistic shape or deleted, and a deleted test that was only proving a branch is a gain.
+
 ## A recorded verdict may only come from a run that measured the app
 
 The measurement legs write their verdicts to a record, and the record becomes the thing every later run is compared
