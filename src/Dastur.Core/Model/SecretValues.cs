@@ -40,6 +40,11 @@ public static class SecretValues
     /// <summary>
     /// What a person is told instead of the value: that something was typed, and how much of it. The count is there because
     /// "typed nothing" and "typed nine characters" are different diagnoses of the same wrong field.
+    ///
+    /// The count is itself a little information: a reader learns how long the secret is. That is the trade, made on
+    /// purpose. The length is what lets a person see "it typed 20 characters into a field that takes 8", which is the
+    /// diagnosis this line exists for; the value is the secret and the count is the evidence. So the count stays, and
+    /// whoever next wonders whether it should be hidden too has the answer here rather than having to work it out again.
     /// </summary>
     public static string Said(int characters) => characters <= 0
         ? "typed (hidden)"

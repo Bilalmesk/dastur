@@ -2736,6 +2736,14 @@ jobs:
             # value in three places: the run's record, the page, and the app's own report. Any of the three holding it
             # is the failure, and the masked line has to be there as well, so the masking cannot be quietly removed by
             # someone who finds it inconvenient.
+            #
+            # This was first written the other way round - ask a model to type the secret, then read the step list - and
+            # that version proves nothing. A model-driven answer only says anything about the window in front when the
+            # model answers, and that is this app's own window, not the test app's: the stub would have found no passcode
+            # field, the step would have been lost, and the leg would have passed by measuring the wrong window. Anyone
+            # tempted to replace this with the model-driven shape because it looks closer to what a person does should
+            # know it costs an afternoon to find that out again. The step is driven the way a person drives it - a skill
+            # that types into a real field - which is the shape that does prove the masking.
             Say "typing a passcode, to see whether the window prints it"
             $secretValue = "hunter2-do-not-print"
             $secret = Join-Path $env:RUNNER_TEMP "selftest-secret"
