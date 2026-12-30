@@ -1812,8 +1812,13 @@ jobs:
             Start-Sleep -Seconds 2
             if ($absent.State -ne "Running") { throw "the stub that answers with a press on nothing did not start: $($absent.State)" }
             $unusable = Join-Path $env:RUNNER_TEMP "selftest-ask-unusable"
+            $unusableGoal = Join-Path $env:RUNNER_TEMP "unusable-goal.txt"
+            "put the words hello into the note and save it" | Set-Content -Path $unusableGoal -Encoding utf8
             Remove-Item "$unusable.json" -ErrorAction SilentlyContinue
-            Start-Process -FilePath $exe -ArgumentList "--selfask", $unusable, "--stub-model", "http://127.0.0.1:$absentPort/v1" | Out-Null
+            # --selfaskkept, not --selfask: the plain ask proof saves its own model address and asks that, so a stub handed
+            # to it is never used and the leg measures the address the proof wrote rather than the one it was given. That
+            # is how this leg reported "the model did not answer" twice while its stub was answering.
+            Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $unusable, "--stub-model", "http://127.0.0.1:$absentPort/v1", "--goal-file", $unusableGoal | Out-Null
             $deadline = (Get-Date).AddSeconds(150)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$unusable.json")) { Start-Sleep -Seconds 2 }
             if (-not (Test-Path "$unusable.json")) { throw "the app never wrote its report for the model that answers with nothing to press" }
@@ -1823,14 +1828,14 @@ jobs:
             Stop-Job $absent -ErrorAction SilentlyContinue
             Remove-Job $absent -Force -ErrorAction SilentlyContinue
             if (-not $unusableJson.ok) { throw "the check for a model that answers with nothing to press failed: $($unusableJson.error)" }
-            if ($unusableJson.askWithModelWhy -ne "ask-model-nocontrol") {
-              throw "an answer that named no control came back as '$($unusableJson.askWithModelWhy)' instead of 'ask-model-nocontrol': '$($unusableJson.askWithModelSaid)'"
+            if ($unusableJson.answerWhy -ne "ask-model-nocontrol") {
+              throw "an answer that named no control came back as '$($unusableJson.answerWhy)' instead of 'ask-model-nocontrol': '$($unusableJson.answerSaid)'"
             }
-            if ($unusableJson.askWithModelSaid -notmatch "asked for a control") {
-              throw "the window did not say the model asked for a control it could not use: '$($unusableJson.askWithModelSaid)'"
+            if ($unusableJson.answerSaid -notmatch "asked for a control") {
+              throw "the window did not say the model asked for a control it could not use: '$($unusableJson.answerSaid)'"
             }
-            if ($unusableJson.askWithModelSaid -match "step of the run went wrong") {
-              throw "an answer that named no control was reported as a step of the run going wrong: '$($unusableJson.askWithModelSaid)'"
+            if ($unusableJson.answerSaid -match "step of the run went wrong") {
+              throw "an answer that named no control was reported as a step of the run going wrong: '$($unusableJson.answerSaid)'"
             }
             Say "an answer that names no control says so, and is not reported as a step that went wrong"
             Say "Test said '$($askJson.modelTestBadSaid)' with nothing there, and '$($askJson.modelTestGoodSaid)' with a model, after $($askJson.modelTestGoodWaitedMs) ms"
