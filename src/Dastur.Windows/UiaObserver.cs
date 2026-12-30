@@ -52,16 +52,36 @@ public sealed class UiaObserver : IDisposable
     /// </summary>
     public WindowInfo? WindowBehind()
     {
-        var mine = System.Diagnostics.Process.GetCurrentProcess().ProcessName;
+        var myPid = Environment.ProcessId;
         foreach (var window in Win32Windows.Visible())
         {
             if (string.IsNullOrWhiteSpace(window.Title)) continue;
+            if (window.Pid == myPid) continue;
             var owner = Uia.Safe(() => System.Diagnostics.Process.GetProcessById(window.Pid).ProcessName) ?? "";
-            if (OwnProduct(owner, mine)) continue;
+            if (IsTheInstaller(owner)) continue;
             return new WindowInfo { Process = owner, Title = window.Title };
         }
         return null;
     }
+
+    /// <summary>
+    /// Whether a window belongs to the thing that installed this program.
+    ///
+    /// The ask works on the window the person was looking at before they opened Dastur. When Dastur is in front, that
+    /// window is the one behind it - and on a machine where the app has just been installed, the window behind it is the
+    /// installer's own wizard, still open, titled in the language it was installed in. The ask then worked on the
+    /// installer instead of on the person's program: it asked a model about a setup page, and a proof that a model types
+    /// into a control on the screen found no such control, twice, in one evening.
+    ///
+    /// Two exclusions and no more. This program is excluded by its own process id, which cannot be confused with another
+    /// program's window however that window is titled. The installer is excluded by the name its executable carries -
+    /// "Dastur-Setup-0.1.0.tmp" and whatever the next version calls itself - and not by the word "Dastur" appearing in a
+    /// title or a name, because that would refuse a person's own window for containing a word, and a silent refusal is
+    /// the same fault as a silent wrong choice.
+    /// </summary>
+    private static bool IsTheInstaller(string owner) =>
+        owner.StartsWith("Dastur-Setup", StringComparison.OrdinalIgnoreCase) ||
+        owner.StartsWith("Dastur.Setup", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Whether a window belongs to this program or to the thing that installed it.
