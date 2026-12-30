@@ -1758,6 +1758,32 @@ jobs:
             if ($askJson.emptyBoxCode -ne "empty") { throw "pressing Do it with an empty box was answered as '$($askJson.emptyBoxCode)'" }
             if ($askJson.modelTestBadCode -ne "no-answer") { throw "an address that answers nothing came back as '$($askJson.modelTestBadCode)'" }
             if ($askJson.modelTestGoodCode -ne "ok") { throw "the Test button's yes came back as '$($askJson.modelTestGoodCode)'" }
+
+            # And a model that is set up and does not answer at all. That is not a step of the run going wrong - nothing
+            # was tried - and the window used to say "a step of the run went wrong", which sends a person to look at their
+            # task when the thing to look at is the model. The address here is a port nothing listens on, so the call
+            # fails the way an unreachable model fails.
+            Say "asking with a model that is set up and does not answer"
+            $silent = Join-Path $env:RUNNER_TEMP "selftest-ask-silent"
+            Remove-Item "$silent.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfask", $silent, "--stub-model", "http://127.0.0.1:9/v1" | Out-Null
+            $deadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$silent.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$silent.json")) { throw "the app never wrote its report for the model that does not answer" }
+            $silentSaid = Get-Content "$silent.json" -Raw
+            Say "the window asked a model that does not answer and said: $silentSaid"
+            $silentJson = $silentSaid | ConvertFrom-Json
+            if (-not $silentJson.ok) { throw "the check for a model that does not answer failed: $($silentJson.error)" }
+            if ($silentJson.answerWhy -ne "ask-model-silent") {
+              throw "a model that did not answer came back as '$($silentJson.answerWhy)' instead of 'ask-model-silent', so it is reported as something else: '$($silentJson.answerSaid)'"
+            }
+            if ($silentJson.answerSaid -match "step of the run went wrong") {
+              throw "a model that did not answer was reported as a step of the run going wrong: '$($silentJson.answerSaid)'"
+            }
+            if ($silentJson.answerSaid -notmatch "did not answer") {
+              throw "the window did not say the model did not answer: '$($silentJson.answerSaid)'"
+            }
+            Say "a model that does not answer says so, and is not reported as a step that went wrong"
             Say "Test said '$($askJson.modelTestBadSaid)' with nothing there, and '$($askJson.modelTestGoodSaid)' with a model, after $($askJson.modelTestGoodWaitedMs) ms"
             # A model that is set up and answers nothing is the state a person's machine is in the first time it goes
             # wrong. The sentence has to say what to check, not name an address or a port.

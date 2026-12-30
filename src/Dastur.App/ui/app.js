@@ -234,6 +234,8 @@ const strings = {
     "ask-stuck": "the run did the same thing again and again without anything changing, so it stopped.",
     // when: shown after a step of a run went wrong
     "ask-failed": "a step of the run went wrong, so it stopped there.",
+    // when: the model was asked and did not answer at all, so nothing was tried - not a step that went wrong
+    "ask-model-silent": "the model did not answer, so nothing was tried. Check that it is running, and that the address and the name in the two fields under the box are right.",
     // when: shown after a run was stopped before it finished
     "ask-stopped": "the run was stopped before it finished.",
     // when: shown when a run stops at a press that changes something and no control name was recorded
@@ -629,6 +631,8 @@ const strings = {
     "ask-gaveup": "نفدت خطواته قبل أن يُنجز ما طلبته.",
     "ask-stuck": "أعاد الشيء نفسه مراراً دون أن يتغيّر شيء، فتوقّف.",
     "ask-failed": "تعثّر في خطوة منه، فتوقّف عندها.",
+    // when: the model was asked and did not answer at all, so nothing was tried - not a step that went wrong
+    "ask-model-silent": "لم يُجب النموذج، فلم يُجرَّب شيء. تأكد أنه يعمل، وأن العنوان والاسم في الحقلين تحت الصندوق صحيحان.",
     "ask-stopped": "أُوقف قبل أن ينتهي.",
     "ask-needsapproval": "توقّف عند خطوة تُغيّر شيئاً، وينتظر منك الموافقة.",
     "ask-unknowncontrol": "لا شيء مكتوب على هذا الزر، فلا أستطيع أن أعرف ما يفعله الضغط عليه. أضغطه؟",

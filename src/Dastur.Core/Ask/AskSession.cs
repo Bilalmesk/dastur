@@ -215,7 +215,11 @@ public sealed class AskSession
             }
             catch (Exception ex)
             {
-                return Finish(AskStatus.Failed, "the model could not be asked: " + AskTrouble.Explain(ex), detail: ex.ToString());
+                // Its own code, because this is not a step of the run going wrong: nothing was tried at all, and the
+                // window used to say "a step of the run went wrong" about a run that never had a step. A person reading
+                // that goes looking at their task; the thing to look at is the model.
+                return Finish(AskStatus.Failed, "the model could not be asked: " + AskTrouble.Explain(ex),
+                    detail: ex.ToString(), code: "ask-model-silent");
             }
 
             if (action.Kind == AskActionKind.Done)

@@ -898,3 +898,26 @@ public class AskStoppingTests
         Assert.Equal(AskStatus.Done, result.Status);
     }
 }
+
+/// <summary>
+/// What a person is told when the model itself fails, as opposed to a step of the run. They look like each other in the
+/// window unless the reason is carried as its own code, and the wrong one sends a person to look at their task when the
+/// thing to look at is the model.
+/// </summary>
+public sealed class AskModelTroubleTests
+{
+    [Fact]
+    public void A_model_that_cannot_be_asked_says_so_rather_than_blaming_a_step()
+    {
+        var resolver = new FakeResolver { Windows = { "Untitled - Notepad" } };
+        var session = new AskSession(resolver, new FakeDesktop(), null, () => new WindowInfo { Title = "Untitled - Notepad", Process = "notepad" });
+
+        var result = session.Run("save a note", _ => throw new HttpRequestException("connection refused"));
+
+        Assert.Equal("ask-model-silent", result.ReasonCode);
+        Assert.Equal(AskStatus.Failed, result.Status);
+        // Nothing was tried, so the sentence must not read like a step that went wrong.
+        Assert.DoesNotContain("step", result.Message ?? "", StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("could not be asked", result.Message ?? "");
+    }
+}
