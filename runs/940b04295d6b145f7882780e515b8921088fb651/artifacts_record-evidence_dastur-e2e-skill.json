@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1",
-  "id": "save-a-note-1798544418",
+  "id": "save-a-note-1798602584",
   "name": "save a note",
-  "recordedAt": "2026-12-29T11:40:17.2022665+00:00",
+  "recordedAt": "2026-12-30T03:49:43.154896+00:00",
   "recordedOn": {
     "machine": "runnervm8z2it",
     "windows": "Microsoft Windows NT 10.0.26100.0",
@@ -53,12 +53,12 @@
         ],
         "lastBounds": {
           "x": 256,
-          "y": 247,
+          "y": 287,
           "width": 512,
-          "height": 150
+          "height": 110
         },
         "anchorX": 24,
-        "anchorY": 47
+        "anchorY": 87
       },
       "text": "hello from dastur",
       "windowTitle": "Dastur Target",
@@ -124,12 +124,12 @@
         ],
         "lastBounds": {
           "x": 256,
-          "y": 247,
+          "y": 287,
           "width": 512,
-          "height": 150
+          "height": 110
         },
         "anchorX": 24,
-        "anchorY": 47
+        "anchorY": 87
       }
     },
     {
@@ -137,6 +137,7 @@
       "value": "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\dastur-target.txt"
     }
   ],
+  "declinedChecks": [],
   "origin": "taught",
   "provenance": []
 }
