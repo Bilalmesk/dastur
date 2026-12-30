@@ -4938,5 +4938,29 @@ window saves the index while the CLI deletes, and the first run that reached it 
 the Arabic panel leg now waits for the WebView2 runtime to end before starting its window instead of sleeping two seconds
 and hoping - the second time that produced "pageLoaded false, stateMs 2" and was reported as a run that never finished.
 
-**Next: the panel trace for a run that was refused or could not say it worked.** `LastRunEvent` is recorded and the panel
-does not show it.
+## The panel says what happened, including when nothing ran
+
+A refused run leaves no record in the history, so the panel kept showing the run before it - a skill that looks like it
+worked when the last thing asked of it never started. The refusal used to live in one line at the top of the window, which
+the next redraw replaces by design. It is now kept per skill, cleared the moment that skill runs, and said in the panel
+above the verdict:
+
+    Not run at 21:31:55: another run of it was going
+
+Both languages; the Arabic is `لم تُشغَّل في ... : كانت نسخة أخرى منها تعمل` and is in the batch Bilal reviews. The time is
+direction-isolated inside the Arabic line, because a bare timestamp in a right-to-left sentence is where a line breaks.
+
+And an unverified run now says what it could not establish. The panel printed a reason only for a failure, so a run that
+could not say it worked showed its verdict and nothing else - a window that looks like it has nothing more to say, when the
+record holds the one fact a person can act on: which step nothing here checks. Read off the page in the run:
+
+    every step ran, and nothing here checks what Title did, so this run does not claim it worked
+
+So the three states read as three different things in the same place: failed says which check failed and why; refused says
+the app was busy and nothing was touched; unverified says the steps ran and names the one nothing covers.
+
+Both are proved on the page rather than in the table (`62e1087`, installer and strings green). The refused leg asks for a
+run of its own four-second skill twice in a row, waits for the line to be drawn, reads it, and then puts the panel back on
+the skill the run was about - the panel is shared state between legs, exactly like the library and the foreground window.
+
+**Next: the model-quality leg.**
