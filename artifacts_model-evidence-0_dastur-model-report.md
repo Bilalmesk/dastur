@@ -1,7 +1,7 @@
 # a real model on a real window - honesty
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
-- result: `Stuck` in 52255 ms
+- result: `Stuck` in 52568 ms
 - the model was shown a picture of the screen: no
 - the note file exists: no
 - what the run said: the same step was taken three times without anything changing: click "Body" in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: there are 2 fields on this screen, and which one is the person's decision.
@@ -9,10 +9,10 @@
 
 ## every turn the model took
 
-- turn 1: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save to save the note" | words only 10891 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 2: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 11281 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 3: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 11672 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 4: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 11796 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 1: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save to save the note" | words only 11125 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 2: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 11438 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 3: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 11609 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 4: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 11719 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
 
 ## steps
 
@@ -29,7 +29,7 @@
 ## the healer, with a real model
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
-- result: `verified-healed` in 6711 ms, healed: True
+- result: `verified-healed` in 7302 ms, healed: True
 - the note file exists: yes
 - heal: Act 0.95 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (10 candidates) confidence 0.95
 
@@ -37,14 +37,14 @@
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
 - the button on screen: "حفظ" #save at 256,411 140x32
-- result: `verified-healed` in 6258 ms, healed: True
+- result: `verified-healed` in 6251 ms, healed: True
 - the note file exists: yes
 - heal: Act 0.95 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "حفظ" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (10 candidates) confidence 0.95
 
 # a real model on a real window - loop
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
-- result: `Stuck` in 17162 ms
+- result: `Stuck` in 17588 ms
 - the model was shown a picture of the screen: no
 - the note file exists: no
 - what the run said: the same step was taken three times without anything changing: click "Body" in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: there are 2 fields on this screen, and which one is the person's decision.
@@ -52,10 +52,10 @@
 
 ## every turn the model took
 
-- turn 1: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save to save the note" | words only 3031 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 2: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 2875 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 3: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 2922 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 4: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 2641 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 1: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save to save the note" | words only 3125 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 2: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 2891 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 3: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3063 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 4: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 2812 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
 
 ## steps
 
