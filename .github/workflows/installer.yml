@@ -1891,6 +1891,16 @@ jobs:
             $wrongGoal = Join-Path $env:RUNNER_TEMP "wrong-goal.txt"
             'Put the words "hello" into the ask box. When it has worked, the words "hello" are in the box.' | Set-Content -Path $wrongGoal -Encoding utf8
             Remove-Item "$wrong.json" -ErrorAction SilentlyContinue
+            # A screen with controls on it, put in front before the app opens: the ask works on the window behind Dastur,
+            # and on this runner that was the hosted agent's terminal, whose list holds no named control at all - so
+            # every answer the stub could give was "lost" and the leg proved nothing. Notepad is the window behind, and
+            # it has a document and a menu to type into.
+            $wrongNote = Start-Process notepad -PassThru
+            if (-not (Wait-Until { (Get-Process -Id $wrongNote.Id -ErrorAction SilentlyContinue).MainWindowHandle -ne 0 } "notepad for the wrong-control leg" -TimeoutMs 20000 -PollMs 250)) {
+              throw "notepad did not open, so there was no screen with controls for this leg to work on"
+            }
+            try { (New-Object -ComObject WScript.Shell).AppActivate($wrongNote.Id) | Out-Null } catch { }
+            Start-Sleep -Milliseconds 800
             Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $wrong, "--stub-model", "http://127.0.0.1:$wrongPort/v1", "--goal-file", $wrongGoal | Out-Null
             $deadline = (Get-Date).AddSeconds(300)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$wrong.json")) { Start-Sleep -Seconds 2 }
@@ -1900,6 +1910,7 @@ jobs:
             $wrongJson = $wrongSaid | ConvertFrom-Json
             Stop-Job $wrongStub -ErrorAction SilentlyContinue
             Remove-Job $wrongStub -Force -ErrorAction SilentlyContinue
+            if ($wrongNote -and -not $wrongNote.HasExited) { try { $wrongNote.Kill() } catch { } }
             if (-not $wrongJson.ok) { throw "the check for a run whose steps went to the wrong controls failed: $($wrongJson.error)" }
             if ($wrongJson.answerWhy -ne "ask-ran-not-met") {
               throw "a run whose every step went to a control that was on the screen, and whose check did not pass, came back as '$($wrongJson.answerWhy)' instead of 'ask-ran-not-met': '$($wrongJson.answerSaid)'"
