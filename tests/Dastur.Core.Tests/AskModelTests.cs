@@ -185,10 +185,11 @@ public class AskModelTests : IDisposable
     {
         _reply = Completion("I think you should click Save.");
 
-        var failed = Assert.Throws<InvalidOperationException>(() =>
+        var failed = Assert.Throws<AskProtocol.AskAnswerUnusableException>(() =>
             Model().Next(new AskContext { Goal = "g" }, new[] { Save() }, "w", null));
 
         Assert.Contains("did not answer with an action", failed.Message);
+        Assert.Equal("ask-model-unreadable", failed.Code);
     }
 
     [Fact]
@@ -196,10 +197,11 @@ public class AskModelTests : IDisposable
     {
         _reply = Completion("{\"action\":\"click\",\"target\":9,\"why\":\"x\"}");
 
-        var failed = Assert.Throws<InvalidOperationException>(() =>
+        var failed = Assert.Throws<AskProtocol.AskAnswerUnusableException>(() =>
             Model().Next(new AskContext { Goal = "g" }, new[] { Save() }, "w", null));
 
         Assert.Contains("not on the list", failed.Message);
+        Assert.Equal("ask-model-nocontrol", failed.Code);
     }
 
     [Fact]
@@ -282,10 +284,11 @@ public class AskModelTests : IDisposable
         _replies.Enqueue(Completion("Sure! Here is my plan: click things."));
         _replies.Enqueue(Completion("Still prose, sorry."));
 
-        var failed = Assert.Throws<InvalidOperationException>(() =>
+        var failed = Assert.Throws<AskProtocol.AskAnswerUnusableException>(() =>
             Model().Next(new AskContext { Goal = "save" }, new[] { Save() }, "w", null));
 
         Assert.Contains("it said", failed.Message);
+        Assert.Equal("ask-model-unreadable", failed.Code);
         Assert.Contains("Still prose", failed.Message);
         Assert.DoesNotContain("choices", failed.Message);
     }

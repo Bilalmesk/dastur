@@ -980,8 +980,8 @@ public sealed class AskModelAnswerCodesTests
     [Fact]
     public void A_control_the_model_was_not_offered_is_the_answer_being_unusable_not_the_model_being_absent()
     {
-        var result = Session().Run("save a note", _ =>
-            throw new InvalidOperationException("the model chose control 9999, which was not on the list it was given"));
+        var result = Session().Run("save a note", _ => throw new Dastur.Core.Ask.AskProtocol.AskAnswerUnusableException(
+            "ask-model-nocontrol", "the model chose control 9999, which was not on the list it was given"));
 
         Assert.Equal("ask-model-nocontrol", result.ReasonCode);
     }
@@ -989,7 +989,8 @@ public sealed class AskModelAnswerCodesTests
     [Fact]
     public void A_reply_that_cannot_be_read_as_an_action_is_its_own_answer()
     {
-        var result = Session().Run("save a note", _ => throw new InvalidOperationException("the answer had no action in it"));
+        var result = Session().Run("save a note", _ => throw new Dastur.Core.Ask.AskProtocol.AskAnswerUnusableException(
+            "ask-model-unreadable", "the model did not answer with an action"));
 
         Assert.Equal("ask-model-unreadable", result.ReasonCode);
     }

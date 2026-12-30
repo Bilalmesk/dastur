@@ -295,6 +295,21 @@ public static class AskProtocol
         return new Parsed(new AskAnswer(kind, index, text, keys, process, destructive, Math.Clamp(confidence, 0, 1), why), null);
     }
 
+    /// <summary>
+    /// An answer the app cannot use, with the code the window says it by. Thrown rather than returned so a caller cannot
+    /// forget it, and typed rather than matched on its words: the session used to read the exception's text to decide
+    /// which of three things had happened, and a message that changed its wording would have moved every one of them
+    /// into the same bucket without a test failing. It is an InvalidOperationException because that is what this always
+    /// was to every caller, and a caller that catches one still catches this.
+    /// </summary>
+    public sealed class AskAnswerUnusableException : InvalidOperationException
+    {
+        public AskAnswerUnusableException(string code, string message) : base(message) => Code = code;
+
+        /// <summary>ask-model-nocontrol, ask-model-ambiguous or ask-model-unreadable.</summary>
+        public string Code { get; }
+    }
+
     /// <summary>Matches the chosen number back to the control that was offered, and refuses anything else.</summary>
     public static AskAction ToAction(AskAnswer answer, IReadOnlyList<ElementTarget> candidates)
     {
@@ -302,12 +317,14 @@ public static class AskProtocol
         if (answer.Index is { } index)
         {
             if (index < 0 || index >= candidates.Count)
-                throw new InvalidOperationException($"the model chose control {index}, which was not on the list it was given");
+                throw new AskAnswerUnusableException("ask-model-nocontrol",
+                    $"the model chose control {index}, which was not on the list it was given");
             target = candidates[index];
         }
 
         if (answer.Kind is AskActionKind.Click or AskActionKind.SetText or AskActionKind.Keys && target is null)
-            throw new InvalidOperationException($"the model answered {answer.Kind} without naming a control");
+            throw new AskAnswerUnusableException("ask-model-nocontrol",
+                $"the model answered {answer.Kind} without naming a control");
 
         return new AskAction
         {

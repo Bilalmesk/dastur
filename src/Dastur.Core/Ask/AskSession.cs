@@ -222,12 +222,11 @@ public sealed class AskSession
                 // And which way it failed matters: a model that named a control that is not on the list it was given, or
                 // named none, DID answer - that is the answer being unusable, not the model being absent. The transport
                 // failing is the model being absent. Everything else is an answer that could not be read as an action.
-                var said = ex.Message ?? "";
-                var code = said.Contains("was not on the list", StringComparison.OrdinalIgnoreCase)
-                           || said.Contains("without naming a control", StringComparison.OrdinalIgnoreCase)
-                    ? "ask-model-nocontrol"
+                // By type, not by the words of the message: an answer the app cannot use carries its own code, and
+                // anything else that reaches here is the model not being reachable, or a reply that could not be read.
+                var code = ex is AskProtocol.AskAnswerUnusableException unusable
+                    ? unusable.Code
                     : ex is System.Net.Http.HttpRequestException or TaskCanceledException or OperationCanceledException
-                        or System.Text.Json.JsonException
                         ? "ask-model-silent"
                         : "ask-model-unreadable";
                 return Finish(AskStatus.Failed, "the model could not be asked: " + AskTrouble.Explain(ex),

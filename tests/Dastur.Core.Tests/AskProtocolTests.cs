@@ -74,8 +74,10 @@ public class AskProtocolTests
     {
         var answer = AskProtocol.Parse(Completion("{\"action\":\"click\",\"target\":7,\"why\":\"x\"}"))!;
 
-        var refused = Assert.Throws<InvalidOperationException>(() => AskProtocol.ToAction(answer, new[] { Body() }));
+        var refused = Assert.Throws<AskProtocol.AskAnswerUnusableException>(() => AskProtocol.ToAction(answer, new[] { Body() }));
         Assert.Contains("not on the list", refused.Message);
+        // And which of the three it is, as the window says it: an answer that names a control the list did not hold.
+        Assert.Equal("ask-model-nocontrol", refused.Code);
     }
 
     [Fact]

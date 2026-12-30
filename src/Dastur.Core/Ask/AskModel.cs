@@ -131,7 +131,7 @@ public sealed class AskModel
         }
 
         if (parsed.Answer is null)
-            throw new InvalidOperationException(
+            throw new AskProtocol.AskAnswerUnusableException("ask-model-unreadable",
                 "the model did not answer with an action (" + (parsed.Problem ?? "no reason given") +
                 "); it said: " + (AskProtocol.Said(body) ?? Short(body)));
 
