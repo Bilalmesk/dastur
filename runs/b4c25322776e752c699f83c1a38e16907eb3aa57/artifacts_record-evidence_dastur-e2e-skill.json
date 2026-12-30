@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1",
-  "id": "save-a-note-1798591028",
+  "id": "save-a-note-1798653699",
   "name": "save a note",
-  "recordedAt": "2026-12-30T00:37:07.2588568+00:00",
+  "recordedAt": "2026-12-30T18:01:38.5794595+00:00",
   "recordedOn": {
     "machine": "runnervm8z2it",
     "windows": "Microsoft Windows NT 10.0.26100.0",
@@ -86,12 +86,12 @@
         ],
         "lastBounds": {
           "x": 256,
-          "y": 411,
+          "y": 443,
           "width": 140,
           "height": 32
         },
         "anchorX": 24,
-        "anchorY": 211
+        "anchorY": 243
       },
       "windowTitle": "Dastur Target",
       "timeoutMs": 5000,
