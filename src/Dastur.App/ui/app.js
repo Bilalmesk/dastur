@@ -49,6 +49,8 @@ const strings = {
     offerAdd: "Add the check",
     // when: the button on that offer that keeps the skill as it is
     offerLater: "Not now",
+    // when: the panel of a skill whose last attempt to run was refused, above the verdict of the run before it
+    notRunAt: (at) => `Not run at ${at}: another run of it was going`,
     // when: after the check was added, saying what will be checked from now on in the person's words
     offerAdded: (said) => `from now on, ${said}`,
     // when: the answer to the offer could not be acted on, shown where the offer was
@@ -530,6 +532,8 @@ const strings = {
     },
     offerAdd: "أضف التحقّق",
     offerLater: "ليس الآن",
+    // when: the panel of a skill whose last attempt to run was refused, above the verdict of the run before it
+    notRunAt: (at) => `لم تُشغَّل في ${theirs(at)}: كانت نسخة أخرى منها تعمل`,
     offerAdded: (said) => `من الآن فصاعداً، ${theirs(said)}`,
     // when: the answer to the offer could not be acted on, shown where the offer was
     offerNotUnderstood: (said) => `لم أستطع تسجيل ذلك الجواب: ${theirs(said)}`,
@@ -1309,7 +1313,12 @@ function panel(skill) {
   // What happened, then why, on two lines rather than two columns: side by side the reason was a narrow strip beside a
   // count that broke in half ("Failed in 5 ms · 2 / assertions"), and the dot sat between the two lines belonging to
   // neither of them.
-  verdict.innerHTML = `<div class="line"><span class="dot ${skill.status}"></span><span>${
+  // A run that was refused leaves no record, so the verdict below is the run before it. Said first, and said as a
+  // fact about this skill, or the panel reads as a skill that worked when the last thing asked of it never started.
+  const refused = skill.refusedAt
+    ? `<div class="why refused">${t().notRunAt(esc(skill.refusedAt))}</div>`
+    : "";
+  verdict.innerHTML = refused + `<div class="line"><span class="dot ${skill.status}"></span><span>${
     skill.status === "never" ? esc(t().notRun) : `${t().verdict(skill.status, skill.ms, skill.assertions)} · ${t().assertions(skill.assertions)}`
   }</span></div>${skill.status === "failed" && whyOf(skill) ? `<div class="why">${whyOf(skill)}</div>` : ""}${
     // A skill that has never run has no verdict, no decisions and no reason, and three empty sections read as a run that
@@ -2340,6 +2349,9 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     const line = document.getElementById("lastResult");
     line.className = "lastresult bad";
     line.textContent = message.reason ?? "";
+    // And the panel has to say it too, in the place a person looks afterwards: this message is a line that the next
+    // redraw replaces, so without asking for the state the refusal is gone and the panel shows the run before it.
+    if (window.chrome?.webview) window.chrome.webview.postMessage({ type: "state" });
   }
 
   if (message?.type === "ran") {

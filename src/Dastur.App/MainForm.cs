@@ -1599,6 +1599,56 @@ public sealed class MainForm : Form
                                     " const l = document.querySelector('.panel .decision .says');" +
                                     " return (b ? b.innerText.trim() : 'no card badge') + ' | ' +" +
                                     " (l ? l.innerText.replace(/\\s+/g,' ').trim() : 'no decision line'); })()"), 200);
+
+                                // And a run that does not happen. A refusal leaves no record, so the panel would show the
+                                // run before it and a person would see a skill that looks like it worked when the last
+                                // thing asked of it never started. Asked for the way a person asks - the page's own run
+                                // message, twice, while the first is still going.
+                                var refusedId = "panel-refused";
+                                _library.Save(new Dastur.Core.Model.Skill
+                                {
+                                    Id = refusedId,
+                                    Name = "panel refused",
+                                    Steps =
+                                    {
+                                        new Dastur.Core.Model.Step
+                                        {
+                                            Index = 0, Kind = Dastur.Core.Model.StepKind.Wait,
+                                            Wait = new Dastur.Core.Model.WaitFor { Kind = Dastur.Core.Model.WaitKind.Delay, Value = "4000" },
+                                        },
+                                    },
+                                });
+                                CaptureStage = "asking for a run that will be refused";
+                                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                                await WaitForPage("String(document.querySelectorAll('.card').length)",
+                                    v => int.TryParse(v.Trim('"'), out var n) && n >= 2, 10_000);
+                                var refusedJson = JsonSerializer.Serialize(refusedId);
+                                await _web.CoreWebView2.ExecuteScriptAsync(
+                                    "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                                    " const c = cards.find((x) => (x.innerText || '').includes('panel refused'));" +
+                                    " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+                                await _web.CoreWebView2.ExecuteScriptAsync(
+                                    "window.chrome.webview.postMessage({type:'run',id:" + refusedJson + "})");
+                                await Task.Delay(1200);
+                                await _web.CoreWebView2.ExecuteScriptAsync(
+                                    "window.chrome.webview.postMessage({type:'run',id:" + refusedJson + "})");
+                                // The line is drawn by the page from the state the app sends after a refusal, so this
+                                // waits for the element rather than for a sleep long enough to hope.
+                                var refusedWaited = 0;
+                                string refusedSaid;
+                                do
+                                {
+                                    refusedSaid = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                                        "(() => { const w = document.querySelector('#panelVerdict .why.refused');" +
+                                        " return w ? w.innerText.replace(/\\s+/g,' ').trim() : ''; })()"), 200);
+                                    if (refusedSaid.Length > 0) break;
+                                    await Task.Delay(250);
+                                    refusedWaited += 250;
+                                } while (refusedWaited < 15_000);
+                                PanelRefusedShown = refusedSaid.Length > 0;
+                                PanelRefusedSaid = refusedSaid;
+                                CaptureStage = "the refused run is on the panel (" + (PanelRefusedShown ? "shown" : "missing") + ")";
+                                _library.Delete(refusedId);
                             }
                         }
 
@@ -2131,7 +2181,8 @@ public sealed class MainForm : Form
             // before the run: the file does not change under it, and a lookup per step would be a read per step.
             var stepShapes = skill.Steps.ToDictionary(x => x.Index, x => x.Shape());
             LastRunEvent = "asked to run " + id + " at " + DateTimeOffset.Now.ToString("HH:mm:ss");
-            LastRunEvent = "asked to run " + id + " at " + DateTimeOffset.Now.ToString("HH:mm:ss");
+            // The record of a refusal is replaced by the run that happens now, whatever it turns out to say.
+            _refused.Remove(id);
             var result = new SkillRunner(_library).Run(skill, trigger: trigger,
                 healer: null, evidence: wantPictures, shouldStop: () => _stopRequested, onStep: step =>
                 {
@@ -2167,6 +2218,13 @@ public sealed class MainForm : Form
             LastRunEvent = result.Busy
                 ? $"refused at {DateTimeOffset.Now:HH:mm:ss}: another run of it was going"
                 : $"finished as {result.Status} at {DateTimeOffset.Now:HH:mm:ss}";
+            if (result.Busy)
+            {
+                // Kept per skill, not as one line about the last thing that happened anywhere: the panel is about the
+                // skill on screen, and a refusal of another skill is not news about this one.
+                _refused[id] = (DateTimeOffset.Now.ToString("HH:mm:ss"), result.Reason ?? "");
+                _bridge.Refused = new Dictionary<string, (string At, string Reason)>(_refused);
+            }
             // A run that stood aside for one already going says so in its own words: the status word would read
             // "busy" on the line where a person expects to see whether their skill worked.
             BeginInvoke(new Action(() => Post(result.Busy
@@ -8295,6 +8353,14 @@ public sealed class MainForm : Form
 
     /// <summary>What the finished run left on the shelf and in the panel, when the picture is taken after a run.</summary>
     public string PanelRunSaid { get; private set; } = "";
+
+    /// <summary>
+    /// What the panel says about a run that was refused, read off the page: the line above the verdict, in the window's
+    /// own words. Empty when the page drew nothing, which is the failure this leg exists to catch.
+    /// </summary>
+    public bool PanelRefusedShown { get; private set; }
+
+    public string PanelRefusedSaid { get; private set; } = "";
     public int PanelRunWaitMs { get; private set; } = -1;
     public string PanelChosen { get; private set; } = "";
     public string PanelLinesBeforeRun { get; private set; } = "";
@@ -8308,6 +8374,12 @@ public sealed class MainForm : Form
     /// inside a step, and those need different answers: the first never started, the second is somewhere on the screen.
     /// </summary>
     public string LastRunEvent { get; private set; } = "";
+
+    /// <summary>
+    /// The runs that were asked for and did not happen, by skill id: a refusal leaves no record in the history, so
+    /// without this the panel shows the run before it. Cleared when that skill does run.
+    /// </summary>
+    private readonly Dictionary<string, (string At, string Reason)> _refused = new();
 
     /// <summary>
     /// How far the panel-after-a-run capture got before it gave up. The give-up record used to say only that the run and

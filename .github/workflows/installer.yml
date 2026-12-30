@@ -993,6 +993,13 @@ jobs:
             if (-not $panelArJson.pageLoaded -or $panelArJson.error) {
               throw "the Arabic window did not draw the finished run at all: '$($panelArJson.error)' (it gave up on $($panelArJson.gaveUpOn), foreground '$($panelArJson.foreground)', last step it reached '$($panelArJson.captureStage)', and the run itself last said '$($panelArJson.lastRunEvent)')"
             }
+            # A run that was refused has to be on the panel, not only in a line the next redraw replaces: the panel is
+            # where a person looks afterwards, and a refusal that leaves the run before it showing reads as a skill that
+            # worked when the last thing asked of it never started.
+            Say "the panel for a refused run said '$($panelArJson.panelRefusedSaid)'"
+            if (-not $panelArJson.panelRefusedShown) {
+              throw "a run that was refused left nothing on the panel, so the panel still shows the run before it: '$($panelArJson.panelRefusedSaid)'"
+            }
             # And when it does finish, it says which step it reached: the same record that tells a give-up where it
             # stopped, read on the run that worked, so the field is proved to be wired before the day it is needed.
             if ($panelArJson.captureStage -ne "the decision line is drawn") {

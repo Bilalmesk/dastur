@@ -550,6 +550,8 @@ internal static class Program
                       ",\"decisionLineSays\":\"" + Escape(form.DecisionLineSays) + "\"" +
                       ",\"decisionMarkup\":\"" + Escape(form.DecisionMarkup) + "\"" +
                       ",\"panelRunSaid\":\"" + Escape(form.PanelRunSaid) + "\"" +
+                      ",\"panelRefusedShown\":" + (form.PanelRefusedShown ? "true" : "false") +
+                      ",\"panelRefusedSaid\":\"" + Escape(form.PanelRefusedSaid) + "\"" +
                       ",\"panelRunWaitMs\":" + form.PanelRunWaitMs +
                       ",\"panelChosen\":\"" + Escape(form.PanelChosen) + "\"" +
                       ",\"panelLinesBeforeRun\":\"" + Escape(form.PanelLinesBeforeRun) + "\"" +

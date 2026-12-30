@@ -38,6 +38,15 @@ public sealed class UiBridge
     /// </summary>
     public IReadOnlyDictionary<string, string> HotkeyProblems { get; set; } = new Dictionary<string, string>();
 
+    /// <summary>
+    /// A run that was asked for and did not happen, keyed by skill id: when it was asked for and what the app said.
+    ///
+    /// A refused run leaves no history record, so without this the panel shows the run before it - a skill that looks
+    /// like it worked when it never started, which is the same shape as a card that says "nothing checked" beside a
+    /// count of checks. It is cleared the moment that skill does run, because the next run's record is the answer.
+    /// </summary>
+    public IReadOnlyDictionary<string, (string At, string Reason)> Refused { get; set; } = new Dictionary<string, (string At, string Reason)>();
+
     /// <summary>When a scheduled skill next runs, as the system scheduler reports it. Keyed by skill id.</summary>
     public IReadOnlyDictionary<string, string> ScheduleNext { get; set; } = new Dictionary<string, string>();
 
@@ -140,6 +149,10 @@ public sealed class UiBridge
                 reasonCode = last?.ReasonCode ?? "",
                 reasonArgs = last?.ReasonInfo,
                 failedAt = last?.FailedAt ?? "",
+                // The run that did not happen, if the last thing asked of this skill was refused. The panel says it
+                // instead of showing the run before it as though it were this one.
+                refusedAt = Refused.TryGetValue(skill.Id, out var refused) ? refused.At : "",
+                refusedReason = Refused.TryGetValue(skill.Id, out var refusedWhy) ? refusedWhy.Reason : "",
                 // Which step stopped it, so the panel can mark that one and show what it was called with. Read from the
                 // record's own steps rather than a separate field, so there is one source and it cannot disagree.
                 failedStep = last?.Steps.LastOrDefault(r => !r.Ok) is { } badStep ? badStep.Index + 1 : 0,
