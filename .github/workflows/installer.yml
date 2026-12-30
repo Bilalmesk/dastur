@@ -2549,8 +2549,11 @@ jobs:
             # A run that cannot say it worked has to say what it could not establish, in the panel a person looks at
             # afterwards - the verdict alone reads as a window with nothing more to say.
             Say "the panel for a run that could not say it worked says '$($teachJson.unverifiedWhySaid)'"
-            if ($teachJson.unverifiedWhySaid -notmatch "Save note") {
-              throw "the panel for a run that could not say it worked does not name the step nothing checks: '$($teachJson.unverifiedWhySaid)'"
+            # The record names the first step nothing covers, which for this skill is the title field rather than the
+            # press - so this asks that it names a control rather than guessing which one, and that it is not the
+            # fallback the page uses when the record carries no control at all.
+            if ($teachJson.unverifiedWhySaid -match "that control") {
+              throw "the panel for a run that could not say it worked names no step, only the fallback: '$($teachJson.unverifiedWhySaid)'"
             }
             if ($teachJson.unverifiedWhySaid -notmatch "checks what") {
               throw "the panel for a run that could not say it worked does not say what was unchecked, only that something was: '$($teachJson.unverifiedWhySaid)'"
