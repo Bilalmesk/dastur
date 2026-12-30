@@ -1604,6 +1604,10 @@ public sealed class MainForm : Form
                                 // run before it and a person would see a skill that looks like it worked when the last
                                 // thing asked of it never started. Asked for the way a person asks - the page's own run
                                 // message, twice, while the first is still going.
+                                //
+                                // The capture stage is deliberately left where the finished run left it: that stage is what
+                                // a give-up report says to explain where it stopped, and a leg that has already succeeded
+                                // has no business rewriting it into the name of its own last step.
                                 var refusedId = "panel-refused";
                                 _library.Save(new Dastur.Core.Model.Skill
                                 {
@@ -1618,7 +1622,6 @@ public sealed class MainForm : Form
                                         },
                                     },
                                 });
-                                CaptureStage = "asking for a run that will be refused";
                                 Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
                                 await WaitForPage("String(document.querySelectorAll('.card').length)",
                                     v => int.TryParse(v.Trim('"'), out var n) && n >= 2, 10_000);
@@ -1647,7 +1650,6 @@ public sealed class MainForm : Form
                                 } while (refusedWaited < 15_000);
                                 PanelRefusedShown = refusedSaid.Length > 0;
                                 PanelRefusedSaid = refusedSaid;
-                                CaptureStage = "the refused run is on the panel (" + (PanelRefusedShown ? "shown" : "missing") + ")";
                                 _library.Delete(refusedId);
                             }
                         }
