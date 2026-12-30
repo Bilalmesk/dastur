@@ -1858,22 +1858,22 @@ jobs:
                 $at = $asked.IndexOf('Controls on this screen:')
                 $listText = if ($at -ge 0) { $asked.Substring($at) } else { "" }
                 # The controls this screen really has, read out of the list the app sent. A stub that named a control
-                # by a word it hoped for answered "lost" on the first run of this leg - the ask was working on the setup
-                # wizard left over from installing the app, which has no such control - and the leg proved nothing. So
-                # it takes what is there: the last two controls that are not buttons, which are certainly not the box
-                # the person's words belong in, and takes them in turn so the run uses its steps instead of looping.
-                $picked = @()
+                # by a word it hoped for answered "lost" on the first two runs of this leg, and a stub that only took
+                # non-button controls answered "lost" on the third: the ask was working on a terminal, whose list holds
+                # nothing else. So it takes the first and the last control in the list, whatever they are, and types
+                # into them in turn. Typing is what makes this safe for any control: a click on a button can commit
+                # something, and a proof is not worth pressing an unknown button for. The text is not the words the ask
+                # quoted, so the check cannot pass by accident.
+                $targets = @()
                 foreach ($mm in [regex]::Matches($listText, '(?m)^(\d+)\. (\w+) name="([^"]*)"')) {
-                  $type = $mm.Groups[2].Value
-                  if ($type -in @('Button', 'MenuItem', 'SplitButton')) { continue }
-                  $picked += [int]$mm.Groups[1].Value
+                  $targets += [int]$mm.Groups[1].Value
                 }
                 $target = -1
-                if ($picked.Count -ge 2) { $target = if (($turn % 2) -eq 0) { $picked[-1] } else { $picked[-2] } }
-                elseif ($picked.Count -eq 1) { $target = $picked[0] }
+                if ($targets.Count -ge 2) { $target = if (($turn % 2) -eq 0) { $targets[-1] } else { $targets[0] } }
+                elseif ($targets.Count -eq 1) { $target = $targets[0] }
                 $turn++
                 $answer = if ($target -ge 0) {
-                  '{"action":"click","target":' + $target + ',"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"press it"}'
+                  '{"action":"setText","target":' + $target + ',"text":"zzz","keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"type into it"}'
                 } else {
                   '{"action":"lost","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.2,"why":"the list had no control this stub could take"}'
                 }
