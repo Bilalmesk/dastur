@@ -1320,7 +1320,12 @@ function panel(skill) {
     : "";
   verdict.innerHTML = refused + `<div class="line"><span class="dot ${skill.status}"></span><span>${
     skill.status === "never" ? esc(t().notRun) : `${t().verdict(skill.status, skill.ms, skill.assertions)} · ${t().assertions(skill.assertions)}`
-  }</span></div>${skill.status === "failed" && whyOf(skill) ? `<div class="why">${whyOf(skill)}</div>` : ""}${
+  }</span></div>${(skill.status === "failed" || skill.status === "unverified") && whyOf(skill)
+    // An unverified run has a reason too, and it is the one a person can act on: which step nothing here checks. The
+    // panel used to print it only for a failure, so a run that could not say it worked showed a verdict and no account
+    // of what it could not establish - which reads as a window that has nothing more to say.
+    ? `<div class="why">${whyOf(skill)}</div>`
+    : ""}${
     // A skill that has never run has no verdict, no decisions and no reason, and three empty sections read as a run that
     // said nothing. What it does have is what it will do, which is the thing a person wants to know before pressing Run.
     skill.status === "never"

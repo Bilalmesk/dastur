@@ -5196,6 +5196,12 @@ public sealed class MainForm : Form
                     "(document.querySelector('.card.sel .pill')||{}).innerText || ''"), 80);
                 report["cardFoot"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
                     "(document.querySelector('.card.sel .foot')||{}).innerText || ''"), 80);
+                // And what the panel says a run could not establish. A run that cannot say it worked has a reason - the
+                // step nothing here checks - and the panel printed it only for a failure, so this reads the line a
+                // person would act on rather than the verdict alone.
+                report["unverifiedWhySaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                    "(() => { const w = document.querySelector('#panelVerdict .why');" +
+                    " return w ? w.innerText.replace(/\\s+/g,' ').trim() : ''; })()"), 240);
             }
 
             // The offer at the end of a recording: read off the page, answered, and then proved twice - once with the

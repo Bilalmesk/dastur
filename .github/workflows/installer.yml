@@ -2546,6 +2546,15 @@ jobs:
             if ($teachJson.cardPill -notmatch "checks? passed") {
               throw "the card for a run whose checks all passed says '$($teachJson.cardPill)', which does not say they passed: '$($teachJson.cardFoot)'"
             }
+            # A run that cannot say it worked has to say what it could not establish, in the panel a person looks at
+            # afterwards - the verdict alone reads as a window with nothing more to say.
+            Say "the panel for a run that could not say it worked says '$($teachJson.unverifiedWhySaid)'"
+            if ($teachJson.unverifiedWhySaid -notmatch "Save note") {
+              throw "the panel for a run that could not say it worked does not name the step nothing checks: '$($teachJson.unverifiedWhySaid)'"
+            }
+            if ($teachJson.unverifiedWhySaid -notmatch "checks what") {
+              throw "the panel for a run that could not say it worked does not say what was unchecked, only that something was: '$($teachJson.unverifiedWhySaid)'"
+            }
             # The offer at the end of the recording: shown, answered, and proved twice.
             Say "the offer at the end of the recording said '$($teachJson.offerSaid)'"
             if (-not $teachJson.offerShown) {
