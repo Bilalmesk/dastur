@@ -1065,7 +1065,13 @@ const q = (x) => (lang === "ar" ? `«${x}»` : `"${x}"`);
 // was attempted, no button was pressed, and "It was not kept:" in front of a question reads as a verdict on work that
 // never happened. Those start at "I"; the failures keep the prefix, because for them it is true.
 function stopLine(message) {
-  const text = t()[message.reasonCode] || message.reason || "";
+  // A code whose sentence is built from what the app saw - the check's own words, the count of characters - is a
+  // function in the table, and calling it with nothing to put in is how a sentence ends up printing its own source.
+  // The arguments travel with the record, the same way the panel's reasons already do.
+  const entry = message && message.reasonCode ? t()[message.reasonCode] : "";
+  const text = typeof entry === "function"
+    ? entry(message.reasonArgs || {}, message)
+    : (entry || message.reason || "");
   const asking = message.reasonCode === "ask-unpredictedeffect" ||
                  message.reasonCode === "ask-unknowncontrol" ||
                  message.reasonCode === "ask-needsapproval";
