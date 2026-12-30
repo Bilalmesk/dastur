@@ -4963,4 +4963,37 @@ Both are proved on the page rather than in the table (`62e1087`, installer and s
 run of its own four-second skill twice in a row, waits for the line to be drawn, reads it, and then puts the panel back on
 the skill the run was about - the panel is shared state between legs, exactly like the library and the foreground window.
 
-**Next: the model-quality leg.**
+## When the model is the reason, the window says so
+
+The Ask view used to have one sentence for every way a model can fail: "a step of the run went wrong, so it stopped there".
+That sentence is about a step of a run, and in most of these cases there was no step - nothing was tried. A person reading
+it goes looking at their task; the thing to look at is the model.
+
+Now the window says which of four things happened, each with its own code and its own sentence in both languages:
+
+- **ask-model-silent** - the model did not answer at all. "the model did not answer, so nothing was tried. Check that it is
+  running, and that the address and the name in the two fields under the box are right."
+- **ask-model-nocontrol** - it answered, and named a control that is not on this screen (or none at all). "the model asked
+  for a control that is not on this screen, so nothing was done with that answer. The screen may have changed since the
+  model was asked."
+- **ask-model-ambiguous** - it named a control that more than one thing on this screen could be.
+- **ask-model-unreadable** - it answered with something that cannot be read as an action at all.
+
+Read off the page in the run that proved the second one:
+
+    It was not kept: the model asked for a control that is not on this screen, so nothing was done with that answer.
+    The screen may have changed since the model was asked.
+
+**What it does not say, and will not.** The app knows what it looked for and what it saw. It does not know why the answer
+does not match. A control that exists and is the wrong one is a failure the app cannot see - the answer was usable, the
+screen accepted it, and the work that followed was the wrong work. That case has no code here, and the window does not
+pretend to diagnose it: "the model was wrong" would be a guess wearing a diagnosis's clothes, and "the screen may have
+changed" is the truth.
+
+The failures are carried as a typed exception with its code, not classified by the words of a message: the first version
+read the exception's text and put every case in one bucket the moment the wording changed. Three tests walk the three
+codes, and two legs on the runner ask a model that does not answer and a stub that answers with a press on nothing, and read
+the window's own words.
+
+**Next: the model-quality leg's remaining half** - what a person is told when the model answers with a control that is on
+the screen and is the wrong one, which today is not distinguishable from a step that failed.
