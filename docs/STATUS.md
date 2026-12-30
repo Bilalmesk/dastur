@@ -4995,5 +4995,40 @@ read the exception's text and put every case in one bucket the moment the wordin
 codes, and two legs on the runner ask a model that does not answer and a stub that answers with a press on nothing, and read
 the window's own words.
 
+## Every step says what it used, and never says a secret
+
+Under each step of a run the panel now says the control the step actually resolved - its kind, name, automation id, the
+program and where it is on screen - and the value it used. One line per step, no score and no verdict: a person reading
+it can see that a step went to the wrong field, which is the thing a run's own verdict cannot tell them. The same line
+appears under a step of an ask.
+
+The value is the dangerous half. A step that types into a field that takes a secret says how much it typed and nothing
+else, and the value is not kept at all: the run's record holds the count and no value. The classification this needs did
+not exist, so it was built first. `SecretValues.LooksSecret` reads the control's own name and automation id for
+password, passcode, pin, token, secret, api key and the like, and a field that masks what is typed into it counts through
+the platform's own answer, which the resolver carries on the element it found. Two signals and neither is a guess: it
+deliberately does not look at the value and decide that it looks random.
+
+**The count is itself a little information, and it stays on purpose.** The length is what lets a person see "it typed 20
+characters into a field that takes 8", which is the diagnosis the line exists for. The value is the secret and the count
+is the evidence.
+
+Read off the page in the run that proved it:
+
+    1 type into "Passcode" in Dastur.TestTarget ... found "Passcode" Edit in Dastur.TestTarget 256,407 240×23
+      used "typed (hidden, 20 characters)" 83 ms
+
+The proof drives it the way a person drives it: a skill types a known value into the test app's real passcode field, and
+the check looks for that value in three places - the run's record, the page's own text, and the app's own report - and
+requires the masked line to be there, so removing the masking fails the build instead of passing quietly.
+
+**Two dead ends worth keeping.** The first version of this proof asked a model to type the secret. A model-driven answer
+only says anything about the window in front when the model answers, and that is this app's own window, not the test
+app's: the stub would have found no passcode field, the step would have been lost, and the leg would have passed by
+measuring the wrong window. The second version did not open the window at all - its wait for the report slept in a loop
+before `Application.Run`, so the message loop never started, nothing ran, nothing was written, and the job failed with
+"the app never wrote its report" and no other clue. That wait is a timer now, the check writes the stage it reached
+instead of hanging, and `check-no-blocking-wait.py` refuses that shape in `Program.cs` before the window starts.
+
 **Next: the model-quality leg's remaining half** - what a person is told when the model answers with a control that is on
 the screen and is the wrong one, which today is not distinguishable from a step that failed.
