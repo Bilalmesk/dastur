@@ -33,6 +33,10 @@ jobs:
           failed=0
           python3 scripts/check-workflows.py > out/check-workflows.txt 2>&1 || failed=1
           python3 scripts/check-strings-reachable.py > out/check-strings-reachable.txt 2>&1 || failed=1
+          # The app's own startup must not block the thread the window runs on. A wait that sleeps before the message
+          # loop starts is a window that never opens, and its only symptom is a check that wrote nothing at all - which
+          # is exactly how the passcode proof failed its first run.
+          python3 scripts/check-no-blocking-wait.py > out/check-no-blocking-wait.txt 2>&1 || failed=1
           # Who can reach the check offer, and what its prefix is tied to. Neither is a property a run can see: an
           # offer redrawn on a timer is an absence a run cannot catch, and the prefix is what makes an offer a reason.
           python3 scripts/check-offer-reach.py > out/check-offer-reach.txt 2>&1 || failed=1

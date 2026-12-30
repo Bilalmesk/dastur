@@ -2748,10 +2748,22 @@ jobs:
             $secretValue = "hunter2-do-not-print"
             $secret = Join-Path $env:RUNNER_TEMP "selftest-secret"
             Remove-Item "$secret.json" -ErrorAction SilentlyContinue
+            # Its own window: a proof that starts while the window from the leg before is still closing reads whatever
+            # that one left behind. Waiting costs nothing and turns a mystery into a message.
+            if (-not (Wait-Until { @(Get-Process Dastur -ErrorAction SilentlyContinue).Count -eq 0 } "the window an earlier leg left to close" -TimeoutMs 60000 -PollMs 500)) {
+              throw "a window from an earlier leg was still open, so this check could not start its own"
+            }
             Start-Process -FilePath $exe -ArgumentList "--selfsecret", $secret | Out-Null
             $deadline = (Get-Date).AddSeconds(170)
             while ((Get-Date) -lt $deadline -and -not (Test-Path "$secret.json")) { Start-Sleep -Seconds 2 }
-            if (-not (Test-Path "$secret.json")) { throw "the app never wrote its report for the step that typed a secret" }
+            if (-not (Test-Path "$secret.json")) {
+              # Nothing to read is not a sentence about the app: say what was running and what the app wrote about
+              # itself, so the next run of this leg starts from evidence rather than from the same guess.
+              $stillOpen = @(Get-Process Dastur -ErrorAction SilentlyContinue).Count
+              $crashLog = Join-Path $env:RUNNER_TEMP "dastur-crash.log"
+              $crashTail = if (Test-Path $crashLog) { ((Get-Content $crashLog -Tail 6) -join " / ") } else { "no crash log" }
+              throw "the app never wrote its report for the step that typed a secret: $stillOpen window(s) open, crash log: $crashTail"
+            }
             $secretSaid = Get-Content "$secret.json" -Raw
             Say "a step that typed a passcode said: $secretSaid"
             if ($secretSaid.Contains($secretValue)) {

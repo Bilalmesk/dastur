@@ -438,11 +438,18 @@ internal static class Program
 
         if (secretTo is not null)
         {
-            var secretStarted = DateTime.UtcNow;
-            while (DateTime.UtcNow - secretStarted < TimeSpan.FromSeconds(180) && !File.Exists(secretTo + ".json"))
-                Thread.Sleep(500);
-            if (!File.Exists(secretTo + ".json"))
-                File.WriteAllText(secretTo + ".json", "{\"ok\":false,\"error\":\"the secret-step check did not finish within 180 seconds\"}");
+            // A timer, not a loop that sleeps: this runs before the window's message loop starts, so a sleep here is a
+            // window that never opens. The check then wrote nothing at all and the leg failed with no report to read,
+            // which is what happened the first time this was written.
+            var secretTimeout = new System.Windows.Forms.Timer { Interval = 150_000 };
+            secretTimeout.Tick += (_, _) =>
+            {
+                secretTimeout.Stop();
+                if (File.Exists(secretTo + ".json")) return;
+                File.WriteAllText(secretTo + ".json", "{\"ok\":false,\"error\":\"the secret-step check did not finish within 150 seconds\"}");
+                form.Quit();
+            };
+            secretTimeout.Start();
         }
         if (windowFailTo is not null)
         {
