@@ -1,1 +1,1 @@
-failed @ 6c918e9 (checks/panel-trace)
+passed @ 62e1087 (checks/panel-trace)
