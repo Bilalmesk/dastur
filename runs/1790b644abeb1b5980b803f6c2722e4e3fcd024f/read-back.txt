@@ -1,0 +1,1 @@
+passed: check-published: ci-installer-evidence holds runs/1790b644abeb1b5980b803f6c2722e4e3fcd024f/run.json for 1790b644abeb1b5980b803f6c2722e4e3fcd024f; the root says the newest run ended as 'failed @ 1790b64 (checks/ask-wrong-control)'
