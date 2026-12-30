@@ -1839,6 +1839,82 @@ jobs:
             }
             Say "an answer that names no control says so, and is not reported as a step that went wrong"
 
+            # A control that is on the screen and is the wrong one. The answer is usable, every step runs, and the check
+            # the person's own words gave does not pass - which is the case a run's own verdict cannot tell apart from a
+            # step that failed. The window has to say what it saw: every step went to a control that was really there,
+            # the check did not pass, and it cannot tell whether the answer chose wrong or the screen did something else.
+            Say "asking a model that presses controls that are on the screen and are the wrong ones"
+            $wrongPort = 18483
+            $wrongStub = Start-Job -ScriptBlock {
+              param($port)
+              $listener = New-Object System.Net.HttpListener
+              $listener.Prefixes.Add("http://127.0.0.1:$port/")
+              $listener.Start()
+              $turn = 0
+              while ($listener.IsListening) {
+                try { $context = $listener.GetContext() } catch { break }
+                $reader = New-Object System.IO.StreamReader($context.Request.InputStream)
+                $asked = $reader.ReadToEnd()
+                $at = $asked.IndexOf('Controls on this screen:')
+                $listText = if ($at -ge 0) { $asked.Substring($at) } else { "" }
+                # Two names, alternating: both are on the screen, both are wrong, and taking them in turn is what a
+                # model does when it is guessing. One name repeated three times is a loop, which is a different ending
+                # with its own sentence, and this leg is not about that one.
+                $wanted = if (($turn % 2) -eq 0) { 'Activity' } else { 'Skills' }
+                $turn++
+                $target = -1
+                foreach ($mm in [regex]::Matches($listText, '(?m)^(\d+)\. \w+ name="([^"]*)"')) {
+                  if ($mm.Groups[2].Value -eq $wanted) { $target = [int]$mm.Groups[1].Value }
+                }
+                $answer = if ($target -ge 0) {
+                  '{"action":"click","target":' + $target + ',"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"press it"}'
+                } else {
+                  '{"action":"lost","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.2,"why":"neither control is in the list"}'
+                }
+                $json = '{"choices":[{"message":{"role":"assistant","content":' + (ConvertTo-Json $answer -Compress) + '}}]}'
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+                $context.Response.StatusCode = 200
+                $context.Response.ContentType = "application/json"
+                $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+                $context.Response.Close()
+              }
+            } -ArgumentList $wrongPort
+            Start-Sleep -Seconds 2
+            if ($wrongStub.State -ne "Running") { throw "the stub that presses the wrong controls did not start: $($wrongStub.State)" }
+            $wrong = Join-Path $env:RUNNER_TEMP "selftest-ask-wrong"
+            $wrongGoal = Join-Path $env:RUNNER_TEMP "wrong-goal.txt"
+            'Put the words "hello" into the ask box. When it has worked, the words "hello" are in the box.' | Set-Content -Path $wrongGoal -Encoding utf8
+            Remove-Item "$wrong.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $wrong, "--stub-model", "http://127.0.0.1:$wrongPort/v1", "--goal-file", $wrongGoal | Out-Null
+            $deadline = (Get-Date).AddSeconds(300)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$wrong.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$wrong.json")) { throw "the app never wrote its report for the run whose steps went to the wrong controls" }
+            $wrongSaid = Get-Content "$wrong.json" -Raw
+            Say "the window, asked with a model that presses the wrong controls, said: $wrongSaid"
+            $wrongJson = $wrongSaid | ConvertFrom-Json
+            Stop-Job $wrongStub -ErrorAction SilentlyContinue
+            Remove-Job $wrongStub -Force -ErrorAction SilentlyContinue
+            if (-not $wrongJson.ok) { throw "the check for a run whose steps went to the wrong controls failed: $($wrongJson.error)" }
+            if ($wrongJson.answerWhy -ne "ask-ran-not-met") {
+              throw "a run whose every step went to a control that was on the screen, and whose check did not pass, came back as '$($wrongJson.answerWhy)' instead of 'ask-ran-not-met': '$($wrongJson.answerSaid)'"
+            }
+            if ($wrongJson.answerSaid -notmatch "did not pass") {
+              throw "the window did not say the check the person's words gave did not pass: '$($wrongJson.answerSaid)'"
+            }
+            if ($wrongJson.answerSaid -notmatch "cannot tell") {
+              throw "the window named a cause instead of saying it cannot tell which one it was: '$($wrongJson.answerSaid)'"
+            }
+            if ($wrongJson.answerSaid -match "step of the run went wrong") {
+              throw "a run whose steps all ran was reported as a step that went wrong: '$($wrongJson.answerSaid)'"
+            }
+            # The distinction has to be a distinction. A wrong control that is on the screen and a control that is not
+            # there at all are the two cases this leg exists to keep apart, and if they come back the same the new code
+            # is decoration on top of the old one.
+            if ($wrongJson.answerWhy -eq $unusableJson.answerWhy) {
+              throw "a control that is on the screen and a control that is not there both came back as '$($wrongJson.answerWhy)', so the two cases are not told apart"
+            }
+            Say "every step went to a control that was there, the check did not pass, and the window says so without naming a cause: '$($wrongJson.answerSaid)'"
+
             Say "Test said '$($askJson.modelTestBadSaid)' with nothing there, and '$($askJson.modelTestGoodSaid)' with a model, after $($askJson.modelTestGoodWaitedMs) ms"
             # A model that is set up and answers nothing is the state a person's machine is in the first time it goes
             # wrong. The sentence has to say what to check, not name an address or a port.
