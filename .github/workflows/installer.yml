@@ -1774,14 +1774,17 @@ jobs:
             Say "the window asked a model that does not answer and said: $silentSaid"
             $silentJson = $silentSaid | ConvertFrom-Json
             if (-not $silentJson.ok) { throw "the check for a model that does not answer failed: $($silentJson.error)" }
-            if ($silentJson.answerWhy -ne "ask-model-silent") {
-              throw "a model that did not answer came back as '$($silentJson.answerWhy)' instead of 'ask-model-silent', so it is reported as something else: '$($silentJson.answerSaid)'"
+            # The ask the model was set up for, read where the proof wrote it: the report carries the answer with the
+            # model configured (askWithModel*), and the later no-model answer under answerWhy - reading the wrong pair
+            # is how this leg first failed with an empty string while the window had said exactly the right sentence.
+            if ($silentJson.askWithModelWhy -ne "ask-model-silent") {
+              throw "a model that did not answer came back as '$($silentJson.askWithModelWhy)' instead of 'ask-model-silent', so it is reported as something else: '$($silentJson.askWithModelSaid)'"
             }
-            if ($silentJson.answerSaid -match "step of the run went wrong") {
-              throw "a model that did not answer was reported as a step of the run going wrong: '$($silentJson.answerSaid)'"
+            if ($silentJson.askWithModelSaid -match "step of the run went wrong") {
+              throw "a model that did not answer was reported as a step of the run going wrong: '$($silentJson.askWithModelSaid)'"
             }
-            if ($silentJson.answerSaid -notmatch "did not answer") {
-              throw "the window did not say the model did not answer: '$($silentJson.answerSaid)'"
+            if ($silentJson.askWithModelSaid -notmatch "did not answer") {
+              throw "the window did not say the model did not answer: '$($silentJson.askWithModelSaid)'"
             }
             Say "a model that does not answer says so, and is not reported as a step that went wrong"
             Say "Test said '$($askJson.modelTestBadSaid)' with nothing there, and '$($askJson.modelTestGoodSaid)' with a model, after $($askJson.modelTestGoodWaitedMs) ms"

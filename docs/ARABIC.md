@@ -218,6 +218,7 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **"ask-gaveup"** — نفدت خطواته قبل أن يُنجز ما طلبته.  ·  the run used up its steps before it finished what you asked for.
 - **"ask-stuck"** — أعاد الشيء نفسه مراراً دون أن يتغيّر شيء، فتوقّف.  ·  the run did the same thing again and again without anything changing, so it stopped.
 - **"ask-failed"** — تعثّر في خطوة منه، فتوقّف عندها.  ·  a step of the run went wrong, so it stopped there.
+- **"ask-model-silent"** — لم يُجب النموذج، فلم يُجرَّب شيء. تأكد أنه يعمل، وأن العنوان والاسم في الحقلين تحت الصندوق صحيحان.  ·  the model did not answer, so nothing was tried. Check that it is running, and that the address and the name in the two fields under the box are right.
 - **"ask-stopped"** — أُوقف قبل أن ينتهي.  ·  the run was stopped before it finished.
 - **"ask-needsapproval"** — توقّف عند خطوة تُغيّر شيئاً، وينتظر منك الموافقة.  ·  it stopped at a step that changes something, and it is waiting for you to say yes.
 - **"ask-unknowncontrol"** — لا شيء مكتوب على هذا الزر، فلا أستطيع أن أعرف ما يفعله الضغط عليه. أضغطه؟  ·  Nothing is written on this button, so I can't tell what pressing it does. Press it?
