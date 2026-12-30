@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/798e8579d2c67872c53c3f2f8d7bf2c2b1da24d2/run.json for 798e8579d2c67872c53c3f2f8d7bf2c2b1da24d2; the root says the newest run ended as 'failed @ 798e857 (checks/model-silent)'
