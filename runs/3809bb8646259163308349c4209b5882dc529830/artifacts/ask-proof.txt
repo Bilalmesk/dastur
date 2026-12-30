@@ -1,3 +1,0 @@
-the ask took 28991 ms in total over 9 step(s); the slowest step was 103 ms (bar 1500 ms, measured 56-70 ms)
-the Ask step list the window drew: 1 click "Body" in Dastur.TestTarget 103 ms 2 click "Body" in Dastur.TestTarget 58 ms 3 click "Body" in Dastur.TestTarget 51 ms 4 click "Body" in Dastur.TestTarget 56 ms 5 click "Body" in Dastur.TestTarget 52 ms 6 click "Body" in Dastur.TestTarget 50 ms 7 click "Body" in Dastur.TestTarget 48 ms 8 click "Body" in Dastur.TestTarget 48 ms 9 click "Body" in Dastur.TestTarget 48 ms
-FAILED: the window said 'It was not kept: the run did the same thing again and again without anything changing, so it stopped.' but nothing was saved to D:\a\_temp\dastur-ask-note.txt
