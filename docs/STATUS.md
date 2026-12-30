@@ -4876,7 +4876,67 @@ then 100 ms, then 250 ms, with no event-based wait anywhere. The stub's own show
 the runner is shared, and the load of the earlier legs is not controlled. The answer is not a faster interval; it is the
 event wait, and NOTES carries its order and its cost.
 
-**Next: the offer at the end of a recording.** A taught skill replays unverified because nothing in it can tell whether the
-press did anything, and the card says so honestly - but a label nobody can resolve is wallpaper. The offer is a one-time
-sentence at the moment the skill is kept, naming the checks the compiler can actually add, with "Not now" as the other
-answer. Its shape and what it must not do are in `docs/OFFER.md`; it is not built yet.
+## The offer at the end of a recording
+
+A taught skill replays unverified because nothing in it can tell whether the press did anything, and the card says so
+honestly - but a label nobody can resolve is wallpaper. So at the moment a recording is kept, the window offers one
+check, in the person's words, with two answers.
+
+It is built and proved on the runner (`b47444a`, installer and strings both green). The sentence a person meets, read off
+the page in that run:
+
+    the text will be in Title when the run finishes      [Add the check] [Not now]
+
+And when the screen the recording left already contradicts the check, the same sentence starts with "right now that is
+not true: " - that prefix is the whole reason the offer is worth answering, and `scripts/check-offer-reach.py` fails if it
+appears anywhere but on the wouldFail side of the one sentence that has it.
+
+**What it fires on, and why it is not a patch over a weak compiler.** `SkillCompiler.DeriveAssertions` adds the window the
+run ended in, and the text of the last typed step only, while that step's control is still the one on screen. An earlier
+field may legitimately be gone by the end of a run - a dialog that closed, a panel that hid - so a check derived for it
+would fail on a later run through no fault of the skill. That is over-assertion, and it is the kind that teaches a person
+to ignore a red card. So the compiler stays conservative, and the offer asks: it fires on a recording that types into more
+than one control, or types and then works in another window, or launches a program the compiler only covers with a window.
+A single field in a single window has nothing left to offer and the app says nothing - which is the case the first proof
+was written on, and why that proof was wrong rather than the app.
+
+**A candidate is only what the run's own steps make true**: the text a step typed, and the program a launch started. A
+press suggests nothing. The first version of this offered `ElementGone` for a press, so a recording that worked was told
+"right now that is not true: Save note will be gone when the run finishes". An offer that invents a fault is worse than no
+offer, because the fault is the reason the offer is worth answering.
+
+**Three legs, all read off the page in one run:**
+
+- *Add the check.* The skill runs before the offer is answered, so its verdict stands alone: `unverified`. The check is
+  accepted, and the same skill replays `unverified` still - a check about the title field cannot cover the press it ends
+  with. Break the accepted check on disk and the same run turns `failed`. The card reads "Ran, 2 checks passed, not
+  everything checked" above "3 steps · 2 assertions": the word follows the skill, so it never says "nothing checked"
+  beside a count of checks.
+- *Not now.* Pressing it writes the decline into the skill (`declineOnFile 1`), and while the declined check still holds
+  there is nothing on offer - `offersWhileHolding 0`. Change the field that check reads and the offer comes back with
+  "would have failed" behind it. A declined check has no stored value to edit, so the break is made where the condition
+  lives, on the screen, and the screen is put back as the run left it.
+- *An answer nobody knows.* It writes no decision (`declinesAfterNonsense` equal to `declinesBeforeNonsense`), the window
+  says "I could not record that answer: unknown answer: nonsense", and the question is still on screen to answer.
+
+**Three rules came out of the three ways an answer was lost**, and each is now structural rather than remembered:
+
+1. An answer the app does not know must never become one it does. The answers are an enum, parsed at one boundary, and
+   the change itself is a switch in Core that throws for a member nobody wrote an arm for; a test walks the enum, so a
+   fourth answer without an arm fails the suite rather than becoming a silence.
+2. A state the app cannot represent is shown, not resolved into silence. Said out loud is not enough either: the request
+   stays open, so a complaint never consumes the question.
+3. The offer has one caller in the program and two named drawers on the page, and no timer reaches either. A nag is an
+   absence no run can see, so it is asserted where it lives.
+
+**What it does not do.** It does not cover the press. A taught skill that ends in a press stays unverified even after a
+check is accepted, because the check is about the field and the press is still silent. The offer narrows what the app
+cannot vouch for; it never makes the app claim more than it knows.
+
+**Two harness faults it cost, both fixed:** the delete leg now retries a momentary lock on the library (the running
+window saves the index while the CLI deletes, and the first run that reached it said "Access to the path is denied"), and
+the Arabic panel leg now waits for the WebView2 runtime to end before starting its window instead of sleeping two seconds
+and hoping - the second time that produced "pageLoaded false, stateMs 2" and was reported as a run that never finished.
+
+**Next: the panel trace for a run that was refused or could not say it worked.** `LastRunEvent` is recorded and the panel
+does not show it.
