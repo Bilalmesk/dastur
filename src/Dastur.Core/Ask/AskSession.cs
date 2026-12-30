@@ -953,6 +953,10 @@ public sealed class AskSession
     /// When the ask named nothing the app can check, there is no second fact, so the honest answer is the third code:
     /// every step ran and nothing here can say whether they were the right steps. A message that admits it does not
     /// know is worth more than one that guesses between two causes.
+    ///
+    /// A run that stopped because it repeated itself keeps its own ending and does not come through here. That sentence
+    /// is about the loop - the same step three times with nothing changing - and it is the fact a person needs most when
+    /// it happens. Replacing it with "every step went where the answer pointed" would trade the loop for the guess.
     /// </summary>
     private AskResult StopWithoutFinishing(AskStatus status, string fallback)
     {
