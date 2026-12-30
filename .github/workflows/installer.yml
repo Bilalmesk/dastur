@@ -1904,6 +1904,13 @@ jobs:
             if ($wrongJson.answerWhy -ne "ask-ran-not-met") {
               throw "a run whose every step went to a control that was on the screen, and whose check did not pass, came back as '$($wrongJson.answerWhy)' instead of 'ask-ran-not-met': '$($wrongJson.answerSaid)'"
             }
+            # The window it worked on is not the installer's own wizard. That wizard is still open on a machine where
+            # the app has just been installed, and the ask used to adopt it as "the window behind Dastur": this leg's
+            # first two runs measured a setup page instead of the person's screen.
+            if ($wrongJson.workingSeen -match "Dastur-Setup|Dastur.Setup") {
+              throw "the ask worked on the installer's own wizard instead of another window: '$($wrongJson.workingSeen)'"
+            }
+            Say "it worked on '$($wrongJson.workingSeen)' and not on the installer's wizard"
             # A leg that cannot say what the screen offered is a leg that has to guess next time. The steps the window
             # drew carry the control each one resolved, and there has to be at least one for this to be a run at all.
             if ([string]::IsNullOrWhiteSpace($wrongJson.stepsSaid)) {

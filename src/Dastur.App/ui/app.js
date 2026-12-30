@@ -228,6 +228,11 @@ const strings = {
     "ask-no-model": "No model is set up yet, so there is nothing to ask. Put an address and a name in the two fields under the box, or teach this one by hand instead.",
     // when: shown after a run lost track of the screen and stopped rather than guess
     "ask-lost": "the run no longer knew where it was on the screen, so it stopped rather than guess.",
+    // when: the person asked for something while Dastur itself was the only window in front, so there was nothing to
+    // work on and the app says which window it needs instead of picking one
+    "ask-nowindow": "There was no other window to work on: the one in front was Dastur itself. Open the window you want me to work on, then ask again.",
+    // when: the person asked for something while Dastur itself was the only window in front
+    "ask-nowindow": "لم تكن هناك نافذة أخرى لأعمل عليها: التي كانت في المقدمة هي دستور نفسه. افتح النافذة التي تريد أن أعمل عليها ثم اسألني مرة أخرى.",
     // when: the model asked for a control that is not on the screen, so nothing was done with it
     "ask-model-nocontrol": "the model asked for a control that is not on this screen, so nothing was done with that answer. The screen may have changed since the model was asked.",
     // when: the model asked for a control that could be two of them, so the app stopped rather than guess
@@ -651,6 +656,8 @@ const strings = {
     "ask-no-model": "لا يوجد نموذج بعد، فليس هناك ما يُسأل عنه. ضع عنواناً واسماً في الحقلين تحت الصندوق، أو علّم هذه المهارة بيدك.",
     "ask-lost": "لم يعد يعرف موضعه على الشاشة، فتوقّف بدل أن يخمّن.",
     // when: the model asked for a control that is not on the screen, so nothing was done with it
+    // when: the person asked for something while Dastur itself was the only window in front
+    "ask-nowindow": "لم تكن هناك نافذة أخرى لأعمل عليها: التي كانت في المقدمة هي دستور نفسه. افتح النافذة التي تريد أن أعمل عليها ثم اسألني مرة أخرى.",
     "ask-model-nocontrol": "طلب النموذج عنصراً ليس على هذه الشاشة، فلم يُعمل شيء بذلك الجواب. ربما تغيّرت الشاشة بعد أن سُئل النموذج.",
     // when: the model asked for a control that could be two of them, so the app stopped rather than guess
     "ask-model-ambiguous": "طلب النموذج عنصراً يمكن أن يكون أكثر من شيء على هذه الشاشة، فلم يُعمل شيء بذلك الجواب بدل أن يخمّن أيّها.",

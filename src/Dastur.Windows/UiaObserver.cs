@@ -57,11 +57,25 @@ public sealed class UiaObserver : IDisposable
         {
             if (string.IsNullOrWhiteSpace(window.Title)) continue;
             var owner = Uia.Safe(() => System.Diagnostics.Process.GetProcessById(window.Pid).ProcessName) ?? "";
-            if (string.Equals(owner, mine, StringComparison.OrdinalIgnoreCase)) continue;
+            if (OwnProduct(owner, mine)) continue;
             return new WindowInfo { Process = owner, Title = window.Title };
         }
         return null;
     }
+
+    /// <summary>
+    /// Whether a window belongs to this program or to the thing that installed it.
+    ///
+    /// The ask works on the window the person was looking at before they opened Dastur. When Dastur is in front, that
+    /// window is the one behind it - and on a machine where the app has just been installed, the window behind it is the
+    /// installer's own wizard, still open, titled in the language it was installed in. The ask then worked on the
+    /// installer instead of on the person's program: it asked a model about a setup page, and a proof that a model types
+    /// into a control on the screen found no such control, twice, in one evening. A program cannot work on itself, and
+    /// its installer is itself one step removed - neither is the window the person meant.
+    /// </summary>
+    private static bool OwnProduct(string owner, string mine) =>
+        string.Equals(owner, mine, StringComparison.OrdinalIgnoreCase) ||
+        owner.StartsWith("Dastur", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The controls in the window in front, as a list a model can choose from by number. Only things a person

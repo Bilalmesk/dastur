@@ -2350,6 +2350,18 @@ public sealed class MainForm : Form
         }
         catch { }
         _askWorkingSeen = (working?.Title ?? "") + " / " + (working?.Process ?? "");
+        if (working is null)
+        {
+            // Nothing to work on that is not this program or its installer. Guessing here is what put a model in front
+            // of the setup wizard, so the ask stops and says which window it needs rather than picking one.
+            Post(new
+            {
+                type = "asked", kept = false, reasonCode = "ask-nowindow", reasonName = "",
+                reason = "the window in front was Dastur, and there was nothing behind it to work on",
+                steps = Array.Empty<object>(), evidence = "",
+            });
+            return;
+        }
         WindowState = FormWindowState.Minimized;
 
         _ = Task.Run(() =>
