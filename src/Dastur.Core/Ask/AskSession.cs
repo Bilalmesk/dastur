@@ -280,7 +280,15 @@ public sealed class AskSession
             {
                 Index = _steps.Count, Action = action, Executed = ok, Detail = detail,
                 Ms = (int)stepClock.ElapsedMilliseconds,
+                // What it actually resolved, and whether what it typed was a secret. Read from the session's own record
+                // of the last attempt rather than worked out again here: a second resolution could answer differently.
+                Found = _lastResolved,
+                UsedSecret = _lastUsedSecret,
+                UsedChars = _lastUsedChars,
             };
+            _lastResolved = null;
+            _lastUsedSecret = false;
+            _lastUsedChars = 0;
             _steps.Add(step);
             _eventsOfStep[step] = _recording.Events.Skip(eventsBefore).ToList();
             if (!ok)
@@ -837,6 +845,11 @@ public sealed class AskSession
                 }
 
                 var element = match.Element;
+                _lastResolved = element.Target;
+                // A field that takes a secret is a field whose value must never reach the window, and the platform's own
+                // answer about a masking field is the signal that knows a password box called "field2" is one.
+                _lastUsedSecret = SecretValues.LooksSecret(element.Target) || element.IsPassword;
+                _lastUsedChars = action.Text?.Length ?? 0;
                 bool ok;
                 string detail;
                 switch (action.Kind)
@@ -915,6 +928,11 @@ public sealed class AskSession
 
     /// <summary>The step in the words a person reads. The raw description is for the record, never for the window.</summary>
     private static string Describe(AskAction action) => AskText.Plainly(action);
+
+    /// <summary>What the last Execute resolved and used, read onto the step it belongs to.</summary>
+    private ElementTarget? _lastResolved;
+    private bool _lastUsedSecret;
+    private int _lastUsedChars;
 
     private AskResult Finish(AskStatus status, string? message, bool recording = false, string? detail = null,
         string? code = null)

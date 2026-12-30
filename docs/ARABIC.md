@@ -32,6 +32,9 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **modelTestOk** — (name, ms) => `${theirs(name)} أجاب في ${num(ms)} مللي ثانية، فالعنوان يعمل.`  ·  (name, ms) => `${theirs(name)} answered in ${ms} ms, so this address works.`
 - **modelHttp** — (status) => `أجاب العنوان برمز ${num(status)}، فهو موجود لكنه لا يجيب كما يجيب النموذج.`  ·  (status) => `The address answered ${status}, so it is there but it would not answer as a model.`
 - **modelSet** — (name) => `سيستخدم ${theirs(name)}`  ·  (name) => `Ask will use ${name}`
+- **stepWentTo** — (control, kind, program) => `ذهب إلى ${theirs(control)}${kind ? " (" + theirs(kind) + ")" : ""}${program ? " في " + theirs(program) : ""}`  ·  (control, kind, program) => `went to ${control}${kind ? " (" + kind + ")" : ""}${program ? " in " + program : ""}`
+- **stepUsed** — (said) => `استعمل ${theirs(said)}`  ·  (said) => `used ${said}`
+- **usedHidden** — (n) => (n === 1 ? "كُتب (مخفي، حرف واحد)" : `كُتب (مخفي، ${num(n)} حرفاً)`)  ·  (n) => (n === 1 ? "typed (hidden, 1 character)" : `typed (hidden, ${n} characters)`)
 - **askUnpredictedeffectNamed** — (name) => `لا أستطيع أن أعرف ما سيفعله الضغط على ${q(theirs(name))}. أضغطه؟`  ·  (name) => `I can't tell what pressing ${q(theirs(name))} will do. Press it?`
 - **askNeedsapprovalNamed** — (name) => `الضغط على ${q(theirs(name))} يغيّر شيئًا. أفعله؟`  ·  (name) => `Pressing ${q(theirs(name))} changes something. Do it?`
 - **keptAs** — (name) => `حُفظت باسم ${q(theirs(name))}`  ·  (name) => `Kept as ${q(theirs(name))}`

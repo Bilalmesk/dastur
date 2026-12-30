@@ -180,6 +180,10 @@ html[dir="rtl"] .assert .t{letter-spacing:0;text-transform:none}
 .live .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .live .ms{margin-inline-start:auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
 /* A step the app refused: it happened, and it is not one of the steps that were kept. Dimmed, not hidden. */
+/* What a step resolved and used, under it: the step's own words say what was asked for, this says what answered. */
+.live li{flex-wrap:wrap}
+.live small.found,.live small.used{flex:1 1 100%;margin-inline-start:26px;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live small.used.hidden{font-style:italic}
 .live li.refused{opacity:.45}
 .live li.refused .t{text-decoration:line-through}
 

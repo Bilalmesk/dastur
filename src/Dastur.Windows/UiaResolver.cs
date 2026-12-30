@@ -28,11 +28,21 @@ public sealed class UiaResolver : IElementResolver, IDisposable
             {
                 if (count++ > Uia.MaxNodes) break;
                 if (Uia.Safe(() => el.Properties.IsOffscreen.ValueOrDefault)) continue;
-                results.Add(new FoundElement(Uia.ToTarget(el), el));
+                results.Add(new FoundElement(Uia.ToTarget(el), el) { IsPassword = IsPasswordField(el) });
             }
             if (results.Count > 0) break;
         }
         return results;
+    }
+
+    /// <summary>
+    /// Whether this field masks what is typed into it, from the platform rather than from its name. A password box called
+    /// "field2" is still a password box, and this is the only signal that knows it.
+    /// </summary>
+    private static bool IsPasswordField(AutomationElement el)
+    {
+        try { return Uia.Safe(() => el.Properties.IsPassword.ValueOrDefault); }
+        catch { return false; }
     }
 
     /// <summary>

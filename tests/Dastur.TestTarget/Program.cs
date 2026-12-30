@@ -63,9 +63,22 @@ internal static class Program
             AccessibleName = arabic ? "حفظ" : "Save note",
             Text = arabic ? "حفظ" : "Save note",
             Left = 16,
-            Top = 180,
+            Top = 212,
             Width = 140,
             Height = 32,
+        };
+
+        // A field that takes a secret, so the window's step list can be proved to mask one. The platform's own answer
+        // (UseSystemPasswordChar makes it a password field to UI Automation) is the signal, not its name alone.
+        var secret = new TextBox
+        {
+            Name = "passcode",
+            AccessibleName = "Passcode",
+            UseSystemPasswordChar = true,
+            Left = 16,
+            Top = 176,
+            Width = 240,
+            Height = 28,
         };
 
         var status = new Label
@@ -75,7 +88,7 @@ internal static class Program
             // thing watching the screen too, or a model can never tell that what it did worked.
             Text = "Ready",
             Left = 176,
-            Top = 188,
+            Top = 220,
             AutoSize = true,
         };
 
@@ -87,6 +100,7 @@ internal static class Program
 
         form.Controls.Add(title);
         form.Controls.Add(body);
+        form.Controls.Add(secret);
         form.Controls.Add(save);
         form.Controls.Add(status);
         Application.Run(form);

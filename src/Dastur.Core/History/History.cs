@@ -22,6 +22,13 @@ public sealed class StepRecord
     /// to compare against the step's own description before deciding it went to the wrong place.</summary>
     public ElementTarget? Found { get; set; }
     public string? Used { get; set; }
+
+    /// <summary>
+    /// Whether what this step typed was a secret, and so was never written down. The count is kept: "typed nothing" and
+    /// "typed nine characters" are different diagnoses of the same wrong field.
+    /// </summary>
+    public bool UsedSecret { get; set; }
+    public int UsedChars { get; set; }
     public string Resolution { get; set; } = "not-a-control-step";
 }
 
@@ -155,6 +162,8 @@ public sealed class SkillHistory
                 Evidence = evidence is not null && evidence.TryGetValue(s.Index, out var path) ? path : null,
                 Found = s.Found,
                 Used = s.Used,
+                UsedSecret = s.UsedSecret,
+                UsedChars = s.UsedChars,
                 Resolution = s.Resolution,
             }).ToList(),
             Assertions = result.Assertions,

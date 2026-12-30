@@ -86,10 +86,14 @@ public sealed class ReplayEngine
                 Detail = detail,
                 Found = ctx.LastFound,
                 Used = ctx.LastUsed,
+                UsedSecret = ctx.LastUsedSecret,
+                UsedChars = ctx.LastUsedChars,
                 Resolution = ctx.LastResolution,
             };
             ctx.LastFound = null;
             ctx.LastUsed = null;
+            ctx.LastUsedSecret = false;
+            ctx.LastUsedChars = 0;
             ctx.LastResolution = "not-a-control-step";
             outcomes.Add(outcome);
 
@@ -346,7 +350,14 @@ public sealed class ReplayEngine
                 if (step.Target is null) return (StepStatus.Failed, "type step has no target");
                 var (found, detail, status) = Resolve(skill, step, timeout, options, ctx);
                 ctx.LastFound = found?.Target;
-                ctx.LastUsed = text;
+                // A value typed into a field that takes a secret never reaches the record: the window shows the run's
+                // steps so a person can see a wrong control, and that is worth nothing next to writing a password into a
+                // file. What is kept is that something was typed and how much of it.
+                var secret = found is not null &&
+                             (found.IsPassword || SecretValues.LooksSecret(found.Target));
+                ctx.LastUsed = secret ? null : text;
+                ctx.LastUsedSecret = secret;
+                ctx.LastUsedChars = secret ? (text ?? "").Length : 0;
                 ctx.LastResolution = found is null ? "no-control-matched" : "resolved";
                 if (found is null) return (status, detail);
                 if (_resolver.SetValue(found, text!, out var why)) return (StepStatus.Ok, $"typed {text!.Length} chars");
@@ -835,6 +846,12 @@ public sealed class ReplayEngine
         /// </summary>
         public ElementTarget? LastFound { get; set; }
         public string? LastUsed { get; set; }
+
+        /// <summary>Whether the value was typed into a field that takes a secret, and so was never kept.</summary>
+        public bool LastUsedSecret { get; set; }
+
+        /// <summary>How many characters were typed when they were a secret: the count is what tells "nothing" from "nine".</summary>
+        public int LastUsedChars { get; set; }
 
         /// <summary>The failure, as data, set at the place that knows which kind it was.</summary>
         public FailureReason? Failure { get; set; }

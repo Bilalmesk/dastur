@@ -4,7 +4,14 @@ namespace Dastur.Core.Targeting;
 
 public enum MatchStatus { Unique, None, Ambiguous }
 
-public sealed record FoundElement(ElementTarget Target, object? Handle = null);
+public sealed record FoundElement(ElementTarget Target, object? Handle = null)
+{
+    /// <summary>
+    /// Whether the platform says this field masks what is typed into it. Read from UI Automation by the Windows resolver,
+    /// carried here so the engine and the run record can treat the value as a secret without knowing what UI Automation is.
+    /// </summary>
+    public bool IsPassword { get; init; }
+}
 
 public sealed record Candidate(FoundElement Element, double Score, string Reason);
 

@@ -245,7 +245,9 @@ public sealed class MainForm : Form
     private bool _notifyDone;
     private readonly string? _notifyTo;
     private bool _windowFailDone;
+    private bool _secretDone;
     private readonly string? _windowFailTo;
+    private readonly string? _secretTo;
     private bool _assertDone;
     private readonly string? _assertTo;
     private bool _presentDone;
@@ -306,7 +308,7 @@ public sealed class MainForm : Form
         string? updateUrl = null, string? updateTo = null, bool crashOnPurpose = false, Size? forcedSize = null,
         bool ignoreMinimum = false, string? missingRoot = null, bool panelAfterRun = false, string? positionTo = null,
         string? refuseTo = null, string? ceilingTo = null, string? saveTo = null, string? notifyTo = null,
-        string? windowFailTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
+        string? windowFailTo = null, string? secretTo = null, string? assertTo = null, string? presentTo = null, string? textTo = null,
         string? windowAssertTo = null, string? processTo = null, string? fileTo = null, string? nearTo = null,
         string? whereTo = null, bool selfTest = false, string? byIdTo = null, string? byNameTo = null,
         string? movedTo = null, string? windowMovedTo = null, string? windowRightTo = null, string? learnedTo = null,
@@ -337,6 +339,7 @@ public sealed class MainForm : Form
         _saveTo = saveTo;
         _notifyTo = notifyTo;
         _windowFailTo = windowFailTo;
+        _secretTo = secretTo;
         _assertTo = assertTo;
         _presentTo = presentTo;
         _textTo = textTo;
@@ -1268,6 +1271,18 @@ public sealed class MainForm : Form
                     assertTimer.Start();
                 }
 
+                if (_secretTo is not null && !_secretDone)
+                {
+                    _secretDone = true;
+                    var secretTimer = new System.Windows.Forms.Timer { Interval = 900 };
+                    secretTimer.Tick += async (_, _) =>
+                    {
+                        secretTimer.Stop();
+                        secretTimer.Dispose();
+                        await ProveSecretAsync(_secretTo);
+                    };
+                    secretTimer.Start();
+                }
                 if (_windowFailTo is not null && !_windowFailDone)
                 {
                     _windowFailDone = true;
@@ -2398,6 +2413,14 @@ public sealed class MainForm : Form
                                (said.Action.Target?.Describe() ?? said.Action.Text ?? ""),
                         ok = said.Executed,
                         ms = said.Ms,
+                        // What the step actually resolved and used, so a person can see for themselves that the answer
+                        // went to the wrong control. A value typed into a field that takes a secret is never sent: the
+                        // count is, because "typed nothing" and "typed nine characters" are different diagnoses.
+                        found = said.Found is null ? "" : (said.Found.Name ?? said.Found.AutomationId ?? said.Found.ControlType ?? ""),
+                        foundKind = said.Found?.ControlType ?? "",
+                        foundWindow = said.Found?.Process ?? "",
+                        used = said.UsedSecret ? Dastur.Core.Model.SecretValues.Said(said.UsedChars) : (said.Action.Text ?? ""),
+                        usedSecret = said.UsedSecret,
                     })));
                 }
 
@@ -4380,6 +4403,97 @@ public sealed class MainForm : Form
     /// itself does not show - the window of this app in an Arabic window is titled in Arabic - is run the way the window
     /// runs it, and the line under the red verdict is read the same way the first kind's is.
     /// </summary>
+    /// <summary>
+    /// A step that types into a field which takes a secret. The window shows, under every step, the control it resolved
+    /// and the value it used, so a person can see a wrong control for themselves - and that must never print a password.
+    /// This runs such a step against the test app's passcode field and looks for the value in three places: the run's
+    /// record, the window, and this report. Any of the three holding it is the failure.
+    /// </summary>
+    private async Task ProveSecretAsync(string path)
+    {
+        const string secretValue = "hunter2-do-not-print";
+        var report = new Dictionary<string, object?>();
+        try
+        {
+            var id = "secret-step-check";
+            var skill = new Dastur.Core.Model.Skill { Id = id, Name = "type a passcode" };
+            skill.Steps.Add(new Dastur.Core.Model.Step
+            {
+                Index = 0, Kind = Dastur.Core.Model.StepKind.SetText, Text = secretValue, TimeoutMs = 5000,
+                Target = new ElementTarget
+                {
+                    Process = "Dastur.TestTarget", ControlType = "Edit", AutomationId = "passcode", Name = "Passcode",
+                },
+            });
+            skill.Assertions.Add(new Dastur.Core.Model.Assertion
+            {
+                Kind = Dastur.Core.Model.AssertionKind.WindowPresent, Value = "Dastur Target",
+            });
+            _library.Save(skill);
+            Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+            await WaitForPage("String(document.querySelectorAll('.card').length)", v => v.Trim('"') is not ("0" or "-1"), 10_000);
+
+            var name = JsonSerializer.Serialize(skill.Name);
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                " const c = cards.find((x) => (x.innerText || '').includes(" + name + "));" +
+                " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+
+            var history = new Dastur.Core.History.SkillHistory(Path.Combine(_library.Root, "history"));
+            var idJson = JsonSerializer.Serialize(id);
+            await _web.CoreWebView2.ExecuteScriptAsync(
+                "window.chrome.webview.postMessage({type:'run',id:" + idJson + "})");
+            var waited = 0;
+            while (waited < 60_000 && !history.Read(id).Any())
+            {
+                await Task.Delay(500);
+                waited += 500;
+            }
+            var run = history.Read(id).LastOrDefault();
+            var step = run?.Steps.FirstOrDefault();
+            report["runStatus"] = run?.Status ?? "no run recorded";
+            report["recordUsed"] = step?.Used ?? "";
+            report["recordSecret"] = step?.UsedSecret ?? false;
+            report["recordChars"] = step?.UsedChars ?? 0;
+            report["recordHoldsTheValue"] = (step?.Used ?? "").Contains(secretValue, StringComparison.Ordinal);
+
+            // The panel is where a person reads the step, so the value has to be absent from what the page draws as well
+            // as from what the record holds.
+            await WaitForPage("String(document.querySelectorAll('.step').length)", v => v.Trim('"') != "0", 15_000);
+            report["panelSteps"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "String(document.querySelectorAll('.step').length)"), 10);
+            report["panelStepSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const s = document.querySelector('.step');" +
+                " return s ? s.innerText.replace(/\\s+/g,' ').trim() : ''; })()"), 300);
+            // The masked line is the one the page draws under a step whose value was a secret: it says how much was
+            // typed and nothing else. Looking for the word "hidden" alone would pass on any sentence containing it,
+            // so the element itself has to be the masked one.
+            report["panelShowsHidden"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "document.querySelector('.step small.hidden') ? 'yes' : 'no'"), 5) == "yes";
+            report["panelHiddenSaid"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(() => { const s = document.querySelector('.step small.hidden');" +
+                " return s ? s.innerText.trim() : ''; })()"), 200);
+            report["pageHoldsTheValue"] = Trim(await _web.CoreWebView2.ExecuteScriptAsync(
+                "(document.body.innerText || '').includes(" + JsonSerializer.Serialize(secretValue) + ") ? 'yes' : 'no'"), 5) == "yes";
+
+            report["ok"] = true;
+        }
+        catch (Exception ex)
+        {
+            report["ok"] = false;
+            report["error"] = ex.Message;
+        }
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path + ".json", JsonSerializer.Serialize(report));
+        }
+        catch { }
+        try { _library.Delete("secret-step-check"); } catch { }
+        Quit();
+    }
+
     private async Task ProveWindowFailAsync(string path)
     {
         var report = new Dictionary<string, object?>();

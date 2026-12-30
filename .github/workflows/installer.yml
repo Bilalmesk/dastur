@@ -1838,6 +1838,7 @@ jobs:
               throw "an answer that named no control was reported as a step of the run going wrong: '$($unusableJson.answerSaid)'"
             }
             Say "an answer that names no control says so, and is not reported as a step that went wrong"
+
             Say "Test said '$($askJson.modelTestBadSaid)' with nothing there, and '$($askJson.modelTestGoodSaid)' with a model, after $($askJson.modelTestGoodWaitedMs) ms"
             # A model that is set up and answers nothing is the state a person's machine is in the first time it goes
             # wrong. The sentence has to say what to check, not name an address or a port.
@@ -2729,6 +2730,44 @@ jobs:
             }
             if ($teachJson.selectedCard -ne "Save a note from a taught hand") { throw "the window is not showing the skill it just taught: $($teachJson.selectedCard)" }
             Say "taught '$($teachJson.taughtId)' with $($teachJson.taughtSteps) steps in $($teachJson.teachMs) ms; replaying it verified in $($teachJson.replayMs) ms, and the window is showing it"
+            # A step that types into a field that takes a secret. The window now shows, under every step, the control
+            # it resolved and the value it used, so a person can see a wrong control for themselves - and that must
+            # never print a password. This runs such a step against the test app's passcode field and looks for the
+            # value in three places: the run's record, the page, and the app's own report. Any of the three holding it
+            # is the failure, and the masked line has to be there as well, so the masking cannot be quietly removed by
+            # someone who finds it inconvenient.
+            Say "typing a passcode, to see whether the window prints it"
+            $secretValue = "hunter2-do-not-print"
+            $secret = Join-Path $env:RUNNER_TEMP "selftest-secret"
+            Remove-Item "$secret.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfsecret", $secret | Out-Null
+            $deadline = (Get-Date).AddSeconds(170)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$secret.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$secret.json")) { throw "the app never wrote its report for the step that typed a secret" }
+            $secretSaid = Get-Content "$secret.json" -Raw
+            Say "a step that typed a passcode said: $secretSaid"
+            if ($secretSaid.Contains($secretValue)) {
+              throw "the value typed into a field that takes a secret is in the app's own report, so it was kept: look for '$secretValue'"
+            }
+            $secretJson = $secretSaid | ConvertFrom-Json
+            if (-not $secretJson.ok) { throw "the check for a step that used a secret failed: $($secretJson.error)" }
+            if ($secretJson.runStatus -eq "no run recorded") { throw "the step that types a passcode never ran, so this leg proves nothing: $secretSaid" }
+            if (-not $secretJson.recordSecret) {
+              throw "the run did not treat the passcode field as one that takes a secret, so nothing was masked: '$($secretJson.recordUsed)'"
+            }
+            if ([int]$secretJson.recordChars -ne $secretValue.Length) {
+              throw "the record says $($secretJson.recordChars) characters were typed, and the value has $($secretValue.Length): the count is what stands in for the value"
+            }
+            if ($secretJson.recordHoldsTheValue) { throw "the run's record holds the value typed into the passcode field: '$($secretJson.recordUsed)'" }
+            if (-not $secretJson.panelShowsHidden) {
+              throw "the step that typed a secret has no masked line under it, so the window says nothing about what it used: '$($secretJson.panelStepSaid)'"
+            }
+            if ($secretJson.panelHiddenSaid -notmatch "hidden") {
+              throw "the masked line under the step does not say the value was hidden: '$($secretJson.panelHiddenSaid)'"
+            }
+            if ($secretJson.pageHoldsTheValue) { throw "the value typed into the passcode field is on the page" }
+            Say "a step that typed a passcode shows '$($secretJson.panelHiddenSaid)' under it, and the value is in neither the record, the page nor the report"
+
             if (-not $targetProc.HasExited) { $targetProc.Kill() }
 
             # A lesson that records nothing has to say so in the window's own language. The sentence existed in the

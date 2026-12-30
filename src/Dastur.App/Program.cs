@@ -47,6 +47,7 @@ internal static class Program
         var saveTo = Arg(args, "--selfsave");
         var notifyTo = Arg(args, "--selfnotify");
         var windowFailTo = Arg(args, "--selfwindowfail");
+        var secretTo = Arg(args, "--selfsecret");
         var assertTo = Arg(args, "--selfassert");
         var presentTo = Arg(args, "--selfpresent");
         var textTo = Arg(args, "--selftext");
@@ -126,7 +127,7 @@ internal static class Program
             // The folder a person named that is not there, if there was one.
             missingRoot,
             panelAfterRun,
-            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, verdictTo, freshTo, narrowTo, emptyTo, noSeed, askKeptTo,
+            positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, secretTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, verdictTo, freshTo, narrowTo, emptyTo, noSeed, askKeptTo,
             readbackProcess, readbackExpect);
 
         if (editTo is not null)
@@ -435,6 +436,14 @@ internal static class Program
             assertTimeout.Start();
         }
 
+        if (secretTo is not null)
+        {
+            var secretStarted = DateTime.UtcNow;
+            while (DateTime.UtcNow - secretStarted < TimeSpan.FromSeconds(180) && !File.Exists(secretTo + ".json"))
+                Thread.Sleep(500);
+            if (!File.Exists(secretTo + ".json"))
+                File.WriteAllText(secretTo + ".json", "{\"ok\":false,\"error\":\"the secret-step check did not finish within 180 seconds\"}");
+        }
         if (windowFailTo is not null)
         {
             var windowFailTimeout = new System.Windows.Forms.Timer { Interval = 180_000 };

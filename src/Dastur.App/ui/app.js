@@ -234,6 +234,12 @@ const strings = {
     "ask-model-ambiguous": "the model asked for a control that more than one thing on this screen could be, so nothing was done with that answer rather than guessing which one.",
     // when: the model answered, and what it said could not be read as an action at all
     "ask-model-unreadable": "the model answered, but not with something I can do, so nothing was tried.",
+    // when: under a step of an ask, the control that step actually resolved on the screen
+    stepWentTo: (control, kind, program) => `went to ${control}${kind ? " (" + kind + ")" : ""}${program ? " in " + program : ""}`,
+    // when: under a step of an ask, the value that step used - already masked by the app when it was a secret
+    stepUsed: (said) => `used ${said}`,
+    // when: a value was typed into a field that takes a secret, said by how much was typed and never by what
+    usedHidden: (n) => (n === 1 ? "typed (hidden, 1 character)" : `typed (hidden, ${n} characters)`),
     // when: shown after a run used all its steps without finishing
     "ask-gaveup": "the run used up its steps before it finished what you asked for.",
     // when: shown after a run repeated itself with nothing changing
@@ -640,6 +646,12 @@ const strings = {
     "ask-model-ambiguous": "طلب النموذج عنصراً يمكن أن يكون أكثر من شيء على هذه الشاشة، فلم يُعمل شيء بذلك الجواب بدل أن يخمّن أيّها.",
     // when: the model answered, and what it said could not be read as an action at all
     "ask-model-unreadable": "أجاب النموذج، لكن بما لا أستطيع تنفيذه، فلم يُجرَّب شيء.",
+    // when: under a step of an ask, the control that step actually resolved on the screen
+    stepWentTo: (control, kind, program) => `ذهب إلى ${theirs(control)}${kind ? " (" + theirs(kind) + ")" : ""}${program ? " في " + theirs(program) : ""}`,
+    // when: under a step of an ask, the value that step used - already masked by the app when it was a secret
+    stepUsed: (said) => `استعمل ${theirs(said)}`,
+    // when: a value was typed into a field that takes a secret, said by how much was typed and never by what
+    usedHidden: (n) => (n === 1 ? "كُتب (مخفي، حرف واحد)" : `كُتب (مخفي، ${num(n)} حرفاً)`),
     "ask-gaveup": "نفدت خطواته قبل أن يُنجز ما طلبته.",
     "ask-stuck": "أعاد الشيء نفسه مراراً دون أن يتغيّر شيء، فتوقّف.",
     "ask-failed": "تعثّر في خطوة منه، فتوقّف عندها.",
@@ -1358,7 +1370,8 @@ function panel(skill) {
       <div class="what">${stepSaid(s)}<small class="ltr">${esc(s.text)}</small>${
         s.note ? `<small class="note">${esc(t()[s.note] || s.note)}</small>` : ""
       }${s.found ? `<small class="found">${t().foundIt(foundSaid(s.found))}</small>` : ""}${
-        s.used ? `<small class="found">${esc(t().usedIt(s.used))}</small>` : ""
+        s.usedSecret ? `<small class="found hidden">${esc(t().usedIt(t().usedHidden(s.usedChars)))}</small>`
+          : s.used ? `<small class="found">${esc(t().usedIt(s.used))}</small>` : ""
       }${s.picture ? `<button class="btn quiet shot" data-step="${s.index - 1}">${esc(t().stepPicture)}</button>` : ""}${
         s.ms > 0 ? `<small class="num ltr">${s.ms} ms</small>` : ""}${
         failed ? `<button class="btn quiet pick" data-step="${s.index - 1}">${esc(t().pickFor)}</button>` +
@@ -2284,10 +2297,20 @@ window.chrome?.webview?.addEventListener("message", (event) => {
     const line = document.createElement("li");
     // A step the app refused stays in the list, dimmed: it happened, and it is not one of the steps that were kept.
     if (message.refused) line.className = "refused";
+    // What the step actually resolved and used, under it in small type: the step's own words say what was asked for,
+    // and this says what answered. No mark, no score, no verdict - the person is the one who decides whether it went to
+    // the wrong place, and a window that scored it would be diagnosing what it cannot see.
+    const resolved = message.found
+      ? `<small class="found">${t().stepWentTo(lit(message.found), lit(message.foundKind || ""), lit(message.foundWindow || ""))}</small>`
+      : "";
+    const used = message.used
+      ? `<small class="used${message.usedSecret ? " hidden" : ""}">${t().stepUsed(esc(message.used))}</small>`
+      : "";
     line.innerHTML = `<span class="n ${message.ok ? "ok" : "bad"}">${message.index}</span>` +
       `<span class="t">${stepSaid({ shape: message.shape, plain: message.plain, text: message.text })}</span>` +
       // A step that was never measured shows no time: "0 ms" reads as instant, and nothing about that step was instant.
-      (message.ms > 0 ? `<span class="ms ltr">${message.ms} ms</span>` : "");
+      (message.ms > 0 ? `<span class="ms ltr">${message.ms} ms</span>` : "") +
+      resolved + used;
     list.append(line);
     list.scrollTop = list.scrollHeight;
   }

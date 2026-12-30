@@ -183,6 +183,10 @@ public sealed class UiBridge
                     // the only way a person can see that it went to the wrong place and fix that step.
                     found = FoundFields(last, s.Index),
                     used = UsedSaid(last, s.Index),
+                    // A value typed into a field that takes a secret is never written down, so the panel says how much
+                    // was typed instead. Same rule as the ask list, from the same fact on the record.
+                    usedSecret = StepRecordOf(last, s.Index)?.UsedSecret ?? false,
+                    usedChars = StepRecordOf(last, s.Index)?.UsedChars ?? 0,
                     // Whether this step kept a picture, so the panel can offer it without asking for every one of them.
                     // The file has to still be there: a history that came back out of an archive points at the pictures
                     // of the machine it was written on, and a button that opens nothing is worse than no button.

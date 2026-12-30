@@ -108,6 +108,18 @@ public sealed class AskStep
     /// </summary>
     public string? ScreenSeen { get; set; }
     public string? Detail { get; set; }
+
+    /// <summary>
+    /// The control this step actually resolved, as it was at that moment. The action above says what the model asked
+    /// for; this says what answered, which is the only way a person can see that the answer went to the wrong place.
+    /// </summary>
+    public ElementTarget? Found { get; set; }
+
+    /// <summary>
+    /// Whether what it typed was a secret, and so was never kept. The count is kept instead.
+    /// </summary>
+    public bool UsedSecret { get; set; }
+    public int UsedChars { get; set; }
     /// <summary>
     /// What the model answered when asked, after this step, whether the task was finished. Kept because a run that
     /// stops has to say whether the model thought it was done and was ignored, or said it was not done and meant it.

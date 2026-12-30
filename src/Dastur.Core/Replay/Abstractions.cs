@@ -168,6 +168,13 @@ public sealed class StepOutcome
     public string? Used { get; set; }
 
     /// <summary>
+    /// Whether what it typed was a secret, and so was never kept. The count is kept instead: "typed nothing" and "typed
+    /// nine characters" are different diagnoses of the same wrong field, and neither needs the value.
+    /// </summary>
+    public bool UsedSecret { get; set; }
+    public int UsedChars { get; set; }
+
+    /// <summary>
     /// What happened when the step looked for its control, as a fact rather than as an absence: "resolved",
     /// "no-control-matched", or "not-a-control-step" for the kinds that never look. An empty <see cref="Found"/> cannot
     /// tell "nothing matched" from "nothing was recorded", and those are different sentences to a person.
