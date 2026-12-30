@@ -240,6 +240,13 @@ const strings = {
     stepUsed: (said) => `used ${said}`,
     // when: a value was typed into a field that takes a secret, said by how much was typed and never by what
     usedHidden: (n) => (n === 1 ? "typed (hidden, 1 character)" : `typed (hidden, ${n} characters)`),
+    // when: every step of an ask ran and went to a control the answer named, and the check the person's own words gave
+    // did not pass. The steps happened and the result is not there; the app cannot see which control the answer should
+    // have chosen, so it says both facts and names no cause
+    "ask-ran-not-met": (a) => `every step ran, and every one went to a control the answer named on this screen. The check your words gave did not pass: ${theirs(a.why)}. The app cannot see which control the answer should have chosen, so it cannot tell you whether the answer picked the wrong one or the screen did something else.`,
+    // when: every step ran and the ask named nothing the app can check, so there is no second fact and the app cannot
+    // say whether the steps were the right ones
+    "ask-ran-unchecked": "every step ran, and every one went to a control the answer named on this screen. Your words did not say how to tell it worked, so there is nothing here the app can check, and it cannot tell you whether these steps did what you wanted.",
     // when: shown after a run used all its steps without finishing
     "ask-gaveup": "the run used up its steps before it finished what you asked for.",
     // when: shown after a run repeated itself with nothing changing
@@ -652,6 +659,11 @@ const strings = {
     stepUsed: (said) => `استعمل ${theirs(said)}`,
     // when: a value was typed into a field that takes a secret, said by how much was typed and never by what
     usedHidden: (n) => (n === 1 ? "كُتب (مخفي، حرف واحد)" : `كُتب (مخفي، ${num(n)} حرفاً)`),
+    // when: every step of an ask ran and went to a control the answer named, and the check the person's own words gave
+    // did not pass
+    "ask-ran-not-met": (a) => `نُفِّذت كل الخطوات، وذهب كل منها إلى عنصر سمّاه الجواب على هذه الشاشة. لكن التحقّق الذي حدّدته كلماتك لم ينجح: ${theirs(a.why)}. لا أستطيع أن أرى أيّ عنصر كان ينبغي للجواب أن يختاره، فلا أستطيع أن أقول لك أأخطأ الجواب في الاختيار أم فعلت الشاشة شيئاً آخر.`,
+    // when: every step ran and the ask named nothing the app can check
+    "ask-ran-unchecked": "نُفِّذت كل الخطوات، وذهب كل منها إلى عنصر سمّاه الجواب على هذه الشاشة. لكن كلماتك لم تقل كيف أعرف أنه نجح، فليس أمامي ما أتحقّق منه، ولا أستطيع أن أقول لك هل فعلت هذه الخطوات ما أردت.",
     "ask-gaveup": "نفدت خطواته قبل أن يُنجز ما طلبته.",
     "ask-stuck": "أعاد الشيء نفسه مراراً دون أن يتغيّر شيء، فتوقّف.",
     "ask-failed": "تعثّر في خطوة منه، فتوقّف عندها.",

@@ -330,7 +330,11 @@ public sealed class AskSession
                         },
                         Executed = true,
                         Detail = lastChance.Why,
+                        // Where it actually went: the rescue resolved a control on this screen, and a step that does
+                        // not say which one is a step a person cannot check.
+                        Found = _lastResolved,
                     };
+                    _lastResolved = null;
                     _steps.Add(typing);
                     _contentAt = i;
                     _lastActionAt = i;
@@ -385,7 +389,9 @@ public sealed class AskSession
                     },
                     Executed = true,
                     Detail = rescue.Why,
+                    Found = _lastResolved,
                 };
+                _lastResolved = null;
                 _steps.Add(typing);
                 _eventsOfStep[typing] = _recording.Events.TakeLast(1).ToList();
                 // The words arrived at this step, so a save after this one is the first save that can count.
@@ -442,7 +448,7 @@ public sealed class AskSession
             }
         }
 
-        return Finish(AskStatus.GaveUp, $"stopped after {_options.MaxSteps} steps without finishing");
+        return StopWithoutFinishing(AskStatus.GaveUp, $"stopped after {_options.MaxSteps} steps without finishing");
     }
 
     /// <summary>Takes the step that was waiting for the person, then carries on.</summary>
@@ -557,7 +563,7 @@ public sealed class AskSession
             }
         }
 
-        return Finish(AskStatus.GaveUp, $"stopped after {_options.MaxSteps} steps without finishing");
+        return StopWithoutFinishing(AskStatus.GaveUp, $"stopped after {_options.MaxSteps} steps without finishing");
     }
 
     /// <summary>The work that was actually done, ready for the compiler.</summary>
@@ -736,6 +742,7 @@ public sealed class AskSession
         });
 
         _rescued = true;
+        _lastResolved = match.Element.Target;
 
         return new Rescue(field, text,
             $"the model kept pressing the same thing and {AskText.Control(field)} was still empty, so the app typed the " +
@@ -933,6 +940,33 @@ public sealed class AskSession
     private ElementTarget? _lastResolved;
     private bool _lastUsedSecret;
     private int _lastUsedChars;
+
+    /// <summary>
+    /// A run that ends without finishing, when every step it took went to a control the answer named on the screen.
+    ///
+    /// This is the case a person most needs told apart: the answer named a control that exists and is the wrong one.
+    /// The app cannot see intent, so it does not say the answer was wrong. What it can see is two facts - every step
+    /// that had a control resolved to one that was really there, and the check the person's own words named did not
+    /// pass - and the sentence is built from those, with the cause left where it belongs: "it cannot tell whether the
+    /// answer picked the wrong one or the screen did something else."
+    ///
+    /// When the ask named nothing the app can check, there is no second fact, so the honest answer is the third code:
+    /// every step ran and nothing here can say whether they were the right steps. A message that admits it does not
+    /// know is worth more than one that guesses between two causes.
+    /// </summary>
+    private AskResult StopWithoutFinishing(AskStatus status, string fallback)
+    {
+        var withAControl = _steps.Where(s => s.Executed && s.Action.Target is not null).ToList();
+        var wentWhereTheAnswerPointed = withAControl.Count > 0 && withAControl.All(s => s.Found is not null);
+        if (!wentWhereTheAnswerPointed) return Finish(status, fallback);
+
+        var checkSaid = _steps.Select(s => s.EvidenceSaid).LastOrDefault(said => !string.IsNullOrEmpty(said)) ?? "";
+        if (_evidence is { Named: true } && checkSaid.Length > 0)
+            return Finish(status, checkSaid, code: "ask-ran-not-met");
+        if (_evidence is { Named: false })
+            return Finish(status, "", code: "ask-ran-unchecked");
+        return Finish(status, fallback);
+    }
 
     private AskResult Finish(AskStatus status, string? message, bool recording = false, string? detail = null,
         string? code = null)

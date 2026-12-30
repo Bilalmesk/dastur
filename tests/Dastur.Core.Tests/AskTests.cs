@@ -571,6 +571,58 @@ public class AskTests
     }
 
     [Fact]
+    public void A_run_whose_steps_all_went_where_the_answer_pointed_says_the_check_did_not_pass()
+    {
+        // The case the model leg exists to show: the answer named a control that is really on the screen, and it is the
+        // wrong one. The app cannot see intent, so it says the two facts it has - every step that had a control
+        // resolved to one that was there, and the check the person's own words named did not pass - and names no cause.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 2 });
+        resolver.Elements.Add(StatusLine());
+
+        var result = session.Run(
+            "Put the words \"hello\" into the body, then click Save. When it has worked, the status line says saved.",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.Equal(AskStatus.GaveUp, result.Status);
+        Assert.Equal("ask-ran-not-met", result.ReasonCode);
+        // The message is the check's own words, because that is the fact the sentence is built on.
+        Assert.Contains("not on the screen yet", result.Message);
+        Assert.DoesNotContain("without finishing", result.Message);
+        Assert.All(result.Steps.Where(st => st.Action.Target is not null), st => Assert.NotNull(st.Found));
+    }
+
+    [Fact]
+    public void A_run_with_nothing_the_app_can_check_says_it_cannot_tell_whether_the_steps_were_right()
+    {
+        // The ask named no evidence, so there is no second fact. A message that admits it does not know is worth more
+        // than one that guesses between "the answer chose wrong" and "the screen did something else".
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 2 });
+
+        var result = session.Run("tidy the note up",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = Save() });
+
+        Assert.Equal(AskStatus.GaveUp, result.Status);
+        Assert.Equal("ask-ran-unchecked", result.ReasonCode);
+        Assert.Equal("", result.Message);
+    }
+
+    [Fact]
+    public void A_step_that_never_found_its_control_is_not_called_a_wrong_control()
+    {
+        // The other half of the distinction: the answer named a control that is not there at all. That is the answer
+        // being unusable, which has its own code, and it must not be swallowed by the new one.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 2 });
+        var gone = Build.Button("Save", "save-nowhere", "notepad");
+
+        var result = session.Run("save the note. When it has worked, the status line says saved.",
+            _ => new AskAction { Kind = AskActionKind.Click, Target = gone });
+
+        Assert.Equal("ask-model-nocontrol", result.ReasonCode);
+        Assert.NotEqual("ask-ran-not-met", result.ReasonCode);
+        Assert.NotEqual("ask-ran-unchecked", result.ReasonCode);
+    }
+
+    [Fact]
     public void A_save_that_happened_before_the_words_went_in_does_not_count_as_saving_them()
     {
         // The vision model on the runner: Save on an empty field, then type, and the status line from the first save

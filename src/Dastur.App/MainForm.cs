@@ -2456,6 +2456,10 @@ public sealed class MainForm : Form
                             // The sentence, not a status word in front of it: the window already says it was not kept,
                             // and "failed: " before a sentence a person can act on only makes it look like a crash.
                             reason = result.Message ?? "it stopped",
+                            // The sentence for a code can be built from what the app saw, and the fact it is built on
+                            // is the check's own words: "the check your words gave did not pass: <this>". The window
+                            // formats it, so an Arabic window says the frame in Arabic and keeps this as it came.
+                            reasonArgs = new { why = result.Message ?? "" },
                             detail = result.Detail ?? "",
                             // What the app decided to look for, and what it saw at each step. The window does not show
                             // it; the check reads it, because a run that says "not kept" has to be diagnosable from the
