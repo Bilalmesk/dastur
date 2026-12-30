@@ -243,7 +243,10 @@ const strings = {
     // when: every step of an ask ran and went to a control the answer named, and the check the person's own words gave
     // did not pass. The steps happened and the result is not there; the app cannot see which control the answer should
     // have chosen, so it says both facts and names no cause
-    "ask-ran-not-met": (a) => `every step ran, and every one went to a control the answer named on this screen. The check your words gave did not pass: ${theirs(a.why)}. The app cannot see which control the answer should have chosen, so it cannot tell you whether the answer picked the wrong one or the screen did something else.`,
+    // The check's own words are the fact this sentence rests on, and a sentence that says "did not pass: " with nothing
+    // after the colon is worse than one that admits it has nothing to quote. The app only ends a run this way when it
+    // has the check's words; this is what a person reads if that ever stops being true.
+    "ask-ran-not-met": (a) => `every step ran, and every one went to a control the answer named on this screen. The check your words gave did not pass: ${theirs(a.why || "the app wrote no reason")}. The app cannot see which control the answer should have chosen, so it cannot tell you whether the answer picked the wrong one or the screen did something else.`,
     // when: every step ran and the ask named nothing the app can check, so there is no second fact and the app cannot
     // say whether the steps were the right ones
     "ask-ran-unchecked": "every step ran, and every one went to a control the answer named on this screen. Your words did not say how to tell it worked, so there is nothing here the app can check, and it cannot tell you whether these steps did what you wanted.",
@@ -661,7 +664,9 @@ const strings = {
     usedHidden: (n) => (n === 1 ? "كُتب (مخفي، حرف واحد)" : `كُتب (مخفي، ${num(n)} حرفاً)`),
     // when: every step of an ask ran and went to a control the answer named, and the check the person's own words gave
     // did not pass
-    "ask-ran-not-met": (a) => `نُفِّذت كل الخطوات، وذهب كل منها إلى عنصر سمّاه الجواب على هذه الشاشة. لكن التحقّق الذي حدّدته كلماتك لم ينجح: ${theirs(a.why)}. لا أستطيع أن أرى أيّ عنصر كان ينبغي للجواب أن يختاره، فلا أستطيع أن أقول لك أأخطأ الجواب في الاختيار أم فعلت الشاشة شيئاً آخر.`,
+    // The same in Arabic: the check's words or, when there are none, a sentence that says so rather than a colon with
+    // nothing after it.
+    "ask-ran-not-met": (a) => `نُفِّذت كل الخطوات، وذهب كل منها إلى عنصر سمّاه الجواب على هذه الشاشة. لكن التحقّق الذي حدّدته كلماتك لم ينجح: ${theirs(a.why || "لم يكتب التطبيق سبباً")}. لا أستطيع أن أرى أيّ عنصر كان ينبغي للجواب أن يختاره، فلا أستطيع أن أقول لك أأخطأ الجواب في الاختيار أم فعلت الشاشة شيئاً آخر.`,
     // when: every step ran and the ask named nothing the app can check
     "ask-ran-unchecked": "نُفِّذت كل الخطوات، وذهب كل منها إلى عنصر سمّاه الجواب على هذه الشاشة. لكن كلماتك لم تقل كيف أعرف أنه نجح، فليس أمامي ما أتحقّق منه، ولا أستطيع أن أقول لك هل فعلت هذه الخطوات ما أردت.",
     "ask-gaveup": "نفدت خطواته قبل أن يُنجز ما طلبته.",

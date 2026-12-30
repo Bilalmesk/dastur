@@ -1901,6 +1901,14 @@ jobs:
             if ($wrongJson.answerSaid -notmatch "did not pass") {
               throw "the window did not say the check the person's words gave did not pass: '$($wrongJson.answerSaid)'"
             }
+            # The clause is only there when the check has words to quote, so the sentence can never read "did not pass:"
+            # with nothing after it. A colon with nothing behind it is the same fault as a missing key arriving as an
+            # empty value, and this is the assertion that keeps it from coming back.
+            # And the words it quotes are the check's own, not the sentence the window falls back to when it has none:
+            # a fallback arriving in place of the fact is the same fault as a missing key reading as a value.
+            if ($wrongJson.answerSaid -match "wrote no reason") {
+              throw "the window quoted nothing for the check it said did not pass: '$($wrongJson.answerSaid)'"
+            }
             if ($wrongJson.answerSaid -notmatch "cannot tell") {
               throw "the window named a cause instead of saying it cannot tell which one it was: '$($wrongJson.answerSaid)'"
             }
