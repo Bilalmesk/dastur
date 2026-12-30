@@ -1,4 +1,4 @@
-2026-12-30 00:38:33  the window's own thread
+2026-12-30 03:51:47  the window's own thread
   InvalidOperationException: this fault was thrown on purpose, to prove it is written down
     at Dastur.App.MainForm.<>c__DisplayClass184_30.<OnMessage>b__30(Object _, EventArgs _) in D:\a\dastur\dastur\src\Dastur.App\MainForm.cs:line 1359
     at System.Windows.Forms.NativeWindow.Callback(HWND hWnd, MessageId msg, WPARAM wparam, LPARAM lparam)

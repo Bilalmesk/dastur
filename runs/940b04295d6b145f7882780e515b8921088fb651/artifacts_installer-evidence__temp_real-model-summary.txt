@@ -1,0 +1,2 @@
+real-model v1 | task=hello-note | model=qwen2.5-1.5b-instruct-q4_k_m | answer=kept | steps=1 | checks=2 | noted=yes | waitedMs=11000 | reason=ok | saw=Untitled_-_Notepad_/_notepad | chose=1_type_hello_into_Text_Editor_in_notepad_144_ms | said=Kept_as_Put_your_text_into_the_note_·_1_step
+real-model v1 | task=hello-note | model=qwen2.5-3b-instruct-q4_k_m | answer=kept | steps=1 | checks=2 | noted=yes | waitedMs=20500 | reason=ok | saw=Untitled_-_Notepad_/_notepad | chose=1_type_hello_into_Text_Editor_in_notepad_149_ms | said=Kept_as_Put_your_text_into_the_note_·_1_step
