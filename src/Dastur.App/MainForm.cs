@@ -1650,7 +1650,21 @@ public sealed class MainForm : Form
                                 } while (refusedWaited < 15_000);
                                 PanelRefusedShown = refusedSaid.Length > 0;
                                 PanelRefusedSaid = refusedSaid;
+
+                                // And back to the skill the run was about. The panel is a view of one skill, and the rest of
+                                // this check reads that skill's decisions: leaving the refused one chosen took the decision
+                                // line off the screen and the next assertion failed on an empty string.
                                 _library.Delete(refusedId);
+                                Post(new { type = "state", state = JsonDocument.Parse(_bridge.State()).RootElement });
+                                await WaitForPage("String(document.querySelectorAll('.card').length)",
+                                    v => int.TryParse(v.Trim('"'), out var left) && left >= 1, 10_000);
+                                await _web.CoreWebView2.ExecuteScriptAsync(
+                                    "(() => { const cards = [...document.querySelectorAll('.card')];" +
+                                    " const c = cards.find((x) => (x.innerText || '').includes(" + freshNameJson + "));" +
+                                    " if (c) c.click(); return c ? 'clicked' : 'no card'; })()");
+                                await WaitForPage(
+                                    "String(document.querySelectorAll('.panel .decision .says').length)",
+                                    v => v.Trim('"') != "0", 15_000);
                             }
                         }
 
