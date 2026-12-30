@@ -1,0 +1,1 @@
+passed: check-published: ci-installer-evidence holds runs/974033066fad351059aac4e62ad5c1ecd631dfc4/run.json for 974033066fad351059aac4e62ad5c1ecd631dfc4; the root says the newest run ended as 'failed @ 9740330 (checks/panel-trace)'
