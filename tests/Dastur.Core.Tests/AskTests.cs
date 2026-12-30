@@ -961,3 +961,44 @@ public sealed class AskModelAnswerTests
         Assert.Equal("ask-model-nocontrol", result.ReasonCode);
     }
 }
+
+/// <summary>
+/// The three ways a model's answer can fail to be usable, told apart from the model not answering at all. A model that
+/// names a control the list it was given does not hold has answered; a model that could not be reached has not. Saying
+/// the first is the second sends a person to check whether their model is running when it is.
+/// </summary>
+public sealed class AskModelAnswerCodesTests
+{
+    private static AskSession Session()
+    {
+        var resolver = new FakeResolver { Windows = { "Untitled - Notepad" } };
+        resolver.Elements.Add(new ElementTarget { Process = "notepad", ControlType = "Edit", AutomationId = "body", Name = "Body" });
+        return new AskSession(resolver, new FakeDesktop(), null,
+            () => new WindowInfo { Title = "Untitled - Notepad", Process = "notepad" });
+    }
+
+    [Fact]
+    public void A_control_the_model_was_not_offered_is_the_answer_being_unusable_not_the_model_being_absent()
+    {
+        var result = Session().Run("save a note", _ =>
+            throw new InvalidOperationException("the model chose control 9999, which was not on the list it was given"));
+
+        Assert.Equal("ask-model-nocontrol", result.ReasonCode);
+    }
+
+    [Fact]
+    public void A_reply_that_cannot_be_read_as_an_action_is_its_own_answer()
+    {
+        var result = Session().Run("save a note", _ => throw new InvalidOperationException("the answer had no action in it"));
+
+        Assert.Equal("ask-model-unreadable", result.ReasonCode);
+    }
+
+    [Fact]
+    public void A_model_that_cannot_be_reached_is_the_model_being_absent()
+    {
+        var result = Session().Run("save a note", _ => throw new HttpRequestException("connection refused"));
+
+        Assert.Equal("ask-model-silent", result.ReasonCode);
+    }
+}

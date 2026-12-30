@@ -218,8 +218,20 @@ public sealed class AskSession
                 // Its own code, because this is not a step of the run going wrong: nothing was tried at all, and the
                 // window used to say "a step of the run went wrong" about a run that never had a step. A person reading
                 // that goes looking at their task; the thing to look at is the model.
+                //
+                // And which way it failed matters: a model that named a control that is not on the list it was given, or
+                // named none, DID answer - that is the answer being unusable, not the model being absent. The transport
+                // failing is the model being absent. Everything else is an answer that could not be read as an action.
+                var said = ex.Message ?? "";
+                var code = said.Contains("was not on the list", StringComparison.OrdinalIgnoreCase)
+                           || said.Contains("without naming a control", StringComparison.OrdinalIgnoreCase)
+                    ? "ask-model-nocontrol"
+                    : ex is System.Net.Http.HttpRequestException or TaskCanceledException or OperationCanceledException
+                        or System.Text.Json.JsonException
+                        ? "ask-model-silent"
+                        : "ask-model-unreadable";
                 return Finish(AskStatus.Failed, "the model could not be asked: " + AskTrouble.Explain(ex),
-                    detail: ex.ToString(), code: "ask-model-silent");
+                    detail: ex.ToString(), code: code);
             }
 
             if (action.Kind == AskActionKind.Done)

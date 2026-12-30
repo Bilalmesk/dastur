@@ -1800,7 +1800,7 @@ jobs:
               $listener.Start()
               while ($listener.IsListening) {
                 try { $context = $listener.GetContext() } catch { break }
-                $answer = '{"action":"click","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"press it"}'
+                $answer = '{"action":"click","target":9999,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"press it"}'
                 $json = '{"choices":[{"message":{"role":"assistant","content":' + (ConvertTo-Json $answer -Compress) + '}}]}'
                 $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
                 $context.Response.StatusCode = 200
