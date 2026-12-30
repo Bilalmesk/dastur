@@ -1787,6 +1787,52 @@ jobs:
               throw "the window did not say the model did not answer: '$($silentJson.askWithModelSaid)'"
             }
             Say "a model that does not answer says so, and is not reported as a step that went wrong"
+
+            # And a model that answers with something the screen cannot be asked to do: a press on a control it never
+            # names. The app can say that much - it named no control - and it must not report it as a step of the run
+            # going wrong either, because no step was taken.
+            Say "asking a model that answers with a press on nothing"
+            $absentPort = 18481
+            $absent = Start-Job -ScriptBlock {
+              param($port)
+              $listener = New-Object System.Net.HttpListener
+              $listener.Prefixes.Add("http://127.0.0.1:$port/")
+              $listener.Start()
+              while ($listener.IsListening) {
+                try { $context = $listener.GetContext() } catch { break }
+                $answer = '{"action":"click","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"press it"}'
+                $json = '{"choices":[{"message":{"role":"assistant","content":' + (ConvertTo-Json $answer -Compress) + '}}]}'
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+                $context.Response.StatusCode = 200
+                $context.Response.ContentType = "application/json"
+                $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+                $context.Response.Close()
+              }
+            } -ArgumentList $absentPort
+            Start-Sleep -Seconds 2
+            if ($absent.State -ne "Running") { throw "the stub that answers with a press on nothing did not start: $($absent.State)" }
+            $unusable = Join-Path $env:RUNNER_TEMP "selftest-ask-unusable"
+            Remove-Item "$unusable.json" -ErrorAction SilentlyContinue
+            Start-Process -FilePath $exe -ArgumentList "--selfask", $unusable, "--stub-model", "http://127.0.0.1:$absentPort/v1" | Out-Null
+            $deadline = (Get-Date).AddSeconds(150)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path "$unusable.json")) { Start-Sleep -Seconds 2 }
+            if (-not (Test-Path "$unusable.json")) { throw "the app never wrote its report for the model that answers with nothing to press" }
+            $unusableSaid = Get-Content "$unusable.json" -Raw
+            Say "the window asked a model that answers with a press on nothing and said: $unusableSaid"
+            $unusableJson = $unusableSaid | ConvertFrom-Json
+            Stop-Job $absent -ErrorAction SilentlyContinue
+            Remove-Job $absent -Force -ErrorAction SilentlyContinue
+            if (-not $unusableJson.ok) { throw "the check for a model that answers with nothing to press failed: $($unusableJson.error)" }
+            if ($unusableJson.askWithModelWhy -ne "ask-model-nocontrol") {
+              throw "an answer that named no control came back as '$($unusableJson.askWithModelWhy)' instead of 'ask-model-nocontrol': '$($unusableJson.askWithModelSaid)'"
+            }
+            if ($unusableJson.askWithModelSaid -notmatch "asked for a control") {
+              throw "the window did not say the model asked for a control it could not use: '$($unusableJson.askWithModelSaid)'"
+            }
+            if ($unusableJson.askWithModelSaid -match "step of the run went wrong") {
+              throw "an answer that named no control was reported as a step of the run going wrong: '$($unusableJson.askWithModelSaid)'"
+            }
+            Say "an answer that names no control says so, and is not reported as a step that went wrong"
             Say "Test said '$($askJson.modelTestBadSaid)' with nothing there, and '$($askJson.modelTestGoodSaid)' with a model, after $($askJson.modelTestGoodWaitedMs) ms"
             # A model that is set up and answers nothing is the state a person's machine is in the first time it goes
             # wrong. The sentence has to say what to check, not name an address or a port.

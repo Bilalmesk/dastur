@@ -215,6 +215,8 @@ grammatical frame. Every one of those can be wrong in a way that looks exactly l
 - **noRuns** — لم يُشغَّل شيء بعد.  ·  Nothing has run yet.
 - **"ask-no-model"** — لا يوجد نموذج بعد، فليس هناك ما يُسأل عنه. ضع عنواناً واسماً في الحقلين تحت الصندوق، أو علّم هذه المهارة بيدك.  ·  No model is set up yet, so there is nothing to ask. Put an address and a name in the two fields under the box, or teach this one by hand instead.
 - **"ask-lost"** — لم يعد يعرف موضعه على الشاشة، فتوقّف بدل أن يخمّن.  ·  the run no longer knew where it was on the screen, so it stopped rather than guess.
+- **"ask-model-nocontrol"** — طلب النموذج عنصراً ليس على هذه الشاشة، فلم يُعمل شيء بذلك الجواب. ربما تغيّرت الشاشة بعد أن سُئل النموذج.  ·  the model asked for a control that is not on this screen, so nothing was done with that answer. The screen may have changed since the model was asked.
+- **"ask-model-ambiguous"** — طلب النموذج عنصراً يمكن أن يكون أكثر من شيء على هذه الشاشة، فلم يُعمل شيء بذلك الجواب بدل أن يخمّن أيّها.  ·  the model asked for a control that more than one thing on this screen could be, so nothing was done with that answer rather than guessing which one.
 - **"ask-gaveup"** — نفدت خطواته قبل أن يُنجز ما طلبته.  ·  the run used up its steps before it finished what you asked for.
 - **"ask-stuck"** — أعاد الشيء نفسه مراراً دون أن يتغيّر شيء، فتوقّف.  ·  the run did the same thing again and again without anything changing, so it stopped.
 - **"ask-failed"** — تعثّر في خطوة منه، فتوقّف عندها.  ·  a step of the run went wrong, so it stopped there.

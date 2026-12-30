@@ -273,7 +273,17 @@ public sealed class AskSession
             _steps.Add(step);
             _eventsOfStep[step] = _recording.Events.Skip(eventsBefore).ToList();
             if (!ok)
-                return Finish(AskStatus.Lost, detail);
+            {
+                // The answer could not be used, and the app can say which way: it named a control that is not on this
+                // screen, it named one that could be two, or it named none at all. Those are facts about the screen and
+                // the answer, not a diagnosis of the model - and they are not "a step of the run went wrong", which
+                // reads as the app having done something that failed.
+                var code = detail.StartsWith("I could not find", StringComparison.Ordinal) ? "ask-model-nocontrol"
+                    : detail.StartsWith("more than one control", StringComparison.Ordinal) ? "ask-model-ambiguous"
+                    : detail.Contains("named no control", StringComparison.Ordinal) ? "ask-model-nocontrol"
+                    : "";
+                return string.IsNullOrEmpty(code) ? Finish(AskStatus.Lost, detail) : Finish(AskStatus.Lost, detail, code: code);
+            }
 
             // A model that does the same thing again and again is not making progress, and letting it spend the whole
             // step budget is how a loop looks like work. Three of the same action, and it stops and says so.
@@ -797,7 +807,11 @@ public sealed class AskSession
             case AskActionKind.SetText:
             case AskActionKind.Keys:
             {
-                if (action.Target is null) return (false, "the model named no control to act on");
+                if (action.Target is null)
+                {
+                    _machineDetail = "the model named no control to act on";
+                    return (false, "the model named no control to act on");
+                }
                 var match = ElementMatcher.Choose(action.Target, _resolver.Find(action.Target));
                 if (match.Status == MatchStatus.None || match.Element is null)
                 {

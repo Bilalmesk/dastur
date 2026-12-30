@@ -921,3 +921,43 @@ public sealed class AskModelTroubleTests
         Assert.Contains("could not be asked", result.Message ?? "");
     }
 }
+
+/// <summary>
+/// A model that answers and whose answer cannot be used. The app can say which way it could not be used - a control that
+/// is not on the screen, a control that could be two, no control at all - and those are facts about the screen and the
+/// answer, not a diagnosis of the model, and not "a step of the run went wrong".
+/// </summary>
+public sealed class AskModelAnswerTests
+{
+    private static (AskSession Session, FakeResolver Resolver) Make()
+    {
+        var resolver = new FakeResolver { Windows = { "Untitled - Notepad" } };
+        resolver.Elements.Add(new ElementTarget { Process = "notepad", ControlType = "Edit", AutomationId = "body", Name = "Body" });
+        var session = new AskSession(resolver, new FakeDesktop(), null,
+            () => new WindowInfo { Title = "Untitled - Notepad", Process = "notepad" });
+        return (session, resolver);
+    }
+
+    [Fact]
+    public void A_control_that_is_not_on_the_screen_gets_its_own_answer()
+    {
+        var (session, _) = Make();
+        var result = session.Run("save a note", _ => new AskAction
+        {
+            Kind = AskActionKind.Click,
+            Target = new ElementTarget { Process = "notepad", ControlType = "Button", Name = "No Such Button" },
+        });
+
+        Assert.Equal("ask-model-nocontrol", result.ReasonCode);
+        Assert.Contains("could not find", result.Message ?? "");
+    }
+
+    [Fact]
+    public void An_answer_that_names_no_control_at_all_gets_the_same_answer()
+    {
+        var (session, _) = Make();
+        var result = session.Run("save a note", _ => new AskAction { Kind = AskActionKind.Click, Target = null });
+
+        Assert.Equal("ask-model-nocontrol", result.ReasonCode);
+    }
+}

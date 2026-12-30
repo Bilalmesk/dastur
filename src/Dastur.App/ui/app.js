@@ -228,6 +228,10 @@ const strings = {
     "ask-no-model": "No model is set up yet, so there is nothing to ask. Put an address and a name in the two fields under the box, or teach this one by hand instead.",
     // when: shown after a run lost track of the screen and stopped rather than guess
     "ask-lost": "the run no longer knew where it was on the screen, so it stopped rather than guess.",
+    // when: the model asked for a control that is not on the screen, so nothing was done with it
+    "ask-model-nocontrol": "the model asked for a control that is not on this screen, so nothing was done with that answer. The screen may have changed since the model was asked.",
+    // when: the model asked for a control that could be two of them, so the app stopped rather than guess
+    "ask-model-ambiguous": "the model asked for a control that more than one thing on this screen could be, so nothing was done with that answer rather than guessing which one.",
     // when: shown after a run used all its steps without finishing
     "ask-gaveup": "the run used up its steps before it finished what you asked for.",
     // when: shown after a run repeated itself with nothing changing
@@ -628,6 +632,10 @@ const strings = {
     askEmpty: "اكتب ما تريد مني أن أفعله. وإذا وضعت الكلمات التي تريد كتابتها بين علامتي تنصيص، أستطيع أن أتحقّق من أنها ظهرت صحيحة.",
     "ask-no-model": "لا يوجد نموذج بعد، فليس هناك ما يُسأل عنه. ضع عنواناً واسماً في الحقلين تحت الصندوق، أو علّم هذه المهارة بيدك.",
     "ask-lost": "لم يعد يعرف موضعه على الشاشة، فتوقّف بدل أن يخمّن.",
+    // when: the model asked for a control that is not on the screen, so nothing was done with it
+    "ask-model-nocontrol": "طلب النموذج عنصراً ليس على هذه الشاشة، فلم يُعمل شيء بذلك الجواب. ربما تغيّرت الشاشة بعد أن سُئل النموذج.",
+    // when: the model asked for a control that could be two of them, so the app stopped rather than guess
+    "ask-model-ambiguous": "طلب النموذج عنصراً يمكن أن يكون أكثر من شيء على هذه الشاشة، فلم يُعمل شيء بذلك الجواب بدل أن يخمّن أيّها.",
     "ask-gaveup": "نفدت خطواته قبل أن يُنجز ما طلبته.",
     "ask-stuck": "أعاد الشيء نفسه مراراً دون أن يتغيّر شيء، فتوقّف.",
     "ask-failed": "تعثّر في خطوة منه، فتوقّف عندها.",
