@@ -1,1 +1,1 @@
-failed @ 707233a (checks/ask-wrong-control)
+passed @ 55d5b67 (checks/ask-wrong-control)
