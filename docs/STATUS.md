@@ -5101,5 +5101,14 @@ whole piece is about, one level up. `check-workflows.py` now refuses a mapping t
 lines; it was seen failing on the commit GitHub rejected and passing on the fix. PyYAML keeps the last value silently,
 which is why a loader here said the file was fine.
 
-**Next: the visible skip, second half** - a docs-only push must make the deciding job say no, skip the heavy jobs, and
-publish "skipped: no installer inputs changed" with the reason.
+**The skip path itself found two faults, and both were the same fault.** A docs-only push published `skipped` on the
+evidence branch with the heavy jobs skipped - and the line said `why:` and then nothing, because the evidence job could
+not read the deciding job's reason: a job can only read the outputs of a job it needs, and it did not need it. An empty
+value in the one sentence written to remove an absence. The read-back also refused the root conclusion `skipped @ <sha>
+(ref)` because its pattern knew only passed, failed and unknown, so a visible skip would have been a red run - the
+absence again, in different clothes. The evidence job needs `changed` now, and the pattern and the publisher's note take
+"skipped" as a result rather than a failure.
+
+**Next: the front door** - the workflow says a release is built from a commit whose installer job actually ran, but
+nothing yet checks that the download link on the front page hands over a build from a commit that did. That is the
+release rule made into a check rather than a sentence.
