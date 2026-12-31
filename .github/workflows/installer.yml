@@ -19,19 +19,17 @@ on:
     # person last night's build under the new tag's name - which is exactly the failure the front-door check exists for.
     # Path filters do not apply to tag pushes, so a tag always runs the whole job.
     tags: [ 'v*' ]
-    paths:
-      - 'installer/**'
-      - 'src/Dastur.App/**'
-      - 'src/Dastur.Core/**'
-      - 'src/Dastur.Windows/**'
-      - 'src/Dastur.Cli/**'
-      # The installer seeds a shelf with the sample skill, so a change to it is a change to what a new install
-      # shows and runs.
-      - 'samples/**'
-      # The scripts this job runs are part of what it proves. A change to the publisher went in without a run for
-      # exactly this reason, and the first time it was exercised was the next code push rather than the change itself.
-      - 'scripts/**'
-      - '.github/workflows/installer.yml'
+    # No `paths:` filter here, and this is deliberate. A trigger-level filter means a push that touches nothing it
+    # builds starts no run at all - no evidence, no line on the branch, and nothing to tell it apart from a workflow
+    # that is broken. That is how a docs-only commit to main came to have no installer evidence and nobody could say
+    # whether the app still built. The filter lives in the `changed` job instead: every push starts a small job that
+    # reads what changed, the heavy job runs only when something it builds changed, and a run that skips says so on the
+    # evidence branch in words.
+    #
+    # The rule that follows from that, and it is the one that matters for a release: a release is built from a commit
+    # whose installer job actually ran. A release follows a source change, so this is satisfied by construction - and
+    # it means a commit that only touched prose can never be the commit a release is cut from. Do not remove the filter
+    # to "make main always green": a green that means "nothing was built" is the absence this job exists to remove.
 
 permissions:
   contents: read
@@ -42,7 +40,52 @@ env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
 
 jobs:
+  changed:
+    name: did this push change anything the installer builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      installer: ${{ steps.what.outputs.installer }}
+      why: ${{ steps.what.outputs.why }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The commit before this push, so the two can be compared. A full clone: the comparison is the whole job, and
+          # a shallow one would silently have nothing to compare with on some pushes.
+          fetch-depth: 0
+
+      - name: Read what this push touched
+        id: what
+        run: |
+          set -eu
+          before="${{ github.event.before }}"
+          case "$before" in
+            ''|0000000000000000000000000000000000000000) before="" ;;
+          esac
+          if [ -z "$before" ] || ! git cat-file -e "${before}^{commit}" 2>/dev/null; then
+            echo "installer=true" >> "$GITHUB_OUTPUT"
+            echo "why=this push has no parent to compare with (a new branch, a tag, or a forced push), so it is treated as a change" >> "$GITHUB_OUTPUT"
+            echo "there is nothing to compare this push with, so the installer is built"
+            exit 0
+          fi
+          files="$(git diff --name-only "$before" "$GITHUB_SHA")"
+          echo "this push changed $(printf '%s\n' "$files" | grep -c . || true) file(s)"
+          matched="$(printf '%s\n' "$files" | grep -E '^(installer/|src/Dastur\.App/|src/Dastur\.Core/|src/Dastur\.Windows/|src/Dastur\.Cli/|samples/|scripts/|\.github/workflows/installer\.yml)' || true)"
+          if [ -n "$matched" ]; then
+            echo "installer=true" >> "$GITHUB_OUTPUT"
+            echo "why=$(printf '%s' "$matched" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+            echo "the installer is built because this push changed:"
+            printf '%s\n' "$matched"
+          else
+            echo "installer=false" >> "$GITHUB_OUTPUT"
+            echo "why=nothing under installer/, src/, samples/ or scripts/ changed, and the workflow itself did not" >> "$GITHUB_OUTPUT"
+            echo "nothing this job builds changed, so it will say it skipped rather than build for nothing"
+          fi
+
   installer:
+    name: build it, install it, launch it, remove it
+    needs: changed
+    if: needs.changed.outputs.installer == 'true'
     name: build it, install it, launch it, remove it
     runs-on: windows-latest
     timeout-minutes: 60
@@ -5348,6 +5391,8 @@ jobs:
 
   wix:
     name: build the Windows Installer package, install it, run it, remove it
+    needs: changed
+    if: needs.changed.outputs.installer == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -5531,6 +5576,23 @@ jobs:
           path: artifacts
         continue-on-error: true
 
+      - name: Say that nothing it builds changed
+        if: needs.installer.result == 'skipped'
+        run: |
+          mkdir -p out
+          {
+            echo "skipped: no installer inputs changed"
+            echo
+            echo "commit: ${GITHUB_SHA}"
+            echo "run:    ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "why:    ${{ needs.changed.outputs.why }}"
+            echo
+            echo "This is a real result and not a failure: the push touched nothing the installer is built from, so there"
+            echo "was nothing to build. The line is written here so that a run which skipped can be told apart from a run"
+            echo "that never happened - which is what a trigger-level paths filter used to leave behind."
+          } > out/skipped.txt
+          cat out/skipped.txt
+
       - name: Compose the evidence
         run: |
           mkdir -p out
@@ -5587,7 +5649,9 @@ jobs:
         env:
           # How the run ended, carried onto the branch so a finished run always says so: a branch that
           # only moves on success makes "no change" mean both "still going" and "failed".
-          CONCLUSION: ${{ (needs.installer.result == 'success' && needs.wix.result == 'success') && 'passed' || 'failed' }}
+          # A run that skipped is neither passed nor failed, and saying "failed" for it would put a red mark on a push
+          # that had nothing to build. The branch carries the word, so a reader can see which of the three it was.
+          CONCLUSION: ${{ needs.installer.result == 'skipped' && 'skipped' || ((needs.installer.result == 'success' && needs.wix.result == 'success') && 'passed' || 'failed') }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd out
