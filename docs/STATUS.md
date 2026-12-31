@@ -5030,5 +5030,68 @@ before `Application.Run`, so the message loop never started, nothing ran, nothin
 "the app never wrote its report" and no other clue. That wait is a timer now, the check writes the stage it reached
 instead of hanging, and `check-no-blocking-wait.py` refuses that shape in `Program.cs` before the window starts.
 
-**Next: the model-quality leg's remaining half** - what a person is told when the model answers with a control that is on
-the screen and is the wrong one, which today is not distinguishable from a step that failed.
+## When the answer picked a control that was on the screen, and it was the wrong one
+
+A run that ends without finishing now says which of two things happened, and both are built from facts the app has.
+
+If every step that had a control resolved to one that was really on the screen, and the check the person's own words gave
+did not pass, the window says both and names no cause: the check's own words for why it did not pass, and then that the
+app cannot see which control the answer should have chosen, so it cannot tell whether the answer picked the wrong one or
+the screen did something else. The code is `ask-ran-not-met`. If the ask named nothing the app can check there is no
+second fact, so it says that instead - `ask-ran-unchecked`: every step ran, the words did not say how to tell it worked,
+and the app cannot say whether these steps were what the person wanted. A message that admits it does not know is worth
+more than one that guesses between two causes.
+
+**What the separation rests on.** Two facts and nothing else: the control each step resolved, which the record already
+holds per step from UI Automation (and now holds for the app's own rescue step too, which is where it typed), and the
+check's own words about why it did not hold. **Where it is a judgement.** The cause. The app cannot see intent, so it
+does not say the answer was wrong; a control that exists and is the wrong one looks exactly like a control that was
+right and a screen that did something else. That sentence is the boundary, and it is deliberate.
+
+The sentence quotes the check's words, and it cannot quote nothing: if those words are ever missing the window says the
+app wrote no reason rather than printing a colon with nothing after it. The stop line also had to learn to call a
+sentence built from the record rather than print it - it read the table's entry as text, so a function arrived in the
+window as its own JavaScript.
+
+**The case is proved in the tests, and the window is parked.** The decision is held by three deterministic tests in
+`AskTests`: `ask-ran-not-met`, `ask-ran-unchecked`, and the case where the answer named a control that is not there at
+all, which keeps its own code and is not swallowed by the new one. The runner leg that drove it through a real window is
+parked after six red runs, every one of them the fixture and not the app, and the workflow carries all six with what the
+screen actually did. The last run is the useful one: the step line worked on a real screen - "went to Help (MenuItem) in
+notepad, used zzz" - and the run then ended lost because the next screen read offered no control, which is the app being
+right again. Anyone who wants the window proved by hand can do it in a minute: ask, with a stub that answers with a
+control that is on the screen and is the wrong one, and read the line under the step.
+
+## The window behind Dastur was the installer's wizard
+
+The ask works on the window the person was looking at before they opened Dastur. When Dastur is in front, that is the
+window behind it - and on a machine where the app has just been installed, the window behind it is the installer's own
+wizard, still open, titled in the language it was installed in. The ask adopted it and asked a model about a setup page.
+It cost two pieces of work in one evening: the model-driven version of the secret proof found no passcode field on a
+setup page, and the wrong-control leg could not find a control it could take, three runs running.
+
+**This is a behaviour change, not a proof fix.** A window belonging to this program, by its own process id, or to the
+installer, by the name its executable carries, is no longer a candidate for the window to work on - a program cannot
+work on itself and its installer is itself one step removed. Nothing is matched by window title: a person's own window
+titled with a word is still theirs, and a silent refusal is the same fault as a silent wrong choice. And when nothing is
+left, the ask stops and says which window it needs rather than picking one: "There was no other window to work on: the
+one in front was Dastur itself. Open the window you want me to work on, then ask again."
+
+The measurement, from the runner rather than from argument: `workingSeen` was the installer's wizard on every run before
+the change and has been the window behind Dastur on every run since.
+
+## A push that changes nothing relevant starts no installer run at all
+
+The installer job has a `paths:` filter - installer/**, src/**, samples/** - and a trigger-level filter means a push that
+touches none of them starts no run, publishes no evidence, and is indistinguishable from a broken workflow. A docs-only
+STATUS commit on main has no installer evidence for exactly this reason.
+
+The decision, taken with main: keep the filter, because a full Windows build for a comment is waste, and make the skip
+visible. That means the filter moves inside the workflow - every push starts a small job that reads what changed between
+the push's before and after commits, the heavy job runs only when installer inputs changed, and a third small job
+publishes "skipped: no installer inputs changed" to the evidence branch otherwise. And a release is built from a commit
+whose installer job actually ran, which follows from the filter: a release follows a source change. That rule belongs in
+the workflow's own comment so nobody later removes the filter to make main always green.
+
+**Next: the visible skip** - the small deciding job, the skip that says so, and the release rule written into the
+workflow's comment.
