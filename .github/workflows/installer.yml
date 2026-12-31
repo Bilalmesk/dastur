@@ -48,27 +48,39 @@ jobs:
       installer: ${{ steps.what.outputs.installer }}
       why: ${{ steps.what.outputs.why }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          # The commit before this push, so the two can be compared. A full clone: the comparison is the whole job, and
-          # a shallow one would silently have nothing to compare with on some pushes.
-          fetch-depth: 0
-
+      # One API call, and no clone. The first version of this job cloned the whole history to diff the push against its
+      # parent, and it took 3m 6s on a push that changed one line of prose - a cost paid on every docs commit to save a
+      # Windows build, which is a poor trade. The compare endpoint answers the same question in seconds and needs no
+      # workspace at all.
       - name: Read what this push touched
         id: what
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
         run: |
           set -eu
-          before="${{ github.event.before }}"
+          before="$BEFORE"
           case "$before" in
             ''|0000000000000000000000000000000000000000) before="" ;;
           esac
-          if [ -z "$before" ] || ! git cat-file -e "${before}^{commit}" 2>/dev/null; then
+          if [ -z "$before" ]; then
             echo "installer=true" >> "$GITHUB_OUTPUT"
             echo "why=this push has no parent to compare with (a new branch, a tag, or a forced push), so it is treated as a change" >> "$GITHUB_OUTPUT"
             echo "there is nothing to compare this push with, so the installer is built"
             exit 0
           fi
-          files="$(git diff --name-only "$before" "$GITHUB_SHA")"
+          if ! body="$(curl -sS --fail -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+                 "https://api.github.com/repos/${REPO}/compare/${before}...${SHA}?per_page=100")"; then
+            # A comparison that cannot be made is not a reason to build nothing: the safe answer to "did anything
+            # change" when the question cannot be answered is yes.
+            echo "installer=true" >> "$GITHUB_OUTPUT"
+            echo "why=the comparison could not be made, so the installer is built rather than skipped" >> "$GITHUB_OUTPUT"
+            echo "the comparison failed, so the installer is built"
+            exit 0
+          fi
+          files="$(printf '%s' "$body" | python3 -c "import json,sys; d=json.load(sys.stdin); print(chr(10).join(f.get('filename','') for f in d.get('files',[])))")"
           echo "this push changed $(printf '%s\n' "$files" | grep -c . || true) file(s)"
           matched="$(printf '%s\n' "$files" | grep -E '^(installer/|src/Dastur\.App/|src/Dastur\.Core/|src/Dastur\.Windows/|src/Dastur\.Cli/|samples/|scripts/|\.github/workflows/installer\.yml)' || true)"
           if [ -n "$matched" ]; then
