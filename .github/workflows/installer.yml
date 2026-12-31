@@ -82,7 +82,7 @@ jobs:
           fi
           files="$(printf '%s' "$body" | python3 -c "import json,sys; d=json.load(sys.stdin); print(chr(10).join(f.get('filename','') for f in d.get('files',[])))")"
           echo "this push changed $(printf '%s\n' "$files" | grep -c . || true) file(s)"
-          matched="$(printf '%s\n' "$files" | grep -E '^(installer/|src/Dastur\.App/|src/Dastur\.Core/|src/Dastur\.Windows/|src/Dastur\.Cli/|samples/|scripts/|\.github/workflows/installer\.yml)' || true)"
+          matched="$(printf '%s\n' "$files" | grep -E '^(installer/|src/Dastur\.App/|src/Dastur\.Core/|src/Dastur\.Windows/|src/Dastur\.Cli/|src/Dastur\.Demo/|tests/Dastur\.TestTarget/|samples/|scripts/|\.github/workflows/installer\.yml)' || true)"
           if [ -n "$matched" ]; then
             echo "installer=true" >> "$GITHUB_OUTPUT"
             echo "why=$(printf '%s' "$matched" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
@@ -5382,6 +5382,33 @@ jobs:
             Say $_.ScriptStackTrace
             throw
           }
+
+      # The promise in one run, which no test makes: the tests prove each half - teach, replay, heal, an independent
+      # read of what was written - and none of them proves the halves are one thing. This drives the whole loop on a
+      # real desktop and photographs every stage of it. Its report and its pictures land in RUNNER_TEMP, which the
+      # upload below takes by kind rather than by name.
+      - name: The whole loop, once, with a picture of every stage
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference = "Stop"
+          $log = Join-Path $env:RUNNER_TEMP "demo.txt"
+          # The application the demo drives, published beside it: a launch step names a program and nothing else, so
+          # the demo is handed the path rather than left to guess where a test build put it.
+          dotnet publish src/Dastur.Demo -c Release -o publish/demo 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "publishing the demo failed" }
+          dotnet publish tests/Dastur.TestTarget -c Release -o publish/target 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "publishing the application the demo drives failed" }
+
+          & "publish/demo/Dastur.Demo.exe" --out $env:RUNNER_TEMP --target "publish/target/Dastur.TestTarget.exe" 2>&1 |
+            Tee-Object -FilePath $log -Append
+          $code = $LASTEXITCODE
+          "exit code: $code" | Add-Content -Path $log
+          if (-not (Test-Path (Join-Path $env:RUNNER_TEMP "demo-report.json"))) {
+            throw "the demo wrote no report, so nothing it did can be read"
+          }
+          if ($code -ne 0) { throw "the demo did not hold: see $log" }
+          Get-Content (Join-Path $env:RUNNER_TEMP "demo-report.json") -Raw | Write-Host
 
       - name: Publish the installer and what it did
         if: always()

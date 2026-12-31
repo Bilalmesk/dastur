@@ -62,7 +62,12 @@ internal static class Program
         // it still saves the note - which is exactly the case a skill has to survive: the person's task is the same and
         // the screen is not. A mode of this test app rather than a second app, so the two screens cannot drift apart in
         // anything except the facts the demo is about.
-        var broken = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--broken", StringComparison.OrdinalIgnoreCase));
+        // Two ways in, and the second one is not decoration. A check that replays a skill cannot pass an argument to the
+        // program the skill launches - a launch step names a program and nothing else - and an application being updated
+        // is not something a recorded task is told about. So the same mode is reachable from the environment the run
+        // happens in, which is where an update actually lives, and the skill stays exactly as it was recorded.
+        var broken = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--broken", StringComparison.OrdinalIgnoreCase))
+                     || string.Equals(Environment.GetEnvironmentVariable("DASTUR_TARGET_BROKEN"), "1", StringComparison.Ordinal);
 
         var save = new Button
         {

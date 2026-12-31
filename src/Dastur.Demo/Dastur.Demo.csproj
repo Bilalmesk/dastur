@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Dastur.Demo</RootNamespace>
+    <AssemblyName>Dastur.Demo</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Dastur.Core\Dastur.Core.csproj" />
+    <ProjectReference Include="..\Dastur.Windows\Dastur.Windows.csproj" />
+    <!-- The application the demo drives: a real window with a field, a button and a line saying what happened, so the
+         recording is made with real input against a real program rather than against a mock. -->
+    <ProjectReference Include="..\..\tests\Dastur.TestTarget\Dastur.TestTarget.csproj" />
+  </ItemGroup>
+</Project>
