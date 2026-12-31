@@ -1,5 +1,5 @@
-commit: ee92e236b118d288068bac01c03affd2d88a87b3
-at: 2026-12-30T22:12:03Z
+commit: f15214879ee97be79b612939c08d7690da155615
+at: 2026-12-31T05:40:37Z
 
 == ask-install.txt
 Chocolatey v2.8.0
@@ -102,9 +102,9 @@ FAILED: the ask check failed: the ask check did not finish within 14 minutes
 
 == ask-publish.txt
   Determining projects to restore...
-  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 13.33 sec).
-  Restored D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj (in 13.36 sec).
-  Restored D:\a\dastur\dastur\src\Dastur.Windows\Dastur.Windows.csproj (in 13.36 sec).
+  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 10.63 sec).
+  Restored D:\a\dastur\dastur\src\Dastur.Windows\Dastur.Windows.csproj (in 10.69 sec).
+  Restored D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj (in 10.69 sec).
 D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(427,49): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
 D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(432,40): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
 D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(548,60): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
