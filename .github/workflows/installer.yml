@@ -1854,7 +1854,19 @@ jobs:
               while ($listener.IsListening) {
                 try { $context = $listener.GetContext() } catch { break }
                 $reader = New-Object System.IO.StreamReader($context.Request.InputStream)
-                $asked = $reader.ReadToEnd()
+                $body = $reader.ReadToEnd()
+                # The question as text, not as JSON: in the body a newline is the two characters backslash-n, so a
+                # pattern anchored at the start of a line finds nothing in it. The dump from the sixth run shows exactly
+                # that - a perfect list of twenty-four controls, and a stub that could not see one line of it.
+                $asked = $body
+                try {
+                  $obj = $body | ConvertFrom-Json
+                  foreach ($mm in $obj.messages) {
+                    if ($mm.role -ne 'user') { continue }
+                    if ($mm.content -is [string]) { $asked = $mm.content }
+                    else { $asked = ($mm.content | ForEach-Object { $_.text }) -join "`n" }
+                  }
+                } catch { }
                 # What the app actually sent, kept once. Five versions of this stub guessed the shape of this text and
                 # five times the guess was wrong; the sixth version writes it down so the next person reads it instead
                 # of imagining it.
