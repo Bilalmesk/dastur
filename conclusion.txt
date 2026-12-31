@@ -1,1 +1,1 @@
-passed @ d7d20d9 (main)
+passed @ ceb77a8 (checks/installer-skip-fast)
