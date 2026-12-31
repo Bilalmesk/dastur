@@ -1,6 +1,0 @@
-the toolset said: You can invoke the tool using the following command: wix
-Tool 'wix' (version '5.0.2') was successfully installed.
-
-the UI extension said (0): 
-extensions now: WixToolset.UI.wixext 5.0.2
-
