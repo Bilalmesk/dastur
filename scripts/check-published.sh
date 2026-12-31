@@ -118,8 +118,11 @@ fi
 # What it must do is name the commit it is about. A bare word there is a statement about no tree in particular, and a
 # checks/** branch publishing last makes "failed" at the root read as a fault on main - which is the shape of wrong
 # answer a stranger acts on. The commit it names must also still be on the branch, or the root points at nothing.
+# "skipped" is one of the words: a push that touched nothing the installer builds publishes that word with the commit
+# it is about, and a check that refused it would turn the visible skip into a red run - which is the absence this
+# whole arrangement exists to remove, wearing a different hat.
 root="$(git -C "$dir" show FETCH_HEAD:conclusion.txt 2>/dev/null | head -1 | tr -d '\r' || true)"
-root_sha="$(printf '%s' "$root" | sed -nE 's/^(passed|failed|unknown) @ ([0-9a-f]{7,40}) \(([^()]+)\)$/\2/p')"
+root_sha="$(printf '%s' "$root" | sed -nE 's/^(passed|failed|unknown|skipped) @ ([0-9a-f]{7,40}) \(([^()]+)\)$/\2/p')"
 if [ -z "$root_sha" ]; then
   fail "the root conclusion does not say which commit it is about, so a reader cannot tell whose run the word belongs to: '${root:-nothing}'"
 fi

@@ -10,7 +10,9 @@
 # worth downloading (a failed build must not replace the last installer a person can actually install with nothing) and
 # for a run on a checks/** branch, whose build is the program deliberately broken.
 #
-# CONCLUSION says how the run ended: "passed" or "failed", or anything else when the workflow does not know. It is
+# CONCLUSION says how the run ended: "passed", "failed", or "skipped" when the push touched nothing the installer
+# builds - and anything else when the workflow does not know. "skipped" is a result, not a failure: it says a run
+# happened and had nothing to build, which is the fact a trigger-level paths filter used to leave out entirely. It is
 # written into the branch three ways - run.json, a conclusion.txt at the root, and the commit message - because a branch
 # that only moves on success makes "no change" mean two different things, and the reader then has to guess which. A run
 # that finished always moves the branch and always says how it ended.

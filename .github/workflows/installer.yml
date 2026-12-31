@@ -5559,7 +5559,9 @@ jobs:
     # (the run for 429d710 published nothing at all). The publisher retries its push on top of whatever the branch holds
     # instead, which loses nothing and needs no queue.
     runs-on: ubuntu-latest
-    needs: [ installer, wix ]
+    # `changed` is here so the skip line can say why: a job can only read the outputs of jobs it needs, and a skip
+    # that cannot say why it skipped is half a sentence.
+    needs: [ changed, installer, wix ]
     if: always()
     timeout-minutes: 10
     permissions:
