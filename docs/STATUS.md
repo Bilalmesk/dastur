@@ -5115,6 +5115,23 @@ trade, so it asks GitHub's compare endpoint instead - one API call, seconds, no 
 be made builds the installer rather than skipping it, because the safe answer to "did anything change" when the question
 cannot be answered is yes.
 
-**Next: the front door** - the workflow says a release is built from a commit whose installer job actually ran, but
-nothing yet checks that the download link on the front page hands over a build from a commit that did. That is the
-release rule made into a check rather than a sentence.
+## The front door is checked, not described
+
+The workflow says a release is built from a commit whose installer job actually ran, and until now nothing checked it.
+The root of the evidence branch is what a stranger's download link points at, and it can be wrong in two ways that are
+invisible from the download: it can name a commit whose run skipped - a real commit, a real word, no build behind it -
+or name a commit whose run failed, with an older build left beside it.
+
+`scripts/check-front-door.sh` reads the root's `INSTALLER.txt`, takes the commit it names, and requires that commit's own
+record to say it passed and to hold the file the root names, byte for byte, with the root's conclusion agreeing about
+which commit it is about. It runs in the publishing job on main and on a tag, which is where the root moves; on a
+`checks/**` run it says there is no front door of its own to read rather than pretending to check one.
+
+**Seen failing, three ways, against doctored copies of the branch.** A root naming the commit whose run skipped: "that
+commit's installer run skipped - nothing it builds had changed, so no build of it was ever made and this file came from
+somewhere else". A root naming a commit with no record: "the branch holds no runs/<sha>/run.json for it, so nothing says
+that commit was ever built". A root naming a hash that is not the bytes beside it: both hashes, side by side. Against the
+real root it passes and says which commit built the bytes it hands over.
+
+**Next: nothing is queued.** The next piece is whatever the highest-value gap is when someone reads this - the parked
+wrong-control leg's manual acceptance check, or the model-quality question it was meant to answer.
