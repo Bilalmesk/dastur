@@ -1,0 +1,25 @@
+{
+  "ok": false,
+  "startedAt": "2026-12-31T22:29:08.9539213\u002B00:00",
+  "machine": "runnervm8z2it",
+  "windows": "Microsoft Windows NT 10.0.26100.0",
+  "text": "hello from the demo",
+  "target": "publish/target/Dastur.TestTarget.exe",
+  "skill": "D:\\a\\_temp\\demo-skill.json",
+  "said": "every number in this file came from a run on this machine; nothing here is a prediction",
+  "healModelSettingIgnored": "",
+  "stages": [
+    {
+      "stage": "the run itself",
+      "ok": false,
+      "said": "Win32Exception: An error occurred trying to start process \u0027publish/target/Dastur.TestTarget.exe\u0027 with working directory \u0027D:\\a\\dastur\\dastur\u0027. The system cannot find the file specified.",
+      "where": "   at System.Diagnostics.Process.StartWithShellExecuteEx(ProcessStartInfo startInfo)\r\n   at System.Diagnostics.Process.Start(ProcessStartInfo startInfo)\r\n   at Dastur.Windows.ScriptedRecorder.Launch(String exe, String windowTitleContains, Int32 timeoutMs) in D:\\a\\dastur\\dastur\\src\\Dastur.Windows\\ScriptedRecorder.cs:line 60\r\n   at Dastur.Demo.Program.Teach(String target) in D:\\a\\dastur\\dastur\\src\\Dastur.Demo\\Program.cs:line 255\r\n   at Dastur.Demo.Program.Main(String[] args) in D:\\a\\dastur\\dastur\\src\\Dastur.Demo\\Program.cs:line 81",
+      "at": "2026-12-31T22:29:09.1194898\u002B00:00"
+    }
+  ],
+  "pictures": 0,
+  "failed": [
+    "the run itself"
+  ],
+  "endedAt": "2026-12-31T22:29:09.1245108\u002B00:00"
+}
