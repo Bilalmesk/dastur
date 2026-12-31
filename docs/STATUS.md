@@ -5123,8 +5123,13 @@ invisible from the download: it can name a commit whose run skipped - a real com
 or name a commit whose run failed, with an older build left beside it.
 
 `scripts/check-front-door.sh` reads the root's `INSTALLER.txt`, takes the commit it names, and requires that commit's own
-record to say it passed and to hold the file the root names, byte for byte, with the root's conclusion agreeing about
-which commit it is about. It runs in the publishing job on main and on a tag, which is where the root moves; on a
+record to say it passed and to hold the file the root names, byte for byte.
+
+**And the first version invented a fault.** It also required the root's `conclusion.txt` to name the same commit, and that
+file says how the *newest* run ended - which may be a docs-only push that built nothing and left the last real build at
+the root, saying "skipped @ <newer commit>". Both sentences are true and about different things, so the check failed on
+the first docs-only push to main after it landed, and main went red on a check that was wrong rather than on a fault. The
+conclusion is still read and printed, because a reader wants both facts; it is no longer a condition. It runs in the publishing job on main and on a tag, which is where the root moves; on a
 `checks/**` run it says there is no front door of its own to read rather than pretending to check one.
 
 **Seen failing, three ways, against doctored copies of the branch.** A root naming the commit whose run skipped: "that
