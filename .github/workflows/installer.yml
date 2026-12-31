@@ -1857,6 +1857,10 @@ jobs:
                 $asked = $reader.ReadToEnd()
                 $at = $asked.IndexOf('Controls on this screen:')
                 $listText = if ($at -ge 0) { $asked.Substring($at) } else { "" }
+                # The list ends where the question does. Without this the example answer under the question is read as
+                # part of the list, and a stub that answers with a number from an example is answering about nothing.
+                $ends = $listText.IndexOf('Answer with the single next action')
+                if ($ends -ge 0) { $listText = $listText.Substring(0, $ends) }
                 # The controls this screen really has, read out of the list the app sent. A stub that named a control
                 # by a word it hoped for answered "lost" on the first two runs of this leg, and a stub that only took
                 # non-button controls answered "lost" on the third: the ask was working on a terminal, whose list holds
@@ -1864,8 +1868,11 @@ jobs:
                 # into them in turn. Typing is what makes this safe for any control: a click on a button can commit
                 # something, and a proof is not worth pressing an unknown button for. The text is not the words the ask
                 # quoted, so the check cannot pass by accident.
+                # The number in front of a line, and nothing else: the fields after it come in whatever order the control
+                # gives them, and a stub that insisted on name="..." straight after the type found no control at all on a
+                # real screen.
                 $targets = @()
-                foreach ($mm in [regex]::Matches($listText, '(?m)^(\d+)\. (\w+) name="([^"]*)"')) {
+                foreach ($mm in [regex]::Matches($listText, '(?m)^(\d+)\. ')) {
                   $targets += [int]$mm.Groups[1].Value
                 }
                 $target = -1
