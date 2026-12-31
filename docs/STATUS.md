@@ -5093,5 +5093,13 @@ publishes "skipped: no installer inputs changed" to the evidence branch otherwis
 whose installer job actually ran, which follows from the filter: a release follows a source change. That rule belongs in
 the workflow's own comment so nobody later removes the filter to make main always green.
 
-**Next: the visible skip** - the small deciding job, the skip that says so, and the release rule written into the
-workflow's comment.
+**The first run of the visible skip proved the point against itself.** GitHub refused the workflow file - "Invalid
+workflow file ... (Line: 89, Col: 5): 'name' is already defined" - because an edit to the installer job's header left its
+`name:` in place and added a second one. A rejected workflow is a red run with no jobs in it, no evidence, and nothing on
+the evidence branch: from the branch it is indistinguishable from a push that never happened, which is the absence this
+whole piece is about, one level up. `check-workflows.py` now refuses a mapping that defines a key twice and names both
+lines; it was seen failing on the commit GitHub rejected and passing on the fix. PyYAML keeps the last value silently,
+which is why a loader here said the file was fine.
+
+**Next: the visible skip, second half** - a docs-only push must make the deciding job say no, skip the heavy jobs, and
+publish "skipped: no installer inputs changed" with the reason.
