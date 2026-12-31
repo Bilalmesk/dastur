@@ -5109,6 +5109,12 @@ value in the one sentence written to remove an absence. The read-back also refus
 absence again, in different clothes. The evidence job needs `changed` now, and the pattern and the publisher's note take
 "skipped" as a result rather than a failure.
 
+**What the deciding job costs.** Its first version cloned the whole history to diff a push against its parent: 3m 6s of
+runner time on a push that changed one line of prose, paid on every docs commit to avoid a Windows build. That is a bad
+trade, so it asks GitHub's compare endpoint instead - one API call, seconds, no workspace - and a comparison that cannot
+be made builds the installer rather than skipping it, because the safe answer to "did anything change" when the question
+cannot be answered is yes.
+
 **Next: the front door** - the workflow says a release is built from a commit whose installer job actually ran, but
 nothing yet checks that the download link on the front page hands over a build from a commit that did. That is the
 release rule made into a check rather than a sentence.
