@@ -1,0 +1,6 @@
+System.Runtime.InteropServices.COMException (0x80004004): Operation aborted (0x80004004 (E_ABORT))
+   at System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(Int32 errorCode)
+   at Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateCoreWebView2ControllerAsync(IntPtr ParentWindow)
+   at Microsoft.Web.WebView2.WinForms.WebView2.InitCoreWebView2Async(CoreWebView2Environment environment, CoreWebView2ControllerOptions controllerOptions)
+   at Dastur.App.MainForm.StartPageAsync() in D:\a\dastur\dastur\src\Dastur.App\MainForm.cs:line 850
+   at Dastur.App.MainForm.StartAsync() in D:\a\dastur\dastur\src\Dastur.App\MainForm.cs:line 567
