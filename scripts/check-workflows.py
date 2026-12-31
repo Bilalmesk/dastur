@@ -17,7 +17,11 @@ dependency installed is a check that will be skipped:
   4. every script a workflow names exists in the repository;
   5. every PowerShell block in a workflow has its braces and parentheses closed, which is the fault that took a run
      down on 28 Dec: a block was replaced and one closing brace was left behind, the script would not parse, nothing in
-     it ran, and the proof the run publishes was never written - so the failure looked like a silent one.
+     it ran, and the proof the run publishes was never written - so the failure looked like a silent one;
+  6. no mapping in a workflow defines the same key twice. GitHub rejects the whole file for it - "Invalid workflow
+     file ... 'name' is already defined" - and the run that should have proved something is a red line with no jobs in
+     it at all. PyYAML does not complain: it keeps the last value, so a loader here that accepted the file said it was
+     fine. That is how a job header was edited into two `name:` lines and the workflow stopped existing.
 BLIND SPOT: this is a text scan of the workflow files, not a run. It assumes a step names what it needs in the shapes it
 looks for - `uses:`, a path in `run:`, a script filename - and a step that builds a name at run time (a variable, a
 matrix, a loop) is invisible to it. It cannot go blind to behaviour, because it never reads behaviour: if a step stops
@@ -98,6 +102,42 @@ def powershell_balance(script: str) -> tuple[int, int]:
             i += 1
             continue
     return braces, parens
+
+
+def check_duplicate_keys() -> None:
+    """Refuse a workflow that defines the same key twice in one mapping.
+
+    GitHub rejects the file, so nothing runs and nothing publishes: the failure is a red run with no jobs, which reads
+    like a broken repository rather than a typo. PyYAML keeps the last value silently, so this walks the text and the
+    indentation instead - a key at a given indent, then the same key again at that indent before the block ends.
+    """
+    for name in sorted(os.listdir(WORKFLOWS)):
+        if not name.endswith((".yml", ".yaml")):
+            continue
+        path = os.path.join(WORKFLOWS, name)
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+        # The key of each mapping at each indent, cleared when the indentation goes back out past it.
+        seen: dict[int, dict[str, int]] = {}
+        for number, line in enumerate(lines, start=1):
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            indent = len(line) - len(line.lstrip(" "))
+            # A block scalar's body is text, not keys: anything indented deeper than the line that opened it is inside.
+            for deeper in [level for level in seen if level > indent]:
+                del seen[deeper]
+            match = re.match(r"^([A-Za-z_][\w.-]*):(\s|$)", stripped)
+            if not match:
+                continue
+            key = match.group(1)
+            here = seen.setdefault(indent, {})
+            if key in here:
+                problems.append(
+                    f"{name}: line {number} defines '{key}' again in the same block; it was already defined on line "
+                    f"{here[key]}, and GitHub rejects the whole file for it")
+            else:
+                here[key] = number
 
 
 def check_powershell_blocks() -> None:
@@ -198,6 +238,7 @@ def main() -> int:
                         f"so it never runs")
 
     check_powershell_blocks()
+    check_duplicate_keys()
 
     for problem in problems:
         print(f"workflows: {problem}", file=sys.stderr)

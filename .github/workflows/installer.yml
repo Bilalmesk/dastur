@@ -86,7 +86,6 @@ jobs:
     name: build it, install it, launch it, remove it
     needs: changed
     if: needs.changed.outputs.installer == 'true'
-    name: build it, install it, launch it, remove it
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
