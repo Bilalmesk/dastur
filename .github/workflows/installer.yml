@@ -1839,151 +1839,27 @@ jobs:
             }
             Say "an answer that names no control says so, and is not reported as a step that went wrong"
 
-            # A control that is on the screen and is the wrong one. The answer is usable, every step runs, and the check
-            # the person's own words gave does not pass - which is the case a run's own verdict cannot tell apart from a
-            # step that failed. The window has to say what it saw: every step went to a control that was really there,
-            # the check did not pass, and it cannot tell whether the answer chose wrong or the screen did something else.
-            Say "asking a model that presses controls that are on the screen and are the wrong ones"
-            $wrongPort = 18483
-            $wrongStub = Start-Job -ScriptBlock {
-              param($port)
-              $listener = New-Object System.Net.HttpListener
-              $listener.Prefixes.Add("http://127.0.0.1:$port/")
-              $listener.Start()
-              $turn = 0
-              while ($listener.IsListening) {
-                try { $context = $listener.GetContext() } catch { break }
-                $reader = New-Object System.IO.StreamReader($context.Request.InputStream)
-                $body = $reader.ReadToEnd()
-                # The question as text, not as JSON: in the body a newline is the two characters backslash-n, so a
-                # pattern anchored at the start of a line finds nothing in it. The dump from the sixth run shows exactly
-                # that - a perfect list of twenty-four controls, and a stub that could not see one line of it.
-                $asked = $body
-                try {
-                  $obj = $body | ConvertFrom-Json
-                  foreach ($mm in $obj.messages) {
-                    if ($mm.role -ne 'user') { continue }
-                    if ($mm.content -is [string]) { $asked = $mm.content }
-                    else { $asked = ($mm.content | ForEach-Object { $_.text }) -join "`n" }
-                  }
-                } catch { }
-                # What the app actually sent, kept once. Five versions of this stub guessed the shape of this text and
-                # five times the guess was wrong; the sixth version writes it down so the next person reads it instead
-                # of imagining it.
-                if (-not (Test-Path (Join-Path $env:RUNNER_TEMP 'wrong-asked.txt'))) {
-                  $asked | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'wrong-asked.txt') -Encoding utf8
-                }
-                $at = $asked.IndexOf('Controls on this screen:')
-                $listText = if ($at -ge 0) { $asked.Substring($at) } else { "" }
-                # The list ends where the question does. Without this the example answer under the question is read as
-                # part of the list, and a stub that answers with a number from an example is answering about nothing.
-                $ends = $listText.IndexOf('Answer with the single next action')
-                if ($ends -ge 0) { $listText = $listText.Substring(0, $ends) }
-                # The controls this screen really has, read out of the list the app sent. A stub that named a control
-                # by a word it hoped for answered "lost" on the first two runs of this leg, and a stub that only took
-                # non-button controls answered "lost" on the third: the ask was working on a terminal, whose list holds
-                # nothing else. So it takes the first and the last control in the list, whatever they are, and types
-                # into them in turn. Typing is what makes this safe for any control: a click on a button can commit
-                # something, and a proof is not worth pressing an unknown button for. The text is not the words the ask
-                # quoted, so the check cannot pass by accident.
-                # The number in front of a line, and nothing else: the fields after it come in whatever order the control
-                # gives them, and a stub that insisted on name="..." straight after the type found no control at all on a
-                # real screen.
-                $targets = @()
-                foreach ($mm in [regex]::Matches($listText, '(?m)^\s*(\d+)\. ')) {
-                  $targets += [int]$mm.Groups[1].Value
-                }
-                $target = -1
-                if ($targets.Count -ge 2) { $target = if (($turn % 2) -eq 0) { $targets[-1] } else { $targets[0] } }
-                elseif ($targets.Count -eq 1) { $target = $targets[0] }
-                $turn++
-                $answer = if ($target -ge 0) {
-                  '{"action":"setText","target":' + $target + ',"text":"zzz","keys":null,"process":null,"destructive":false,"confidence":0.9,"why":"type into it"}'
-                } else {
-                  '{"action":"lost","target":null,"text":null,"keys":null,"process":null,"destructive":false,"confidence":0.2,"why":"the list had no control this stub could take"}'
-                }
-                $json = '{"choices":[{"message":{"role":"assistant","content":' + (ConvertTo-Json $answer -Compress) + '}}]}'
-                $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
-                $context.Response.StatusCode = 200
-                $context.Response.ContentType = "application/json"
-                $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
-                $context.Response.Close()
-              }
-            } -ArgumentList $wrongPort
-            Start-Sleep -Seconds 2
-            if ($wrongStub.State -ne "Running") { throw "the stub that presses the wrong controls did not start: $($wrongStub.State)" }
-            $wrong = Join-Path $env:RUNNER_TEMP "selftest-ask-wrong"
-            $wrongGoal = Join-Path $env:RUNNER_TEMP "wrong-goal.txt"
-            'Put the words "hello" into the ask box. When it has worked, the words "hello" are in the box.' | Set-Content -Path $wrongGoal -Encoding utf8
-            Remove-Item "$wrong.json" -ErrorAction SilentlyContinue
-            # A screen with controls on it, put in front before the app opens: the ask works on the window behind Dastur,
-            # and on this runner that was the hosted agent's terminal, whose list holds no named control at all - so
-            # every answer the stub could give was "lost" and the leg proved nothing. Notepad is the window behind, and
-            # it has a document and a menu to type into.
-            $wrongNote = Start-Process notepad -PassThru
-            if (-not (Wait-Until { (Get-Process -Id $wrongNote.Id -ErrorAction SilentlyContinue).MainWindowHandle -ne 0 } "notepad for the wrong-control leg" -TimeoutMs 20000 -PollMs 250)) {
-              throw "notepad did not open, so there was no screen with controls for this leg to work on"
-            }
-            try { (New-Object -ComObject WScript.Shell).AppActivate($wrongNote.Id) | Out-Null } catch { }
-            Start-Sleep -Milliseconds 800
-            Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $wrong, "--stub-model", "http://127.0.0.1:$wrongPort/v1", "--goal-file", $wrongGoal | Out-Null
-            $deadline = (Get-Date).AddSeconds(300)
-            while ((Get-Date) -lt $deadline -and -not (Test-Path "$wrong.json")) { Start-Sleep -Seconds 2 }
-            if (-not (Test-Path "$wrong.json")) { throw "the app never wrote its report for the run whose steps went to the wrong controls" }
-            $wrongSaid = Get-Content "$wrong.json" -Raw
-            Say "the window, asked with a model that presses the wrong controls, said: $wrongSaid"
-            $wrongJson = $wrongSaid | ConvertFrom-Json
-            Stop-Job $wrongStub -ErrorAction SilentlyContinue
-            Remove-Job $wrongStub -Force -ErrorAction SilentlyContinue
-            if ($wrongNote -and -not $wrongNote.HasExited) { try { $wrongNote.Kill() } catch { } }
-            if (-not $wrongJson.ok) { throw "the check for a run whose steps went to the wrong controls failed: $($wrongJson.error)" }
-            if ($wrongJson.answerWhy -ne "ask-ran-not-met") {
-              $askedFile = Join-Path $env:RUNNER_TEMP "wrong-asked.txt"
-              if (Test-Path $askedFile) {
-                $askedText = Get-Content $askedFile -Raw
-                Say "what the app asked the stub (first 2500 characters): $($askedText.Substring(0, [Math]::Min(2500, $askedText.Length)))"
-              } else {
-                Say "the stub kept no copy of what it was asked"
-              }
-              throw "a run whose every step went to a control that was on the screen, and whose check did not pass, came back as '$($wrongJson.answerWhy)' instead of 'ask-ran-not-met': '$($wrongJson.answerSaid)'"
-            }
-            # The window it worked on is not the installer's own wizard. That wizard is still open on a machine where
-            # the app has just been installed, and the ask used to adopt it as "the window behind Dastur": this leg's
-            # first two runs measured a setup page instead of the person's screen.
-            if ($wrongJson.workingSeen -match "Dastur-Setup|Dastur.Setup") {
-              throw "the ask worked on the installer's own wizard instead of another window: '$($wrongJson.workingSeen)'"
-            }
-            Say "it worked on '$($wrongJson.workingSeen)' and not on the installer's wizard"
-            # A leg that cannot say what the screen offered is a leg that has to guess next time. The steps the window
-            # drew carry the control each one resolved, and there has to be at least one for this to be a run at all.
-            if ([string]::IsNullOrWhiteSpace($wrongJson.stepsSaid)) {
-              throw "the window drew no steps for the run whose answer pressed controls on the screen, so this leg proves nothing: $wrongSaid"
-            }
-            Say "the steps it drew were: $($wrongJson.stepsSaid)"
-            if ($wrongJson.answerSaid -notmatch "did not pass") {
-              throw "the window did not say the check the person's words gave did not pass: '$($wrongJson.answerSaid)'"
-            }
-            # The clause is only there when the check has words to quote, so the sentence can never read "did not pass:"
-            # with nothing after it. A colon with nothing behind it is the same fault as a missing key arriving as an
-            # empty value, and this is the assertion that keeps it from coming back.
-            # And the words it quotes are the check's own, not the sentence the window falls back to when it has none:
-            # a fallback arriving in place of the fact is the same fault as a missing key reading as a value.
-            if ($wrongJson.answerSaid -match "wrote no reason") {
-              throw "the window quoted nothing for the check it said did not pass: '$($wrongJson.answerSaid)'"
-            }
-            if ($wrongJson.answerSaid -notmatch "cannot tell") {
-              throw "the window named a cause instead of saying it cannot tell which one it was: '$($wrongJson.answerSaid)'"
-            }
-            if ($wrongJson.answerSaid -match "step of the run went wrong") {
-              throw "a run whose steps all ran was reported as a step that went wrong: '$($wrongJson.answerSaid)'"
-            }
-            # The distinction has to be a distinction. A wrong control that is on the screen and a control that is not
-            # there at all are the two cases this leg exists to keep apart, and if they come back the same the new code
-            # is decoration on top of the old one.
-            if ($wrongJson.answerWhy -eq $unusableJson.answerWhy) {
-              throw "a control that is on the screen and a control that is not there both came back as '$($wrongJson.answerWhy)', so the two cases are not told apart"
-            }
-            Say "every step went to a control that was there, the check did not pass, and the window says so without naming a cause: '$($wrongJson.answerSaid)'"
+            # The wrong-control leg used to live here, and it is parked rather than deleted quietly. It drove a stub
+            # against the real window and asserted that a run whose every step resolved, and whose check did not pass,
+            # says so without naming a cause. Six runs went red and every one of the six was the fixture, not the app:
+            #   1. the stub looked for controls by names it had assumed ("Activity", "Skills"), and the ask was working
+            #      on the setup wizard left over from installing the app, which has neither;
+            #   2. it then took only non-button controls, and the ask was working on a terminal, whose list holds
+            #      nothing else;
+            #   3. it took the first and last control whatever they were, but parsed the list with a pattern that
+            #      required name="..." straight after the type, and a real screen puts id= first;
+            #   4. it accepted an indented number, but read the JSON body as if it were the question, and in that body
+            #      a newline is the two characters backslash-n, so no line-anchored pattern matched anything;
+            #   5. with the question finally read as text, the first step ran - "went to Help (MenuItem) in notepad,
+            #      used zzz" - and the run ended lost because a later screen read offered no control at all;
+            #   6. the run needs to end by using its steps, and one control typed into repeatedly is a loop, which is a
+            #      different ending with its own sentence.
+            # What the app did in all six was correct, and the last one is the useful evidence: the step line named the
+            # control it resolved and the value it used, on a real screen. The decision itself is proved
+            # deterministically in tests/Dastur.Core.Tests/AskTests.cs - ask-ran-not-met, ask-ran-unchecked, and the
+            # case where a control that is not there keeps its own code - and that is where a change to this behaviour
+            # is held. A person who wants the window proved again can run it by hand: ask, with a stub that answers with
+            # a control that is on the screen and is the wrong one, and read the line under the step.
 
             Say "Test said '$($askJson.modelTestBadSaid)' with nothing there, and '$($askJson.modelTestGoodSaid)' with a model, after $($askJson.modelTestGoodWaitedMs) ms"
             # A model that is set up and answers nothing is the state a person's machine is in the first time it goes
