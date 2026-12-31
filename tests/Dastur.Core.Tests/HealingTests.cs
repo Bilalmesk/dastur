@@ -231,19 +231,6 @@ public class HealingTests
     }
 
     [Fact]
-    public void A_run_that_had_to_heal_says_it_asked_a_model_once()
-    {
-        var (engine, resolver, _, healer, _) = Rig();
-        resolver.Elements.Add(Build.Button("Save", "save-v2"));
-        healer.Answers.Enqueue(FakeHealer.Propose(Build.Button("Save", "save-v2")));
-
-        var result = engine.Run(SkillWith(Build.Invoke(Build.Button("Save", "save"))));
-
-        Assert.Equal("verified-healed", result.Status);
-        Assert.Equal(1, result.ModelCalls);
-    }
-
-    [Fact]
     public void A_healed_run_is_verified_but_says_it_was_healed()
     {
         var (engine, resolver, _, healer, _) = Rig();

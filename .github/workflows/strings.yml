@@ -37,6 +37,9 @@ jobs:
           # loop starts is a window that never opens, and its only symptom is a check that wrote nothing at all - which
           # is exactly how the passcode proof failed its first run.
           python3 scripts/check-no-blocking-wait.py > out/check-no-blocking-wait.txt 2>&1 || failed=1
+          # Every model request goes through one sender, so the count of them is a fact rather than a list of the
+          # call sites someone remembered. This refuses a second sender.
+          python3 scripts/check-model-traffic.py > out/check-model-traffic.txt 2>&1 || failed=1
           # Who can reach the check offer, and what its prefix is tied to. Neither is a property a run can see: an
           # offer redrawn on a timer is an absence a run cannot catch, and the prefix is what makes an offer a reason.
           python3 scripts/check-offer-reach.py > out/check-offer-reach.txt 2>&1 || failed=1

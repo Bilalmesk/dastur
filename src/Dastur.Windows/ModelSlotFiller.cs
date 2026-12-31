@@ -60,7 +60,7 @@ public sealed class ModelSlotFiller : ISlotFiller
             if (!string.IsNullOrEmpty(_options.ApiKey))
                 message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
 
-            using var response = _http.Send(message);
+            using var response = Dastur.Core.Model.ModelPost.Send(_http, message);
             var body = new StreamReader(response.Content.ReadAsStream()).ReadToEnd();
             if (!response.IsSuccessStatusCode)
                 return new SlotFill(null, $"the model endpoint answered {(int)response.StatusCode}: {Short(body)}", _options.Model);

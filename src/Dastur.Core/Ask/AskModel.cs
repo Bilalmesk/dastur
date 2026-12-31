@@ -269,7 +269,7 @@ public sealed class AskModel
         if (!string.IsNullOrEmpty(_options.ApiKey))
             message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
 
-        using var response = _http.Send(message);
+        using var response = Dastur.Core.Model.ModelPost.Send(_http, message);
         var body = new StreamReader(response.Content.ReadAsStream()).ReadToEnd();
         return (response.StatusCode, body);
     }

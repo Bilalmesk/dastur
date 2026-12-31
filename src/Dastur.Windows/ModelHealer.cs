@@ -70,7 +70,7 @@ public sealed class ModelHealer : IHealer
         if (!string.IsNullOrEmpty(_options.ApiKey))
             message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
 
-        using var response = _http.Send(message);
+        using var response = Dastur.Core.Model.ModelPost.Send(_http, message);
         var body = new StreamReader(response.Content.ReadAsStream()).ReadToEnd();
         var sawTheScreen = request.ScreenshotPng is { Length: > 0 };
 
@@ -86,7 +86,7 @@ public sealed class ModelHealer : IHealer
             };
             if (!string.IsNullOrEmpty(_options.ApiKey))
                 second.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
-            using var retried = _http.Send(second);
+            using var retried = Dastur.Core.Model.ModelPost.Send(_http, second);
             body = new StreamReader(retried.Content.ReadAsStream()).ReadToEnd();
             sawTheScreen = false;
             if (!retried.IsSuccessStatusCode)
