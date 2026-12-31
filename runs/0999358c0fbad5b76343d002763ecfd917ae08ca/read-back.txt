@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/0999358c0fbad5b76343d002763ecfd917ae08ca/run.json for 0999358c0fbad5b76343d002763ecfd917ae08ca; the root says the newest run ended as 'failed @ 0999358 (checks/ask-wrong-control)'
