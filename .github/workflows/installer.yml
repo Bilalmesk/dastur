@@ -1855,6 +1855,12 @@ jobs:
                 try { $context = $listener.GetContext() } catch { break }
                 $reader = New-Object System.IO.StreamReader($context.Request.InputStream)
                 $asked = $reader.ReadToEnd()
+                # What the app actually sent, kept once. Five versions of this stub guessed the shape of this text and
+                # five times the guess was wrong; the sixth version writes it down so the next person reads it instead
+                # of imagining it.
+                if (-not (Test-Path (Join-Path $env:RUNNER_TEMP 'wrong-asked.txt'))) {
+                  $asked | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'wrong-asked.txt') -Encoding utf8
+                }
                 $at = $asked.IndexOf('Controls on this screen:')
                 $listText = if ($at -ge 0) { $asked.Substring($at) } else { "" }
                 # The list ends where the question does. Without this the example answer under the question is read as
@@ -1872,7 +1878,7 @@ jobs:
                 # gives them, and a stub that insisted on name="..." straight after the type found no control at all on a
                 # real screen.
                 $targets = @()
-                foreach ($mm in [regex]::Matches($listText, '(?m)^(\d+)\. ')) {
+                foreach ($mm in [regex]::Matches($listText, '(?m)^\s*(\d+)\. ')) {
                   $targets += [int]$mm.Groups[1].Value
                 }
                 $target = -1
@@ -1920,6 +1926,13 @@ jobs:
             if ($wrongNote -and -not $wrongNote.HasExited) { try { $wrongNote.Kill() } catch { } }
             if (-not $wrongJson.ok) { throw "the check for a run whose steps went to the wrong controls failed: $($wrongJson.error)" }
             if ($wrongJson.answerWhy -ne "ask-ran-not-met") {
+              $askedFile = Join-Path $env:RUNNER_TEMP "wrong-asked.txt"
+              if (Test-Path $askedFile) {
+                $askedText = Get-Content $askedFile -Raw
+                Say "what the app asked the stub (first 2500 characters): $($askedText.Substring(0, [Math]::Min(2500, $askedText.Length)))"
+              } else {
+                Say "the stub kept no copy of what it was asked"
+              }
               throw "a run whose every step went to a control that was on the screen, and whose check did not pass, came back as '$($wrongJson.answerWhy)' instead of 'ask-ran-not-met': '$($wrongJson.answerSaid)'"
             }
             # The window it worked on is not the installer's own wizard. That wizard is still open on a machine where
