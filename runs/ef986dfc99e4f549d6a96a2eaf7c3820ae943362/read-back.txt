@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/ef986dfc99e4f549d6a96a2eaf7c3820ae943362/run.json for ef986dfc99e4f549d6a96a2eaf7c3820ae943362; the root says the newest run ended as 'failed @ ef986df (checks/ask-wrong-control)'
