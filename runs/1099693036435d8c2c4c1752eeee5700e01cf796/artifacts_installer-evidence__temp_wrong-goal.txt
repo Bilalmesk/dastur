@@ -1,1 +1,0 @@
-Put the words "hello" into the ask box. When it has worked, the words "hello" are in the box.
