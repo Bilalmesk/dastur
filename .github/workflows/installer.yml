@@ -5694,6 +5694,25 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash "$GITHUB_WORKSPACE/scripts/check-published.sh" ci-installer-evidence "$(ls out/*Dastur-Setup-*.exe 2>/dev/null | head -1 || true)"
 
+      # The rule the comment at the top of this file states, made into a check: a release is built from a commit whose
+      # installer job actually ran. The root of the evidence branch is what a stranger downloads, and it can name a
+      # commit whose run skipped - a real commit, a real word, and no build behind it - or a commit whose run failed,
+      # with the file beside it left over from an older build. Both are invisible from the download itself.
+      - name: The front door hands over a build of a commit that was actually built
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          case "$REF" in
+            refs/heads/main|refs/tags/v*)
+              bash "$GITHUB_WORKSPACE/scripts/check-front-door.sh" ci-installer-evidence
+              ;;
+            *)
+              echo "this run is on $REF, which does not put a build at the front door, so there is no front door of its own to read"
+              ;;
+          esac
+
       # And the front door. Every stranger's first action is clicking the download link on the front page, and it can
       # break in ways nothing else notices: the artifact renamed, the branch moved, the file replaced by a run that
       # produced nothing. The link is followed and the bytes are compared with the installer this run built. A run that
