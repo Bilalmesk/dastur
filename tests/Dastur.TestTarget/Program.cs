@@ -57,13 +57,20 @@ internal static class Program
         // recorded in English has to be able to find it, which is what the cross-language healer test is for.
         var arabic = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--arabic", StringComparison.OrdinalIgnoreCase));
 
+        // The same application, changed the way an update changes one: the button a recording knows has moved and is
+        // called something else, and its automation id changed with it. Nothing about what the app does is different -
+        // it still saves the note - which is exactly the case a skill has to survive: the person's task is the same and
+        // the screen is not. A mode of this test app rather than a second app, so the two screens cannot drift apart in
+        // anything except the facts the demo is about.
+        var broken = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--broken", StringComparison.OrdinalIgnoreCase));
+
         var save = new Button
         {
-            Name = "save",
-            AccessibleName = arabic ? "حفظ" : "Save note",
-            Text = arabic ? "حفظ" : "Save note",
-            Left = 16,
-            Top = 212,
+            Name = broken ? "store" : "save",
+            AccessibleName = broken ? "Store note" : arabic ? "حفظ" : "Save note",
+            Text = broken ? "Store note" : arabic ? "حفظ" : "Save note",
+            Left = broken ? 300 : 16,
+            Top = broken ? 244 : 212,
             Width = 140,
             Height = 32,
         };
@@ -84,11 +91,13 @@ internal static class Program
         var status = new Label
         {
             Name = "status",
+            // In the broken build the line moves with the button, so a skill that found it by where it was has to find
+            // it by what it says. The words are unchanged: the task still works, and only the screen moved.
             // Deliberately no AccessibleName: a status line whose text a person reads has to be readable by the
             // thing watching the screen too, or a model can never tell that what it did worked.
             Text = "Ready",
-            Left = 176,
-            Top = 220,
+            Left = broken ? 300 : 176,
+            Top = broken ? 288 : 220,
             AutoSize = true,
         };
 

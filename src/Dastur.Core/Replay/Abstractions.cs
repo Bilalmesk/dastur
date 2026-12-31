@@ -278,6 +278,13 @@ public sealed class RunResult
     public bool Busy { get; init; }
     /// <summary>True when a step was rewritten by the healer during this run.</summary>
     public bool Healed { get; init; }
+
+    /// <summary>
+    /// How many times this run asked a model anything: a healer proposal, a slot written by a model. Zero is a fact
+    /// worth being able to state rather than infer - "the replay made no model calls" is the claim the whole promise
+    /// rests on, and an absence of evidence is what such a claim turns out to be when someone checks it.
+    /// </summary>
+    public int ModelCalls { get; init; }
     public List<Healing.HealRecord> Healing { get; init; } = new();
 
     /// <summary>

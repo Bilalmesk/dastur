@@ -181,6 +181,7 @@ public sealed class ReplayEngine
             var written = fill.Value!.Trim();
             values[slot.Name] = written;
             ctx.SlotsFilled.Add($"{slot.Name} = \"{Short(written)}\" (written by {fill.Model ?? "a model"})");
+            if (!string.IsNullOrEmpty(fill.Model)) ctx.ModelCalls++;
         }
 
         return (values, null);
@@ -249,6 +250,7 @@ public sealed class ReplayEngine
             SlotsFilled = ctx.SlotsFilled,
             Decisions = ctx.Decisions,
             Learned = ctx.Learned,
+            ModelCalls = ctx.ModelCalls,
         };
         _recorder?.OnFinished(skill, result);
         return result;
@@ -689,6 +691,9 @@ public sealed class ReplayEngine
 
             HealProposal? proposal;
             var started = _clock.NowMs;
+            // Counted before the call, so a healer that throws still counts as one attempt to ask a model: the number
+            // says how many times the run went outside itself, not how many times it came back with something.
+            ctx.ModelCalls++;
             try { proposal = _healer.Propose(request); }
             catch (Exception ex) { proposal = null; why += $"; the healer failed: {ex.Message}"; }
             var latency = _clock.NowMs - started;
@@ -835,6 +840,9 @@ public sealed class ReplayEngine
     {
         public List<HealRecord> Healing { get; } = new();
         public List<string> SlotsFilled { get; } = new();
+
+        /// <summary>Every time this run asked a model for something.</summary>
+        public int ModelCalls { get; set; }
         public List<StepDecision> Decisions { get; } = new();
         public List<LearnedTarget> Learned { get; } = new();
         public bool Healed { get; set; }

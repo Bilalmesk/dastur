@@ -73,6 +73,9 @@ public sealed class RunRecord
 
     /// <summary>The values written for generative slots, and which model wrote them.</summary>
     public List<string> SlotsFilled { get; set; } = new();
+
+    /// <summary>How many times the run asked a model anything. Zero on a replay that needed no help.</summary>
+    public int ModelCalls { get; set; }
 }
 
 /// <summary>
@@ -171,6 +174,7 @@ public sealed class SkillHistory
             Decisions = result.Decisions,
             Learned = result.Learned,
             SlotsFilled = result.SlotsFilled,
+            ModelCalls = result.ModelCalls,
         };
 
         // Append and prune under one hold of the library's lock: the prune rewrites the whole file, so an append from
