@@ -203,7 +203,7 @@ public sealed class AskSession
                 Goal = goal,
                 Screenshot = _screenshot(goal),
                 AlreadyDone = done,
-                AppSees = AppSeesNow(),
+                AppSees = AppSeesNow(), Quoted = _evidence is { Of: GoalEvidence.Kind.ScreenText } ? _evidence.Content.ToList() : new List<string>(),
                 Step = i,
                 FinishRequirement = _evidence?.Requirement ?? "",
             };
@@ -409,7 +409,7 @@ public sealed class AskSession
             {
                 var context2 = new AskContext
                 {
-                    Goal = goal, AlreadyDone = done, AppSees = AppSeesNow(), Step = i, Screenshot = _screenshot(goal),
+                    Goal = goal, AlreadyDone = done, AppSees = AppSeesNow(), Quoted = _evidence is { Of: GoalEvidence.Kind.ScreenText } ? _evidence.Content.ToList() : new List<string>(), Step = i, Screenshot = _screenshot(goal),
                     FinishRequirement = _evidence?.Requirement ?? "",
                 };
                 var answer = new FinishAnswer { Said = "the question was not answered" };
@@ -537,7 +537,7 @@ public sealed class AskSession
             {
                 var context2 = new AskContext
                 {
-                    Goal = goal, AlreadyDone = done, AppSees = AppSeesNow(), Step = i, Screenshot = _screenshot(goal),
+                    Goal = goal, AlreadyDone = done, AppSees = AppSeesNow(), Quoted = _evidence is { Of: GoalEvidence.Kind.ScreenText } ? _evidence.Content.ToList() : new List<string>(), Step = i, Screenshot = _screenshot(goal),
                     FinishRequirement = _evidence?.Requirement ?? "",
                 };
                 var answer = new FinishAnswer { Said = "the question was not answered" };

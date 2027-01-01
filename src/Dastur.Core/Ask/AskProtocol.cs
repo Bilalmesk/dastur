@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Dastur.Core.Model;
@@ -110,10 +111,27 @@ public static class AskProtocol
             by you, so do not press a button that saves or submits before that is true.
             """;
 
+        // Two sets of words in the goal and two fields on the screen: say so before the first step. The app cannot know
+        // which words belong in which field - that is the model's judgement - but it can say what the goal itself holds
+        // and what a field with nothing in it means, and a model that filled one field and stopped is the case this is
+        // for. Nothing here decides anything for the person: it counts what the goal quoted and what the screen has.
+        var fields = candidates.Count(c =>
+            string.Equals(c.ControlType, "Edit", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(c.ControlType, "Document", StringComparison.OrdinalIgnoreCase));
+        var spread = context.Quoted.Count >= 2 && fields >= 2
+            ? $"""
+
+            The person's words come in {context.Quoted.Count} parts: {string.Join(", ", context.Quoted.Select(q => "\"" + q + "\""))}.
+            There are {fields} fields on this screen. Each part belongs in a field of its own, and a field that still holds
+            nothing is one that has not been filled yet - the run is not finished while a part of the person's words is
+            nowhere on the screen.
+            """
+            : "";
+
         return $"""
             The person wants: {context.Goal}
             Window on screen: {windowTitle}
-            Step number: {context.Step + 1}{finish}
+            Step number: {context.Step + 1}{finish}{spread}
 
             {done}{sees}
 

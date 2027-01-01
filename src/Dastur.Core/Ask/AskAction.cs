@@ -51,6 +51,13 @@ public sealed class AskContext
     /// </summary>
     public string AppSees { get; set; } = "";
 
+    /// <summary>
+    /// The person's own words, as the ask quoted them - one entry per set of quotes. A goal that quotes two sets of
+    /// words is a goal about two things, and on a screen with two fields that is worth saying before the first step
+    /// rather than after a run has filled one of them: the instruction can only say what the goal itself holds.
+    /// </summary>
+    public List<string> Quoted { get; set; } = new();
+
     public int Step { get; set; }
 }
 

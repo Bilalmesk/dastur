@@ -5517,3 +5517,27 @@ The 1.5b's line, from the same run:
 ```
 Title asked for "hello", holds "hello" (right) | Body asked for "from the demo", holds "from the demo" (right)
 ```
+
+## A goal that quotes two sets of words now says so before the first step
+
+Everything the app has said to a model about a two-field screen so far has been said after the fact: the control list
+shows what each field holds, and after a no-op step the app says which control was aimed at and what it holds now. Both
+are true and both arrive late. The goal itself already holds the answer to "how many things am I being asked to do" - a
+goal that quotes two sets of words is a goal about two things - so the instruction says it before the first step:
+
+```
+The person's words come in 2 parts: "hello", "from the demo".
+There are 2 fields on this screen. Each part belongs in a field of its own, and a field that still holds
+nothing is one that has not been filled yet - the run is not finished while a part of the person's words is
+nowhere on the screen.
+```
+
+It counts what the goal quoted and what the screen has, and stops there: which part belongs in which field is the model's
+judgement and the person's task, and the app does not decide it. Three engine tests hold the line and its two silences -
+one part on a two-field screen says nothing, and two parts on a one-field screen says nothing either, because there is
+nowhere to put them.
+
+**Not yet measured.** The measurement is the two-field leg: whether a model that fills one field and stops does better
+when it is told, before it starts, that the goal has two parts and that an empty field is an unfilled one. That is the
+same leg, the same two models, and the same two fields as the last measurement, so the comparison is exact. Until the run
+at this commit says what happened, this is a change with its reasoning on the record and no result.

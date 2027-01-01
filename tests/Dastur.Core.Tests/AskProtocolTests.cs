@@ -208,3 +208,52 @@ public class AskProtocolTests
         Assert.Equal("", GoalEvidence.From("Save the note").Requirement);
     }
 }
+
+/// <summary>
+/// What the instruction says when the goal holds more than one set of the person's words and the screen has more than
+/// one field. It says what the goal itself holds and what an empty field means - it does not decide which words go
+/// where, which is the model's judgement and the person's task. A model that filled one field and stopped is the case
+/// this exists for, and it is measured by the two-field leg on the installer runner.
+/// </summary>
+public class AskProtocolTwoFieldTests
+{
+    private static ElementTarget Field(string name) => Build.Edit(name, name.ToLowerInvariant(), "Dastur.TestTarget");
+
+    private static AskContext TwoParts() => new()
+    {
+        Goal = "put \"hello\" in the Title field and \"from the demo\" in the Body field",
+        Quoted = { "hello", "from the demo" },
+    };
+
+    [Fact]
+    public void Two_parts_and_two_fields_says_so_and_names_both_parts()
+    {
+        var said = AskProtocol.Instructions(TwoParts(), new[] { Field("Title"), Field("Body") }, "Dastur Target");
+        // The instruction is written to a width, so a sentence runs over lines. Compare the words, not the wrapping.
+        var flat = string.Join(" ", said.Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries));
+
+        Assert.Contains("come in 2 parts", flat);
+        Assert.Contains("\"hello\"", flat);
+        Assert.Contains("\"from the demo\"", flat);
+        Assert.Contains("Each part belongs in a field of its own", flat);
+        Assert.Contains("a field that still holds nothing is one that has not been filled yet", flat);
+    }
+
+    [Fact]
+    public void One_part_is_not_a_two_field_goal_and_gets_no_such_line()
+    {
+        var context = new AskContext { Goal = "put \"hello\" in the note", Quoted = { "hello" } };
+
+        var said = AskProtocol.Instructions(context, new[] { Field("Title"), Field("Body") }, "Dastur Target");
+
+        Assert.DoesNotContain("belongs in a field of its own", said);
+    }
+
+    [Fact]
+    public void Two_parts_on_a_screen_with_one_field_gets_no_such_line_because_there_is_nowhere_to_put_them()
+    {
+        var said = AskProtocol.Instructions(TwoParts(), new[] { Field("Body") }, "Dastur Target");
+
+        Assert.DoesNotContain("belongs in a field of its own", said);
+    }
+}
