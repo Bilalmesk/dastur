@@ -5333,3 +5333,24 @@ fields are wrong - the app claiming something untrue - and prints the fields lin
 
 What the first run did establish is the app's half: with a real model on the machine, the app carried out a two-field
 answer, read both fields back out of the window, and graded each one separately.
+
+**Measured, at 6384773, on the installer runner.** The two lines the leg exists to print, from the run's own record:
+
+```
+the two fields, read back from the window: Title asked for "hello", holds "hello" (right)
+  | Body asked for "from the demo", holds "from the demo" (right)
+qwen2.5-1.5b-instruct-q4_k_m put each set of words in the field it was asked for, and both were read back from the window
+```
+
+`qwen2.5-1.5b` worked the two fields out and filled them - 2 steps, both fields right, 28 seconds - and the app kept it.
+`qwen2.5-3b` typed `hello` into Title, then clicked Body three times without anything changing, and the app stopped it as
+`not-kept`; the leg printed what the fields held and said it was a fact about the model, not about the app, which is what
+that run is for:
+
+```
+Title asked for "hello", holds "hello" (right) | Body asked for "from the demo", holds "" (wrong-words)
+```
+
+So the discrimination is on the record in both directions: a run that put each set of words in the field it was asked
+for, and a run that did not, each named by field. The installer job took 27 minutes with both models on it - 1.5b
+answering in 28 s and 3b in 113 s, after the model download the cache now keeps - and no timeout was raised for it.
