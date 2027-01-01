@@ -1,2 +1,2 @@
-check-no-blocking-wait: read 665 line(s) before Application.Run and 34 self check(s); none of them blocks the thread the window runs on
+check-no-blocking-wait: read 679 line(s) before Application.Run and 34 self check(s); none of them blocks the thread the window runs on
 BLIND SPOT: it reads Program.cs for a handful of spellings; a wait written another way, or hidden in a helper another file, is not seen
