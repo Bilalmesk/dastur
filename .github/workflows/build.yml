@@ -32,14 +32,26 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "9.0.x"
+      # Everything this job does is teed into one file and published below, because a failing step here is otherwise
+      # invisible from outside GitHub's UI - and a red job nobody can read is a red job nobody can work on. The
+      # installer workflow has done this from the start and this job did not, which is why a logic failure on 29e3eca
+      # could not be told apart from a flaky step: the branch held no record of it.
       - name: Every workflow step that calls something can find it
-        run: python3 scripts/check-workflows.py
+        run: python3 scripts/check-workflows.py 2>&1 | tee "$RUNNER_TEMP/logic.txt"
 
       - name: Build the whole solution
-        run: dotnet build Dastur.sln -v minimal
+        run: dotnet build Dastur.sln -v minimal 2>&1 | tee -a "$RUNNER_TEMP/logic.txt"
       - name: Engine tests
         timeout-minutes: 10
-        run: dotnet test tests/Dastur.Core.Tests/Dastur.Core.Tests.csproj --no-build --logger "console;verbosity=normal" --blame-hang-timeout 5m
+        run: dotnet test tests/Dastur.Core.Tests/Dastur.Core.Tests.csproj --no-build --logger "console;verbosity=normal" --blame-hang-timeout 5m 2>&1 | tee -a "$RUNNER_TEMP/logic.txt"
+
+      - name: Publish what this job did
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logic-evidence
+          path: ${{ runner.temp }}/logic.txt
+          if-no-files-found: warn
 
   record:
     name: teach and replay on a real window, and prove a failure fails
