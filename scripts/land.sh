@@ -39,6 +39,11 @@ python3 scripts/check-arabic-marks.py
 # they are also a list a person reads before it ships. Two copies drift, so the app and the document are compared here.
 python3 scripts/check-destructive-words.py
 
+# And the branches STATUS.md names: a document that points at branches rots silently, so a row marked as a live record
+# must still open, and a row nobody marked as history must not point at a branch that is gone. A quoted row whose branch
+# has been deleted is the practice working, not a fault - the red is in the document and the branch was its artifact.
+python3 scripts/check-citations.py
+
 echo "land: building"
 "$dotnet_bin" build Dastur.sln -v minimal
 

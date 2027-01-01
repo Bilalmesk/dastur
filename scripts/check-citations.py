@@ -9,14 +9,24 @@ identical in the table, and the difference matters to whoever reads it next:
   quoted   the sentence here is all that is left. The branch is the only artifact of the break. That is a fact worth
            knowing before pruning either one: a pruned record and a deleted branch together destroy the only copy.
 
+The document says which kind each row is, so this check can hold it to that rather than guess:
+
+  a row marked "(live record ...)" must have both the branch and the record, or the row is a promise the reader cannot
+  keep, and that is a red run.
+  a row marked "(quoted sentence)" may name a branch that is gone: the practice is to delete the branch once the red is
+  quoted here, so a quoted row whose branch no longer exists is the expected end state, and it is reported rather than
+  failed.
+  an unmarked row whose branch is gone is the rot this exists to catch - nobody said the row was history, and the
+  branch it points at is not there.
+
 Run it from a clone that has the evidence branches fetched:
 
   git fetch --depth=1 origin ci-evidence ci-installer-evidence ci-strings-evidence ci-model-evidence ci-ask-evidence
   python3 scripts/check-citations.py
 
-Exit 1 if a branch the document names no longer exists on the remote - a citation pointing at nothing is a defect
-whatever kind it is. The five evidence branches are read from the remote-tracking refs as they are; a clone that never
-fetched them reports every row as quoted, and says so on stderr.
+It runs in scripts/land.sh, so a name that has rotted stops the push instead of waiting for somebody to remember. The
+five evidence branches are read from the remote-tracking refs as they are; a clone that never fetched them reports
+every row as quoted, and says so on stderr.
 """
 import re
 import subprocess
@@ -47,26 +57,50 @@ def main():
         print("check-citations: none of the evidence branches is fetched here, so every row will read as quoted",
               file=sys.stderr)
 
+    # The kind a row claims, from the marker beside the branch name. A row is one table line.
+    claims = {}
+    for line in doc.splitlines():
+        if not line.startswith("|"):
+            continue
+        for name in re.findall(r"`(checks/[a-z0-9-]+)`", line):
+            if "(live record" in line:
+                claims[name] = "live record"
+            elif "(quoted sentence)" in line:
+                claims.setdefault(name, "quoted sentence")
+            else:
+                claims.setdefault(name, "unmarked")
+
     rows = []
     for name in names:
+        claim = claims.get(name, "unmarked")
         sha = heads.get(name)
-        if not sha:
-            rows.append((name, "gone", ""))
-            continue
         where = ""
-        for branch in fetched:
-            if git("ls-tree", "-d", "--name-only", f"origin/{branch}", f"runs/{sha}").strip():
-                where = branch
-                break
-        rows.append((name, "record" if where else "quoted", where or sha[:7]))
+        if sha:
+            for branch in fetched:
+                if git("ls-tree", "-d", "--name-only", f"origin/{branch}", f"runs/{sha}").strip():
+                    where = branch
+                    break
+        if claim == "live record":
+            kind = "openable" if where else "broken"
+            detail = where or "no run record for " + (sha[:7] if sha else "a branch that is gone")
+        elif claim == "quoted sentence":
+            kind = "quoted-with-record" if where else "quoted"
+            detail = sha[:7] if sha else "branch gone, as the practice says it may be"
+        else:
+            kind = "unmarked-ok" if sha else "unmarked-gone"
+            detail = (sha[:7] + (f" on {where}" if where else "")) if sha else "no branch on the remote"
+        rows.append((name, kind, detail))
 
     for name, kind, detail in rows:
-        print(f"{kind:7} {name:38} {detail}")
-    counts = {k: sum(1 for r in rows if r[1] == k) for k in ("record", "quoted", "gone")}
-    print(f"check-citations: {len(rows)} branch(es) named; {counts['record']} openable as a run record, "
-          f"{counts['quoted']} quoted sentence(s) whose branch is the only artifact, {counts['gone']} named but no "
-          f"longer on the remote")
-    return 1 if counts["gone"] else 0
+        print(f"{kind:18} {name:38} {detail}")
+    counts = {}
+    for _, kind, _ in rows:
+        counts[kind] = counts.get(kind, 0) + 1
+    print("check-citations: " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items())))
+    broken = [r for r in rows if r[1] in ("broken", "unmarked-gone")]
+    for name, kind, detail in broken:
+        print(f"check-citations: {name} is marked {kind.replace('-', ' ')} but {detail}", file=sys.stderr)
+    return 1 if broken else 0
 
 
 if __name__ == "__main__":
