@@ -5495,3 +5495,25 @@ after one keystroke, Body holds 'hi'
 
 and the rest of the Windows suite still passes - 35 of 35, with the logic job and the replay job green - so nothing else
 depended on a click on a field doing nothing.
+
+## The 3b repeats the click even when the click works
+
+The click fix changed what the app does, so the two-field leg was run again on it (installer green at eda8f77). The 3b
+did the same thing:
+
+```
+what qwen2.5-3b chose: 1 type "hello" into "Title" ... 2 click "Body" ... (and clicked it again)
+the two fields, read back: Title holds "hello" (right) | Body holds "" (wrong-words)
+```
+
+So the question the focus tests opened is answered, and the answer is the model. A click on Body now puts the keyboard
+in Body - the focus test proves that on the same runner - and the model was told, after each click, that the step was
+aimed at Body and that Body still holds nothing. It clicked again anyway. What was the app's fault was reporting a step
+that went to a field the keyboard never reached; that is fixed. What remains is a 1.5b that fills both fields in 28
+seconds and a 3b that does not, on the same screen, with the same sentence available to both.
+
+The 1.5b's line, from the same run:
+
+```
+Title asked for "hello", holds "hello" (right) | Body asked for "from the demo", holds "from the demo" (right)
+```
