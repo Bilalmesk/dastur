@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/db4d343fc56a6458f91694ff5a55495ff1c83ea8/run.json for db4d343fc56a6458f91694ff5a55495ff1c83ea8; the root says the newest run ended as 'passed @ db4d343 (main)'
