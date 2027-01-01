@@ -5537,7 +5537,20 @@ judgement and the person's task, and the app does not decide it. Three engine te
 one part on a two-field screen says nothing, and two parts on a one-field screen says nothing either, because there is
 nowhere to put them.
 
-**Not yet measured.** The measurement is the two-field leg: whether a model that fills one field and stops does better
-when it is told, before it starts, that the goal has two parts and that an empty field is an unfilled one. That is the
-same leg, the same two models, and the same two fields as the last measurement, so the comparison is exact. Until the run
-at this commit says what happened, this is a change with its reasoning on the record and no result.
+**Measured at 3ee9310, and it did not change the answer either.** Same leg, same two models, same two fields, and the
+sentence present before the first step:
+
+```
+qwen2.5-1.5b: both fields right, 2 steps, 30 s
+qwen2.5-3b:   1 type "hello" into "Title", 2 click "Body", and clicked it again - not-kept, 121 s
+              the two fields, read back: Title holds "hello" (right) | Body holds "" (wrong-words)
+```
+
+So the 3b has now been given the same fact twice, in two places, and has done the same thing both times: told before it
+started that the goal holds two parts and that an empty field is an unfilled one, and told after each click which field
+the click was aimed at and that it still held nothing. That is two independent measurements of the same conclusion, and
+the conclusion is the model. The sentence stays - it is true, it is the goal's own count, and a model that can use it
+should have it - but it is not credited with a result it did not produce.
+
+What this does establish about the app: the instruction is built from the goal and the screen and is delivered before
+the first step, which is what three engine tests and this run together show.
