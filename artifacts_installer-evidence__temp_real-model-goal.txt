@@ -1,1 +1,1 @@
-put the words "hello" into the note
+put "hello" in the Title field and "from the demo" in the Body field
