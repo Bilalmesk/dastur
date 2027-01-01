@@ -5388,6 +5388,11 @@ jobs:
       # real desktop and photographs every stage of it. Its report and its pictures land in RUNNER_TEMP, which the
       # upload below takes by kind rather than by name.
       - name: The whole loop, once, with a picture of every stage
+        # Even when a leg above it failed. The demo is a claim of its own, and at 76cdbc1 it never ran at all: the
+        # Arabic panel leg above it timed out and a step without this condition is skipped, so the run said nothing
+        # about the demo and the failure was in a leg that had passed on the previous commit with the same application.
+        # A proof that disappears whenever an unrelated check is red is a proof nobody can read on the day it matters.
+        if: always() && !cancelled()
         shell: pwsh
         timeout-minutes: 15
         run: |
