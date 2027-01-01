@@ -1,5 +1,5 @@
-commit: 76f17924c176894b1d91b305fd4f3626fe69ec5b
-at: 2026-12-31T20:45:21Z
+commit: 4368e8514535240cf7206fbcc606705124a9f674
+at: 2027-01-01T03:42:31Z
 
 == ask-install.txt
 Chocolatey v2.8.0
@@ -98,13 +98,11 @@ Creating setup files
    Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.deps.json
    Compressing: D:\a\dastur\dastur\installer
 == ask-proof.txt
-the ask took 66081 ms in total over 7 step(s); the slowest step was 127 ms (bar 1500 ms, measured 56-70 ms)
-the Ask step list the window drew: 1 click "Save note" in Dastur.TestTarget 127 ms went to Save note (Button) in Dastur.TestTarget 2 click "Passcode" in Dastur.TestTarget 97 ms went to Passcode (Edit) in Dastur.TestTarget used typed (hidden) 3 click "Body" in Dastur.TestTarget 91 ms went to Body (Edit) in Dastur.TestTarget 4 click "Body" in Dastur.TestTarget 85 ms went to Body (Edit) in Dastur.TestTarget 5 click "Body" in Dastur.TestTarget 88 ms went to Body (Edit) in Dastur.TestTarget 6 click "Body" in Dastur.TestTarget 83 ms went to Body (Edit) in Dastur.TestTarget 7 click "Body" in Dastur.TestTarget 85 ms went to Body (Edit) in Dastur.TestTarget
-the picture of the Ask view: D:\a\_temp\selftest-ask-model-answered.png (165654 bytes)
+FAILED: the ask check failed: the ask check did not finish within 14 minutes
 
 == ask-publish.txt
   Determining projects to restore...
-  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 10.85 sec).
+  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 10.9 sec).
   Restored D:\a\dastur\dastur\src\Dastur.Windows\Dastur.Windows.csproj (in 10.93 sec).
   Restored D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj (in 10.93 sec).
 D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(427,49): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
@@ -122,32 +120,8 @@ D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(5256,38): warning CS8602: Derefere
 D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(5261,38): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
 D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(5274,38): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
 D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(5973,33): warning CS8604: Possible null reference argument for parameter 'skill' in 'RunRecord SkillHistory.Append(Skill skill, RunResult result, DateTimeOffset startedAt, string machine, IReadOnlyDictionary<int, string>? evidence = null, string? runId = null, string trigger = "manual")'. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
-D:\a\dastur\dastur\src\Da
+D:\a\dastur\dastur\src\Das
 == dastur-ask-note.txt
 
-== selftest-ask-model-answered.png
-‰PNG
-
-   IHDR         ºº   sRGB ®Îé   gAMA  ±üa   	pHYs  Ã  ÃÇo¨d  ÿ¥IDATx^ì½˜Õ•öÏ÷}›ìÅûßï[ïbf-§u`q`el`±1ÂX¶	&Hä$›`I‘ d‘ ‰A#¤Q…Q%”ãä¤œˆdÎÿ95sZgNİªîê4ÕİïyßÓ]uoİ{ëVu÷}ßºU}ĞCã—3xÂòŒxxâŠnÃÕ†G*Wæ”G'­ê†L^í´>'LYEMí†N[+şZµÆÇc1dèôµ‘øëŒu)“É¶™`ëÕ›¹¾ y|ÖßºTàí,6O²üİ…m[\ÛÆÕµ9C×cûÇæµùsmC¾—­ËÖk×3ö»°»±ß¿É~l¾L±¿wÙbÈ´ÕNl¾dùí¸!¸ÆJv]‚)k"²†L^ëãÑIkœøÆŒyÂƒ3Åóe¬o×å
-«mRå!¦ÒÏƒ—ç„&,K`Ó\y„ûÇ/ÄæM‡¨eÚüùâ¾·Şƒ`±ª\`¿8ºûÅ˜U` $°â@´ms…0
-é
-+–’•có‚Ì°"<›èzìq´ymş\`Û¯óÊÖeëµëŠû}×İØß€d¿6_¦Øß»la…|é ,øYØ§ŠcÜ˜ì88Sì8_Æúv]®°Z&U
-Å È5VhÛt‹ÍŸ/¬ï.` ¤‰ıâèì—aÎ€ÀŠ Ñ¶ÍvÀ\(¤+d¬XùÅŠğl¢ë±Çİæµù‹	»ïöü·ëŠû}×İØß€d¿6_¦Øß»la…|é øÆ‚1Ã‰3Åóe¬o×å
-«eR@VhÛt‹ÍŸ/¬ï.
-Ş ĞûaÊ%ö‹#ÛØ/:×—MÏy0 ì[wcE~vPì€)vÀF&Ûæ
-;`.Ò2V,v_ò¹_V<ÇÛö öÛ<Å‚=7ìyb×…aËº}wc¿ï
-û›‘)ö÷.nØñD.p¡ìºqß˜0&Ø1q¦Øq¾Œõíº\aõMª¤c Ø¼Éòk´ˆ¶i®<ùÂ
-m›n±ùó…âİEA öÃ“	ö‹ Ù‡ŞæÍ6ö‹.Ù—Í›U` „bü3ÁtÂ°Û¦[clad²m¦Øq¡“®±b¦°û’Ïı²â9î¤Ò~›§X°ç†=Oìº0lÙQ·ïnì÷`¡a32ÅşŞÅ;È®1”]—À!êÃ:u­o]¾1c°ãàL±ã|ëÛu¹ÂjœT)Àæ	Ë›VhÛt‹ÍŸ/¬ï.` tb¿’}èmŞlc¿è,Qóg€Pì&ØNvÛtËaì€-ŒL¶Í;0.tÒ"VÌV³@LÛ7q'•öÛ<¹ÀÖ™zí9oÏ».[vÔí»û=XhØßŒL±¿wqÃ'rke×%pˆö0Ø ˆbøÆŒyÂƒ3Åóe¬o×å
-«qR@VhÛt‹ÍŸ/¬ï.²B>‚>•òí#Øœ°_téT®ıÇñƒ ,WL±âœ	KOeûdØo æ ÅtÂÛÆÀÒ!eZì@·;qµÉµ.¬Ø(4¬ØK&øl^BìOÛæTÚoó1AŸû™êîÏ—mƒ«=v}Ü°ß¿ùÂş–$ÃnŸn9ö÷5_1‚Öçÿ˜.	1Z(vûNìx4Q·±ãZ×X×£`5C\±B>Aoó&ËŸK¬0ÏV˜Ç+à™ õ©  ¦Ø/ºt	*×~Q‡ãøÂ@âGÈ‘fódŠçö‡6,Í•
-öÇŸIwğa0a„mcNé‹2-v€Ú¸ÚäZ—
-V<V¸‰·°ü u
-±?m›Si¿ÍÇ}^ìgª»?_¶®öØõqÃ~ÿæû[’»}ºåØß×|4ÆZŸkücº$8Æh¡Øí;±ãÑdDİÆk]c];‚ÕqÅ
-ùT½Í›,.±Â<_Xw¬€g‚Ö§€˜b¿èÒ%¨\ûEã?‰!GšÍ“)VœÛÚ°4Wz*Ø&İÁ‡À„¶8¥C.Ê´Øjwâj“k]*XñPhXá$ŞÂòƒhZÚs •öÛ|L¡|^ìgÜõy·ëã†ışÍö·$vûtË±¿¯ù"hŒ´>×øÇtIpŒÑB±ÛwbÇ£Éˆº×ºÆºv«âŠò©z›7Yş\b…y¾°;îXÏ­O İŒıBËö‹:Ç~?B4›'S¬8·?´ai®ôT°?şL²Á‡¨¤CXYvà”¹(Ób¨qÀ5è·b Ù`ßæ-4¬pÙ§ûÛgL¡|^ìgÜõy·ëã†ış-4ìoRºØßãl4ÆZŸs:ïé·øÇz8Æh¡Øí;±ãÎdDİÆ£]ck;æ‚ÕqÅ
-ùT½Í›,.±Â<®XAo¬€g‚Ö§BÎ€QÓ—Ñ›³Ó˜™‹©bfÇ«¼×ÈzaìÌ%]¨¡Kú¬·iÔÌÕ¾ˆûaïìZ.p}Û/êp_ø!»Ş•'S¬8·?´ai®ôT°?şŒpä‚°ºìÀ)rQ¦ÅPã€kĞoÅ@²Á¾Í[hXá²O)ö¹İg¦P>/ö3îú¼ÛõqÃ~ÿö7)ÛØßñt	c­Ï9ñ 9V3Ä+äSô6o²ü¹Ä
-í¸by¾±	ZŸ
-95 ^™³Îä£g.£×æ¬>ÀìU]—¼&å3—yu¾2w½ïCb±öîÀ~¡å×—±ı¢Çñ…ù²ë]y2ÅŠsûC–æJOûãÏØE.«ËœÒ!eZì 5¸ıV$ìÛ¼…†n û”bŸÛ}fÂ>/vû 2òıŒ»>ïv}Ü°ß¿…†ıMÊ6öw<]‚ÆAësCüÃ HÕqÅ
-ùT½Í›,.±B;®XAo¬€g‚Ö§ÂAV´§ƒË0x}~-M¬YM£«ÑèK»ˆt+ö³!ü®kô´E4±f½± Î÷A±ğ|a¿¸\_L6=uVÒ)]ñ}AçßP–±"<›Øó0ô Á&²k dHùÂ,;¸Ï¶+r’	›·Øyrv‡]ïâqfve€ÂÁ~6âıìÇûİGìoeºØß÷|¡Ç©Œsìx(›Ø±\J8ÄªøÇ³ùÁ¿³ÕV{Øu¹Æê²t±ˆ³ÍƒL7VlG]ŸO¬O—œ c6Ğô¥µ4nÎ
-zµj1ş¶O¨ç
-®«¼j½‚¦/­£ŠE]>ö›/ì—ëÈ¦§€lbœÃĞƒ;˜È6®å;H,4ì <Ø6h¬¨I&llŞb'²[(ìg#îØÏ~Ü±ßıqÄşV¦‹ı}Ïzü‘Ê8Ç‡²‰Ë¥„CØ§Š<›ìø;Xnµ‡]—k¬VK+Ø³€hX!Ÿ.91 æ®i¦]ûŞóØ±ç]Ú±÷]Ú¹÷=Ú¹ï=ïu‡¯¶w²mÏ»]Ş{ì~—¶îî|¿‡ß¿“`‹°kmÙÅ¯ï7ïÜK›¶ïöŞoİµæ®nîò°Ø|a¿|\_@6=u` dûã†4ØÁD¶qxì@(_ØAb¡aåİ5É„Í[ìD1 @ia?qÇ~ÅûİGìoeºØß÷|¡Ç©Œsìx(›Ø±\J8„}ªøÇ³ùÁ¿³àV{Øu¹Æjµt±‚=ÛÀ ˆ†òé’ jY=µnÙIíÛwSóæÔ¸i;5oİMM[vSãæ]Ô°y'Õoì vãªmßN˜¶í´¾m;­kÛNk[·Ñš–­´¦y­nŞJ«˜¦­´²i3­hÚBË7Óò†Í´¬a3-­ßHo×o¤%uiáÚ&Z´¦‰–Ö¶ÓÛZè­š5]>ö›mì—L™lÛ•î3 ìG¾°?ˆÙÄş8‡¡v0‘m\;ÊvØİØAv²¶ÍÛİXQ“LØØ¼Å „ıl2ö{*Øïş8b+ÓÅş¾ç=şHeœcÇCÙÄñRÂ!ìSÅ?Ívü¬ ·ÚÃ®Ë5V«¥‹ìÙ@4¬O—œ o.Ü@Í›¶QÛ¶]Ô´y5lÜFM›wyâ¿Åÿ&şÌvªmßAëÛ¶uÿVşÿ­ÀÂŸ Oø72[¼WşËê7yÂÿíºñ¿¨¶¬n¤…kéí­´xm3İõì6ÛØ/™02Ù¶+0 ²‰ıqCì`"Û¸<v ”/ì ±»±édƒi›·»±¢&™°±y‹î2 ¤^ÍºûÙ(dì÷T°ßıqÄşV¦‹ı}Ïzü‘Ê8Ç‡²‰ã¥„CØ§Š<›ìø;Xnµ‡]—k¬VK+Ø³€hX!Ÿ.91 Êç¬£†¶­ÔÊÀ¦T¿q[ÇÿM"şwx°èñŸş-öŠÿOü/g:¯ú×o¢¥,á+ÿµ,ş7ÒÂõm4Ÿ€5´dC-\İH#ftıĞÙl¶±_2ad²mW` dûã†4ØÁD¶qxì@(_ØAbwcÒÉÓ6o¾°â%»mºåİ%¾­øï6€pìg£±ßSqÀ~÷Çû[™.ö÷=_èñG*ã;Ê&vŒ—aŸ*şñl~°ãïl`¸Õv]®±Z-]¬`Ï60 ¢a…|ºdÅ `ôI÷ÂÌ5T×º‰Z¶ì¤ÆM;¨®mÕµo§º;:¦úw²®m[§ğßæ]ñgá@üwoº¿î_×1İß»ê_»‘{â¿­o£šu­4ouÕ¬i¤ÅZişÊ:zvZ×„ıÀ¦‹ı2ÉöË³Çr°?É°?dÉ~ÌlŞ|04bÑ Y4 ±lc}qÅ˜»+FÂHw»8aÅp)bû¤»ûÇ¶!öØíŠ	û™Mö9ÔéqıŞì÷c\±¿gÙş]³åÚßÕdë³øÉ°ct±ã§lcÇ	|cÒÌ±cß8aõ@T¬Pw‰u›l’a…¼&Yº&È ˆŠõ¹ÄŠò¨ës‰úAäÄ xbêjZßÔFÍ[vR}û6ÚĞº…6´nKÿÄ}ş-Û<dª?Oï_Ê"¿a3½í]İßD‹™ºW^æ©ş‹Oüw¾òï]ı_ÛLsWÖwÌX×Bs—o a“»àöƒ˜.ö!_Ø/É_È
 == selftest-ask-model.json
-{"modelConfigured":true,"lang":"en","viewShownAfterMs":6,"viewShown":"ask","emptyBoxWaitedMs":0,"emptyBoxCode":"empty","emptyBoxSaid":1,"emptyBoxMarkup":"Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right.","emptyBoxText":"Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right.","emptyBoxExample":"Put the words hello into the note and save it","goalHintBeforeTyping":0,"goalHintSaid":"Name the words in quotes, and say how you would know it worked. Then the app types those words itself and checks the result, and what worked is kept as a skill you can run again.","askGoalEmpty":"true","goalInkSameAsExample":"false","askGoalInk":"rgb(0, 0, 0) / example rgb(154, 160, 166)","modelSavedAfterMs":0,"modelLineAfterMs":2,"modelSavedName":"self-test-model","modelSavedUrl":"http://127.0.0.1:9/v1","modelSavedLine":"Saved \u00B7 Ask will use self-test-model","modelSavedToDisk":true,"modelSaveShown":true,"modelTestBadBusy":0,"modelTestBadWaitedMs":2054,"modelTestBadSaid":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadCode":"no-answer","modelTestBadMarkup":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadInk":"mstate bad / rgb(163, 58, 50)","askWithModelSaid":"","askWithModelWhy":"","askWithModelMarkup":"Working it out on the screen\u2026","askWithModelMs":182956,"askWithModelPlain":false,"modelClearedAfterMs":0,"modelClearedToDisk":true,"goal":"put the words \u0022hello from the window\u0022 into the body field and press Save note - you will know it worked when the status line says it saved","askStateBefore":"Working it out on the screen\u2026","askReasonBefore":"asking","stopButtonWhileAsking":"shown","askReason":"not-kept","askWhy":"ask-stuck","askStateMarkup":"It was not kept: the run did the same thing again and again without anything changing, so it stopped.","goalHintShown":"","askSteps":"1 click \u0022Save note\u0022 in Dastur.TestTarget 127 ms went to Save note (Button) in Dastur.TestTarget 2 click \u0022Passcode\u0022 in Dastur.TestTarget 97 ms went to Passcode (Edit) in Dastur.TestTarget used typed (hidden) 3 click \u0022Body\u0022 in Dastur.TestTarget 91 ms went to Body (Edit) in Dastur.TestTarget 4 click \u0022Body\u0022 in Dastur.TestTarget 85 ms went to Body (Edit) in Dastur.TestTarget 5 click \u0022Body\u0022 in Dastur.TestTarget 88 ms went to Body (Edit) in Dastur.TestTarget 6 click \u0022Body\u0022 in Dastur.TestTarget 83 ms went to Body (Edit) in Dastur.TestTarget 7 click \u0022Body\u0022 in Dastur.TestTarget 85 ms went to Body (Edit) in Dastur.TestTarget","windowBackMs":0,"picture":"selftest-ask-model-answered.png","ok":true,"askSaid":"It was not kept: the run did the same thing again and again without anything changing, so it stopped.","askWindowSeen":"Dastur Target / Dastur.TestTarget","askScreenSeen":"Title= | Body= | Passcode=Access denied | Save note= | Saved to D:\\a\\_temp\\dastur-ask-note.txt= | ?=Dastur Target | System= | System= | Minimize= | Maximize= | Close=","askEvidence":"nothing the app can check: the ask does not say how to tell it worked, so the app cannot check it by itself","askStepEvidence":"[{\u0022done\u0022:true,\u0022index\u0022:1,\u0022said\u0022:\u0022\u0022,\u0022screen\u0022:\u0022\u0022,\u0022window\u0022:\u0022\u0022},{\u0022done\u0022:true,\u0022index\u0022:2,\u0022said\u0022:\u0022\u0022,\u0022screen\u0022:\u0022\u0022,\u0022window\u0022:\u0022\u0022},{\u0022done\u0022:true,\u0022index\u0022:3,\u0022said\u0022:\u0022\u0022,\u0022screen\u0022:\u0022\u0022,\u0022window\u0022:\u0022\u0022},{\u0022done\u0022:true,\u0022index\u0022:4,\u0022said\u0022:\u0022\u0022,\u0022screen\u0022:\u0022\u0022,\u0022window\u0022:\u0022\u0022},{\u0022done\u0022:true,\u0022index\u0022:5,\u0022said\u0022:\u0022\u0022,\u0022screen\u0022:\u0022\u0022,\u0022window\
+{"ok":false,"error":"the ask check did not finish within 14 minutes"}
