@@ -8,11 +8,12 @@ on:
     # proving again, a draft pull request should be tried first - a pull request proves a test without a trigger that
     # multiplies runs on every push to a long-lived branch - and only if that does not fire is the trigger worth adding
     # back, with the same note and the same removal condition.
-    # [ main, 'checks/**' ] for one piece again: the wrong-control claim is a Windows test and this is the only workflow
-    # that runs the suite, so a test-only branch has nowhere else to be proved. A draft pull request would prove it
-    # without this and there is no token here to open one. Back to [ main ] when this piece lands - and if a test-only
-    # branch needs proving after that, try the pull request first.
-    branches: [ main, 'checks/**' ]
+    # main only. This was [ main, 'checks/**' ] twice, each time for one piece whose subject was a Windows test - the
+    # suite runs only here, so a test-only branch has nowhere else to be proved, and there is no token in this
+    # environment to open the draft pull request that would prove one without a trigger. It is back to main now that
+    # both pieces have landed. If a test-only branch needs proving again: try the pull request first, and only if that
+    # does not fire is this worth extending again, with the same note and the same removal condition.
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 
