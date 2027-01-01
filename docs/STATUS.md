@@ -5402,3 +5402,39 @@ touches that path - the sentence this change adds is read only by an Ask run, an
 is being run again to tell a flake from a fault before anything is changed for it. What would make it a fault is a second
 run stopping in the same place with the same markers: a wait that begins before the record is written and never sees it
 is a defect in the wait, not in the leg.
+
+## The wait for a run's record now says which of its three endings it was
+
+The Arabic panel leg's 240-second give-up reported this about its wait:
+
+```
+panelWaitBegan 16:49:53.970, panelWaitEnded "", panelWaitReturned false, panelWaitExpired false
+lastRunEvent: finished as verified at 16:49:54
+```
+
+Three flags, all false, and a run that had finished 30 ms after the wait began. That report cannot tell the three ways a
+wait can end apart, so the next reader has to guess - and the guess the report invites is a race, which is not what the
+code does: the wait is not a wake, it is a read of the history file every 200 ms for up to 120 seconds
+(`RunRecordWait`). A poll cannot lose a completion; it can only stop running.
+
+So the wait is now one thing with three named endings, in the engine, with its own tests:
+
+- **found**: the record is there, with how many looks it took and how long.
+- **expired**: the time ran out, with the look count and "no record yet" as what the last look saw.
+- **could not read**: the read itself threw. That is not an expiry and is not folded into one, because "the app cannot
+  see" and "the run never wrote" look identical from outside and mean opposite things.
+
+It reads before it sleeps, on the first look as on every later one, so a record written between the wait starting and its
+first sleep is found by the first read. The test that holds that is written to pass only if the order is right: the first
+read returns nothing, the record exists before the first sleep, and the second look has to find it.
+
+The report now carries `panelWaitPolls`, `panelWaitError` and one sentence, `panelWaitSaid`, and the panel leg's failure
+message prints all three. That makes the next red diagnostic rather than another guess:
+
+- `0 look(s)` in a give-up means the wait never ran at all - the continuation was lost, and the fault is above the wait.
+- a look count with `could not read` means the app could not see the history, and the fault is the reader.
+- a look count with `the time ran out` means the run genuinely did not write within two minutes, and the fault is the run.
+
+**Not yet measured.** The run that would show which of the three this was is the one at the commit this landed from. A
+green re-run of the same tree does not close it: the panel leg passed twice before this red on the same code path, so a
+green now would say the case did not hit, not that it cannot.

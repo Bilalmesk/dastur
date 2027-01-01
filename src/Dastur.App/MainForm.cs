@@ -1604,17 +1604,22 @@ public sealed class MainForm : Form
                                 // a report written after the fact cannot tell them apart.
                                 PanelWaitSkillId = freshId;
                                 PanelWaitBegan = DateTimeOffset.Now.ToString("HH:mm:ss.fff");
+                                // Read first, then sleep, and keep reading: a record written between the wait beginning
+                                // and its first sleep is seen by the first read, which is the case that produced the
+                                // 240-second give-up on the Arabic panel leg - the run finished 30 ms after the wait
+                                // began, and the wait reported neither a return nor an expiry.
                                 var waited = panelHistory is null
-                                    ? -1
-                                    : await WaitUntil(() => Task.FromResult(panelHistory.Read(freshId).Any()), 120_000, 200);
-                                PanelWaitReturned = true;
-                                PanelWaitExpired = waited < 0;
+                                    ? new Dastur.Core.History.RunRecordWaitResult(false, false, 0, 0, "the history could not be read", null, null)
+                                    : await Dastur.Core.History.RunRecordWait.ForAsync(
+                                        () => panelHistory.Read(freshId), () => Environment.TickCount64, 120_000, 200);
+                                PanelWaitReturned = waited.Returned;
+                                PanelWaitExpired = waited.Expired;
+                                PanelWaitPolls = waited.Polls;
+                                PanelWaitError = waited.Error ?? "";
+                                PanelWaitSaid = Dastur.Core.History.RunRecordWait.Said(waited);
                                 PanelWaitEnded = DateTimeOffset.Now.ToString("HH:mm:ss.fff");
-                                PanelRunWaitMs = waited;
-                                if (panelHistory is not null)
-                                {
-                                    PanelRunStatus = panelHistory.Read(freshId).LastOrDefault()?.Status ?? "no run recorded";
-                                }
+                                PanelRunWaitMs = (int)waited.ElapsedMs;
+                                PanelRunStatus = waited.Record?.Status ?? "no run recorded";
                                 CaptureStage = "the run's record is written (" + PanelRunStatus + ")";
                                 // And then the line the finished run draws, which the app posts just after the record.
                                 CaptureStage = "waiting for the decision line";
@@ -8610,6 +8615,13 @@ public sealed class MainForm : Form
     /// </summary>
     public bool PanelWaitReturned { get; private set; }
     public bool PanelWaitExpired { get; private set; }
+    /// <summary>How many times the wait for the record looked, so a wait that never looked is not read as a run that
+    /// never wrote.</summary>
+    public int PanelWaitPolls { get; private set; }
+    /// <summary>What went wrong when the wait could not read the history at all - its own ending, not an expiry.</summary>
+    public string PanelWaitError { get; private set; } = "";
+    /// <summary>The wait's ending in one sentence, so a give-up report names it rather than leaving three flags.</summary>
+    public string PanelWaitSaid { get; private set; } = "";
 
     /// <summary>
     /// What the history holds at the moment the check gives up: the ids it has a file for, and why it could not be

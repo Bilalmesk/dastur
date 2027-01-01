@@ -1049,7 +1049,9 @@ jobs:
             # The report itself first: a report that says the window gave up has no counts in it, and reading them as
             # zero would turn "the check never ran" into "the panel had nothing to say".
             if (-not $panelArJson.pageLoaded -or $panelArJson.error) {
-              throw "the Arabic window did not draw the finished run at all: '$($panelArJson.error)' (it gave up on $($panelArJson.gaveUpOn), foreground '$($panelArJson.foreground)', last step it reached '$($panelArJson.captureStage)', and the run itself last said '$($panelArJson.lastRunEvent)')"
+              # The wait for the record gets its own sentence in this failure, because "not returned and not expired"
+              # was all a 240-second give-up used to say, and it named none of the three ways that wait can end.
+              throw "the Arabic window did not draw the finished run at all: '$($panelArJson.error)' (it gave up on $($panelArJson.gaveUpOn), foreground '$($panelArJson.foreground)', last step it reached '$($panelArJson.captureStage)', the run itself last said '$($panelArJson.lastRunEvent)', and the wait for its record said: $($panelArJson.panelWaitSaid) - $($panelArJson.panelWaitPolls) look(s), began $($panelArJson.panelWaitBegan), ended '$($panelArJson.panelWaitEnded)')"
             }
             # A run that was refused has to be on the panel, not only in a line the next redraw replaces: the panel is
             # where a person looks afterwards, and a refusal that leaves the run before it showing reads as a skill that
