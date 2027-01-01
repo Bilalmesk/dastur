@@ -128,10 +128,24 @@ word there would be a statement about no tree in particular. Absence of a change
 is still going.
 DOC
 
-    python3 - "$keep" <<'PY'
-import glob, json, os, shutil, sys
+    # A cited run is never pruned. The rule used to be "the newest five", and it threw away records that
+    # docs/STATUS.md still pointed at: 32 of the 35 checks branches named in that table had no run record left anywhere,
+    # so the table was citing things a reader could not open. The count stays, and anything the document names by
+    # commit survives it. The document is read from the workspace this job checked out, which is why the path is passed
+    # in rather than assumed.
+    python3 - "$keep" "${GITHUB_WORKSPACE:-.}/docs/STATUS.md" <<'PY'
+import glob, json, os, re, shutil, sys
 
 keep = int(sys.argv[1])
+# The document cites commits the way a person writes them: seven characters, and sometimes ten. A run is named by the
+# whole commit, so a cited word keeps a run whose name starts with it. Extra names cost a directory; a missed one costs
+# the only copy of the experiment.
+cited = set()
+try:
+    cited = set(re.findall(r"\b[0-9a-f]{7,40}\b", open(sys.argv[2], encoding="utf-8").read()))
+except Exception:
+    cited = set()
+
 runs = []
 for directory in glob.glob("runs/*"):
     at = ""
@@ -144,9 +158,15 @@ for directory in glob.glob("runs/*"):
             break
     runs.append((at or "0000", directory))
 runs.sort(reverse=True)
-for _, directory in runs[keep:]:
+
+kept = []
+for position, (_, directory) in enumerate(runs):
+    sha = os.path.basename(directory)
+    if position < keep or any(sha.startswith(word) for word in cited):
+        kept.append(directory)
+        continue
     shutil.rmtree(directory, ignore_errors=True)
-print("kept runs:", [d for _, d in runs[:keep]])
+print("kept runs:", kept, "of", len(runs), "with", len(cited), "cited commit(s) in the document")
 PY
 
     # The root says how the newest run ended, and which commit and branch that word is about, before anything else in it:
