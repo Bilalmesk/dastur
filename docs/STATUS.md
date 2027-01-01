@@ -19,6 +19,10 @@ measured it is still on an evidence branch. What a person can rely on now, in sh
 
 - **Teach it, run it, keep it**: a hand teaches a skill and it replays `verified`; it starts from the window, from a key
   and on a schedule, and a run that is going can be stopped and says it was stopped.
+- **The whole loop, once, on one screen**: a task recorded by hand replays `verified` in **417 ms with 0 model calls**;
+  the same skill, unchanged, against the same application with its button renamed and moved, replays
+  `verified-healed` in **5747 ms with 1 model call** that names both the control it lost and the one it found; and the
+  file the application wrote holds the words that were typed. Six stages, six pictures, one report.
 - **It says what went wrong**: a failed step says which step, why, and which programs were open; a failure on a schedule
   reaches the person once; a fault nobody caught is written to `dastur.log` in their library and the window keeps
   running.
@@ -5138,5 +5142,57 @@ somewhere else". A root naming a commit with no record: "the branch holds no run
 that commit was ever built". A root naming a hash that is not the bytes beside it: both hashes, side by side. Against the
 real root it passes and says which commit built the bytes it hands over.
 
-**Next: nothing is queued.** The next piece is whatever the highest-value gap is when someone reads this - the parked
-wrong-control leg's manual acceptance check, or the model-quality question it was meant to answer.
+## The promise, in one run, with a picture of every stage
+
+Everything above proves one part of Dastur at a time. Nothing proved the parts are one thing: a task done by hand, kept
+as a file, run with no model, surviving the application changing underneath it, and leaving the work where a person can
+find it. `src/Dastur.Demo` does that in one run on a Windows runner and writes a report and a photograph of each stage.
+It is one command - `dotnet run --project src/Dastur.Demo` - and it needs no key, no network and no model on the machine.
+
+Measured on the runner at **497f04a**, in the `installer` job, step "The whole loop, once, with a picture of every
+stage":
+
+```
+ok   1 teach: recorded 4 step(s) from real input
+ok   2 compile: 4 steps and 3 check(s) written to demo-skill.json
+ok   3 replay: verified in 417 ms with 0 model call(s)
+ok   4 break: the updated application is on screen, Button "Save note" #save ... is not, and there is one control called "Store note"
+ok   5 heal: healed and verified in 5747 ms: it lost Button "Save note" #save ... and found Button "Store note" #store ...
+ok   6 outcome: the file the application wrote holds the words that were typed: "hello from the demo"
+```
+
+The three checks the compiler derived for the recording are `WindowPresent("Dastur Target")`,
+`TextPresent("hello from the demo" on Edit "Body" ...)` and `FileExists("...\demo-target-output.txt")`. The skill is
+3478 bytes on disk, and the two replays run that file rather than the object the recording produced.
+
+**Stage 3's zero is credible because stage 5 in the same run makes the same counter move.** The same counter, counted
+below every caller in `ModelPost.Send`, recorded 0 for the replay with the healer attached and 1 for the healed run;
+the stand-in endpoint that answered the healer counted 1 as well. A zero on its own has two causes - nothing was
+missing, or the counter could not have moved if it wanted to - and stage 5 is what tells them apart.
+
+**Stage 4's assertion is the engine finding no control it would take as the one the recording named** ("nothing matched
+Button "Save note" #save ..."), not the presence of the renamed one. Finding "Store note" is what makes that "none"
+mean the application changed rather than the application is not there; a check that only asserted the renamed control
+existed would pass on a screen where both buttons were present.
+
+Stage 6 is the one that makes the rest mean anything: it reads the file the application wrote, at a path the demo set
+for it, and compares it with a constant in the demo's own source. Nothing in that check comes from the skill's record,
+so a skill that saved nothing and said it had would pass stages 3 and 5 and fail this one.
+
+The healer in stage 5 is a stand-in endpoint the demo starts on `127.0.0.1`: a real request, over the network, through
+the same sender, counted - but not thinking. A real model given the same candidate list may choose differently, which is
+why its answer is a proposal the policy judges rather than an instruction. `docs/DEMO.md` says so, and says what it
+would take to point the same run at a real model.
+
+**The pictures were looked at, and they found two things the report could not.** In the updated build the status line
+had moved to the bottom of the form and was cut off by the window's edge, so the picture of the healed run showed the
+note typed and the button pressed and no "Saved to ..." anywhere: the run had done the job, and the photograph of it did
+not show the application saying so. And stage 2's picture was byte for byte stage 1's, because compiling changes nothing
+on the screen. Both are fixed - the status line sits at the bottom left with its words unchanged, and stage 2 photographs
+the compiled skill in Notepad - and both were found by opening the files, not by reading the JSON.
+
+**Next: the app sometimes never draws a finished run.** At 76cdbc1 the Arabic panel-after-run leg saw the run finish
+verified at 00:48:25 and then waited at `captureStage "waiting for the run's record"` until its 240 s budget expired;
+the same leg passed at 65c67c9 with the same application code, so it is intermittent. Two candidate causes, both
+app-side: a record written under an id the panel does not wait on, or no record written once a run has finished. It
+gets a reproduction that fails first, before any fix.
