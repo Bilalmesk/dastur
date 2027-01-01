@@ -58,3 +58,53 @@ public class ScreenDiffTests
         Assert.Contains("went away", said);
     }
 }
+
+/// <summary>
+/// The sentence that follows "nothing visible changed". A model told only that nothing changed has nothing to act on
+/// and repeats itself; on the two-field leg a small model clicked an empty field three times while the words never went
+/// in. These hold the fact the app adds instead: which control the last step was aimed at, and what it holds now.
+/// </summary>
+public class AfterNothingChangedTests
+{
+    private static ElementTarget Field(string name, string? value = null) => new()
+    {
+        ControlType = "Edit",
+        Name = name,
+        AutomationId = name.ToLowerInvariant(),
+        Value = value,
+    };
+
+    [Fact]
+    public void It_names_the_field_and_says_it_still_holds_nothing()
+    {
+        var said = ScreenDiff.AfterNothingChanged("Body", new[] { Field("Title", "hello"), Field("Body") });
+
+        Assert.Contains("aimed at \"Body\"", said);
+        Assert.Contains("still holds nothing", said);
+    }
+
+    [Fact]
+    public void It_says_what_the_field_holds_when_it_holds_something()
+    {
+        var said = ScreenDiff.AfterNothingChanged("Title", new[] { Field("Title", "hello") });
+
+        Assert.Contains("still holds \"hello\"", said);
+    }
+
+    [Fact]
+    public void A_control_that_is_gone_is_said_to_be_gone_rather_than_reported_as_empty()
+    {
+        var said = ScreenDiff.AfterNothingChanged("Body", new[] { Field("Title", "hello") });
+
+        Assert.Contains("not on the screen any more", said);
+        Assert.DoesNotContain("holds nothing", said);
+    }
+
+    [Fact]
+    public void With_no_control_to_name_it_adds_nothing_at_all()
+    {
+        // A step that was not aimed at a control - "done", a key press - has nothing to say about a field, and inventing
+        // one would be the app telling a model something it did not see.
+        Assert.Equal("", ScreenDiff.AfterNothingChanged("", new[] { Field("Body") }));
+    }
+}

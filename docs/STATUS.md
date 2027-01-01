@@ -5354,3 +5354,34 @@ Title asked for "hello", holds "hello" (right) | Body asked for "from the demo",
 So the discrimination is on the record in both directions: a run that put each set of words in the field it was asked
 for, and a run that did not, each named by field. The installer job took 27 minutes with both models on it - 1.5b
 answering in 28 s and 3b in 113 s, after the model download the cache now keeps - and no timeout was raised for it.
+
+## "Nothing visible changed" now says which control and what it holds
+
+The two-field leg's second model did something worth keeping: it typed `hello` into Title, then clicked Body three
+times, and never typed the second set of words. The app stopped it as `ask-stuck` - the repetition guard doing its job -
+but the model had been told, after each click, only this:
+
+```
+the screen now shows: nothing visible changed
+```
+
+which is true and useless. A model given that has nothing to act on, so it does the thing that produced it. The app can
+see which control the last step was aimed at and what that control holds now, so that is what it says instead:
+
+```
+the screen now shows: nothing visible changed - the step before was aimed at "Body", and it still holds nothing
+```
+
+The fact is still the screen's: the field's own name and its own content, read by the observer. Nothing is decided for
+the person - the app does not type the words into a field it picked from two, which is what the one-field rescue does and
+what two fields must not do. It says what it sees, and the model decides.
+
+Held by four engine tests: the empty field, the field with words in it, a control that is no longer on the screen (said
+to be gone rather than reported as empty), and a step that was not aimed at a control at all (nothing added, rather than
+an invented field).
+
+**What it is measured by, and not yet.** The measurement is the two-field live leg: whether a small model that looped
+on an empty field stops looping when it is told the field is still empty. That is a fact about the model as much as about
+the sentence, so the leg prints both fields either way and only fails the job when the app claims a finished run with
+wrong fields. Until the run at this commit says what happened, treat the sentence as an improvement that has not been
+shown to change a model's answer.

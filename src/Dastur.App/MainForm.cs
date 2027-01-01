@@ -2397,6 +2397,7 @@ public sealed class MainForm : Form
                     window => observer.ControlsFor(window.Process ?? "", window.Title), working);
 
                 IReadOnlyList<Dastur.Core.Model.ElementTarget>? seen = null;
+                var lastAimedAt = "";
                 IReadOnlyList<Dastur.Core.Model.ElementTarget> ReadControls()
                 {
                     var list = observer.Controls();
@@ -2410,9 +2411,20 @@ public sealed class MainForm : Form
                     _askWindowSeen = (window?.Title ?? "") + " / " + (window?.Process ?? "");
                     var controls = ReadControls();
                     if (seen is not null)
-                        context.AlreadyDone.Add("the screen now shows: " + ScreenDiff.Between(seen, controls));
+                    {
+                        var changed = ScreenDiff.Between(seen, controls);
+                        // "nothing visible changed" on its own leaves a model with nothing to act on, and a small model
+                        // answers that by doing the same thing again. When the step before was aimed at a field, the app
+                        // says which field and what it holds now - the same fact, from the screen, and something the
+                        // model can use instead of repeating itself.
+                        var aimedAt = lastAimedAt;
+                        context.AlreadyDone.Add("the screen now shows: " + changed +
+                            (changed == "nothing visible changed" ? ScreenDiff.AfterNothingChanged(aimedAt, controls) : ""));
+                    }
                     seen = controls;
-                    return model.Next(context, controls, window?.Title ?? "", null);
+                    var next = model.Next(context, controls, window?.Title ?? "", null);
+                    lastAimedAt = next.Target?.Name ?? "";
+                    return next;
                 }
 
                 FinishAnswer IsDone(AskContext context) =>
