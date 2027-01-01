@@ -1,1 +1,1 @@
-passed @ 3ee9310 (checks/two-part-goal)
+skipped @ 79dbd68 (checks/two-part-goal)
