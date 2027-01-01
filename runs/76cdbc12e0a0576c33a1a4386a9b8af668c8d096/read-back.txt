@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/76cdbc12e0a0576c33a1a4386a9b8af668c8d096/run.json for 76cdbc12e0a0576c33a1a4386a9b8af668c8d096; the root says the newest run ended as 'failed @ 76cdbc1 (checks/demo)'
