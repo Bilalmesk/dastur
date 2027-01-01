@@ -42,6 +42,7 @@ internal static class Program
     private static readonly List<Dictionary<string, object?>> Stages = new();
     private static string _out = "";
     private static int _pictures;
+    private static int _showingPid;
 
     [STAThread]
     private static int Main(string[] args)
@@ -49,7 +50,13 @@ internal static class Program
         _out = Arg(args, "--out") ?? Path.Combine(Directory.GetCurrentDirectory(), "demo");
         Directory.CreateDirectory(_out);
 
-        var target = Arg(args, "--target") ?? Path.Combine(AppContext.BaseDirectory, "Dastur.TestTarget.exe");
+        // Absolute, always. A path given on the command line is relative to wherever the shell that ran it happened to
+        // be, and the second half of this program starts that file from a different call than the first half does - the
+        // first version passed a relative path through and Windows answered "cannot find the file specified" about a
+        // file that was there.
+        var target = Arg(args, "--target") is { } given
+            ? Path.GetFullPath(given)
+            : Path.Combine(AppContext.BaseDirectory, "Dastur.TestTarget.exe");
         var skillFile = Path.Combine(_out, "demo-skill.json");
         var outputFile = Path.Combine(_out, "demo-target-output.txt");
         // The path the application writes to, set by the demo rather than taken from the skill: a check that asks the
@@ -71,6 +78,9 @@ internal static class Program
             // than left to be discovered.
             ["healModelSettingIgnored"] = Environment.GetEnvironmentVariable("DASTUR_HEAL_MODEL") ?? "",
         };
+
+        Say($"driving {target}");
+        Say($"writing into {_out}");
 
         try
         {
@@ -196,17 +206,23 @@ internal static class Program
             // this one would not.
             KillTarget();
             var read = File.Exists(outputFile) ? File.ReadAllText(outputFile) : null;
-            Stage("6 outcome", read == Note,
-                read is null
+            // The picture for this stage has to be of the thing the stage is about. A photograph of an empty desktop
+            // captioned "the file the application wrote" is a picture of nothing with a claim attached, so the file is
+            // opened where a person would open it and the picture is of the words in it.
+            var shown = ShowTheFile(outputFile);
+            Stage("6 outcome", read == Note && shown,
+                (read is null
                     ? $"the application wrote no file at {outputFile}"
                     : read == Note
                         ? $"the file the application wrote holds the words that were typed: \"{Note}\""
-                        : $"the file holds \"{read}\" instead of \"{Note}\"",
+                        : $"the file holds \"{read}\" instead of \"{Note}\"")
+                + (shown ? "" : " - and the file could not be opened to photograph it, so this stage has no picture of its own"),
                 new()
                 {
                     ["file"] = outputFile,
                     ["expected"] = Note,
                     ["read"] = read,
+                    ["openedIn"] = shown ? "Notepad, on the file the application wrote" : "",
                     ["expectedFrom"] = "this program's own constant, not the skill",
                     ["fileFrom"] = "the path this program set for the application, not the skill",
                 },
@@ -236,6 +252,7 @@ internal static class Program
         finally
         {
             KillTarget();
+            CloseTheFile();
         }
 
         Finish(report);
@@ -246,7 +263,10 @@ internal static class Program
     private static Skill? Teach(string target)
     {
         if (!File.Exists(target))
-            throw new FileNotFoundException($"the application to drive is not at {target}; pass --target with the path to Dastur.TestTarget.exe");
+            throw new FileNotFoundException(
+                $"the application to drive is not at {target}, so there is nothing to record against; " +
+                $"it is published beside this program and --target names another one. The folder this program is in holds: " +
+                string.Join("; ", Directory.EnumerateFiles(AppContext.BaseDirectory).Select(Path.GetFileName).Take(20)));
 
         var output = Environment.GetEnvironmentVariable("DASTUR_TARGET_OUT")!;
         if (File.Exists(output)) File.Delete(output);
@@ -293,7 +313,10 @@ internal static class Program
         // updated is not something a recorded task is told about. The mode is reached through the environment the run
         // happens in, which is where an update actually lives.
         Environment.SetEnvironmentVariable("DASTUR_TARGET_BROKEN", "1");
-        using var started = Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+        // Started without the shell: this is a program on this disk and its path is absolute, so there is nothing for
+        // the shell to resolve - and a shell that cannot resolve it answers "the file is not there" about a file that
+        // is, which is the wrong thing to have to work out from a log.
+        using var started = Process.Start(new ProcessStartInfo(Path.GetFullPath(target)) { UseShellExecute = false });
         if (started is null) throw new InvalidOperationException($"Windows did not start {target}");
 
         using var resolver = new UiaResolver();
@@ -312,6 +335,50 @@ internal static class Program
 
         throw new TimeoutException("the updated application showed no window within 20 s. Windows on screen were: " +
                                    string.Join("; ", resolver.WindowTitles().Take(12)));
+    }
+
+    /// <summary>Opens the file the application wrote, in the program a person would open it with.</summary>
+    private static bool ShowTheFile(string path)
+    {
+        if (!File.Exists(path)) return false;
+        try
+        {
+            using var started = Process.Start(new ProcessStartInfo("notepad.exe", $"\"{path}\"") { UseShellExecute = false });
+            if (started is null) return false;
+            _showingPid = started.Id;
+
+            using var resolver = new UiaResolver();
+            var deadline = Environment.TickCount64 + 15_000;
+            while (Environment.TickCount64 < deadline)
+            {
+                if (resolver.WindowPresent(Path.GetFileNameWithoutExtension(path)))
+                {
+                    resolver.FocusWindow(Path.GetFileNameWithoutExtension(path));
+                    Thread.Sleep(600);
+                    return true;
+                }
+                Thread.Sleep(100);
+            }
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Closes the file opened for the last picture, and only that one: a person's own Notepad is theirs.</summary>
+    private static void CloseTheFile()
+    {
+        if (_showingPid == 0) return;
+        try
+        {
+            using var open = Process.GetProcessById(_showingPid);
+            open.Kill(true);
+            open.WaitForExit(3000);
+        }
+        catch { }
+        _showingPid = 0;
     }
 
     private static void KillTarget()

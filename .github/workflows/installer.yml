@@ -5397,10 +5397,26 @@ jobs:
           # the demo is handed the path rather than left to guess where a test build put it.
           dotnet publish src/Dastur.Demo -c Release -o publish/demo 2>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { throw "publishing the demo failed" }
-          dotnet publish tests/Dastur.TestTarget -c Release -o publish/target 2>&1 | Tee-Object -FilePath $log -Append
-          if ($LASTEXITCODE -ne 0) { throw "publishing the application the demo drives failed" }
+          Get-ChildItem publish/demo | Select-Object Name, Length | Out-String | Write-Host
 
-          & "publish/demo/Dastur.Demo.exe" --out $env:RUNNER_TEMP --target "publish/target/Dastur.TestTarget.exe" 2>&1 |
+          # The application the demo drives comes with it: a project reference copies the program it starts into the
+          # same folder, and a launch step names a program and nothing else, so this is the copy a skill would find.
+          # If it is not there the demo is handed one built on its own rather than left to guess where the SDK put it -
+          # and if that is not there either, this step says so instead of letting the demo fail at its first stage with
+          # a message about a missing file nobody can place.
+          $target = "publish/demo/Dastur.TestTarget.exe"
+          if (-not (Test-Path $target)) {
+            Write-Host "$target is not beside the demo, so the application it drives is published on its own"
+            dotnet publish tests/Dastur.TestTarget -c Release -r win-x64 --self-contained false -o publish/target 2>&1 |
+              Tee-Object -FilePath $log -Append
+            if ($LASTEXITCODE -ne 0) { throw "publishing the application the demo drives failed" }
+            $target = "publish/target/Dastur.TestTarget.exe"
+          }
+          if (-not (Test-Path $target)) { throw "there is no Dastur.TestTarget.exe at $target, so the demo has nothing to drive" }
+          $target = (Resolve-Path $target).Path
+          Write-Host "the demo will drive $target"
+
+          & "publish/demo/Dastur.Demo.exe" --out $env:RUNNER_TEMP --target $target 2>&1 |
             Tee-Object -FilePath $log -Append
           $code = $LASTEXITCODE
           "exit code: $code" | Add-Content -Path $log
