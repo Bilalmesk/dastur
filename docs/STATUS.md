@@ -5463,7 +5463,25 @@ guess between "the app cannot focus" and "something else took it".
 Its second test is the control: the same thing on Title, which proves a keystroke sent this way lands in this harness at
 all. Without it, a failure in the first test would be as likely to be the harness as the app.
 
-**Not yet measured.** The two tests run in the Windows suite, and the sentence above is what they will decide; until the
-run at this commit shows both of them passing, treat the question as open. If focus does not arrive on Body, the 3b has
-been blamed for something it cannot do and the fix is in the app. If focus arrives and the keystrokes still go to Title,
-the fault is in how typing is routed after a click, which is also the app.
+**Measured at c60b026, and it was the app.** The first run of these two tests was red on the Body one and green on the
+Title control, and the failure named exactly what had the keyboard:
+
+```
+after clicking Body the keyboard is in 'Title' (Edit) of process 8440
+the target is process 8440
+the click on Body left the keyboard in 'Title' ... so a keystroke after that click would not have gone into Body
+```
+
+Same window, same process, wrong field: the click on Body did nothing to the keyboard at all. The control test passed -
+click Title, the keyboard is in Title, one keystroke, Title holds `yo` - so the harness could see a click and a keystroke
+land, and the only thing that failed was the click on the second field. The cause is in `UiaResolver.Invoke`: it used the
+UI Automation Invoke pattern, or the legacy default action, for everything. A button answers that; a text field does not,
+and the call returns without moving the caret. So a model that clicked Body and stopped was reading a screen where
+nothing had happened, and the app had told it the step "went to Body".
+
+Fixed: a click on a field - `Edit`, `Document`, `ComboBox` - is now a real mouse click at its middle, and then the app
+reads the keyboard back and only says the click worked if the keyboard is on that field. A click that leaves the keyboard
+somewhere else says so, naming where it went, instead of reporting a step that did nothing.
+
+That also settles the model question: the 3b clicked Body, the keyboard stayed in Title, and the app recorded a step that
+had gone to Body. The model was blamed for the app's silence.

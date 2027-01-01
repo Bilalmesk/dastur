@@ -170,6 +170,32 @@ public sealed class UiaResolver : IElementResolver, IDisposable
     public bool Invoke(FoundElement element, out string detail)
     {
         if (element.Handle is not AutomationElement el) { detail = "no live element"; return false; }
+
+        // A field is not a button. Invoking a text field does nothing to the keyboard - it is not what a person does and
+        // it does not put the caret anywhere - so a click on one is a real click at its middle, and then the app checks
+        // that the keyboard really went there. The check on the runner found this the hard way: clicking the Body field
+        // left the keyboard in the Title field, in the same window, and a keystroke after that click would have gone into
+        // Title. A model was being blamed for stopping after that click; the click itself had done nothing.
+        var isField = string.Equals(element.Target.ControlType, "Edit", StringComparison.OrdinalIgnoreCase)
+                      || string.Equals(element.Target.ControlType, "Document", StringComparison.OrdinalIgnoreCase)
+                      || string.Equals(element.Target.ControlType, "ComboBox", StringComparison.OrdinalIgnoreCase);
+        if (isField)
+        {
+            var bounds = Uia.Safe(() => el.BoundingRectangle);
+            if (bounds.Width > 0 && bounds.Height > 0)
+            {
+                new WinInput().Click(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
+                System.Threading.Thread.Sleep(120);
+                var now = Uia.Safe(() => _automation.FocusedElement());
+                var name = now is null ? "(nothing)" : Uia.Safe(() => now.Properties.Name.ValueOrDefault) ?? "";
+                var same = now is not null && string.Equals(name, element.Target.Name ?? "", StringComparison.OrdinalIgnoreCase);
+                detail = same
+                    ? "clicked at its middle and the keyboard is there"
+                    : $"clicked at its middle and the keyboard is in \"{name}\" instead";
+                return same;
+            }
+        }
+
         var invoke = Uia.Safe(() => el.Patterns.Invoke.PatternOrDefault);
         if (invoke is not null)
         {
