@@ -5485,3 +5485,13 @@ somewhere else says so, naming where it went, instead of reporting a step that d
 
 That also settles the model question: the 3b clicked Body, the keyboard stayed in Title, and the app recorded a step that
 had gone to Body. The model was blamed for the app's silence.
+
+Confirmed at eda8f77, on the same two tests and the same runner:
+
+```
+after clicking Body the keyboard is in 'Body' (Edit) of process 6904
+after one keystroke, Body holds 'hi'
+```
+
+and the rest of the Windows suite still passes - 35 of 35, with the logic job and the replay job green - so nothing else
+depended on a click on a field doing nothing.
