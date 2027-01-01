@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "startedAt": "2027-01-01T05:10:27.4870895\u002B00:00",
+  "startedAt": "2027-01-01T08:42:16.2578303\u002B00:00",
   "machine": "runnervm8z2it",
   "windows": "Microsoft Windows NT 10.0.26100.0",
   "text": "hello from the demo",
@@ -21,7 +21,7 @@
       "said": "recorded 4 step(s) from real input",
       "picture": "D:\\a\\_temp\\demo-stage-1-teach.png",
       "pictureOf": "the task just done by hand, and the line the application wrote",
-      "at": "2027-01-01T05:10:28.6423368\u002B00:00",
+      "at": "2027-01-01T08:42:17.1870840\u002B00:00",
       "steps": [
         "launch D:\\a\\dastur\\dastur\\publish\\demo\\Dastur.TestTarget.exe",
         "wait WindowPresent Dastur Target",
@@ -35,7 +35,7 @@
       "said": "4 steps and 3 check(s) written to demo-skill.json",
       "picture": "D:\\a\\_temp\\demo-stage-2-compile.png",
       "pictureOf": "the compiled skill, as the file that runs from here on",
-      "at": "2027-01-01T05:10:29.4882155\u002B00:00",
+      "at": "2027-01-01T08:42:18.0282815\u002B00:00",
       "steps": [
         "launch D:\\a\\dastur\\dastur\\publish\\demo\\Dastur.TestTarget.exe",
         "wait WindowPresent Dastur Target",
@@ -53,15 +53,15 @@
     {
       "stage": "3 replay",
       "ok": true,
-      "said": "verified in 405 ms with 0 model call(s)",
+      "said": "verified in 264 ms with 0 model call(s)",
       "picture": "D:\\a\\_temp\\demo-stage-3-replay.png",
       "pictureOf": "the replay, after it verified",
-      "at": "2027-01-01T05:10:30.0504532\u002B00:00",
+      "at": "2027-01-01T08:42:18.4232690\u002B00:00",
       "status": "verified",
       "modelCalls": 0,
       "countedBelowEveryCaller": 0,
       "healerAttached": true,
-      "totalMs": 405,
+      "totalMs": 264,
       "steps": [
         "launch D:\\a\\dastur\\dastur\\publish\\demo\\Dastur.TestTarget.exe -\u003E ok",
         "wait WindowPresent Dastur Target -\u003E ok",
@@ -80,7 +80,7 @@
       "said": "the updated application is on screen, Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget is not, and there is one control called \u0022Store note\u0022",
       "picture": "D:\\a\\_temp\\demo-stage-4-break.png",
       "pictureOf": "the updated application: the same job, a different button",
-      "at": "2027-01-01T05:10:30.8512041\u002B00:00",
+      "at": "2027-01-01T08:42:19.0977436\u002B00:00",
       "theControlTheSkillKnows": "Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget",
       "onScreenNow": "Button \u0022Store note\u0022 #store .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget",
       "whyItIsGone": "nothing matched Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget"
@@ -88,10 +88,10 @@
     {
       "stage": "5 heal",
       "ok": true,
-      "said": "healed and verified in 5614 ms: it lost Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget and found Button \u0022Store note\u0022 #store .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget",
+      "said": "healed and verified in 5517 ms: it lost Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget and found Button \u0022Store note\u0022 #store .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget",
       "picture": "D:\\a\\_temp\\demo-stage-5-healed.png",
       "pictureOf": "the healed run, after it verified",
-      "at": "2027-01-01T05:10:36.5276274\u002B00:00",
+      "at": "2027-01-01T08:42:24.6554205\u002B00:00",
       "status": "verified-healed",
       "modelCalls": 1,
       "countedBelowEveryCaller": 1,
@@ -103,7 +103,7 @@
       "model": "a stand-in model on this machine",
       "sawTheScreen": true,
       "rationale": "it is the button that saves the note, renamed",
-      "totalMs": 5614
+      "totalMs": 5517
     },
     {
       "stage": "6 outcome",
@@ -111,7 +111,7 @@
       "said": "the file the application wrote holds the words that were typed: \u0022hello from the demo\u0022",
       "picture": "D:\\a\\_temp\\demo-stage-6-outcome.png",
       "pictureOf": "the file the application wrote, and the words that were typed",
-      "at": "2027-01-01T05:10:37.3002721\u002B00:00",
+      "at": "2027-01-01T08:42:25.4268465\u002B00:00",
       "file": "D:\\a\\_temp\\demo-target-output.txt",
       "expected": "hello from the demo",
       "read": "hello from the demo",
@@ -122,5 +122,5 @@
   ],
   "pictures": 6,
   "failed": [],
-  "endedAt": "2027-01-01T05:10:37.3148258\u002B00:00"
+  "endedAt": "2027-01-01T08:42:25.4446205\u002B00:00"
 }
