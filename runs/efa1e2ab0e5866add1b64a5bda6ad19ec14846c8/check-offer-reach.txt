@@ -1,1 +1,0 @@
-offer reach: one caller in the program (var offer = OfferFor(skill);), two named drawers on the page, the prefix tied to wouldFail, and no timer on either path
