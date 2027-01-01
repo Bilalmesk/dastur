@@ -1,0 +1,126 @@
+{
+  "ok": true,
+  "startedAt": "2027-01-01T17:58:23.7234252\u002B00:00",
+  "machine": "runnervm8z2it",
+  "windows": "Microsoft Windows NT 10.0.26100.0",
+  "text": "hello from the demo",
+  "target": "D:\\a\\dastur\\dastur\\publish\\demo\\Dastur.TestTarget.exe",
+  "skill": "D:\\a\\_temp\\demo-skill.json",
+  "said": "every number in this file came from a run on this machine; nothing here is a prediction",
+  "healModelSettingIgnored": "",
+  "outcome": {
+    "file": "D:\\a\\_temp\\demo-target-output.txt",
+    "expected": "hello from the demo",
+    "read": "hello from the demo",
+    "ok": true
+  },
+  "stages": [
+    {
+      "stage": "1 teach",
+      "ok": true,
+      "said": "recorded 4 step(s) from real input",
+      "picture": "D:\\a\\_temp\\demo-stage-1-teach.png",
+      "pictureOf": "the task just done by hand, and the line the application wrote",
+      "at": "2027-01-01T17:58:24.8947348\u002B00:00",
+      "steps": [
+        "launch D:\\a\\dastur\\dastur\\publish\\demo\\Dastur.TestTarget.exe",
+        "wait WindowPresent Dastur Target",
+        "type into Edit \u0022Body\u0022 #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget",
+        "invoke Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget"
+      ]
+    },
+    {
+      "stage": "2 compile",
+      "ok": true,
+      "said": "4 steps and 3 check(s) written to demo-skill.json",
+      "picture": "D:\\a\\_temp\\demo-stage-2-compile.png",
+      "pictureOf": "the compiled skill, as the file that runs from here on",
+      "at": "2027-01-01T17:58:25.7744394\u002B00:00",
+      "steps": [
+        "launch D:\\a\\dastur\\dastur\\publish\\demo\\Dastur.TestTarget.exe",
+        "wait WindowPresent Dastur Target",
+        "type into Edit \u0022Body\u0022 #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget",
+        "invoke Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget"
+      ],
+      "checks": [
+        "WindowPresent(\u0022Dastur Target\u0022)",
+        "TextPresent(\u0022hello from the demo\u0022 on Edit \u0022Body\u0022 #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget)",
+        "FileExists(\u0022D:\\a\\_temp\\demo-target-output.txt\u0022)"
+      ],
+      "bytes": 3478,
+      "openedIn": "Notepad, on the compiled skill"
+    },
+    {
+      "stage": "3 replay",
+      "ok": true,
+      "said": "verified in 468 ms with 0 model call(s)",
+      "picture": "D:\\a\\_temp\\demo-stage-3-replay.png",
+      "pictureOf": "the replay, after it verified",
+      "at": "2027-01-01T17:58:26.4109796\u002B00:00",
+      "status": "verified",
+      "modelCalls": 0,
+      "countedBelowEveryCaller": 0,
+      "healerAttached": true,
+      "totalMs": 468,
+      "steps": [
+        "launch D:\\a\\dastur\\dastur\\publish\\demo\\Dastur.TestTarget.exe -\u003E ok",
+        "wait WindowPresent Dastur Target -\u003E ok",
+        "type into Edit \u0022Body\u0022 #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -\u003E ok",
+        "invoke Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -\u003E ok"
+      ],
+      "checks": [
+        "WindowPresent(\u0022Dastur Target\u0022) -\u003E ok",
+        "TextPresent(\u0022hello from the demo\u0022 on Edit \u0022Body\u0022 #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget) -\u003E ok",
+        "FileExists(\u0022D:\\a\\_temp\\demo-target-output.txt\u0022) -\u003E ok"
+      ]
+    },
+    {
+      "stage": "4 break",
+      "ok": true,
+      "said": "the updated application is on screen, Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget is not, and there is one control called \u0022Store note\u0022",
+      "picture": "D:\\a\\_temp\\demo-stage-4-break.png",
+      "pictureOf": "the updated application: the same job, a different button",
+      "at": "2027-01-01T17:58:27.2669771\u002B00:00",
+      "theControlTheSkillKnows": "Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget",
+      "onScreenNow": "Button \u0022Store note\u0022 #store .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget",
+      "whyItIsGone": "nothing matched Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget"
+    },
+    {
+      "stage": "5 heal",
+      "ok": true,
+      "said": "healed and verified in 5864 ms: it lost Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget and found Button \u0022Store note\u0022 #store .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget",
+      "picture": "D:\\a\\_temp\\demo-stage-5-healed.png",
+      "pictureOf": "the healed run, after it verified",
+      "at": "2027-01-01T17:58:33.2048447\u002B00:00",
+      "status": "verified-healed",
+      "modelCalls": 1,
+      "countedBelowEveryCaller": 1,
+      "answeredByTheStandIn": 1,
+      "lost": "Button \u0022Save note\u0022 #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget",
+      "found": "Button \u0022Store note\u0022 #store .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget",
+      "decision": "Act",
+      "confidence": 0.95,
+      "model": "a stand-in model on this machine",
+      "sawTheScreen": true,
+      "rationale": "it is the button that saves the note, renamed",
+      "totalMs": 5864
+    },
+    {
+      "stage": "6 outcome",
+      "ok": true,
+      "said": "the file the application wrote holds the words that were typed: \u0022hello from the demo\u0022",
+      "picture": "D:\\a\\_temp\\demo-stage-6-outcome.png",
+      "pictureOf": "the file the application wrote, and the words that were typed",
+      "at": "2027-01-01T17:58:33.9960455\u002B00:00",
+      "file": "D:\\a\\_temp\\demo-target-output.txt",
+      "expected": "hello from the demo",
+      "read": "hello from the demo",
+      "openedIn": "Notepad, on the file the application wrote",
+      "expectedFrom": "this program\u0027s own constant, not the skill",
+      "fileFrom": "the path this program set for the application, not the skill"
+    }
+  ],
+  "pictures": 6,
+  "failed": [],
+  "endedAt": "2027-01-01T17:58:34.0123426\u002B00:00"
+}
