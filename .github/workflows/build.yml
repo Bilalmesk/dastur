@@ -2,15 +2,13 @@ name: build
 
 on:
   push:
-    # checks/** as well as main, and only that: a test cannot be proved anywhere else, because this is the only workflow
-    # that runs the suite and a change whose subject is a test would otherwise land on main unrun. The installer
-    # workflow already runs on these branches and proves the app rather than the tests.
-    #
-    # It is temporary and it costs a run per push to a checks branch. Remove it - this line back to [ main ] - when the
-    # panel work lands, or sooner if a draft pull request turns out to trigger this workflow on its own: a pull request
-    # would prove a test-only branch without a trigger that multiplies runs on every checks push. It is here because
-    # there is no pull request to open from here: this clone pushes over ssh and carries no token for the API.
-    branches: [ main, 'checks/**' ]
+    # main only. This was briefly [ main, 'checks/**' ], because a test cannot be proved anywhere else: this is the only
+    # workflow that runs the suite, and a change whose subject is a test would otherwise land on main unrun. It is back
+    # to main now that the panel work has landed, as the note beside it said it would be. If a test-only branch needs
+    # proving again, a draft pull request should be tried first - a pull request proves a test without a trigger that
+    # multiplies runs on every push to a long-lived branch - and only if that does not fire is the trigger worth adding
+    # back, with the same note and the same removal condition.
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 
