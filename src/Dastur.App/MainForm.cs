@@ -300,6 +300,7 @@ public sealed class MainForm : Form
     /// to work in exactly that case.</summary>
     private readonly string? _readbackProcess;
     private readonly string? _readbackExpect;
+    private readonly IReadOnlyList<(string Name, string Expected)> _readbackFields;
 
     public MainForm(SkillLibrary library, string? captureTo = null, bool liveDemo = false, string? editTo = null,
         string? askTo = null, string? askGoal = null, string? teachTo = null, string? backgroundTo = null,
@@ -318,7 +319,8 @@ public sealed class MainForm : Form
         bool noSeed = false,
         string? askKeptTo = null,
         string? readbackProcess = null,
-        string? readbackExpect = null)
+        string? readbackExpect = null,
+        IReadOnlyList<(string Name, string Expected)>? readbackFields = null)
     {
         _missingRoot = string.IsNullOrWhiteSpace(missingRoot) ? null : missingRoot;
         _crashOnPurpose = crashOnPurpose;
@@ -365,6 +367,7 @@ public sealed class MainForm : Form
         _askKeptTo = askKeptTo;
         _readbackProcess = readbackProcess;
         _readbackExpect = readbackExpect;
+        _readbackFields = readbackFields ?? Array.Empty<(string Name, string Expected)>();
         _backgroundTo = backgroundTo;
         _editTo = editTo;
         _askTo = askTo;
@@ -3611,6 +3614,38 @@ public sealed class MainForm : Form
                     {
                         report["noteExpect"] = _readbackExpect;
                         report["noteHolds"] = (note?.Value ?? "").Contains(_readbackExpect!, StringComparison.OrdinalIgnoreCase);
+                    }
+
+                    // Two fields, and which one got which words. A run can put both sets of words into the first field,
+                    // or each set into the other's field, and "the words are in the window" is true of both - so the
+                    // answer here names every field and what it holds, and the failure says which field got which
+                    // words rather than that something was missing.
+                    if (_readbackFields.Count > 0)
+                    {
+                        var read = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var asked in _readbackFields)
+                        {
+                            var field = controls.FirstOrDefault(c =>
+                                string.Equals(c.ControlType, "Edit", StringComparison.OrdinalIgnoreCase) &&
+                                string.Equals(c.Name, asked.Name, StringComparison.OrdinalIgnoreCase) &&
+                                string.Equals(c.Process ?? "", process, StringComparison.OrdinalIgnoreCase));
+                            if (field is not null) read[asked.Name] = field.Value ?? "";
+                        }
+                        var readings = FieldReadbackCheck.Compare(_readbackFields, read);
+                        report["fieldsAsked"] = _readbackFields.Count;
+                        report["fieldsRead"] = read.Count;
+                        report["fieldsSaid"] = Flatten(FieldReadbackCheck.Said(readings), 500);
+                        report["fieldsAllRight"] = FieldReadbackCheck.AllRight(readings);
+                        report["fieldsFault"] = Flatten(FieldReadbackCheck.Fault(readings), 700);
+                        report["fields"] = readings
+                            .Select(r => (object?)new Dictionary<string, object?>
+                            {
+                                ["name"] = r.Name,
+                                ["expected"] = r.Expected,
+                                ["actual"] = Flatten(r.Actual, 120),
+                                ["verdict"] = r.Verdict,
+                            })
+                            .ToList();
                     }
 
                     // The kept skill's own checks, run against the screen rather than trusted. Reported, not required:

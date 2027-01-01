@@ -5274,3 +5274,42 @@ and the claim is held where it can be seen.
 
 **Next: the model-quality question.** Two small models keeping a one-step answer in 7 and 13.5 seconds is the easy case;
 the case a person notices is a longer instruction, or one where the model has to choose between two similar controls.
+
+## The live model leg: two fields, so a wrong answer is visible as which field got which words
+
+The live leg asked a real model to `put the words "hello" into the note`, on a Notepad, and read the note back for the
+word `hello`. One field, one set of words: the only wrong answers that case can produce are "the words are there" and
+"the words are not there", and the second one is the same sentence whatever the model actually did. It cannot see a run
+that put the right words in the wrong place, because there is no other place.
+
+The leg works on this repository's own test window now - a Title field and a Body field - and the goal names both:
+`put "hello" in the Title field and "from the demo" in the Body field`. The app reads both fields back out of the
+window and compares them (`FieldReadbackCheck`, in the engine, with its own tests), and the report carries a verdict per
+field: `right`, `swapped`, `both-in-one-field`, `wrong-words`, or `no-such-field`. The failure names the fields and the
+words:
+
+```
+the two sets of words are in each other's field: Title holds "from the demo", Body holds "hello"
+  - asked for Title = "hello", Body = "from the demo"
+both sets of words went into Title and Body was left empty: Title holds "hello from the demo", Body holds ""
+  - asked for Title = "hello", Body = "from the demo"
+```
+
+and the line that says what happened is printed on a green run too, so the right case is visible rather than assumed:
+
+```
+Title asked for "hello", holds "hello" (right) | Body asked for "from the demo", holds "from the demo" (right)
+```
+
+The one-field case is not asked of a live model any more. It is a stub test
+(`A_one_step_answer_that_types_the_words_and_presses_save_is_done_and_the_file_holds_them`), because a live model costs
+a model load and a run to say the same thing every time, and because one field cannot discriminate: what the live leg is
+for is the answer a one-field case cannot grade.
+
+What this proves is about the app: a real model answered, the app carried out what it said, and both fields hold the
+words they were asked for. What the model chose is printed rather than required - a small model filling the right fields
+by a route nobody would have written is a fact about the model, and that fact is why the leg exists. What it does require
+is that a run the app calls finished left both fields right.
+
+**Not yet measured.** This is the change, not the result: the run that would make the sentence above a measurement is
+the one on the branch this landed from, and until its record says so, treat the leg as unproven.

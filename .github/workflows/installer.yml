@@ -120,6 +120,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "publishing the app failed" }
           dotnet publish src/Dastur.Cli -c Release -r win-x64 --self-contained true -o publish/cli 2>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { throw "publishing the command line failed" }
+          # The window the live model leg works on. It used to be a Notepad, which has one field, and one field cannot
+          # show whether a run that filled two put each set of words in the right place.
+          dotnet publish tests/Dastur.TestTarget -c Release -r win-x64 --self-contained false -o publish/target 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "publishing the window the live model leg works on failed" }
           Get-ChildItem publish/app | Select-Object Name, Length | Out-String | Write-Host
 
       - name: Build the installer
@@ -2437,14 +2441,14 @@ jobs:
                 if ($said.answerCode) { $answer = $said.answerCode }
                 if ($said.keptSteps -ge 0) { $steps = [int]$said.keptSteps }
                 if ($said.keptAssertions -ge 0) { $checks = [int]$said.keptAssertions }
-                if ($said.noteHolds -eq $true) { $noted = "yes" }
+                if ($said.fieldsAllRight -eq $true) { $noted = "yes" }
                 $waited = [int]$said.answerWaitedMs
                 if ($said.stepsSaid) { $chose = Flat $said.stepsSaid 140 }
                 if ($said.answerSaid) { $spoken = Flat $said.answerSaid 140 }
                 if ($said.workingSeen) { $saw = Flat $said.workingSeen 80 }
               }
-              $line = "real-model v1 | task=hello-note | model=" + $modelName + " | answer=" + $answer + " | steps=" + $steps +
-                " | checks=" + $checks + " | noted=" + $noted + " | waitedMs=" + $waited + " | reason=" + (Flat $reason 160) +
+              $line = "real-model v1 | task=two-fields | model=" + $modelName + " | answer=" + $answer + " | steps=" + $steps +
+                " | checks=" + $checks + " | fields=" + $noted + " | waitedMs=" + $waited + " | reason=" + (Flat $reason 160) +
                 " | saw=" + $saw + " | chose=" + $chose + " | said=" + $spoken
               Add-Content -Path (Join-Path $env:RUNNER_TEMP "real-model-summary.txt") -Value $line
               Say $line
@@ -2466,51 +2470,50 @@ jobs:
                 }
                 Say "$($m.Name) is on this machine: $([int]((Get-Item $modelFile).Length / 1MB)) MB of it"
 
-                # A note left open by an earlier leg or an earlier model would make the read-back pass without this run
-                # doing anything, which is the shape of a check that claims a proof it does not have. Closed, waited
-                # for, and a note that comes back is a loud failure rather than a quiet pass.
-                $stale = @(Get-Process notepad -ErrorAction SilentlyContinue)
+                # The window the ask works on is the one that comes forward when the app steps aside. A Notepad was that
+                # window until now, and a note has one field - which cannot show whether a run that filled two put each
+                # set of words in the right place. This leg works on this repository's own test window instead: a Title
+                # and a Body, the same application the replay tests drive, so what is asserted about a real model is
+                # which field got which words rather than that some words arrived somewhere.
+                $targetExe = Join-Path $PWD "publish/target/Dastur.TestTarget.exe"
+                if (-not (Test-Path $targetExe)) { throw "the test window this leg works on was not published: $targetExe is not there" }
+                # A window left open by an earlier leg or an earlier model would make the read-back pass without this
+                # run doing anything, which is the shape of a check that claims a proof it does not have. Closed,
+                # waited for, and a window that comes back is a loud failure rather than a quiet pass.
+                $stale = @(Get-Process Dastur.TestTarget -ErrorAction SilentlyContinue)
                 if ($stale.Count -gt 0) {
                   $stale | ForEach-Object { try { $_.Kill() } catch { } }
-                  Say "closed $($stale.Count) notepad left open before $($m.Name) was asked, so the note read back is this run's"
+                  Say "closed $($stale.Count) test window(s) left open before $($m.Name) was asked, so what is read back is this run's"
                 }
-                $left = @(Get-Process notepad -ErrorAction SilentlyContinue).Count
+                $left = @(Get-Process Dastur.TestTarget -ErrorAction SilentlyContinue).Count
                 $deadline = (Get-Date).AddSeconds(20)
                 while ($left -gt 0 -and (Get-Date) -lt $deadline) {
                   Start-Sleep -Milliseconds 250
-                  $left = @(Get-Process notepad -ErrorAction SilentlyContinue).Count
+                  $left = @(Get-Process Dastur.TestTarget -ErrorAction SilentlyContinue).Count
                 }
-                if ($left -gt 0) { throw "$left notepad came back after it was closed, so a note this leg reads back could be someone else's" }
+                if ($left -gt 0) { throw "$left test window(s) came back after being closed, so what this leg reads back could be someone else's" }
 
-                # The window the ask works on is the one that comes forward when the app steps aside - for a person that is
-                # the window they were in before they opened Dastur. On this runner the window behind the app was a
-                # terminal, so both models were shown a terminal's controls for a goal about a note and typed into it,
-                # which is a fair answer to an unfair question. A fresh Notepad is started here so the scene is the one the
-                # feature is for: an empty note behind the app. A Notepad opened with no file is empty, so a note holding
-                # the words afterwards can only be this run's doing.
-                Start-Process -FilePath "notepad.exe" | Out-Null
-                $noteUp = $false
+                Start-Process -FilePath $targetExe | Out-Null
+                $targetUp = $false
                 $deadline = (Get-Date).AddSeconds(30)
-                while ((Get-Date) -lt $deadline -and -not $noteUp) {
+                while ((Get-Date) -lt $deadline -and -not $targetUp) {
                   Start-Sleep -Milliseconds 250
-                  $noteUp = @(Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -ne "" }).Count -ge 1
+                  $targetUp = @(Get-Process Dastur.TestTarget -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Dastur Target" }).Count -ge 1
                 }
-                if (-not $noteUp) { throw "a fresh notepad did not open, so the app has no note to work on" }
-                Say "started an empty notepad behind the app, so the window the ask works on is the note"
+                if (-not $targetUp) { throw "the test window did not open, so the app has no window to work on" }
+                Say "started the test window behind the app: a Title field, a Body field, a Passcode and a Save note button"
 
-                # Bring the note forward before the app is started, so the stack is the one a person has: the note behind,
-                # Dastur in front. Windows keeps the terminal that started these windows above the note otherwise, and the
-                # app would then be working on the terminal - which is what a person gets only if their terminal really
-                # was the window behind. This is staging the scene, not steering the app.
-                $noteWindow = @(Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -ne "" })[0]
+                # Bring the window forward before the app is started, so the stack is the one a person has: the window
+                # behind, Dastur in front. This is staging the scene, not steering the app.
+                $targetWindow = @(Get-Process Dastur.TestTarget -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Dastur Target" })[0]
                 try {
                   $shell = New-Object -ComObject WScript.Shell
-                  if (-not $shell.AppActivate($noteWindow.Id)) { Say "the note would not come to the front, so the app will take whatever window is behind it" }
+                  if (-not $shell.AppActivate($targetWindow.Id)) { Say "the test window would not come to the front, so the app will take whatever window is behind it" }
                 } catch {
-                  Say "could not bring the note to the front: $($_.Exception.Message)"
+                  Say "could not bring the test window to the front: $($_.Exception.Message)"
                 }
                 Start-Sleep -Milliseconds 800
-                Say "the note is the last window a person was in, as it would be before they opened Dastur"
+                Say "the test window is the last window a person was in, as it would be before they opened Dastur"
 
                 $serverOut = Join-Path $env:RUNNER_TEMP ("real-model-server-" + $m.Name + ".log")
                 $serverErr = Join-Path $env:RUNNER_TEMP ("real-model-server-" + $m.Name + ".err.log")
@@ -2536,8 +2539,11 @@ jobs:
                 $live = Join-Path $env:RUNNER_TEMP ("real-model-" + $m.Name)
                 $liveGoal = Join-Path $env:RUNNER_TEMP "real-model-goal.txt"
                 Remove-Item "$live.json" -ErrorAction SilentlyContinue
-                Set-Content -Path $liveGoal -Value 'put the words "hello" into the note' -Encoding utf8
-                Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $live, "--stub-model", "http://127.0.0.1:$port/v1", "--goal-file", $liveGoal, "--readback-process", "notepad", "--readback-expect", "hello" | Out-Null
+                # Two fields, two sets of words, and nothing in the goal about which control is which: the model has to
+                # work that out from the window it is shown. That is the discrimination this leg exists for - a run that
+                # swaps the two, or puts both into the first field, has done something a one-field case cannot see.
+                Set-Content -Path $liveGoal -Value 'put "hello" in the Title field and "from the demo" in the Body field' -Encoding utf8
+                Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $live, "--stub-model", "http://127.0.0.1:$port/v1", "--goal-file", $liveGoal, "--readback-process", "Dastur.TestTarget", "--readback-field", "Title=hello", "--readback-field", "Body=from the demo" | Out-Null
                 $deadline = (Get-Date).AddSeconds(600)
                 while ((Get-Date) -lt $deadline -and -not (Test-Path "$live.json")) { Start-Sleep -Seconds 3 }
                 if (-not (Test-Path "$live.json")) { throw "the app never wrote its report for $($m.Name)" }
@@ -2545,14 +2551,22 @@ jobs:
                 Say "$($m.Name) answered '$($liveSaid.answerCode)' after $($liveSaid.answerWaitedMs) ms, working on '$($liveSaid.workingSeen)' with '$($liveSaid.askWindowSeen)' in front"
                 Say "what $($m.Name) chose, step by step: $($liveSaid.stepsSaid)"
                 Say "what the window said: $($liveSaid.answerSaid)"
-                Say "the note, read back from '$($liveSaid.noteControl)' in '$($liveSaid.noteControlProcess)' (asked for '$($liveSaid.noteProcess)'): '$($liveSaid.noteText)'"
                 if ($liveSaid.noteWrongProgram) { Say "the read-back refused a window: $($liveSaid.noteWrongProgram)" }
                 if (-not $liveSaid.answerCode) {
                   throw "the app never got an answer out of $($m.Name), so nothing here says it can talk to a model: '$($liveSaid.error)'"
                 }
-                if ($liveSaid.answerCode -eq "kept" -and $liveSaid.noteHolds -ne $true) {
-                  throw "$($m.Name)'s run finished and the note holds '$($liveSaid.noteText)', so the words it says it typed are not in the note"
+                # What each field holds, said on every run and not only a failed one: a line that appears only when
+                # something is wrong cannot show that the right case was ever checked on this machine.
+                Say "the two fields, read back from the window: $($liveSaid.fieldsSaid)"
+                if ([int]$liveSaid.fieldsRead -lt [int]$liveSaid.fieldsAsked) {
+                  throw "only $($liveSaid.fieldsRead) of $($liveSaid.fieldsAsked) field(s) were found in the test window, so nothing here says which field got which words: '$($liveSaid.fieldsSaid)'"
                 }
+                # The discrimination, in the failure: the sentence says which field holds which words, so a swap and a
+                # run that put both sets of words in one field read as the two different faults they are.
+                if ($liveSaid.fieldsAllRight -ne $true) {
+                  throw "$($m.Name)'s run finished and the fields do not hold what was asked for: $($liveSaid.fieldsFault)"
+                }
+                Say "$($m.Name) put each set of words in the field it was asked for, and both were read back from the window"
               }
               catch {
                 $liveReason = "failed: " + $_.Exception.Message
@@ -2561,6 +2575,10 @@ jobs:
               finally {
                 Write-RealModelLine $liveSaid $liveReason $m.Name
                 if ($modelProc -and -not $modelProc.HasExited) { try { $modelProc.Kill() } catch { } }
+                # The window this leg worked on goes away with it. A test window left in front is exactly the mess the
+                # panel leg later reports as a run that never finished, and a check that leaves it behind makes the
+                # next leg's failure look like the app's.
+                Get-Process Dastur.TestTarget -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
                 $env:DASTUR_LIBRARY = $skills
               }
             }

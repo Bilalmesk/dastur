@@ -83,6 +83,18 @@ internal static class Program
         // then there is no kept skill at all - which is exactly the case the read-back exists to catch.
         var readbackProcess = Arg(args, "--readback-process");
         var readbackExpect = Arg(args, "--readback-expect");
+        // More than one field, and what each was asked to hold. A one-field read-back answers "are the words there",
+        // which a run that puts both sets of words in the first field passes. Two fields have to answer "which field got
+        // which words", so each is named here with its own words: --readback-field "Title=hello".
+        var readbackFields = new List<(string Name, string Expected)>();
+        for (var at = 0; at < args.Length - 1; at++)
+        {
+            if (args[at] != "--readback-field") continue;
+            var pair = args[at + 1];
+            var split = pair.IndexOf('=');
+            if (split <= 0) continue;
+            readbackFields.Add((pair[..split], pair[(split + 1)..]));
+        }
         var backgroundTo = Arg(args, "--selfbackground");
         // A library that is deleted and put back while the window is open: the shelf has to follow it, and a watcher on
         // the folder that went away never fires again.
@@ -128,7 +140,7 @@ internal static class Program
             missingRoot,
             panelAfterRun,
             positionTo, refuseTo, ceilingTo, saveTo, notifyTo, windowFailTo, secretTo, assertTo, presentTo, textTo, windowAssertTo, processTo, fileTo, nearTo, whereTo, selfTest, byIdTo, byNameTo, movedTo, windowMovedTo, windowRightTo, learnedTo, waitingTo, helpTo, shelfTo, verdictTo, freshTo, narrowTo, emptyTo, noSeed, askKeptTo,
-            readbackProcess, readbackExpect);
+            readbackProcess, readbackExpect, readbackFields);
 
         if (editTo is not null)
         {
