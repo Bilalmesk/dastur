@@ -1,0 +1,102 @@
+Test run for D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll (.NETCoreApp,Version=v9.0)
+VSTest version 17.14.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.23)
+[xUnit.net 00:00:00.05]   Discovering: Dastur.Windows.Tests
+[xUnit.net 00:00:00.07]   Discovered:  Dastur.Windows.Tests
+[xUnit.net 00:00:00.08]   Starting:    Dastur.Windows.Tests
+[xUnit.net 00:00:12.13]     Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone [FAIL]
+[xUnit.net 00:00:12.13]       the healer was asked and the run still failed at : healing stopped: a different kind of control: Button became Edit. The window is yours: fix it by hand and run again.
+[xUnit.net 00:00:12.13]       Stack Trace:
+[xUnit.net 00:00:12.13]         D:\a\dastur\dastur\tests\Dastur.Windows.Tests\LiveModelTests.cs(248,0): at Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone()
+[xUnit.net 00:00:12.13]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:12.13]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:12.13]       Output:
+[xUnit.net 00:00:12.13]         asking the healer qwen2.5:3b at http://127.0.0.1:11434/v1
+[xUnit.net 00:00:12.13]         heal step 0: AskThePerson 0.90 Button "Save everything" #no-such-button in Dastur.TestTarget -> Edit "Passcode" #passcode .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget (11 candidates) a different kind of control: Button became Edit
+[xUnit.net 00:00:12.13]         RESULT: paused in 11772 ms -  healing stopped: a different kind of control: Button became Edit. The window is yours: fix it by hand and run again.
+  Failed Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone [12 s]
+  Error Message:
+   the healer was asked and the run still failed at : healing stopped: a different kind of control: Button became Edit. The window is yours: fix it by hand and run again.
+  Stack Trace:
+     at Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone() in D:\a\dastur\dastur\tests\Dastur.Windows.Tests\LiveModelTests.cs:line 248
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Standard Output Messages:
+ asking the healer qwen2.5:3b at http://127.0.0.1:11434/v1
+ heal step 0: AskThePerson 0.90 Button "Save everything" #no-such-button in Dastur.TestTarget -> Edit "Passcode" #passcode .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget (11 candidates) a different kind of control: Button became Edit
+ RESULT: paused in 11772 ms -  healing stopped: a different kind of control: Button became Edit. The window is yours: fix it by hand and run again.
+
+
+  Passed Dastur.Windows.Tests.LiveModelTests.A_real_model_finds_a_button_whose_words_are_in_another_language [14 s]
+  Standard Output Messages:
+ the button on screen is "حفظ" #"save" at 256,443 140x32
+ heal step 0: Refuse 0.90 Button "Save everything" #no-such-button in Dastur.TestTarget -> nothing (11 candidates) the healer proposed nothing
+ heal step 0: Act 0.90 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "حفظ" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (11 candidates) confidence 0.90
+ RESULT: verified-healed in 13815 ms -  
+
+
+[xUnit.net 00:00:45.32]     Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model [FAIL]
+[xUnit.net 00:00:45.32]       the model did not finish: Stuck - the same step was taken three times without anything changing: click "Body" in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: there are 3 fields on this screen, and which one is the person's decision.
+[xUnit.net 00:00:45.32]       Stack Trace:
+[xUnit.net 00:00:45.32]         D:\a\dastur\dastur\tests\Dastur.Windows.Tests\LiveModelTests.cs(345,0): at Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model()
+[xUnit.net 00:00:45.32]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:45.32]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:45.32]       Output:
+[xUnit.net 00:00:45.32]         asking qwen2.5:3b at http://127.0.0.1:11434/v1
+[xUnit.net 00:00:45.32]         turn 1: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3812 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+[xUnit.net 00:00:45.32]         turn 2: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3734 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+[xUnit.net 00:00:45.32]         turn 3: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3953 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+[xUnit.net 00:00:45.32]         step 1: did Click - click "Body" in Dastur.TestTarget | asked if finished: "no"
+[xUnit.net 00:00:45.32]         step 2: did Click - click "Body" in Dastur.TestTarget | asked if finished: "no"
+[xUnit.net 00:00:45.33]         step 3: did Click - click "Body" in Dastur.TestTarget
+[xUnit.net 00:00:45.33]         RESULT: Stuck in 18596 ms - the same step was taken three times without anything changing: click "Body" in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: there are 3 fields on this screen, and which one is the person's decision.
+[xUnit.net 00:00:45.33]         the note file exists: False
+[xUnit.net 00:00:45.33]         shelf: the run did not finish (Stuck), so nothing was kept
+  Failed Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model [18 s]
+  Error Message:
+   the model did not finish: Stuck - the same step was taken three times without anything changing: click "Body" in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: there are 3 fields on this screen, and which one is the person's decision.
+  Stack Trace:
+     at Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model() in D:\a\dastur\dastur\tests\Dastur.Windows.Tests\LiveModelTests.cs:line 345
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Standard Output Messages:
+ asking qwen2.5:3b at http://127.0.0.1:11434/v1
+ turn 1: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3812 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+ turn 2: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3734 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+ turn 3: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3953 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+ step 1: did Click - click "Body" in Dastur.TestTarget | asked if finished: "no"
+ step 2: did Click - click "Body" in Dastur.TestTarget | asked if finished: "no"
+ step 3: did Click - click "Body" in Dastur.TestTarget
+ RESULT: Stuck in 18596 ms - the same step was taken three times without anything changing: click "Body" in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: there are 3 fields on this screen, and which one is the person's decision.
+ the note file exists: False
+ shelf: the run did not finish (Stuck), so nothing was kept
+
+
+[xUnit.net 00:00:50.82]   Finished:    Dastur.Windows.Tests
+Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
+  Passed Dastur.Windows.Tests.LiveModelTests.A_written_answer_is_a_slot_a_model_fills_and_the_spine_needs_nothing [5 s]
+  Standard Output Messages:
+ asking qwen2.5:3b at http://127.0.0.1:11434/v1
+ the slot is "body": Write what goes in "Body" for the task "write a note", which the person described as: write a short note about the day.
+ the spine is 3 steps, the slot is 1
+ with no model: failed - this run needs a written answer for "body": Write what goes in "Body" for the task "write a note", which the person described as: write a short note about the day.. It has to be plain text, ready to type. No model is configured, so nothing was touched: give the value for this run, or configure one.
+ step 0: launch D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.TestTarget.exe -> ok in 64 ms
+ step 1: wait WindowPresent Dastur Target -> ok in 171 ms
+ step 2: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> ok in 131 ms
+ step 3: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> ok in 64 ms
+ slot body = "write a short note about the day" (written by qwen2.5:3b)
+ with a model: verified in 2871 ms
+ the model wrote: write a short note about the day
+
+
+
+Total tests: 4
+Test Run Failed.
+     Passed: 2
+     Failed: 2
+ Total time: 51.3924 Seconds
+exit code: 1
