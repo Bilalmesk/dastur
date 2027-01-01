@@ -83,8 +83,8 @@ heals, and the same code path is what answers here.
 | --- | --- |
 | `demo-report.json` | every stage, what it found, the model calls, the heal's two control names, and the outcome |
 | `demo-stage-1-teach.png` | the task just done by hand, and the line the application wrote |
-| `demo-stage-2-compile.png` | the compiled skill |
-| `demo-stage-3-replay.png` | the replay, after it verified |
+| `demo-stage-2-compile.png` | the compiled skill, open in Notepad |
+| `demo-stage-3-replay.png` | the replay, after it verified - the same screen as stage 1, because the file did the same job |
 | `demo-stage-4-break.png` | the updated application: the same job, a different button |
 | `demo-stage-5-healed.png` | the healed run, after it verified |
 | `demo-stage-6-outcome.png` | the file the application wrote, open in Notepad: the words that were typed |

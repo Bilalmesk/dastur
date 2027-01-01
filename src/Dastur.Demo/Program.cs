@@ -105,7 +105,10 @@ internal static class Program
             var problems = SkillStore.Validate(skill);
             var reloaded = SkillStore.Load(skillFile);
             var typed = reloaded.Steps.FirstOrDefault(s => s.Kind == StepKind.SetText);
-            Stage("2 compile", problems.Count == 0 && typed?.Text == Note && reloaded.Steps.Any(s => s.Kind == StepKind.Invoke),
+            // The compiled skill is what this stage is about, so the picture is of it rather than of the same screen the
+            // recording left behind.
+            var shownSkill = ShowTheFile(skillFile);
+            Stage("2 compile", problems.Count == 0 && typed?.Text == Note && reloaded.Steps.Any(s => s.Kind == StepKind.Invoke) && shownSkill,
                 problems.Count == 0
                     ? $"{reloaded.Steps.Count} steps and {reloaded.Assertions.Count} check(s) written to {Path.GetFileName(skillFile)}"
                     : "the skill does not hold what was recorded: " + string.Join("; ", problems),
@@ -114,8 +117,10 @@ internal static class Program
                     ["steps"] = reloaded.Steps.Select(s => s.Describe()).ToList(),
                     ["checks"] = reloaded.Assertions.Select(a => a.Describe()).ToList(),
                     ["bytes"] = new FileInfo(skillFile).Length,
+                    ["openedIn"] = shownSkill ? "Notepad, on the compiled skill" : "",
                 },
-                "stage-2-compile", "the compiled skill");
+                "stage-2-compile", "the compiled skill, as the file that runs from here on");
+            CloseTheFile();
 
             // 3. Replay it with a healer attached and nothing wrong: the run has a model available to it and asks it
             // nothing, because nothing was missing. That is the claim the whole promise rests on, and it is stated as a

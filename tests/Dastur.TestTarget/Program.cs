@@ -98,11 +98,16 @@ internal static class Program
             Name = "status",
             // In the broken build the line moves with the button, so a skill that found it by where it was has to find
             // it by what it says. The words are unchanged: the task still works, and only the screen moved.
+            //
+            // It moves to the bottom left, where the button used to be, rather than below the button - a line at the
+            // very bottom of the form is under the window's edge, and the first run of the demo photographed an updated
+            // application whose "Saved to ..." was cut off. A status line a person cannot read is not a status line,
+            // and the picture of the healed run has to show the application saying it saved.
             // Deliberately no AccessibleName: a status line whose text a person reads has to be readable by the
             // thing watching the screen too, or a model can never tell that what it did worked.
             Text = "Ready",
-            Left = broken ? 300 : 176,
-            Top = broken ? 288 : 220,
+            Left = broken ? 16 : 176,
+            Top = broken ? 248 : 220,
             AutoSize = true,
         };
 
