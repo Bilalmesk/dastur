@@ -2,7 +2,10 @@ name: build
 
 on:
   push:
-    branches: [ main ]
+    # checks/** as well as main, because a test cannot be proved anywhere else: this is the only workflow that runs the
+    # suite, and a change whose subject is a test would otherwise land on main unrun. The installer workflow already
+    # runs on these branches, and it proves the app rather than the tests.
+    branches: [ main, 'checks/**' ]
   pull_request:
   workflow_dispatch:
 
