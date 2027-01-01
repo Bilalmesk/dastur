@@ -879,9 +879,19 @@ public sealed class AskSession
                             if (!string.IsNullOrEmpty(action.Text) &&
                                 after.IndexOf(action.Text!, StringComparison.Ordinal) < 0)
                             {
-                                return (false,
-                                    $"the words are not in {AskText.Control(action.Target)} after typing them, so I stopped " +
-                                    $"rather than carry on: the field holds \"{Trim(after, 60)}\"");
+                                // A field that masks what it holds cannot be read back: Windows refuses, and what comes
+                                // back instead is the refusal, not the content. Quoting it as the field's content is the
+                                // fault this sentence exists to avoid - the check on a real window printed "the field
+                                // holds \"Access denied\"", which reads as a fact about the field and is a fact about
+                                // the read. A secret that cannot be confirmed is said to be unconfirmed, and the run
+                                // stops rather than carrying on as though it had been.
+                                var said = element.IsPassword
+                                    ? $"the words went into {AskText.Control(action.Target)}, and Windows does not let a program " +
+                                      "read a field that masks what it holds, so I cannot confirm they are there - I stopped " +
+                                      "rather than carry on as though I had"
+                                    : $"the words are not in {AskText.Control(action.Target)} after typing them, so I stopped " +
+                                      $"rather than carry on: the field holds \"{Trim(after, 60)}\"";
+                                return (false, said);
                             }
                         }
 

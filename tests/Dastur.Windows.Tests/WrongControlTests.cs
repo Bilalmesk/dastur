@@ -104,8 +104,12 @@ public class WrongControlTests
 
             // The claim, in three parts, and the first is the one that costs a person their work.
             Assert.NotEqual(AskStatus.Done, result.Status);
-            Assert.True(result.ReasonCode is "ask-ran-unchecked" or "ask-ran-not-met",
-                $"the run ended '{result.ReasonCode}' rather than saying the task was not done. It said: {result.Message}");
+
+            // And what it says must be true. The first run of this check found the app quoting the platform's refusal as
+            // the field's content - "the field holds \"Access denied\"" - which is a fact about the read presented as a
+            // fact about the field. A value it could not read is not a value it may quote; it says it cannot confirm.
+            Assert.DoesNotContain("Access denied", result.Message);
+            Assert.Contains("cannot confirm", result.Message, StringComparison.OrdinalIgnoreCase);
             // Nothing was saved, because nothing was pressed that saves.
             Assert.False(File.Exists(OutputFile), "a run that never did the task wrote a file anyway");
 

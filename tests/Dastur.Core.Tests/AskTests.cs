@@ -607,6 +607,27 @@ public class AskTests
     }
 
     [Fact]
+    public void A_secret_field_that_cannot_be_read_back_is_not_quoted_as_though_it_were_its_content()
+    {
+        // Found on a real window: the answer typed the person's words into a field that masks what it holds, the read
+        // back was refused by the platform, and the app said "the field holds \"Access denied\"" - a fact about the
+        // read, presented as a fact about the field. A value the app could not read is not a value it may quote.
+        var (session, resolver) = MakeWithScreen(new AskOptions { MaxSteps = 2 });
+        var secret = Build.Edit("Passcode", "passcode", "Dastur.TestTarget");
+        resolver.Elements.Add(secret);
+        resolver.PasswordFields.Add("Passcode");
+        resolver.Unreadable.Add("Passcode");
+
+        var result = session.Run("put the words \"hello\" into the passcode field",
+            _ => new AskAction { Kind = AskActionKind.SetText, Target = secret, Text = "hello" });
+
+        var said = string.Join(" || ", result.Steps.Select(st => st.Detail ?? ""));
+        Assert.NotEqual(AskStatus.Done, result.Status);
+        Assert.DoesNotContain("Access denied", said);
+        Assert.Contains("cannot confirm", said, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void A_step_that_never_found_its_control_is_not_called_a_wrong_control()
     {
         // The other half of the distinction: the answer named a control that is not there at all. That is the answer

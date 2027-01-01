@@ -17,13 +17,22 @@ public sealed class FakeResolver : IElementResolver
     public bool SetValueWorks { get; set; } = true;
 
     /// <summary>
+    /// Fields the platform will not read back, by name - a field that masks what it holds. Windows refuses to return the
+    /// content of one, so a fake that hands the value back makes every check about a secret prove the wrong thing.
+    /// </summary>
+    public HashSet<string> Unreadable { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Controls the platform reports as password fields, by name.</summary>
+    public HashSet<string> PasswordFields { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// The application filter is honoured, because the real resolver honours it and the healer's safety depends on it:
     /// a fake that hands back every control on the desktop makes a check about candidates prove nothing.
     /// </summary>
     public IReadOnlyList<FoundElement> Find(ElementTarget want) =>
         Elements.Where(e => string.IsNullOrEmpty(want.Process) ||
                             string.Equals(e.Process, want.Process, StringComparison.OrdinalIgnoreCase))
-                .Select(e => new FoundElement(e, e)).ToList();
+                .Select(e => new FoundElement(e, e) { IsPassword = PasswordFields.Contains(e.Name ?? "") }).ToList();
 
     /// <summary>What a control shows after it is pressed, so a fake Save can make a status line appear.</summary>
     public Dictionary<string, string> AfterInvoke { get; } = new();
@@ -60,11 +69,13 @@ public sealed class FakeResolver : IElementResolver
         ElementMatcher.Choose(target, Find(target)).Status == MatchStatus.Unique;
 
     public string? ValueOf(FoundElement element) =>
-        Values.TryGetValue(element.Target.Name ?? "", out var v) ? v : null;
+        Unreadable.Contains(element.Target.Name ?? "") ? null
+        : Values.TryGetValue(element.Target.Name ?? "", out var v) ? v : null;
 
     // A real text field reports what was typed into it, so the fake does too rather than needing both set.
     public string? TextOf(FoundElement element) =>
-        Texts.TryGetValue(element.Target.Name ?? "", out var v) ? v
+        Unreadable.Contains(element.Target.Name ?? "") ? null
+        : Texts.TryGetValue(element.Target.Name ?? "", out var v) ? v
         : Values.TryGetValue(element.Target.Name ?? "", out var typed) ? typed
         : null;
 
