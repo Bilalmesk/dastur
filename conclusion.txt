@@ -1,1 +1,1 @@
-passed @ 979fd9e (main)
+passed @ 3ee9310 (checks/two-part-goal)
