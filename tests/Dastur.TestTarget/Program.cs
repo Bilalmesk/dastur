@@ -53,6 +53,15 @@ internal static class Program
             Height = 110,
         };
 
+        // A window with one field in it, which is the window the app can type a person's words into by itself: with
+        // two or more fields, which one to fill is a decision and a decision is the person's. Notepad is that window in
+        // the world - one document field - and this is that window in a test. It exists because the other two fields
+        // were added here for other tests, and an ask that only ever presses Save stopped being rescueable the day the
+        // third one landed: the app correctly refused to choose and the run ended stuck. That red sat on main for hours
+        // without being read as this. A window with one field is a screen fact, not an assumption about what the app
+        // does with it.
+        var oneField = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--one-field", StringComparison.OrdinalIgnoreCase));
+
         // The window as a person using the app in Arabic sees it: the same button, its words in Arabic. A step
         // recorded in English has to be able to find it, which is what the cross-language healer test is for.
         var arabic = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--arabic", StringComparison.OrdinalIgnoreCase));
@@ -117,9 +126,9 @@ internal static class Program
             status.Text = "Saved to " + outputPath;
         };
 
-        form.Controls.Add(title);
+        if (!oneField) form.Controls.Add(title);
         form.Controls.Add(body);
-        form.Controls.Add(secret);
+        if (!oneField) form.Controls.Add(secret);
         form.Controls.Add(save);
         form.Controls.Add(status);
         Application.Run(form);

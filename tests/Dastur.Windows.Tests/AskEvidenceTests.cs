@@ -15,7 +15,7 @@ namespace Dastur.Windows.Tests;
 /// The runner found this the hard way. A 3b model pressed Save over and over without ever typing; the app typed the
 /// person's own words into the one field, the Save wrote them to the file, the target's status line said "Saved to ..."
 /// - and the app called the run stuck, because it looked for the words in a field that a save had cleared. This test
-/// drives exactly that: a model that only ever presses Save.
+/// drives exactly that: a model that only ever presses Save, on a window with one field to put the words in.
 /// </summary>
 [Collection("desktop")]
 public class AskEvidenceTests
@@ -50,7 +50,11 @@ public class AskEvidenceTests
     public void A_save_that_works_ends_the_run_even_though_the_model_only_ever_presses_save()
     {
         KillLeftovers();
-        var target = Process.Start(new ProcessStartInfo(TargetExe) { UseShellExecute = false });
+        // One field, because that is the window the app types a person's words into by itself: with two or more, which
+        // one to fill is a decision and a decision is the person's. The target grew a title field and a passcode field
+        // for other tests, and this test kept starting the same program, so for hours it ran against a three-field
+        // window where the app correctly refused - and the red was read as a flaky leg rather than as this.
+        var target = Process.Start(new ProcessStartInfo(TargetExe, "--one-field") { UseShellExecute = false });
         Assert.NotNull(target);
         try
         {
