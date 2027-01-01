@@ -46,6 +46,69 @@ public class AskEvidenceTests
         if (File.Exists(OutputFile)) File.Delete(OutputFile);
     }
 
+    /// <summary>
+    /// The case the live model leg measured, as a stub: the answer is right, one step types the person's words into the
+    /// field the goal named, and the save writes them. It is here so that the one-step path stays covered when the live
+    /// leg moves on to a harder case - a stub costs a second and a model download costs a gigabyte, and the thing worth
+    /// paying for with a real model is the case a person would notice.
+    /// </summary>
+    [Fact]
+    public void A_one_step_answer_that_types_the_words_and_presses_save_is_done_and_the_file_holds_them()
+    {
+        KillLeftovers();
+        var target = Process.Start(new ProcessStartInfo(TargetExe) { UseShellExecute = false });
+        Assert.NotNull(target);
+
+        try
+        {
+            var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < 20000)
+            {
+                target!.Refresh();
+                if (target.MainWindowHandle != IntPtr.Zero) break;
+                Thread.Sleep(100);
+            }
+            Assert.True(target!.MainWindowHandle != IntPtr.Zero, "the test target never showed a window");
+            SetForegroundWindow(target.MainWindowHandle);
+            Thread.Sleep(400);
+
+            using var observer = new UiaObserver();
+            using var resolver = new UiaResolver();
+            var session = new AskSession(resolver, new WinDesktop(), new AskOptions { MaxSteps = 6 },
+                () => observer.ForegroundWindow(), null, () => observer.Controls());
+
+            // The answer a good model gives: the field the goal named, then the button. It names the body explicitly,
+            // so the app does not have to choose between the three fields on this window - choosing is the person's.
+            var body = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Edit", Name = "Body" };
+            var save = new ElementTarget { Process = "Dastur.TestTarget", ControlType = "Button", Name = "Save note" };
+            var answer = new[]
+            {
+                new AskAction { Kind = AskActionKind.SetText, Target = body, Text = "hello from a stub" },
+                new AskAction { Kind = AskActionKind.Click, Target = save },
+            };
+            var i = 0;
+
+            var result = session.Run(
+                "put the words \"hello from a stub\" into the body field and press Save note - you will know it worked " +
+                "when the status line says it saved",
+                _ => answer[Math.Min(i++, answer.Length - 1)]);
+
+            foreach (var step in result.Steps)
+                _out.WriteLine($"step {step.Index}: {step.Action.Kind} {AskText.Plainly(step.Action)} " +
+                               $"{(step.Executed ? "ok" : "not taken")} - {step.EvidenceSaid ?? step.Detail}");
+            _out.WriteLine($"status {result.Status}: {result.Message}");
+
+            Assert.Equal(AskStatus.Done, result.Status);
+            Assert.True(File.Exists(OutputFile), "the run said it worked and the file the save writes is not there");
+            Assert.Equal("hello from a stub", File.ReadAllText(OutputFile));
+        }
+        finally
+        {
+            try { target?.Kill(true); } catch { }
+            KillLeftovers();
+        }
+    }
+
     [Fact]
     public void A_save_that_works_ends_the_run_even_though_the_model_only_ever_presses_save()
     {
