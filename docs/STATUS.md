@@ -5191,8 +5191,36 @@ not show the application saying so. And stage 2's picture was byte for byte stag
 on the screen. Both are fixed - the status line sits at the bottom left with its words unchanged, and stage 2 photographs
 the compiled skill in Notepad - and both were found by opening the files, not by reading the JSON.
 
-**Next: the app sometimes never draws a finished run.** At 76cdbc1 the Arabic panel-after-run leg saw the run finish
-verified at 00:48:25 and then waited at `captureStage "waiting for the run's record"` until its 240 s budget expired;
-the same leg passed at 65c67c9 with the same application code, so it is intermittent. Two candidate causes, both
-app-side: a record written under an id the panel does not wait on, or no record written once a run has finished. It
-gets a reproduction that fails first, before any fix.
+## The panel that never drew a finished run: a check, and no cause yet
+
+At 76cdbc1 the Arabic panel-after-run leg saw its run finish verified at 00:48:25 and then sat at
+`captureStage "waiting for the run's record"` until its 240-second budget expired. The same leg passed at 65c67c9 with
+the same application code, so it is intermittent - and an intermittent fault that only a CI leg can see is one nobody
+can work on.
+
+**Two candidate causes were ruled out by reading, not by argument.** A record under another id cannot happen on this
+path: the run loads the skill by the id in the message, throws if it is absent, and names the history file from that
+same id. A missing record after a finished run cannot happen either: the recorder writes unless the app has given up on
+the run, and `LastRunEvent` is set from the result, so "finished as verified" proves the append ran.
+
+What is left is a third thing: the wait the panel sits in is bounded at 120 seconds inside a 240-second budget, so a
+stage still saying "waiting for the run's record" when the timer fires means a bounded loop never came back - the
+continuation never reached the window's thread, or the await was abandoned while its stage string stayed put.
+
+**Three markers, written where they happen rather than worked out afterwards.** The give-up report now carries the id
+the wait was for with the times it began and ended, a flag set the instant the wait returns, a flag set when it came
+back by running out of time, and the ids the history actually held or the reason it could not be read. A returned
+wait and a wait that never returned are different lines; before this they were the same sentence.
+
+**The leg is a test now.** `PanelAfterRunTests` starts the real window the way the leg starts it, writes one skill of
+its own into a library of its own, and holds the claim rather than a mechanism: a run that finishes must end with the
+panel showing the record, not with the capture giving up and not with a wait that never came back. When it fails it
+prints the app's own report, markers included.
+
+**It has passed twice on this code and it has not caught the fault.** At 1f69499 and at 762cd72 it finished in 38
+seconds with `pageLoaded` true, `captureStage "the decision line is drawn"`, `panelRunStatus "verified"`, and the run
+itself "finished as verified". So the fault has not been seen since the markers went in. That is not the same as the
+fault being gone: the evidence that it happens at all is still the Arabic leg on 76cdbc1, and the next occurrence will
+name its cause instead of leaving three candidates.
+
+**Next: the parked wrong-control leg's manual acceptance check, or the model-quality question it was meant to answer.**
