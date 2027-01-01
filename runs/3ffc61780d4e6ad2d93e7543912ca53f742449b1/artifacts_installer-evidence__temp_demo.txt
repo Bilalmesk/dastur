@@ -1,0 +1,21 @@
+  Determining projects to restore...
+  Restored D:\a\dastur\dastur\tests\Dastur.TestTarget\Dastur.TestTarget.csproj (in 103 ms).
+  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 103 ms).
+  Restored D:\a\dastur\dastur\src\Dastur.Windows\Dastur.Windows.csproj (in 212 ms).
+  Restored D:\a\dastur\dastur\src\Dastur.Demo\Dastur.Demo.csproj (in 212 ms).
+  Dastur.Core -> D:\a\dastur\dastur\src\Dastur.Core\bin\Release\net9.0\Dastur.Core.dll
+  Dastur.Windows -> D:\a\dastur\dastur\src\Dastur.Windows\bin\Release\net9.0-windows\Dastur.Windows.dll
+  Dastur.TestTarget -> D:\a\dastur\dastur\tests\Dastur.TestTarget\bin\Release\net9.0-windows\Dastur.TestTarget.dll
+  Dastur.Demo -> D:\a\dastur\dastur\src\Dastur.Demo\bin\Release\net9.0-windows\Dastur.Demo.dll
+  Dastur.Demo -> D:\a\dastur\dastur\publish\demo\
+driving D:\a\dastur\dastur\publish\demo\Dastur.TestTarget.exe
+writing into D:\a\_temp
+ok   1 teach: recorded 4 step(s) from real input
+ok   2 compile: 4 steps and 3 check(s) written to demo-skill.json
+ok   3 replay: verified in 656 ms with 0 model call(s)
+ok   4 break: the updated application is on screen, Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget is not, and there is one control called "Store note"
+ok   5 heal: healed and verified in 5672 ms: it lost Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget and found Button "Store note" #store .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget
+ok   6 outcome: the file the application wrote holds the words that were typed: "hello from the demo"
+
+the loop closed: taught, compiled, replayed with no model, broken, healed, and the file says what was typed. 6 pictures and one report at D:\a\_temp\demo-report.json
+exit code: 0
