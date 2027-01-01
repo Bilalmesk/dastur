@@ -50,7 +50,9 @@ jobs:
         run: ./scripts/ci-desktop-check.ps1
       - name: Teach, replay, measure, heal, hotkeys, and require the broken copy to fail
         shell: pwsh
-        timeout-minutes: 10
+        # Twenty, not ten: the panel check starts the real window and gives it its own 240-second budget, because a
+        # check of a thing that sometimes never arrives has to be willing to wait for it.
+        timeout-minutes: 20
         run: |
           $env:DASTUR_SKILL_PATH = ""
           $env:DASTUR_WINDOW_SHOT = Join-Path $env:RUNNER_TEMP "dastur-window.png"
