@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/5ca80d8e553031c34308fcb012fc8dce0d8bc632/run.json for 5ca80d8e553031c34308fcb012fc8dce0d8bc632; the root says the newest run ended as 'passed @ 5ca80d8 (checks/wrongcontrol)'
