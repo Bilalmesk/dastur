@@ -86,7 +86,21 @@ internal static class Program
         // More than one field, and what each was asked to hold. A one-field read-back answers "are the words there",
         // which a run that puts both sets of words in the first field passes. Two fields have to answer "which field got
         // which words", so each is named here with its own words: --readback-field "Title=hello".
+        // The same fields can come from a file, one "Name=words" per line, and that is the form the installer uses:
+        // Start-Process joins its arguments with spaces and quotes none of them, so a value with a space in it arrives
+        // as two arguments and the field is asked for half its words. That happened on the first run of this leg -
+        // "Body=from the demo" was read as "Body=from" - and the run was graded against a value the leg never meant.
         var readbackFields = new List<(string Name, string Expected)>();
+        var readbackFieldsFile = Arg(args, "--readback-fields-file");
+        if (readbackFieldsFile is not null && File.Exists(readbackFieldsFile))
+        {
+            foreach (var line in File.ReadAllLines(readbackFieldsFile))
+            {
+                var split = line.IndexOf('=');
+                if (split <= 0) continue;
+                readbackFields.Add((line[..split].Trim(), line[(split + 1)..]));
+            }
+        }
         for (var at = 0; at < args.Length - 1; at++)
         {
             if (args[at] != "--readback-field") continue;

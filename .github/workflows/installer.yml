@@ -2543,7 +2543,13 @@ jobs:
                 # work that out from the window it is shown. That is the discrimination this leg exists for - a run that
                 # swaps the two, or puts both into the first field, has done something a one-field case cannot see.
                 Set-Content -Path $liveGoal -Value 'put "hello" in the Title field and "from the demo" in the Body field' -Encoding utf8
-                Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $live, "--stub-model", "http://127.0.0.1:$port/v1", "--goal-file", $liveGoal, "--readback-process", "Dastur.TestTarget", "--readback-field", "Title=hello", "--readback-field", "Body=from the demo" | Out-Null
+                # The fields come from a file rather than from the argument list: Start-Process joins its arguments with
+                # spaces and quotes none of them, so "Body=from the demo" arrives as "Body=from" and the run is graded
+                # against half the words. That is exactly what the first run of this leg did, and it graded a wrong
+                # value as right.
+                $liveFields = Join-Path $env:RUNNER_TEMP "real-model-fields.txt"
+                Set-Content -Path $liveFields -Value @("Title=hello", "Body=from the demo") -Encoding utf8
+                Start-Process -FilePath $exe -ArgumentList "--selfaskkept", $live, "--stub-model", "http://127.0.0.1:$port/v1", "--goal-file", $liveGoal, "--readback-process", "Dastur.TestTarget", "--readback-fields-file", $liveFields | Out-Null
                 $deadline = (Get-Date).AddSeconds(600)
                 while ((Get-Date) -lt $deadline -and -not (Test-Path "$live.json")) { Start-Sleep -Seconds 3 }
                 if (-not (Test-Path "$live.json")) { throw "the app never wrote its report for $($m.Name)" }
@@ -2561,12 +2567,18 @@ jobs:
                 if ([int]$liveSaid.fieldsRead -lt [int]$liveSaid.fieldsAsked) {
                   throw "only $($liveSaid.fieldsRead) of $($liveSaid.fieldsAsked) field(s) were found in the test window, so nothing here says which field got which words: '$($liveSaid.fieldsSaid)'"
                 }
-                # The discrimination, in the failure: the sentence says which field holds which words, so a swap and a
-                # run that put both sets of words in one field read as the two different faults they are.
-                if ($liveSaid.fieldsAllRight -ne $true) {
-                  throw "$($m.Name)'s run finished and the fields do not hold what was asked for: $($liveSaid.fieldsFault)"
+                # What the model chose is a fact about the model, so a run that did not finish is reported and not
+                # failed: the leg's claim is about the app. What it does require is that a run the app calls finished
+                # really left both fields right - a kept skill whose words are in the wrong field is the app claiming
+                # something that is not true, which is the one thing this leg is allowed to be red about.
+                if ($liveSaid.answerCode -eq "kept" -and $liveSaid.fieldsAllRight -ne $true) {
+                  throw "$($m.Name)'s run was kept and the fields do not hold what was asked for: $($liveSaid.fieldsFault)"
                 }
-                Say "$($m.Name) put each set of words in the field it was asked for, and both were read back from the window"
+                if ($liveSaid.fieldsAllRight -ne $true) {
+                  Say "$($m.Name)'s run ended '$($liveSaid.answerCode)' and did not leave both fields right, which is a fact about the model and not about the app: $($liveSaid.fieldsFault)"
+                } else {
+                  Say "$($m.Name) put each set of words in the field it was asked for, and both were read back from the window"
+                }
               }
               catch {
                 $liveReason = "failed: " + $_.Exception.Message

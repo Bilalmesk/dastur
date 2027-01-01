@@ -5311,5 +5311,25 @@ words they were asked for. What the model chose is printed rather than required 
 by a route nobody would have written is a fact about the model, and that fact is why the leg exists. What it does require
 is that a run the app calls finished left both fields right.
 
-**Not yet measured.** This is the change, not the result: the run that would make the sentence above a measurement is
-the one on the branch this landed from, and until its record says so, treat the leg as unproven.
+**The first run of it was red, and both faults were worth having.**
+
+The check's own fault: `Body=from the demo` reached the app as `Body=from`. `Start-Process` joins its arguments with
+spaces and quotes none of them, so a value with a space in it arrives as two arguments and the leg graded the window
+against half the words it had asked for. The run said
+
+```
+Title asked for "hello", holds "hello" (right) | Body asked for "from", holds "from the demo" (right)
+```
+
+and that second `(right)` was the check congratulating the app for words it never asked for. Fixed: the fields come from
+a file now, one `Name=words` per line, so nothing about the value depends on how a shell joins arguments.
+
+The leg's other fault was about what it is allowed to be red about. `qwen2.5-1.5b` typed into Body, then Title, then
+Title again, then Body - four steps, three of them kept - and both fields ended right by the last write rather than by
+any plan; `qwen2.5-3b` typed `hello` into Title, then clicked Body three times, and stopped as `not-kept` with Body
+empty. The leg failed the job on that second model. That was the leg being wrong: a model that does not finish is a fact
+about the model, and this leg's claim is about the app. It now fails only when the app says the run finished and the
+fields are wrong - the app claiming something untrue - and prints the fields line either way, saying which it is.
+
+What the first run did establish is the app's half: with a real model on the machine, the app carried out a two-field
+answer, read both fields back out of the window, and graded each one separately.
