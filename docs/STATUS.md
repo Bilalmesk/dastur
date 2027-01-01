@@ -5380,11 +5380,21 @@ Held by four engine tests: the empty field, the field with words in it, a contro
 to be gone rather than reported as empty), and a step that was not aimed at a control at all (nothing added, rather than
 an invented field).
 
-**What it is measured by, and not yet.** The measurement is the two-field live leg: whether a small model that looped
-on an empty field stops looping when it is told the field is still empty. That is a fact about the model as much as about
-the sentence, so the leg prints both fields either way and only fails the job when the app claims a finished run with
-wrong fields. Until the run at this commit says what happened, treat the sentence as an improvement that has not been
-shown to change a model's answer.
+**Measured, at 47b6a2b.** The 3b did the same thing again: typed `hello` into Title, clicked Body, and stopped as
+`not-kept` with Body empty - so the sentence naming the field and saying it still holds nothing did not change what this
+model did. That is a fact about the model, not about the sentence, and the leg prints it as one:
+
+```
+qwen2.5-3b-instruct-q4_k_m's run ended 'not-kept' and did not leave both fields right, which is a fact about the model
+  and not about the app: Title asked for "hello", holds "hello" (right) | Body asked for "from the demo", holds ""
+qwen2.5-1.5b-instruct-q4_k_m put each set of words in the field it was asked for ... (28 s)
+```
+
+What the change is worth, then, is not established by this run: a 1.5b that already fills both fields did not need it,
+and a 3b that repeats a click did not use it. The sentence stays because it is true and it is the screen's own fact, and
+because the alternative - telling a model only that nothing changed - is a dead end by construction. What would make it
+worth more is a model that repeats a no-op and then changes course when told what the no-op was aimed at; this run did
+not produce one, and the record says so rather than implying the sentence fixed anything.
 
 **The first run of this change was red, in a leg that comes before it.** The Arabic panel leg gave up after 240 seconds
 waiting for the run's record, and the record it left says the run itself had finished and verified 30 ms after the wait
