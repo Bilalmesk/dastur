@@ -5,26 +5,26 @@ Starting test execution, please wait...
 A total of 1 test files matched the specified pattern.
 D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.23)
-[xUnit.net 00:00:00.08]   Discovering: Dastur.Windows.Tests
-[xUnit.net 00:00:00.15]   Discovered:  Dastur.Windows.Tests
-[xUnit.net 00:00:00.15]   Starting:    Dastur.Windows.Tests
-[xUnit.net 00:00:01.12]   Finished:    Dastur.Windows.Tests
+[xUnit.net 00:00:00.09]   Discovering: Dastur.Windows.Tests
+[xUnit.net 00:00:00.14]   Discovered:  Dastur.Windows.Tests
+[xUnit.net 00:00:00.14]   Starting:    Dastur.Windows.Tests
+[xUnit.net 00:00:01.16]   Finished:    Dastur.Windows.Tests
 Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
-  Passed Dastur.Windows.Tests.EndToEndTests.A_skill_recorded_in_another_run_replays_here [921 ms]
+  Passed Dastur.Windows.Tests.EndToEndTests.A_skill_recorded_in_another_run_replays_here [942 ms]
   Standard Output Messages:
  replaying save a note, recorded on runnervm8z2it
- attempt 1 step 0: launch D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.TestTarget.exe -> ok in 57 ms
- attempt 1 step 1: wait WindowPresent Dastur Target -> ok in 174 ms
- attempt 1 step 2: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 446 ms
- attempt 1 step 3: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 72 ms
- attempt 1: REPLAY TOTAL ON A FRESH MACHINE: 814 ms (231 ms waiting for the window, 583 ms of work) - within the bar
+ attempt 1 step 0: launch D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.TestTarget.exe -> ok in 55 ms
+ attempt 1 step 1: wait WindowPresent Dastur Target -> ok in 219 ms
+ attempt 1 step 2: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 331 ms
+ attempt 1 step 3: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 103 ms
+ attempt 1: REPLAY TOTAL ON A FRESH MACHINE: 800 ms (274 ms waiting for the window, 526 ms of work) - within the bar
  the bars are 1.5x a measured run: 2365 ms total, 861 ms of work
- attempts: attempt 1: 814 ms total, 583 ms of work, verified
+ attempts: attempt 1: 800 ms total, 526 ms of work, verified
 
 
 
 Test Run Successful.
 Total tests: 1
      Passed: 1
- Total time: 2.6267 Seconds
+ Total time: 2.0686 Seconds
 exit code: 0
