@@ -1594,9 +1594,20 @@ public sealed class MainForm : Form
                                 await _web.CoreWebView2.ExecuteScriptAsync(
                                     "window.chrome.webview.postMessage({type:'run',id:" + panelRunIdJson + "})");
                                 CaptureStage = "waiting for the run's record";
-                                PanelRunWaitMs = panelHistory is null
+                                // Three markers, each written where it happens rather than worked out afterwards. The
+                                // leg that timed out on 76cdbc1 was still at this stage when its 240-second budget
+                                // expired, and the wait below is bounded at 120 - so either it returned and the
+                                // continuation never ran, or it never returned at all. Those are different faults and
+                                // a report written after the fact cannot tell them apart.
+                                PanelWaitSkillId = freshId;
+                                PanelWaitBegan = DateTimeOffset.Now.ToString("HH:mm:ss.fff");
+                                var waited = panelHistory is null
                                     ? -1
                                     : await WaitUntil(() => Task.FromResult(panelHistory.Read(freshId).Any()), 120_000, 200);
+                                PanelWaitReturned = true;
+                                PanelWaitExpired = waited < 0;
+                                PanelWaitEnded = DateTimeOffset.Now.ToString("HH:mm:ss.fff");
+                                PanelRunWaitMs = waited;
                                 if (panelHistory is not null)
                                 {
                                     PanelRunStatus = panelHistory.Read(freshId).LastOrDefault()?.Status ?? "no run recorded";
@@ -8539,6 +8550,42 @@ public sealed class MainForm : Form
 
     /// <summary>How the run this check started ended, from the history: a failed run leaves no decision line either.</summary>
     public string PanelRunStatus { get; private set; } = "";
+
+    /// <summary>The skill id the panel waited for, and when the wait began and ended.</summary>
+    public string PanelWaitSkillId { get; private set; } = "";
+    public string PanelWaitBegan { get; private set; } = "";
+    public string PanelWaitEnded { get; private set; } = "";
+
+    /// <summary>
+    /// Whether the wait for the run's record came back at all, and whether it came back because it ran out of time. A
+    /// report that gives up while both are false is a report about a wait that never returned - not about a run that
+    /// never finished, which is what it looked like.
+    /// </summary>
+    public bool PanelWaitReturned { get; private set; }
+    public bool PanelWaitExpired { get; private set; }
+
+    /// <summary>
+    /// What the history holds at the moment the check gives up: the ids it has a file for, and why it could not be
+    /// read. The candidate cause "the record was written under another id" is answered by this line rather than by an
+    /// argument, and the same is true of the file simply not being there.
+    /// </summary>
+    public string HistoryIds
+    {
+        get
+        {
+            try
+            {
+                var history = Path.Combine(_library.Root, "history");
+                if (!Directory.Exists(history)) return "there is no history folder at " + history;
+                var ids = Directory.GetFiles(history, "*.jsonl").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x).ToList();
+                return ids.Count == 0 ? "the history folder holds no runs" : string.Join(", ", ids);
+            }
+            catch (Exception ex)
+            {
+                return "the history folder could not be read: " + ex.Message;
+            }
+        }
+    }
 
     /// <summary>
     /// The last thing a run said about itself, for the proof that waits for a run to end. A wait that times out with only

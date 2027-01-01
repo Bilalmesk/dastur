@@ -631,6 +631,15 @@ internal static class Program
                 saw.Append(",\"panelRunStatus\":\"").Append(Escape(form.PanelRunStatus)).Append('"');
                 saw.Append(",\"lastRunEvent\":\"").Append(Escape(form.LastRunEvent)).Append('"');
                 saw.Append(",\"captureStage\":\"").Append(Escape(form.CaptureStage)).Append('"');
+                // What the check was waiting for and whether the wait ever came back. Without these three lines a
+                // give-up at "waiting for the run's record" reads as a run that never finished, and the run's own
+                // last event may say it finished in seconds.
+                saw.Append(",\"panelWaitSkillId\":\"").Append(Escape(form.PanelWaitSkillId)).Append('"');
+                saw.Append(",\"panelWaitBegan\":\"").Append(Escape(form.PanelWaitBegan)).Append('"');
+                saw.Append(",\"panelWaitEnded\":\"").Append(Escape(form.PanelWaitEnded)).Append('"');
+                saw.Append(",\"panelWaitReturned\":").Append(form.PanelWaitReturned ? "true" : "false");
+                saw.Append(",\"panelWaitExpired\":").Append(form.PanelWaitExpired ? "true" : "false");
+                saw.Append(",\"historyIds\":\"").Append(Escape(form.HistoryIds)).Append('"');
                 saw.Append(",\"pageErrors\":\"").Append(Escape(form.PageErrors)).Append('"');
                 saw.Append(",\"stateMs\":").Append(form.LastStateMs);
                 saw.Append(",\"foreground\":\"").Append(Escape(ForegroundTitle())).Append('"');
