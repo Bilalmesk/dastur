@@ -18,7 +18,10 @@ on:
     # repository owns, and each of which is now on main. It is back to [ main ] as those notes said it would be. Nothing
     # is queued behind it: if a test-only branch needs proving again, try the draft pull request first, and only if that
     # does not fire is this worth extending again, with the same note and the same removal condition.
-    branches: [ main ]
+    # [ main, 'checks/**' ] for one piece: a Windows test has nowhere else to be proved, the suite runs only here, and
+    # there is no token in this environment for the draft pull request that would avoid the trigger. Back to [ main ]
+    # when this piece lands.
+    branches: [ main, 'checks/**' ]
   pull_request:
   workflow_dispatch:
 

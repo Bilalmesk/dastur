@@ -5448,3 +5448,22 @@ message prints all three. That makes the next red diagnostic rather than another
 **Not yet measured.** The run that would show which of the three this was is the one at the commit this landed from. A
 green re-run of the same tree does not close it: the panel leg passed twice before this red on the same code path, so a
 green now would say the case did not hit, not that it cannot.
+
+## Does a click on a field put the keyboard there? A test with no model in it
+
+The two-field leg's 3b typed into Title, then clicked Body and never typed into it, and that was being read as a model
+repeating a click. It is equally consistent with the click landing and Body not taking the focus, or taking it and losing
+it before a keystroke - and those would be the app's faults, with the model blamed for something it cannot do.
+
+`FocusAfterClickTests` asks it directly, on the runner, with no model: it starts the test target, clicks Body through the
+same resolver a run uses, reads which element Windows says has the keyboard, sends one keystroke, and reads the field
+back. A failure names the element that really had the keyboard and its process id, so the next reader is not left to
+guess between "the app cannot focus" and "something else took it".
+
+Its second test is the control: the same thing on Title, which proves a keystroke sent this way lands in this harness at
+all. Without it, a failure in the first test would be as likely to be the harness as the app.
+
+**Not yet measured.** The two tests run in the Windows suite, and the sentence above is what they will decide; until the
+run at this commit shows both of them passing, treat the question as open. If focus does not arrive on Body, the 3b has
+been blamed for something it cannot do and the fix is in the app. If focus arrives and the keystrokes still go to Title,
+the fault is in how typing is routed after a click, which is also the app.
