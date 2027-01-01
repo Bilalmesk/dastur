@@ -5385,3 +5385,20 @@ on an empty field stops looping when it is told the field is still empty. That i
 the sentence, so the leg prints both fields either way and only fails the job when the app claims a finished run with
 wrong fields. Until the run at this commit says what happened, treat the sentence as an improvement that has not been
 shown to change a model's answer.
+
+**The first run of this change was red, in a leg that comes before it.** The Arabic panel leg gave up after 240 seconds
+waiting for the run's record, and the record it left says the run itself had finished and verified 30 ms after the wait
+began:
+
+```
+"gaveUpOn":"the run and the panel under it","captureStage":"waiting for the run's record",
+"panelWaitSkillId":"panel-check","panelWaitBegan":"16:49:53.970","panelWaitEnded":"",
+"panelWaitReturned":false,"panelWaitExpired":false,"lastRunEvent":"finished as verified at 16:49:54",
+"foreground":"Untitled - Notepad"
+```
+
+The two runs before it reached `captureStage: the decision line is drawn` on the same leg, and nothing in this change
+touches that path - the sentence this change adds is read only by an Ask run, and that leg runs a skill. So the same tree
+is being run again to tell a flake from a fault before anything is changed for it. What would make it a fault is a second
+run stopping in the same place with the same markers: a wait that begins before the record is written and never sees it
+is a defect in the wait, not in the leg.
