@@ -5223,4 +5223,39 @@ itself "finished as verified". So the fault has not been seen since the markers 
 fault being gone: the evidence that it happens at all is still the Arabic leg on 76cdbc1, and the next occurrence will
 name its cause instead of leaving three candidates.
 
-**Next: the parked wrong-control leg's manual acceptance check, or the model-quality question it was meant to answer.**
+## The wrong control, on a window this repository owns
+
+A model that picks a control which is on the screen and is the wrong one is the case the product's safety rests on: the
+run must not report the person's task as done, must not name a cause it cannot know, and must not leave the wrong thing
+changed. A leg in the installer workflow was written to prove it and went red six times, every one of them the fixture
+guessing at a screen it did not own - a setup wizard instead of Notepad, a terminal instead of an editor, a control list
+parsed with a pattern a real screen does not match. Six runs, no evidence about the app.
+
+**The seventh attempt is not a seventh leg.** It is `WrongControlTests`, on the test target: the goal names the body
+field, the answer types the person's words into the passcode field - a control that exists, is reachable, and is the
+wrong one - and never gets better, which is what a model that has picked wrong and is sure about it looks like. The
+passcode field masks what it holds, so the words are not on the screen afterwards either.
+
+**The first run of it found a fault.** The app did not call the run done - that half of the claim held - and then it
+said, reading the field back:
+
+```
+the words are not in "Passcode" in Dastur.TestTarget after typing them, so I stopped rather than
+carry on: the field holds "Access denied"
+```
+
+`Access denied` is the platform refusing to return the content of a field that masks what it holds. Quoting the refusal
+as the field's content is a fact about the read presented as a fact about the field, in the one place a person is
+reading what their secret field holds. Fixed: the app now says the words went in and that it cannot confirm they are
+there, and stops rather than carrying on as though it had. The ending is otherwise unchanged.
+
+The rule is held twice: by the window test, and by an engine test whose fake resolver can say a field is unreadable and
+is a password field, so the sentence is checked for what it may and may not quote. 495 tests pass.
+
+Measured at efa1e2a on the runner: the run types into the wrong field, is not Done, says it cannot confirm, leaves the
+body field empty and writes no file. The three engine tests that hold the decision - `ask-ran-not-met`,
+`ask-ran-unchecked`, and a control that is not there keeping `ask-model-nocontrol` - still pass, so the leg stays parked
+and the claim is held where it can be seen.
+
+**Next: the model-quality question.** Two small models keeping a one-step answer in 7 and 13.5 seconds is the easy case;
+the case a person notices is a longer instruction, or one where the model has to choose between two similar controls.

@@ -1893,6 +1893,12 @@ jobs:
             }
             Say "an answer that names no control says so, and is not reported as a step that went wrong"
 
+            # The claim this leg was written for is now held by a test on a window this repository owns -
+            # tests/Dastur.Windows.Tests/WrongControlTests, which types into the passcode field of the test target and
+            # requires the run not to call it done. Its first run found a fault of its own: the app quoted the platform's
+            # refusal as the field's content ("the field holds \"Access denied\""), which is fixed and held by an engine
+            # test as well. This leg stays parked; the note below is why, and what it would have needed.
+            #
             # The wrong-control leg used to live here, and it is parked rather than deleted quietly. It drove a stub
             # against the real window and asserted that a run whose every step resolved, and whose check did not pass,
             # says so without naming a cause. Six runs went red and every one of the six was the fixture, not the app:
