@@ -94,9 +94,12 @@ public class PanelAfterRunTests
             var status = Text(root, "panelRunStatus");
             var gaveUp = Text(root, "error");
             var lastRun = Text(root, "lastRunEvent");
-            var waitReturned = Bool(root, "panelWaitReturned");
-            var waitExpired = Bool(root, "panelWaitExpired");
-            var historyIds = Text(root, "historyIds");
+            // Absent and false are different things, and a passing report has no markers in it at all: they are written
+            // by the give-up path. Printing "returned=False" for a report that never mentions the wait reads as the
+            // fault this test exists for, so an absent marker says so.
+            var waitReturned = Flag(root, "panelWaitReturned");
+            var waitExpired = Flag(root, "panelWaitExpired");
+            var historyIds = Text(root, "historyIds") is { Length: > 0 } ids ? ids : "not in this report";
             var waitBegan = Text(root, "panelWaitBegan");
             var waitEnded = Text(root, "panelWaitEnded");
 
@@ -133,6 +136,12 @@ public class PanelAfterRunTests
 
     private static bool Bool(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+
+    /// <summary>A flag that only a give-up report carries: "not in this report" is not the same as false.</summary>
+    private static string Flag(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value)
+            ? (value.ValueKind == JsonValueKind.True ? "true" : "false")
+            : "not in this report";
 
     /// <summary>The programs this check starts, by the name a person sees in Task Manager.</summary>
     private static void KillLeftovers()
