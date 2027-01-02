@@ -35,12 +35,14 @@ public sealed class ObserverOutcome
 public sealed class SessionSegmenter
 {
     private readonly int _idleGapMs;
+    private readonly Func<long> _now;
     private readonly List<RecordedEvent> _current = new();
     private readonly Recording _carrier;
 
-    public SessionSegmenter(int idleGapMs = 90_000)
+    public SessionSegmenter(int idleGapMs = 90_000, Func<long>? now = null)
     {
         _idleGapMs = idleGapMs;
+        _now = now ?? (() => Environment.TickCount64);
         _carrier = new Recording { Machine = Environment.MachineName, StartedAt = DateTimeOffset.UtcNow };
     }
 
@@ -55,6 +57,21 @@ public sealed class SessionSegmenter
 
         _current.Add(e);
         return finished;
+    }
+
+    /// <summary>
+    /// Ends the task in progress when the person has gone quiet for longer than the gap.
+    ///
+    /// Without this a task only ends when the next event arrives, so a person who does the same thing three times and
+    /// then stops is never offered anything: the third task sits unfinished until they do something else. The window
+    /// learned this first and has a timer for it; the command line did not, and its watch stayed silent for exactly the
+    /// case it exists for.
+    /// </summary>
+    public Recording? Idle()
+    {
+        if (_current.Count == 0) return null;
+        if (_now() - _current[^1].TsMs <= _idleGapMs) return null;
+        return Take();
     }
 
     /// <summary>Ends whatever is in progress, for when the person stops or the app closes.</summary>
@@ -101,7 +118,7 @@ public sealed class Observer
 
     public bool Enabled => _options.Enabled;
 
-    public SessionSegmenter NewSession() => new(_options.IdleGapMs);
+    public SessionSegmenter NewSession(Func<long>? now = null) => new(_options.IdleGapMs, now);
 
     /// <summary>Feeds one finished task in. Returns a suggestion only the first time a task becomes worth one.</summary>
     public ObserverOutcome Observe(Recording task)

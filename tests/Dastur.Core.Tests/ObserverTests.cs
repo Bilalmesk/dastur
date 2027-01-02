@@ -134,3 +134,56 @@ public class ObserverTests : IDisposable
         Assert.Single(segmenter.Flush()!.Events);
     }
 }
+
+/// <summary>
+/// A task ends when the person stops, not only when they do the next thing.
+///
+/// The segmenter used to end a task only when a new event arrived after the gap, so a person who did the same task three
+/// times and then stopped was never offered anything - the third task sat unfinished until an unrelated click. The window
+/// had a timer for this and the command line did not; the watch test on the runner found it by timing out with the
+/// command saying nothing. These hold the rule itself, on a clock the test owns.
+/// </summary>
+public class SessionSegmenterIdleTests
+{
+    private static RecordedEvent Click(long atMs) => new() { TsMs = atMs, Kind = EventKind.Click };
+
+    [Fact]
+    public void A_task_ends_when_the_gap_has_passed_with_no_new_event()
+    {
+        var now = 0L;
+        var segmenter = new SessionSegmenter(1_000, () => now);
+        Assert.Null(segmenter.Accept(Click(0)));
+        Assert.Null(segmenter.Accept(Click(200)));
+        Assert.Equal(2, segmenter.Pending);
+
+        now = 900;
+        Assert.Null(segmenter.Idle());
+        Assert.Equal(2, segmenter.Pending);
+
+        now = 1_300;
+        var finished = segmenter.Idle();
+        Assert.NotNull(finished);
+        Assert.Equal(2, finished!.Events.Count);
+        Assert.Equal(0, segmenter.Pending);
+    }
+
+    [Fact]
+    public void An_idle_call_with_nothing_in_progress_ends_nothing()
+    {
+        var segmenter = new SessionSegmenter(1_000, () => 10_000);
+
+        Assert.Null(segmenter.Idle());
+    }
+
+    [Fact]
+    public void A_task_that_has_not_been_quiet_long_enough_is_left_alone()
+    {
+        var now = 0L;
+        var segmenter = new SessionSegmenter(1_000, () => now);
+        segmenter.Accept(Click(0));
+
+        now = 1_000;
+        Assert.Null(segmenter.Idle());
+        Assert.Equal(1, segmenter.Pending);
+    }
+}

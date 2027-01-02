@@ -214,11 +214,14 @@ public static partial class Program
         if (Arg(args, "--gap-ms") is { } gap && int.TryParse(gap, out var gapMs) && gapMs > 0) options.IdleGapMs = gapMs;
 
         var observer = new Observer(options, store, () => library.List());
-        var segmenter = observer.NewSession();
 
         Console.WriteLine($"watching. It will offer a skill the third time you do the same task. Ctrl+Alt+Q stops it.");
         using var recorder = new HookRecorder();
         recorder.Start();
+
+        // On the recorder's own clock: the events are stamped with it, and asking any other clock whether the person
+        // has gone quiet compares two different beginnings.
+        var segmenter = observer.NewSession(() => recorder.ElapsedMs);
 
         var seen = 0;
         while (recorder.IsRecording)
@@ -231,6 +234,10 @@ public static partial class Program
                 if (finished is null) continue;
                 Offer(observer, finished);
             }
+            // And a task that ended because the person stopped, not because they did something else: without this the
+            // third repeat of a task is never offered until the next unrelated click, which is the one case the watch
+            // exists for.
+            if (segmenter.Idle() is { } quiet) Offer(observer, quiet);
             Thread.Sleep(50);
         }
 

@@ -15,6 +15,13 @@ public sealed class HookRecorder : IDisposable
 {
     private readonly UiaObserver _observer = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
+
+    /// <summary>
+    /// The clock the events are stamped with. A caller that wants to know whether the person has gone quiet has to ask
+    /// the same clock, or it compares its own uptime against a stopwatch that started when recording did and reads every
+    /// pause as the beginning of time.
+    /// </summary>
+    public long ElapsedMs => _clock.ElapsedMilliseconds;
     private readonly Recording _recording = new();
     private readonly object _gate = new();
     private readonly List<ushort> _mods = new();
