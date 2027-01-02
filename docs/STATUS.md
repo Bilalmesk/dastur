@@ -5593,3 +5593,23 @@ was offered nothing, which is the case the feature exists for.
 Fixed: `SessionSegmenter.Idle()` ends the task when the gap has passed with no new event, on the recorder's own clock,
 and the command line asks it every turn of its loop the way the window's timer does. Three engine tests hold the rule.
 The Windows suite is 36 of 36 and the engine 517, both green at b5441cb.
+
+## A window that moved: the ledger said two different things, so a window was moved
+
+Two documents in this repository disagreed about the same fact. The limits above say geometry "does not yet store a
+per-control anchor relative to its window, so a moved window falls to the description rule". `docs/ALGORITHM.md` says the
+anchor is recorded and used, that rule 1 acts on it at 0.97 when the window moved and the control did not, and that the
+Windows run showing it "is in flight, so treat it as built and not yet measured".
+
+The code is not ambiguous: `SkillCompiler` stores `AnchorX`/`AnchorY` as the control's position inside its window, and
+the geometry rule acts on them. What has never happened is the measurement on a real window - the engine's own test uses
+a fake screen, and the app's `--selfwindowmoved` mode is not driven by any leg.
+
+So `MovedWindowTests` moves a window: it records where the test target's Save button is and where its window is, builds
+the skill the compiler would have built there - the button's recorded position plus its anchor - moves the window by
+-120,-90, and runs it through the same engine a person's skill goes through. It requires the decision to be `geometry` at
+`window-moved`, the sentence to say the window moved, the anchor to be the one recorded, and the file to exist
+afterwards, because a click that lands somewhere else writes nothing.
+
+**Not yet measured.** Until the run at this commit shows it, the sentence in the limits above stands as written and the
+one in ALGORITHM.md stands as written; one of them is wrong and this run is what says which.
