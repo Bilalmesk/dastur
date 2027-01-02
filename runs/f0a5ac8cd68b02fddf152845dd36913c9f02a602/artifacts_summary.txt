@@ -1,5 +1,5 @@
-commit: 79dbd68490ebc86b92ec2dd9ad5bb5b6e2fd7d29
-at: 2027-01-02T00:00:51Z
+commit: f0a5ac8cd68b02fddf152845dd36913c9f02a602
+at: 2027-01-02T11:53:44Z
 
 == ask-install.txt
 Chocolatey v2.8.0
@@ -98,21 +98,21 @@ Creating setup files
    Compressing: D:\a\dastur\dastur\installer\..\publish\app\Dastur.deps.json
    Compressing: D:\a\dastur\dastur\installer
 == ask-proof.txt
-FAILED: the ask check failed: Object reference not set to an instance of an object.
+FAILED: the ask check failed: the ask check did not finish within 14 minutes
 
 == ask-publish.txt
   Determining projects to restore...
-  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 11.18 sec).
-  Restored D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj (in 11.37 sec).
-  Restored D:\a\dastur\dastur\src\Dastur.Windows\Dastur.Windows.csproj (in 11.37 sec).
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(427,49): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(432,40): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(548,60): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
-D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(555,40): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
+  Restored D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj (in 10.62 sec).
+  Restored D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj (in 10.67 sec).
+  Restored D:\a\dastur\dastur\src\Dastur.Windows\Dastur.Windows.csproj (in 10.67 sec).
 D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(265,87): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
 D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(223,79): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
 D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(231,81): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
 D:\a\dastur\dastur\src\Dastur.Core\Policy\Policy.cs(236,79): warning CS8604: Possible null reference argument for parameter 'ControlType' in 'WhyShape.WhyShape(string Kind, string Control = "", string ControlType = "", string Where = "", string Screen = "", string LearnedWhy = "", string LearnedOn = "", string Consultant = "")'. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
+D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(427,49): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
+D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(432,40): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
+D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(548,60): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
+D:\a\dastur\dastur\src\Dastur.Core\Ask\AskSession.cs(555,40): warning CS8602: Dereference of a possibly null reference. [D:\a\dastur\dastur\src\Dastur.Core\Dastur.Core.csproj]
   Dastur.Core -> D:\a\dastur\dastur\src\Dastur.Core\bin\Release\net9.0\Dastur.Core.dll
   Dastur.Windows -> D:\a\dastur\dastur\src\Dastur.Windows\bin\Release\net9.0-windows\Dastur.Windows.dll
 D:\a\dastur\dastur\src\Dastur.App\MainForm.cs(4756,24): warning CS1998: This async method lacks 'await' operators and will run synchronously. Consider using the 'await' operator to await non-blocking API calls, or 'await Task.Run(...)' to do CPU-bound work on a background thread. [D:\a\dastur\dastur\src\Dastur.App\Dastur.App.csproj]
@@ -124,4 +124,4 @@ D:\a\dastur\dastur\src\Da
 == dastur-ask-note.txt
 
 == selftest-ask-model.json
-{"modelConfigured":true,"lang":"en","viewShownAfterMs":5,"viewShown":"ask","emptyBoxWaitedMs":0,"emptyBoxCode":"empty","emptyBoxSaid":0,"emptyBoxMarkup":"Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right.","emptyBoxText":"Write what you want me to do. If you put the exact words you want typed in quotes, I can check they came out right.","emptyBoxExample":"Put the words hello into the note and save it","goalHintBeforeTyping":0,"goalHintSaid":"Name the words in quotes, and say how you would know it worked. Then the app types those words itself and checks the result, and what worked is kept as a skill you can run again.","askGoalEmpty":"true","goalInkSameAsExample":"false","askGoalInk":"rgb(0, 0, 0) / example rgb(154, 160, 166)","modelSavedAfterMs":0,"modelLineAfterMs":1,"modelSavedName":"self-test-model","modelSavedUrl":"http://127.0.0.1:9/v1","modelSavedLine":"Saved \u00B7 Ask will use self-test-model","modelSavedToDisk":true,"modelSaveShown":true,"modelTestBadBusy":0,"modelTestBadWaitedMs":2077,"modelTestBadSaid":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadCode":"no-answer","modelTestBadMarkup":"Nothing answered at that address, so check that the model is running and that the address is right.","modelTestBadInk":"mstate bad / rgb(163, 58, 50)","askWithModelSaid":"Working it out on the screen\u2026","askWithModelWhy":"ask-stuck","askWithModelMarkup":"It was not kept: the run did the same thing again and again without anything changing, so it stopped.","askWithModelMs":96527,"askWithModelPlain":true,"modelClearedAfterMs":1,"modelClearedToDisk":true,"goal":"put the words \u0022hello from the window\u0022 into the body field and press Save note - you will know it worked when the status line says it saved","askStateBefore":"It was not kept: the run did the same thing again and again without anything changing, so it stopped.","askReasonBefore":"not-kept","stopButtonWhileAsking":"shown","ok":false,"error":"Object reference not set to an instance of an object."}
+{"ok":false,"error":"the ask check did not finish within 14 minutes"}
