@@ -208,6 +208,10 @@ public static partial class Program
 
         var options = new ObserverOptions { Enabled = true };
         if (Arg(args, "--after") is { } after && int.TryParse(after, out var repeats)) options.MinimumRepeats = Math.Max(2, repeats);
+        // How long a pause ends one task and starts the next. Ninety seconds is right for a person and impossible for a
+        // check, so it is a setting here for the same reason it is one in the window: the number that decides where one
+        // task ends should not be a special case in the code that only the check knows about.
+        if (Arg(args, "--gap-ms") is { } gap && int.TryParse(gap, out var gapMs) && gapMs > 0) options.IdleGapMs = gapMs;
 
         var observer = new Observer(options, store, () => library.List());
         var segmenter = observer.NewSession();

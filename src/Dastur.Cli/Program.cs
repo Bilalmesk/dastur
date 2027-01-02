@@ -149,7 +149,7 @@ public static partial class Program
                   before it stops and tells you where it got to.
               dastur suggestions
                   Tasks it has seen you repeat, offered once each. accept <id> or dismiss <id>.
-              dastur observe --on [--after N]
+              dastur observe --on [--after N] [--gap-ms N]
                   Watch for a task you repeat three times and offer to make it a skill. Off unless you ask.
                   --after N says how many times counts as a repeat, if three is not your answer.
 

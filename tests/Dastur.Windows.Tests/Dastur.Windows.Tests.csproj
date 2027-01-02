@@ -18,6 +18,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Dastur.App\Dastur.App.csproj" />
+    <!-- The command line's own path to the watch: the tests run the real executable from a terminal, which is the one
+         thing no run has done. -->
+    <ProjectReference Include="..\..\src\Dastur.Cli\Dastur.Cli.csproj" />
   </ItemGroup>
 
 </Project>

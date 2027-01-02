@@ -5554,3 +5554,22 @@ should have it - but it is not credited with a result it did not produce.
 
 What this does establish about the app: the instruction is built from the goal and the screen and is delivered before
 the first step, which is what three engine tests and this run together show.
+
+## The watch, turned on from a terminal
+
+STATUS has said since the watch landed that the command line's own way in - `dastur observe --on` - was reachable and
+unproven: every run of the watch went through the window's switch. That is the gap a person meets if they turn it on the
+way the command's own message tells them to, so it is now proved the same way the window's switch is: by running it.
+
+`ObserveCliTests` starts the real executable in a process, waits for it to say it is watching, does the same short task
+three times in the test window with real clicks, requires a suggestion to appear on disk naming the task and seen three
+times, and then stops it with the hotkey the command named and requires the process to end.
+
+Two things had to be true for that to be honest rather than a demo. The pause that ends one task was 90 seconds, which is
+right for a person and impossible for a check, so the command takes `--gap-ms` for the same reason the window has a
+setting: the number that decides where one task ends is not a special case for a check. And the suggestion is read from
+the file the command wrote, not from what it printed, because a line saying a suggestion was made is the app's word for
+it.
+
+**Not yet measured.** The test runs in the Windows suite; until the run at this commit shows it passing, the terminal
+path is still the unproven one, and the limit stays in "Known limits" until it does.
