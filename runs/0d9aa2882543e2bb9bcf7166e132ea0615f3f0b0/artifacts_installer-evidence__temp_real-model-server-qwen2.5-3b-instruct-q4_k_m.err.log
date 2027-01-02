@@ -1,0 +1,45 @@
+0.00.003.441 I srv  llama_server: initializing ...
+0.00.024.377 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.025.191 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.031.001 I srv    load_model: loading model 'D:\a\_temp\model\qwen2.5-3b-instruct-q4_k_m.gguf'
+0.00.418.279 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.952.229 I cmn          init: llama threadpool init, n_threads = 4
+0.02.181.567 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+0.02.181.611 I srv    load_model: prompt sharing between slots is disabled: single slot
+0.02.188.674 I srv  server_run_i: model loaded
+0.02.188.807 I srv  server_on_li: listening on http://localhost:18502
+0.10.095.617 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.10.095.670 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.41.190.286 I slot print_timing: id  0 | task 0 | prompt eval time =   27251.56 ms /  1122 tokens (   24.29 ms per token,    41.17 tokens per second)
+0.41.190.307 I slot print_timing: id  0 | task 0 |        eval time =    3842.91 ms /    56 tokens (   69.87 ms per token,    14.31 tokens per second)
+0.41.190.309 I slot print_timing: id  0 | task 0 |       total time =   31094.47 ms /  1178 tokens
+0.41.190.311 I slot print_timing: id  0 | task 0 |    graphs reused =         54
+0.41.190.312 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.41.190.459 I slot      release: id  0 | task 0 | stop processing: n_tokens = 1177, truncated = 0
+0.41.628.832 W srv    operator(): got exception: {"error":{"code":500,"message":"image input is not supported - hint: if this is unexpected, you may need to provide the mmproj","type":"server_error"}}
+0.41.814.385 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 1177, t_last = 41186823
+0.41.823.068 I slot launch_slot_: id  0 | task 57 | processing task, is_child = 0
+1.14.290.678 I slot print_timing: id  0 | task 57 | prompt eval time =   28115.91 ms /  1075 tokens (   26.15 ms per token,    38.23 tokens per second)
+1.14.290.697 I slot print_timing: id  0 | task 57 |        eval time =    4351.47 ms /    48 tokens (   92.58 ms per token,    10.80 tokens per second)
+1.14.290.700 I slot print_timing: id  0 | task 57 |       total time =   32467.38 ms /  1123 tokens
+1.14.290.701 I slot print_timing: id  0 | task 57 |    graphs reused =        100
+1.14.290.702 I slot print_timing: id  0 | task 57 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.14.290.806 I slot      release: id  0 | task 57 | stop processing: n_tokens = 1240, truncated = 0
+1.14.974.483 W srv    operator(): got exception: {"error":{"code":500,"message":"image input is not supported - hint: if this is unexpected, you may need to provide the mmproj","type":"server_error"}}
+1.15.153.854 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 1240, t_last = 74286979
+1.15.162.507 I slot launch_slot_: id  0 | task 106 | processing task, is_child = 0
+1.47.610.986 I slot print_timing: id  0 | task 106 | prompt eval time =   27815.15 ms /  1116 tokens (   24.92 ms per token,    40.12 tokens per second)
+1.47.611.005 I slot print_timing: id  0 | task 106 |        eval time =    4633.19 ms /    48 tokens (   98.58 ms per token,    10.14 tokens per second)
+1.47.611.006 I slot print_timing: id  0 | task 106 |       total time =   32448.34 ms /  1164 tokens
+1.47.611.008 I slot print_timing: id  0 | task 106 |    graphs reused =        145
+1.47.611.009 I slot print_timing: id  0 | task 106 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.47.611.112 I slot      release: id  0 | task 106 | stop processing: n_tokens = 1281, truncated = 0
+1.48.204.293 W srv    operator(): got exception: {"error":{"code":500,"message":"image input is not supported - hint: if this is unexpected, you may need to provide the mmproj","type":"server_error"}}
+1.48.378.325 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 1281, t_last = 107607192
+1.48.386.936 I slot launch_slot_: id  0 | task 155 | processing task, is_child = 0
+2.20.324.597 I slot print_timing: id  0 | task 155 | prompt eval time =   28588.40 ms /  1157 tokens (   24.71 ms per token,    40.47 tokens per second)
+2.20.324.621 I slot print_timing: id  0 | task 155 |        eval time =    3349.01 ms /    48 tokens (   71.26 ms per token,    14.03 tokens per second)
+2.20.324.623 I slot print_timing: id  0 | task 155 |       total time =   31937.41 ms /  1205 tokens
+2.20.324.625 I slot print_timing: id  0 | task 155 |    graphs reused =        190
+2.20.324.626 I slot print_timing: id  0 | task 155 |   graph reallocs =          0    /     0        (same size) / (changed size)
+2.20.324.757 I slot      release: id  0 | task 155 | stop processing: n_tokens = 1322, truncated = 0
