@@ -30,7 +30,11 @@ on:
     # main only. [ main, 'checks/**' ] was on for the piece that made this job able to fail at all - the gate had to be
     # seen closing on a branch before it could be trusted on main - and it is back to main now that piece has landed, as
     # the note beside it said it would be.
-    branches: [ main ]
+    # main only, again... except for one piece: [ main, 'checks/**' ] is on because the panel's report has to be seen
+    # naming each of the three ways its wait can end - found, out of time, could not read - and a report is only proved
+    # by a run that makes it write one. Three deliberate failures, one run each, then back to [ main ] in the landing
+    # commit, as every note above says.
+    branches: [ main, 'checks/**' ]
   pull_request:
   workflow_dispatch:
 

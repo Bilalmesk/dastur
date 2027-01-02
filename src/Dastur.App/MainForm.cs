@@ -8624,6 +8624,23 @@ public sealed class MainForm : Form
     public string PanelWaitSaid { get; private set; } = "";
 
     /// <summary>
+    /// The wait's own account of how it ended, as JSON fields, for every report this window writes - not only the one
+    /// it writes when it gives up. The five markers were written by the give-up path alone, so a run that waited and
+    /// found its record said nothing about the wait at all: the ending that matters most on a green run was the one
+    /// nobody could read. Empty until the wait has run, so a capture that never waited carries no fields rather than
+    /// fields that say zero.
+    /// </summary>
+    public string PanelWaitFields() => PanelWaitBegan.Length == 0 ? "" :
+        ",\"panelWaitSkillId\":" + JsonSerializer.Serialize(PanelWaitSkillId) +
+        ",\"panelWaitBegan\":" + JsonSerializer.Serialize(PanelWaitBegan) +
+        ",\"panelWaitEnded\":" + JsonSerializer.Serialize(PanelWaitEnded) +
+        ",\"panelWaitReturned\":" + (PanelWaitReturned ? "true" : "false") +
+        ",\"panelWaitExpired\":" + (PanelWaitExpired ? "true" : "false") +
+        ",\"panelWaitPolls\":" + PanelWaitPolls +
+        ",\"panelWaitError\":" + JsonSerializer.Serialize(PanelWaitError) +
+        ",\"panelWaitSaid\":" + JsonSerializer.Serialize(PanelWaitSaid);
+
+    /// <summary>
     /// What the history holds at the moment the check gives up: the ids it has a file for, and why it could not be
     /// read. The candidate cause "the record was written under another id" is answered by this line rather than by an
     /// argument, and the same is true of the file simply not being there.

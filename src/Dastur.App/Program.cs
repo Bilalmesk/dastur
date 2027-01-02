@@ -595,6 +595,7 @@ internal static class Program
                       ",\"panelRefusedShown\":" + (form.PanelRefusedShown ? "true" : "false") +
                       ",\"panelRefusedSaid\":\"" + Escape(form.PanelRefusedSaid) + "\"" +
                       ",\"panelRunWaitMs\":" + form.PanelRunWaitMs +
+                      form.PanelWaitFields() +
                       ",\"panelChosen\":\"" + Escape(form.PanelChosen) + "\"" +
                       ",\"panelLinesBeforeRun\":\"" + Escape(form.PanelLinesBeforeRun) + "\"" +
                       ",\"panelRunStatus\":\"" + Escape(form.PanelRunStatus) + "\"" +
@@ -660,11 +661,7 @@ internal static class Program
                 // What the check was waiting for and whether the wait ever came back. Without these three lines a
                 // give-up at "waiting for the run's record" reads as a run that never finished, and the run's own
                 // last event may say it finished in seconds.
-                saw.Append(",\"panelWaitSkillId\":\"").Append(Escape(form.PanelWaitSkillId)).Append('"');
-                saw.Append(",\"panelWaitBegan\":\"").Append(Escape(form.PanelWaitBegan)).Append('"');
-                saw.Append(",\"panelWaitEnded\":\"").Append(Escape(form.PanelWaitEnded)).Append('"');
-                saw.Append(",\"panelWaitReturned\":").Append(form.PanelWaitReturned ? "true" : "false");
-                saw.Append(",\"panelWaitExpired\":").Append(form.PanelWaitExpired ? "true" : "false");
+                saw.Append(form.PanelWaitFields());
                 saw.Append(",\"historyIds\":\"").Append(Escape(form.HistoryIds)).Append('"');
                 saw.Append(",\"pageErrors\":\"").Append(Escape(form.PageErrors)).Append('"');
                 saw.Append(",\"stateMs\":").Append(form.LastStateMs);

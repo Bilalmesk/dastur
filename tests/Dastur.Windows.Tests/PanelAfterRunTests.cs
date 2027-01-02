@@ -102,18 +102,23 @@ public class PanelAfterRunTests
             var historyIds = Text(root, "historyIds") is { Length: > 0 } ids ? ids : "not in this report";
             var waitBegan = Text(root, "panelWaitBegan");
             var waitEnded = Text(root, "panelWaitEnded");
+            var waitId = Text(root, "panelWaitSkillId");
+            var waitPolls = Number(root, "panelWaitPolls");
+            var waitError = Text(root, "panelWaitError");
+            var waitSaid = Text(root, "panelWaitSaid");
 
             _out.WriteLine($"report: pageLoaded={pageLoaded} stage='{stage}' panelRunStatus='{status}'");
             _out.WriteLine($"the run said: '{lastRun}'");
             _out.WriteLine($"the wait for the record: returned={waitReturned} expired={waitExpired} began='{waitBegan}' ended='{waitEnded}'");
+            _out.WriteLine($"the wait was for the id '{waitId}', took {waitPolls} look(s), and says: '{waitSaid}'");
             _out.WriteLine($"the history held: '{historyIds}'");
 
             // The claim, in the order it can go wrong. A window that gave up says which of the three faults it was.
             Assert.True(pageLoaded,
                 "the window gave up instead of drawing the finished run: " + (gaveUp.Length > 0 ? gaveUp : "no reason given") +
                 $". It stopped at '{stage}', the run itself last said '{lastRun}', the wait for the record returned " +
-                $"{waitReturned} and expired {waitExpired} (began '{waitBegan}', ended '{waitEnded}'), and the history held " +
-                $"'{historyIds}'");
+                $"{waitReturned} and expired {waitExpired} (began '{waitBegan}', ended '{waitEnded}'), it was for the id " +
+                $"'{waitId}' and took {waitPolls} look(s), the wait says '{waitSaid}', the history held '{historyIds}'");
 
             Assert.False(string.IsNullOrWhiteSpace(status),
                 $"the window drew but the run's record never arrived: it stopped at '{stage}', the run itself last said " +
@@ -122,6 +127,16 @@ public class PanelAfterRunTests
             Assert.NotEqual("no run recorded", status);
             Assert.NotEqual("waiting for the run's record", stage);
             Assert.Equal("the decision line is drawn", stage);
+
+            // And the report says how the wait ended, in a sentence rather than in flags a reader has to combine. A
+            // report that drew the panel but cannot say whether its wait found the record or ran out of time is the
+            // report that cost a day of guessing, so this is asserted here rather than left to the give-up path.
+            Assert.False(string.IsNullOrWhiteSpace(waitSaid),
+                $"the report drew the panel but does not say how the wait for the record ended: the markers are " +
+                $"returned={waitReturned}, expired={waitExpired}, {waitPolls} look(s), for the id '{waitId}'");
+            Assert.StartsWith("found", waitSaid);
+            Assert.True(waitPolls > 0,
+                $"the wait says '{waitSaid}' but took no look at all, so it did not wait - it was never started");
         }
         finally
         {
@@ -133,6 +148,9 @@ public class PanelAfterRunTests
 
     private static string Text(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+
+    private static int Number(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetInt32() : -1;
 
     private static bool Bool(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
