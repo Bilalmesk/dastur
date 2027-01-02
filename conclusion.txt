@@ -1,1 +1,1 @@
-passed @ 901a82c (checks/model-names)
+passed @ f2fe642 (checks/panel-ends)
