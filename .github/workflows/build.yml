@@ -27,9 +27,10 @@ on:
     # main only. [ main, 'checks/**' ] was on for the moved-window piece, whose subject was a Windows test and has
     # nowhere else to be proved - there is no token here for the draft pull request that would avoid the trigger - and it
     # is back to main now that piece has landed, as the note beside it said.
-    # [ main, 'checks/**' ] for one piece: the gate this branch is about can only be seen closing on a run, and a branch
-    # run is the only place a test-only change is proved here. Back to [ main ] in the landing commit.
-    branches: [ main, 'checks/**' ]
+    # main only. [ main, 'checks/**' ] was on for the piece that made this job able to fail at all - the gate had to be
+    # seen closing on a branch before it could be trusted on main - and it is back to main now that piece has landed, as
+    # the note beside it said it would be.
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 
