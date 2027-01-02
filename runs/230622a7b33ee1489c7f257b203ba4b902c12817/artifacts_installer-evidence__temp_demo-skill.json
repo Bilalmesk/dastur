@@ -1,0 +1,143 @@
+{
+  "schemaVersion": "1",
+  "id": "save-a-note-1798901374",
+  "name": "save a note",
+  "recordedAt": "2027-01-02T14:49:33.1313581+00:00",
+  "recordedOn": {
+    "machine": "runnervm8z2it",
+    "windows": "Microsoft Windows NT 10.0.26100.0",
+    "screen": "the demo",
+    "screenWidth": 1024,
+    "screenHeight": 768,
+    "dpiScale": 1
+  },
+  "parameters": [],
+  "steps": [
+    {
+      "index": 0,
+      "kind": "launch",
+      "text": "D:\\a\\dastur\\dastur\\publish\\demo\\Dastur.TestTarget.exe",
+      "timeoutMs": 15000,
+      "destructive": false
+    },
+    {
+      "index": 1,
+      "kind": "wait",
+      "wait": {
+        "kind": "windowPresent",
+        "value": "Dastur Target"
+      },
+      "windowTitle": "Dastur Target",
+      "timeoutMs": 15000,
+      "note": "inserted: the window changed here",
+      "destructive": false
+    },
+    {
+      "index": 2,
+      "kind": "setText",
+      "target": {
+        "process": "Dastur.TestTarget",
+        "controlType": "Edit",
+        "name": "Body",
+        "automationId": "body",
+        "className": "WindowsForms10.Edit.app.0.2042806_r3_ad1",
+        "path": [
+          {
+            "controlType": "Window",
+            "name": "Dastur Target"
+          },
+          {
+            "controlType": "Pane",
+            "name": "Desktop 1"
+          }
+        ],
+        "lastBounds": {
+          "x": 256,
+          "y": 287,
+          "width": 512,
+          "height": 110
+        },
+        "anchorX": 24,
+        "anchorY": 87
+      },
+      "text": "hello from the demo",
+      "windowTitle": "Dastur Target",
+      "timeoutMs": 5000,
+      "destructive": false
+    },
+    {
+      "index": 3,
+      "kind": "invoke",
+      "target": {
+        "process": "Dastur.TestTarget",
+        "controlType": "Button",
+        "name": "Save note",
+        "automationId": "save",
+        "className": "WindowsForms10.Button.app.0.2042806_r3_ad1",
+        "path": [
+          {
+            "controlType": "Window",
+            "name": "Dastur Target"
+          },
+          {
+            "controlType": "Pane",
+            "name": "Desktop 1"
+          }
+        ],
+        "lastBounds": {
+          "x": 256,
+          "y": 443,
+          "width": 140,
+          "height": 32
+        },
+        "anchorX": 24,
+        "anchorY": 243
+      },
+      "windowTitle": "Dastur Target",
+      "timeoutMs": 5000,
+      "destructive": false
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "windowPresent",
+      "value": "Dastur Target"
+    },
+    {
+      "kind": "textPresent",
+      "value": "hello from the demo",
+      "target": {
+        "process": "Dastur.TestTarget",
+        "controlType": "Edit",
+        "name": "Body",
+        "automationId": "body",
+        "className": "WindowsForms10.Edit.app.0.2042806_r3_ad1",
+        "path": [
+          {
+            "controlType": "Window",
+            "name": "Dastur Target"
+          },
+          {
+            "controlType": "Pane",
+            "name": "Desktop 1"
+          }
+        ],
+        "lastBounds": {
+          "x": 256,
+          "y": 287,
+          "width": 512,
+          "height": 110
+        },
+        "anchorX": 24,
+        "anchorY": 87
+      }
+    },
+    {
+      "kind": "fileExists",
+      "value": "D:\\a\\_temp\\demo-target-output.txt"
+    }
+  ],
+  "declinedChecks": [],
+  "origin": "taught",
+  "provenance": []
+}
