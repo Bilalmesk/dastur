@@ -1,1 +1,1 @@
-passed @ f0a5ac8 (main)
+passed @ b3a644a (checks/model-names)
