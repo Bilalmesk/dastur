@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/959cee336be973dc035d1f90d698593ed710c4a1/run.json for 959cee336be973dc035d1f90d698593ed710c4a1; the root says the newest run ended as 'skipped @ 959cee3 (checks/observe-from-terminal)'

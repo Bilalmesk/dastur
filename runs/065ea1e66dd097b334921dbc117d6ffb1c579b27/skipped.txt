@@ -1,7 +1,7 @@
 skipped: no installer inputs changed
 
-commit: 959cee336be973dc035d1f90d698593ed710c4a1
-run:    https://github.com/Bilalmesk/dastur/actions/runs/53246428904
+commit: 065ea1e66dd097b334921dbc117d6ffb1c579b27
+run:    https://github.com/Bilalmesk/dastur/actions/runs/53258630956
 why:    nothing under installer/, src/, samples/ or scripts/ changed, and the workflow itself did not
 
 This is a real result and not a failure: the push touched nothing the installer is built from, so there
