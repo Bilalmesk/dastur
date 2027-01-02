@@ -5755,8 +5755,8 @@ and a capture that never waited carries none of them rather than fields that rea
 waited for, the look count and the sentence, and asserts the sentence is there and says `found` on a green run: a panel
 that draws but cannot say how its wait ended is the report that cost a day of guessing.
 
-Then each ending was made to happen on purpose, one run each, on `checks/panel-ends`, and the branch is deleted - these
-records are what remains of it, cited by path so the retention rule keeps them.
+Then each ending was made to happen on purpose, one run each, on a branch of its own that is deleted now - these records
+are what remains of it, cited by path so the retention rule keeps them.
 
 **found.** A green run of the wiring itself, `f2fe642`:
 
@@ -5807,3 +5807,50 @@ What a reader does with it, unchanged from the section above and now visible in 
 look(s)` means the wait never ran and the fault is above it; a look count with `could not read` means the app could not
 see the history; a look count with `the time ran out` means the run never wrote; and `found` with a give-up after it means
 neither - the fault is the drawing.
+
+## The model floor has now been seen failing, and its account outlives the runner
+
+The section above ended with a limitation: the names floor had been seen passing on a run and failing only on a fixture
+log written here, which proves one ending of it. Two deliberate failures, one run each, on a branch of its own that is
+deleted now - so these records are what remains of it - close that.
+
+**A name no test can produce.** `8142923` put a fifth name in the floor that no test has. All three legs went red at the
+step `The tests this job exists to run did run`, and the account in the record is:
+
+```
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_real_model_finds_a_button_whose_words_are_in_another_language
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_written_answer_is_a_slot_a_model_fills_and_the_spine_needs_nothing
+check-model-names: MISSING Dastur.Windows.Tests.LiveModelTests.A_test_that_does_not_exist_so_the_floor_must_fire
+check-model-names: the log says 4 test(s) ran, 2 passed, 2 failed
+check-model-names: Dastur.Windows.Tests.LiveModelTests.A_test_that_does_not_exist_so_the_floor_must_fire did not run, and it is in the floor because: TEMPORARY, on a checks branch: no test has this name, so the gate has to fail and name it
+```
+
+https://github.com/Bilalmesk/dastur/blob/ci-model-evidence/runs/8142923b627ee6e420bc49d2047a9bbc78dd908d/artifacts_model-evidence-0_model-names.txt
+
+**A real name whose test stopped running.** That first attempt also exposed the same fault one layer down. Its red
+(`369477e`) existed only in the job log, and that endpoint answers 403 without a token: a red nobody can read afterwards
+is the same shape as a green that cannot be red. So the gate now writes what it found to `model-names.txt`, which is
+uploaded with the rest of the evidence. `369477e` is named here as unreadable for that reason, and the two runs below are
+readable because of what it taught.
+
+`9cc015e` then left the floor exactly as main has it and excluded one of the four tests in the loop step's own filter - the
+name real, the test absent, which is the failure this gate exists for:
+
+```
+check-model-names: MISSING Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_real_model_finds_a_button_whose_words_are_in_another_language
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_written_answer_is_a_slot_a_model_fills_and_the_spine_needs_nothing
+check-model-names: the log says 3 test(s) ran, 2 passed, 1 failed
+check-model-names: Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone did not run, and it is in the floor because: the healer is asked of a real model, and what it picks has to land on the real control
+```
+
+https://github.com/Bilalmesk/dastur/blob/ci-model-evidence/runs/9cc015ea15a6ae7c3c11593d35e88a0bfcf99179/artifacts_model-evidence-0_model-names.txt
+
+It named that one and only that one, and the record's own numbers follow the exclusion rather than the floor: `loopLegs 3,
+loopRan 9, loopPassed 6`. A count would have said nine and looked healthy; the names said which one had gone.
+
+What this still does not establish: nothing here says anything about a test that runs and fails. That is the model's half,
+it is published rather than judged, and a bad model day is allowed to be one.

@@ -169,8 +169,14 @@ jobs:
           if (-not (Test-Path $log)) {
             throw "the model loop wrote no log at all, so nothing here can say which tests ran - the job is testing nothing"
           }
-          python scripts/check-model-names.py --log $log
-          exit $LASTEXITCODE
+          # What it found goes to a file as well as to the log. A red whose only account is the job log is a red
+          # nobody can read afterwards - the logs need a token, and the runner's copy is gone with it - so the account
+          # is uploaded with the rest of the evidence and STATUS can cite it.
+          $names = Join-Path $env:RUNNER_TEMP "model-names.txt"
+          python scripts/check-model-names.py --log $log *> $names
+          $code = $LASTEXITCODE
+          Get-Content $names
+          exit $code
 
       - name: "Publish what the model did (leg ${{ strategy.job-index }}: ${{ matrix.model }})"
         if: always()
@@ -181,6 +187,7 @@ jobs:
             ${{ runner.temp }}/dastur-model-report.md
             ${{ runner.temp }}/model-honesty.txt
             ${{ runner.temp }}/model-loop.txt
+            ${{ runner.temp }}/model-names.txt
             ${{ runner.temp }}/model-smoke.txt
           if-no-files-found: warn
 
