@@ -1,1 +1,1 @@
-passed @ 79dbd68 (main)
+passed @ 1e2eec0 (checks/observe-from-terminal)
