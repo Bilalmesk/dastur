@@ -57,7 +57,17 @@ public sealed class SkillRunner
         using var recorder = new LibraryRecorder(history, Path.Combine(_library.Root, "runs"), startedAt, trigger,
             () => !timedOut);
         using var resolver = new UiaResolver();
-        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer,
+        var desktop = new WinDesktop();
+        // Before anything is touched: does this run have the window it is about to need? Every trigger comes through
+        // here - the window's button, a hotkey, Windows' scheduler - so a skill whose window is not open says so at the
+        // door instead of failing at its first acting step after a timeout.
+        var refused = Dastur.Core.Replay.Preflight.Stop(skill, resolver, desktop);
+        if (refused is not null)
+        {
+            history.Append(skill, refused, startedAt, Environment.MachineName, null, null, trigger);
+            return refused;
+        }
+        var engine = new ReplayEngine(resolver, new WinInput(), desktop, null, healer,
             evidence || healer is not null ? new ScreenCapture() : null, recorder);
 
         var result = RunCeiling.Run(

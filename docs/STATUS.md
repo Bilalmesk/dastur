@@ -4380,9 +4380,14 @@ rather than being asked about one at a time. `scripts/check-destructive-words.py
 the engine and fails when the two disagree, and it runs in `land.sh`; with a word added to the app alone it fails, which
 is how it was proved.
 
-What that net cannot do is written in the same document and worth saying here too: it matches words. A control with no
-label at all - an icon-only Delete, a toolbar glyph, a menu item whose text is empty - gives it nothing to read, and the
-app cannot tell that it is destructive. That is a gap, not a fix, and it is the next thing this area needs.
+What that net could not do was written in the same document and worth saying here too: it matches words. A control with
+no label at all - an icon-only Delete, a toolbar glyph, a menu item whose text is empty - gives it nothing to read, and
+the app cannot tell that it is destructive. **That gap is closed, and this paragraph went on reading as though it were
+open.** It was closed twice over a few sections below, in "The net reads more, and a control with nothing written on it is
+not pressed": the net now reads the automation id, the help text and the class as well as the name, and a control with
+nothing written on it anywhere stops the run and asks rather than being pressed. Anyone picking work from this document
+should read that section before this paragraph - the next person to do it was me, a day later, and I had this paragraph
+to blame.
 
 ### The note was not in the list at all
 
@@ -5895,3 +5900,53 @@ name the directory, and prune nothing.
 
 What this does not fix: the three records already pruned are gone, and nothing here brings them back. It is a rule for the
 next red, which is the only kind a rule can help.
+
+## A run whose window is not open says so at the door, before it types anything
+
+The sentence this program is built on is that it can name the condition about to break the run instead of discovering it
+afterwards. The plainest case was the last one to be handled: a skill taught while Notepad was open, replayed on a machine
+where it is not. The run started, reached its first acting step, waited out that step's timeout, and failed with a
+sentence about a control - when the window was the condition, and the skill had said which window on every step.
+
+Every trigger in the program - the window's Run button, a global key, Windows' own scheduler - comes through
+`SkillRunner.Run`, and the command line through the same door in `LibraryCommands`. Both now ask `Preflight.Stop` before
+the engine is called. It looks at the first step that acts, and at the window that step names:
+
+```
+this skill needs the window "Untitled - Notepad" and nothing in it appears to open that window, so it was not run
+```
+
+The run is not started, no step outcome exists, and the record says where it stopped: `the window this skill needs`.
+
+**It refuses only when it is certain enough to be worth listening to.** The engine knows exactly one way a skill starts a
+program: a launch step. Everything else that starts one - a chord that opens a shell, a click on an icon, a document that
+opens its own program - it cannot see. So the sentence says *appears to open* unless the skill holds nothing of that kind
+at all, in which case it says *opens*. A preflight that is wrong about a skill that would have worked is worse than no
+preflight, because it teaches people to ignore it; the weaker word is the price of being trustworthy.
+
+It also only ever stops a run earlier than it would have failed on its own. A window that is open may still hold none of
+the controls the skill wants, and that is the run's business.
+
+**What proves it.** Seven engine tests, on any OS, including the case that matters most: the same skill, the same steps,
+the window present, and the door says nothing at all. And one on the Windows runner, through `SkillRunner` and a real
+UI Automation resolver, with a window title no machine has - it asserts the run never started, that no step outcome
+exists, and that the sentence names the window:
+
+```
+A_skill_whose_window_is_not_open_stops_at_the_door_and_names_the_window
+```
+
+The first run of that test was red, and the fault was the check's: it expected the cautious wording and the app said the
+certain one, because the skill it builds holds one typing step and nothing that could open a window another way. The app
+was right about its own fixture and the test was wrong, which is the direction that is easy to get backwards. On the run
+that proved it:
+
+```
+the door said: failed in 0 ms - this skill needs the window "a window no machine has - preflight check" and nothing in it
+opens that window, so it was not run
+steps that ran: 0; failed at: 'the window this skill needs'
+```
+
+**What it does not do.** It does not check the second window a skill acts on, or the control it wants inside the first:
+only the first acting step's window, because that is the first thing that can fail for this reason and checking further
+would mean predicting a run instead of starting one.

@@ -97,7 +97,18 @@ public static partial class Program
         using var recorder = new LibraryRecorder(history, Path.Combine(library.Root, "runs"), startedAt, settings.Trigger,
             () => !timedOut);
         using var resolver = new UiaResolver();
-        var engine = new ReplayEngine(resolver, new WinInput(), new WinDesktop(), null, healer,
+        var desktop = new WinDesktop();
+        // The same door the window uses: a skill whose window is not open says so before anything is typed, whether it
+        // was started by hand, by a key or by Windows' scheduler.
+        var refused = Dastur.Core.Replay.Preflight.Stop(skill, resolver, desktop);
+        if (refused is not null)
+        {
+            history.Append(skill, refused, startedAt, Environment.MachineName, null, null, settings.Trigger);
+            if (settings.Quiet)
+                Console.WriteLine($"{DateTimeOffset.Now:HH:mm:ss} {skill.Name} ({settings.Trigger}): {refused.Status} in {refused.TotalMs} ms - {refused.Reason}");
+            return refused;
+        }
+        var engine = new ReplayEngine(resolver, new WinInput(), desktop, null, healer,
             options.CaptureEvidence || healer is not null ? new ScreenCapture() : null, recorder);
 
         // The same ceiling the window uses: a run that stops responding has to end and say so wherever it was started,
