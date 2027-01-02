@@ -1,0 +1,1 @@
+workflows: every job that downloads artifacts checks the repository out first, every publisher has the script, and every script a workflow names exists
