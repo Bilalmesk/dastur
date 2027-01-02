@@ -5742,3 +5742,68 @@ silently by taking the last one. It is built with `jq` now, so it cannot have a 
 **What this does not establish.** The names check has been seen passing on a run and failing on a fixture log that omits
 two names - it names both, with their reasons - but no run has yet had a name go missing from the log. Until one does,
 the floor is a rule with one ending proved.
+
+## The panel's report now names which of the three endings its wait hit, and each one has been made to happen
+
+The section above described an instrument: three named endings, a look count, the error when the read threw, and one
+sentence saying which it was. What it described was not in the report. The window computed all of it and the report wrote
+five markers, on the give-up path only, so a green run said nothing at all about its wait and a red one still needed a
+reader to combine two booleans to name the ending. That claim was mine and it was wrong until this piece.
+
+One method on the window now produces those fields and both reports use it - the give-up report and the ordinary one -
+and a capture that never waited carries none of them rather than fields that read as zero. The test prints the id it
+waited for, the look count and the sentence, and asserts the sentence is there and says `found` on a green run: a panel
+that draws but cannot say how its wait ended is the report that cost a day of guessing.
+
+Then each ending was made to happen on purpose, one run each, on `checks/panel-ends`, and the branch is deleted - these
+records are what remains of it, cited by path so the retention rule keeps them.
+
+**found.** A green run of the wiring itself, `f2fe642`:
+
+```
+the wait for the record: returned=true expired=false began='11:27:23.521' ended='11:27:24.951'
+the wait was for the id 'panel-check', took 8 look(s), and says: 'found the record after 8 look(s) and 1422 ms: verified'
+```
+
+https://github.com/Bilalmesk/dastur/blob/ci-evidence/runs/f2fe64253d19254efe5bd73040435c90f247c8db/artifacts_record-evidence_timings.txt
+
+**The time ran out.** `97ab44a` made the wait look for an id nothing writes. The record job went red:
+
+```
+the wait for the record: returned=false expired=true began='11:35:39.261' ended='11:37:39.271'
+the wait was for the id 'panel-check-nothing-writes-this', took 594 look(s), and says: 'no record after 594 look(s) and 120016 ms, and the time ran out'
+```
+
+https://github.com/Bilalmesk/dastur/blob/ci-evidence/runs/97ab44af6019d4e9fac80bd0bf165cb8b6676b56/artifacts_record-evidence_timings.txt
+
+**Could not read.** `97af2e4` made the read itself throw:
+
+```
+the wait for the record: returned=false expired=false began='11:43:57.540' ended='11:43:57.548'
+the wait was for the id 'panel-check', took 1 look(s), and says: 'could not read the record: IOException: the history could not be read (deliberate, checks branch)'
+```
+
+https://github.com/Bilalmesk/dastur/blob/ci-evidence/runs/97af2e4585db40bcbd936ce07f408c35fcc4daa1/artifacts_record-evidence_timings.txt
+
+**Found, and the window still gave up.** This is the shape the original red had - the run finished and the panel never
+drew it - and `fa77350` reproduced it by finding the record and then stopping. The give-up report, at the end of its 240
+seconds:
+
+```
+the window gave up instead of drawing the finished run: the window did not finish a run and draw it within 240 seconds.
+It stopped at 'the run's record is written (verified)', the run itself last said 'finished as verified at 11:53:27',
+the wait for the record returned true and expired false (began '11:53:26.660', ended '11:53:28.083'), it was for the id
+'panel-check' and took 8 look(s), the wait says 'found the record after 8 look(s) and 1422 ms: verified',
+the history held 'panel-check'
+```
+
+https://github.com/Bilalmesk/dastur/blob/ci-evidence/runs/fa77350364d51b5be0fa2f5ce51680ed07e265fa/artifacts_record-evidence_timings.txt
+
+That last one is the case that produced the whole piece: on 76cdbc1 the wait reported `returned false` and `expired false`
+beside a run that had finished 30 ms after the wait began. The same report now says the record was found after 8 looks and
+1422 ms, which points at the panel drawing rather than at the wait.
+
+What a reader does with it, unchanged from the section above and now visible in a report rather than in the code: `0
+look(s)` means the wait never ran and the fault is above it; a look count with `could not read` means the app could not
+see the history; a look count with `the time ran out` means the run never wrote; and `found` with a give-up after it means
+neither - the fault is the drawing.
