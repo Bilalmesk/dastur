@@ -5662,5 +5662,27 @@ are the difference across it, so a request from a *different* test landing insid
 nothing report one call. xUnit runs test classes in parallel by default. `ModelTrafficTests` and `AskModelTests` - the
 tests that read the counter and the tests that move it - share a collection now, so they run one after the other.
 
-**Not yet measured.** A green here proves nothing about the gate until the gate has been seen to close: the next commits
-add a test that fails on purpose and require the logic job to go red naming it, then take it away again.
+**Measured at 28d2fa6, and the gate closed.** A test that fails on purpose was pushed, and the logic job went red naming
+it - job `engine logic (linux)`, step `Engine tests`:
+
+```
+[xUnit.net 00:00:00.32]     Dastur.Core.Tests.DeliberateFailureTests.This_test_fails_on_purpose_to_prove_the_logic_job_can_fail [FAIL]
+  Failed Dastur.Core.Tests.DeliberateFailureTests.This_test_fails_on_purpose_to_prove_the_logic_job_can_fail [1 ms]
+```
+
+and the job's record says `"logic": "failure"` beside `"record": "success"` and `"replayElsewhere": "success"`, so it was
+the gate and not the runner. The record outlives the machine that produced it, on the evidence branch:
+
+https://github.com/Bilalmesk/dastur/blob/ci-evidence/runs/28d2fa6fd991b06eef7f2c4126206f7e58455c66/artifacts_logic-evidence_logic.txt
+
+The commit that carried the failing test is not in main's history - it existed only on the branch this landed from, which
+is deleted - and the record above is what remains of it, cited here by path so the retention rule keeps it.
+
+**The sweep, as a count rather than a reassurance.** `scripts/check-step-status.py` walks every workflow and now runs in
+`scripts/land.sh`. On the tree it landed with: 5 workflow(s), 29 job(s), 74 step(s); 24 command(s) piped into something
+that formats them; 23 of those look at the status of the command rather than of the pipe; 0 bash steps left whose status
+is the formatter's. It reports 5 `continue-on-error` and 6 `|| true` occurrences rather than failing on them - the four
+`continue-on-error` on artifact downloads and the six `|| true` on evidence plumbing are deliberate, and a check that
+failed on those would be switched off within a week. One of the five is not like the others and is named here rather than
+fixed quietly: `model.yml`'s whole-loop step has `continue-on-error: true`, so a real model failing that step cannot fail
+its job either. That is the same shape as the fault this piece fixed, and it is the next thing to look at.

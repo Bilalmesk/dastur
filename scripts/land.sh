@@ -22,6 +22,9 @@ fi
 
 echo "land: checking the workflows"
 python3 scripts/check-workflows.py
+# And that a step's exit status comes from the command the step is about, not from the thing that formatted its output:
+# main was green at 1fd3d2f with an engine test failed inside it, because every logic step ended in `| tee`.
+python3 scripts/check-step-status.py
 # The strings sweep runs before the build for the same reason it runs first on the runner: a key nothing asks for, or a
 # sentence the page asks for that no table holds, is cheaper to catch here than after a Windows job.
 python3 scripts/check-strings-reachable.py
