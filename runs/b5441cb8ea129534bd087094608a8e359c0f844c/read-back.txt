@@ -1,0 +1,1 @@
+passed: check-published: ci-installer-evidence holds runs/b5441cb8ea129534bd087094608a8e359c0f844c/run.json for b5441cb8ea129534bd087094608a8e359c0f844c; the root says the newest run ended as 'passed @ b5441cb (checks/observe-from-terminal)'
