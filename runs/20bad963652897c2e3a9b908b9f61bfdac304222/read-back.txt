@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/20bad963652897c2e3a9b908b9f61bfdac304222/run.json for 20bad963652897c2e3a9b908b9f61bfdac304222; the root says the newest run ended as 'passed @ 20bad96 (main)'
