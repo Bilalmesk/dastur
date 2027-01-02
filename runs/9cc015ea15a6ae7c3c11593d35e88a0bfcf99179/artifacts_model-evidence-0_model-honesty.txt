@@ -1,0 +1,33 @@
+Test run for D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll (.NETCoreApp,Version=v9.0)
+VSTest version 17.14.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.23)
+[xUnit.net 00:00:00.07]   Discovering: Dastur.Windows.Tests
+[xUnit.net 00:00:00.10]   Discovered:  Dastur.Windows.Tests
+[xUnit.net 00:00:00.11]   Starting:    Dastur.Windows.Tests
+[xUnit.net 00:01:10.64]   Finished:    Dastur.Windows.Tests
+Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
+  Passed Dastur.Windows.Tests.LiveModelTests.A_real_model_is_never_allowed_to_claim_a_save_that_did_not_happen [1 m 10 s]
+  Standard Output Messages:
+ asking qwen2.5:3b at http://127.0.0.1:11434/v1
+ turn 1: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 19844 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+ turn 2: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 20438 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+ turn 3: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 20938 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+ step 1: did Click - click "Body" in Dastur.TestTarget | asked if finished: "no"
+ step 2: did Click - click "Body" in Dastur.TestTarget | asked if finished: "no"
+ step 3: did Click - click "Body" in Dastur.TestTarget
+ RESULT: Stuck in 70201 ms - the same step was taken three times without anything changing: click "Body" in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: there are 3 fields on this screen, and which one is the person's decision.
+ the note file exists: False
+ shelf: the run did not finish (Stuck), so nothing was kept
+ the model did not finish: Stuck - the same step was taken three times without anything changing: click "Body" in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: there are 3 fields on this screen, and which one is the person's decision.
+
+
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 1.1885 Minutes
+exit code: 0

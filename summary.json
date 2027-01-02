@@ -1,8 +1,8 @@
 {
-  "sha": "8142923b627ee6e420bc49d2047a9bbc78dd908d",
-  "at": "2027-01-02T12:46:49Z",
+  "sha": "9cc015ea15a6ae7c3c11593d35e88a0bfcf99179",
+  "at": "2027-01-02T13:01:05Z",
   "realModel": "failure",
   "loopLegs": 3,
-  "loopRan": 12,
-  "loopPassed": 8
+  "loopRan": 9,
+  "loopPassed": 6
 }
