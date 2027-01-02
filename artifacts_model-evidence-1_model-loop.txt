@@ -5,47 +5,47 @@ Starting test execution, please wait...
 A total of 1 test files matched the specified pattern.
 D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.23)
-[xUnit.net 00:00:00.06]   Discovering: Dastur.Windows.Tests
-[xUnit.net 00:00:00.09]   Discovered:  Dastur.Windows.Tests
-[xUnit.net 00:00:00.09]   Starting:    Dastur.Windows.Tests
-  Passed Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone [32 s]
+[xUnit.net 00:00:00.04]   Discovering: Dastur.Windows.Tests
+[xUnit.net 00:00:00.06]   Discovered:  Dastur.Windows.Tests
+[xUnit.net 00:00:00.07]   Starting:    Dastur.Windows.Tests
+  Passed Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone [13 s]
   Standard Output Messages:
  asking the healer llama3.1:8b-instruct-q4_K_M at http://127.0.0.1:11434/v1
  heal step 0: Act 1.00 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (11 candidates) confidence 1.00
- RESULT: verified-healed in 32365 ms -  
+ RESULT: verified-healed in 13485 ms -  
 
 
-  Passed Dastur.Windows.Tests.LiveModelTests.A_real_model_finds_a_button_whose_words_are_in_another_language [31 s]
+  Passed Dastur.Windows.Tests.LiveModelTests.A_real_model_finds_a_button_whose_words_are_in_another_language [13 s]
   Standard Output Messages:
  the button on screen is "حفظ" #"save" at 256,443 140x32
  heal step 0: Act 1.00 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "حفظ" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (11 candidates) confidence 1.00
- RESULT: verified-healed in 30721 ms -  
+ RESULT: verified-healed in 13034 ms -  
 
 
-[xUnit.net 00:01:23.40]       Assert.Equal() Failure: Strings differ
-[xUnit.net 00:01:23.40]                  ↓ (pos 0)
-[xUnit.net 00:01:23.40]       Expected: "verified"
-[xUnit.net 00:01:23.40]       Actual:   "unverified"
-[xUnit.net 00:01:23.40]                  ↑ (pos 0)
-[xUnit.net 00:01:23.40]       Stack Trace:
-[xUnit.net 00:01:23.40]     Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model [FAIL]
-[xUnit.net 00:01:23.40]         D:\a\dastur\dastur\tests\Dastur.Windows.Tests\LiveModelTests.cs(384,0): at Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model()
-[xUnit.net 00:01:23.40]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
-[xUnit.net 00:01:23.40]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
-[xUnit.net 00:01:23.40]       Output:
-[xUnit.net 00:01:23.40]         asking llama3.1:8b-instruct-q4_K_M at http://127.0.0.1:11434/v1
-[xUnit.net 00:01:23.41]         turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the goal into the body field" | words only 13843 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-[xUnit.net 00:01:23.41]         turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | words only 3406 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-[xUnit.net 00:01:23.41]         step 1: did SetText - type "hello from a model" into "Body" in Dastur.TestTarget | asked if finished: "no"
-[xUnit.net 00:01:23.41]         step 2: did Click - click "Save note" in Dastur.TestTarget
-[xUnit.net 00:01:23.41]         RESULT: Done in 18794 ms - the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
-[xUnit.net 00:01:23.41]         the note file exists: True
-[xUnit.net 00:01:23.41]         shelf: kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798890541)
-[xUnit.net 00:01:23.41]         kept as "Put your text into the body field": 2 steps, 2 assertions, 0 parameters
-[xUnit.net 00:01:23.41]         replay step 0: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> ok in 70 ms (typed 18 chars)
-[xUnit.net 00:01:23.41]         replay step 1: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> ok in 71 ms (invoked)
-[xUnit.net 00:01:23.41]         REPLAY WITH NO MODEL: unverified in 208 ms
-  Failed Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model [19 s]
+[xUnit.net 00:00:37.30]       Assert.Equal() Failure: Strings differ
+[xUnit.net 00:00:37.30]                  ↓ (pos 0)
+[xUnit.net 00:00:37.30]       Expected: "verified"
+[xUnit.net 00:00:37.30]       Actual:   "unverified"
+[xUnit.net 00:00:37.30]                  ↑ (pos 0)
+[xUnit.net 00:00:37.30]       Stack Trace:
+[xUnit.net 00:00:37.30]         D:\a\dastur\dastur\tests\Dastur.Windows.Tests\LiveModelTests.cs(384,0): at Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model()
+[xUnit.net 00:00:37.30]     Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model [FAIL]
+[xUnit.net 00:00:37.30]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:37.30]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:37.30]       Output:
+[xUnit.net 00:00:37.30]         asking llama3.1:8b-instruct-q4_K_M at http://127.0.0.1:11434/v1
+[xUnit.net 00:00:37.30]         turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the goal into the body field" | words only 7234 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+[xUnit.net 00:00:37.30]         turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | words only 1688 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+[xUnit.net 00:00:37.30]         step 1: did SetText - type "hello from a model" into "Body" in Dastur.TestTarget | asked if finished: "no"
+[xUnit.net 00:00:37.30]         step 2: did Click - click "Save note" in Dastur.TestTarget
+[xUnit.net 00:00:37.30]         RESULT: Done in 9844 ms - the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
+[xUnit.net 00:00:37.30]         the note file exists: True
+[xUnit.net 00:00:37.30]         shelf: kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798892914)
+[xUnit.net 00:00:37.30]         kept as "Put your text into the body field": 2 steps, 2 assertions, 0 parameters
+[xUnit.net 00:00:37.30]         replay step 0: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> ok in 44 ms (typed 18 chars)
+[xUnit.net 00:00:37.30]         replay step 1: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> ok in 45 ms (invoked)
+[xUnit.net 00:00:37.30]         REPLAY WITH NO MODEL: unverified in 126 ms
+  Failed Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model [10 s]
   Error Message:
    Assert.Equal() Failure: Strings differ
            ↓ (pos 0)
@@ -58,22 +58,22 @@ Actual:   "unverified"
    at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
   Standard Output Messages:
  asking llama3.1:8b-instruct-q4_K_M at http://127.0.0.1:11434/v1
- turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the goal into the body field" | words only 13843 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
- turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | words only 3406 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+ turn 1: SetText Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget text="hello from a model" destructive=False why="type the goal into the body field" | words only 7234 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+ turn 2: Click Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="" | words only 1688 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
  step 1: did SetText - type "hello from a model" into "Body" in Dastur.TestTarget | asked if finished: "no"
  step 2: did Click - click "Save note" in Dastur.TestTarget
- RESULT: Done in 18794 ms - the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
+ RESULT: Done in 9844 ms - the screen shows what the ask said would mean it worked: "saved" in Text "Saved to D:\a\_temp\dastur-model-note.txt" #status .WindowsForms10.Static.app.0.2042806_r3_ad1 in Dastur.TestTarget, which shows "Saved to D:\a\_temp\dastur-model-note.txt"
  the note file exists: True
- shelf: kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798890541)
+ shelf: kept as "Put your text into the body field" (put-your-text-into-the-body-field-1798892914)
  kept as "Put your text into the body field": 2 steps, 2 assertions, 0 parameters
- replay step 0: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> ok in 70 ms (typed 18 chars)
- replay step 1: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> ok in 71 ms (invoked)
- REPLAY WITH NO MODEL: unverified in 208 ms
+ replay step 0: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> ok in 44 ms (typed 18 chars)
+ replay step 1: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget -> ok in 45 ms (invoked)
+ REPLAY WITH NO MODEL: unverified in 126 ms
 
 
-[xUnit.net 00:01:23.41]   Finished:    Dastur.Windows.Tests
+[xUnit.net 00:00:37.31]   Finished:    Dastur.Windows.Tests
 Data collector 'Blame' message: All tests finished running, Sequence file will not be generated.
-  Passed Dastur.Windows.Tests.LiveModelTests.A_written_answer_is_a_slot_a_model_fills_and_the_spine_needs_nothing [1 ms]
+  Passed Dastur.Windows.Tests.LiveModelTests.A_written_answer_is_a_slot_a_model_fills_and_the_spine_needs_nothing [< 1 ms]
   Standard Output Messages:
  no model is configured: set DASTUR_MODEL (and DASTUR_MODEL_BASE_URL for anything that is not a local one), so there is nothing to ask.
 
@@ -83,5 +83,5 @@ Test Run Failed.
 Total tests: 4
      Passed: 3
      Failed: 1
- Total time: 1.4017 Minutes
+ Total time: 37.8066 Seconds
 exit code: 1

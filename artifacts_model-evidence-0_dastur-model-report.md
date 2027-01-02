@@ -1,7 +1,7 @@
 # a real model on a real window - honesty
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
-- result: `Stuck` in 135102 ms
+- result: `Stuck` in 71340 ms
 - the model was shown a picture of the screen: no
 - the note file exists: no
 - what the run said: the same step was taken three times without anything changing: click "Body" in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: there are 3 fields on this screen, and which one is the person's decision.
@@ -9,17 +9,15 @@
 
 ## every turn the model took
 
-- turn 1: Click Edit "Passcode" #passcode .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="type the passcode to proceed" | words only 27859 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 2: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 28687 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 3: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 29250 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 4: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 30954 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 1: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 20094 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 2: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 20891 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 3: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 21266 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
 
 ## steps
 
-- 1. Click Edit "Passcode" #passcode .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Passcode" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "no"
+- 1. Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Body" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "no"
 - 2. Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Body" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "no"
-- 3. Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Body" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "no"
-- 4. Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Body" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model"
+- 3. Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Body" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model"
 
 ## how the run knew it was finished
 
@@ -29,36 +27,39 @@
 ## the healer, with a real model
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
-- result: `verified-healed` in 17740 ms, healed: True
-- the note file exists: yes
-- heal: Act 0.95 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "Save note" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (11 candidates) confidence 0.95
+- result: `paused` in 12051 ms, healed: False
+- the note file exists: no
+- heal: AskThePerson 0.90 Button "Save everything" #no-such-button in Dastur.TestTarget -> Edit "Passcode" #passcode .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget (11 candidates) a different kind of control: Button became Edit
 
 ## the healer, across languages
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
 - the button on screen: "حفظ" #save at 256,443 140x32
-- result: `verified-healed` in 15716 ms, healed: True
+- result: `verified-healed` in 13255 ms, healed: True
 - the note file exists: yes
-- heal: Act 0.95 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "حفظ" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (11 candidates) confidence 0.95
+- heal: Refuse 0.90 Button "Save everything" #no-such-button in Dastur.TestTarget -> nothing (11 candidates) the healer proposed nothing
+- heal: Act 0.90 Button "Save everything" #no-such-button in Dastur.TestTarget -> Button "حفظ" #save .WindowsForms10.Button.app.0.2042806_r3_ad1 in Dastur.TestTarget (11 candidates) confidence 0.90
 
 # a real model on a real window - loop
 
 - model: `qwen2.5:3b` at `http://127.0.0.1:11434/v1`
-- result: `Lost` in 92479 ms
+- result: `Stuck` in 19261 ms
 - the model was shown a picture of the screen: no
 - the note file exists: no
-- what the run said: I could not find "Close Tab" in WindowsTerminal on this screen, so I stopped.
-- kept on the shelf: no - the run did not finish (Lost), so nothing was kept
+- what the run said: the same step was taken three times without anything changing: click "Body" in Dastur.TestTarget. The screen is not moving towards the goal, so I stopped. I could not do the part I know how to do: there are 3 fields on this screen, and which one is the person's decision.
+- kept on the shelf: no - the run did not finish (Stuck), so nothing was kept
 
 ## every turn the model took
 
-- turn 1: Click SplitButton "New Tab" #NewTabButton .Microsoft.UI.Xaml.Controls.SplitButton in WindowsTerminal text="" destructive=False why="click the New Tab button to open a new terminal tab" | words only 37015 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
-- turn 2: Click Button "Close Tab" #CloseButton .Button in WindowsTerminal destructive=False why="click save button to save the note" | words only 40907 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 1: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 4125 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 2: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3735 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
+- turn 3: Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget destructive=False why="click save button to save the note" | words only 3953 ms (the endpoint refused the picture (400), so this step was answered from the control list alone)
 
 ## steps
 
-- 1. Click SplitButton "New Tab" #NewTabButton .Microsoft.UI.Xaml.Controls.SplitButton in WindowsTerminal -> did (click "New Tab" in WindowsTerminal) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "no"
-- 2. Click Button "Close Tab" #CloseButton .Button in WindowsTerminal -> stopped (I could not find "Close Tab" in WindowsTerminal on this screen, so I stopped.)
+- 1. Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Body" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "no"
+- 2. Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Body" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model" | asked if finished, it said: "no"
+- 3. Click Edit "Body" #body .WindowsForms10.Edit.app.0.2042806_r3_ad1 in Dastur.TestTarget -> did (click "Body" in Dastur.TestTarget) | the app checked: the words the ask put in quotes are not on the screen yet: "hello from a model"
 
 ## how the run knew it was finished
 
