@@ -385,9 +385,10 @@ What that means in practice: with nothing configured, a run of a skill whose con
 model; a run whose control has moved and is not recognised stops at that step with the reason; and a run that was
 given an answer once does not need to be given it again.
 
-Two things are not built yet and are named as such in `docs/ALGORITHM.md`: geometry compares the recorded screen
-size and DPI but does not yet store a per-control anchor relative to its window, so a moved window falls to the
-description rule; and the window rule waits for the control rather than focusing the window.
+One thing is not built yet and is named as such in `docs/ALGORITHM.md`: the window rule waits for the control
+rather than focusing the window. The other limit that stood here - geometry comparing the screen but not storing a
+per-control anchor, so a moved window falls to the description rule - was wrong, and is retracted below with the run that
+shows it.
 
 ## Slots: the values that have to be written fresh
 
@@ -5611,5 +5612,19 @@ the skill the compiler would have built there - the button's recorded position p
 `window-moved`, the sentence to say the window moved, the anchor to be the one recorded, and the file to exist
 afterwards, because a click that lands somewhere else writes nothing.
 
-**Not yet measured.** Until the run at this commit shows it, the sentence in the limits above stands as written and the
-one in ALGORITHM.md stands as written; one of them is wrong and this run is what says which.
+**Measured at eb2945d, and the limits above were wrong.** The run, verbatim from the test's own output:
+
+```
+the window is at 232,200 and the button at 256,443, which is 24,243 inside it
+after the move the window is at 112,110
+step 0: invoke Button "Save note" #save in Dastur.TestTarget -> ok in 79 ms (invoked)
+the decision: rule geometry at 0.97, kind window-moved: Button "Save note" #save in Dastur.TestTarget is 24,243
+  inside its window, which is now at 112,110 on 1024x768 at 1x: the window moved, the control did not
+```
+
+So the anchor is stored, the geometry rule acts on it at 0.97, and a window that moved 120 left and 90 up is still worked
+on by a skill recorded before the move. **Retracted**, in the words it was written: "geometry compares the recorded screen
+size and DPI but does not yet store a per-control anchor relative to its window, so a moved window falls to the
+description rule". It stores it, it uses it, and the description rule is not what a moved window falls to. `ALGORITHM.md`
+was right, and its "in flight, so treat it as built and not yet measured" is now a measurement - the numbers above are in
+it. The Windows suite is 37 of 37.

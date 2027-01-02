@@ -161,8 +161,9 @@ it wanted. It never types last week's words and calls that a success.
   on a second run with nothing configured - are run by the Windows suite.
 - A model is consulted for real by the `model` workflow, which runs a model on the runner itself.
 - The anchor is recorded and used: a control's position inside its window is stored when the recording knows the
-  window's rectangle, and rule 1 acts on it at 0.97 when the window has moved and the control has not. The Windows
-  run that shows a moved window landing on rule 1 is in flight, so treat it as built and not yet measured.
+  window's rectangle, and rule 1 acts on it at 0.97 when the window has moved and the control has not. Measured on a real
+  window at eb2945d: the test target's Save button was 24,243 inside a window at 232,200; the window was moved to
+  112,110 and the decision was `geometry` at 0.97, `window-moved`, with the step run and the file written.
 - Not built: rule 3 does not focus the window, it waits for the control to appear.
 
 ## Where the pieces live
