@@ -1,0 +1,7 @@
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_real_model_finds_a_button_whose_words_are_in_another_language
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model
+check-model-names: ran     Dastur.Windows.Tests.LiveModelTests.A_written_answer_is_a_slot_a_model_fills_and_the_spine_needs_nothing
+check-model-names: MISSING Dastur.Windows.Tests.LiveModelTests.A_test_that_does_not_exist_so_the_floor_must_fire
+check-model-names: the log says 4 test(s) ran, 3 passed, 1 failed
+check-model-names: Dastur.Windows.Tests.LiveModelTests.A_test_that_does_not_exist_so_the_floor_must_fire did not run, and it is in the floor because: TEMPORARY, on a checks branch: no test has this name, so the gate has to fail and name it
