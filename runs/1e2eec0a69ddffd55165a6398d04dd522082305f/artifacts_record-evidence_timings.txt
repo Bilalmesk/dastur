@@ -1,0 +1,290 @@
+Test run for D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll (.NETCoreApp,Version=v9.0)
+VSTest version 17.14.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.Windows.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.23)
+[xUnit.net 00:00:00.09]   Discovering: Dastur.Windows.Tests
+[xUnit.net 00:00:00.14]   Discovered:  Dastur.Windows.Tests
+[xUnit.net 00:00:00.15]   Starting:    Dastur.Windows.Tests
+[xUnit.net 00:00:00.23]     Dastur.Windows.Tests.UiBridgeTests.A_picture_that_is_not_there_is_not_offered [FAIL]
+[xUnit.net 00:00:00.23]       System.TypeLoadException : Could not load type 'Dastur.App.UiBridge' from assembly 'dastur, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+[xUnit.net 00:00:00.23]       Stack Trace:
+[xUnit.net 00:00:00.23]            at Dastur.Windows.Tests.UiBridgeTests.A_picture_that_is_not_there_is_not_offered()
+[xUnit.net 00:00:00.23]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:00.23]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Failed Dastur.Windows.Tests.UiBridgeTests.A_picture_that_is_not_there_is_not_offered [18 ms]
+  Error Message:
+   System.TypeLoadException : Could not load type 'Dastur.App.UiBridge' from assembly 'dastur, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+  Stack Trace:
+     at Dastur.Windows.Tests.UiBridgeTests.A_picture_that_is_not_there_is_not_offered()
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Passed Dastur.Windows.Tests.AskEvidenceTests.A_one_step_answer_that_types_the_words_and_presses_save_is_done_and_the_file_holds_them [1 s]
+  Standard Output Messages:
+ step 0: SetText type "hello from a stub" into "Body" in Dastur.TestTarget ok - not on screen yet: saved
+ step 1: Click click "Save note" in Dastur.TestTarget ok - "saved" in Text "Saved to C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt" #status .WindowsForms10.Static.app.0.2360855_r3_ad1 in Dastur.TestTarget, which shows "Saved to C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt"
+ status Done: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt" #status .WindowsForms10.Static.app.0.2360855_r3_ad1 in Dastur.TestTarget, which shows "Saved to C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt"
+
+
+  Passed Dastur.Windows.Tests.AskEvidenceTests.A_save_that_works_ends_the_run_even_though_the_model_only_ever_presses_save [1 s]
+  Standard Output Messages:
+ step 0: Click click "Save note" in Dastur.TestTarget ok - the words the ask put in quotes are not on the screen yet: "hello from the window"
+ step 1: Click click "Save note" in Dastur.TestTarget ok - the words the ask put in quotes are not on the screen yet: "hello from the window"
+ step 2: SetText type "hello from the window" into "Body" in Dastur.TestTarget ok - the model kept pressing the same thing and "Body" in Dastur.TestTarget was still empty, so the app typed the words the ask quoted ("hello from the window") into it
+ step 3: Click click "Save note" in Dastur.TestTarget ok - "saved" in Text "Saved to C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt" #status .WindowsForms10.Static.app.0.2360855_r3_ad1 in Dastur.TestTarget, which shows "Saved to C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt"
+ status Done: the screen shows what the ask said would mean it worked: "saved" in Text "Saved to C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt" #status .WindowsForms10.Static.app.0.2360855_r3_ad1 in Dastur.TestTarget, which shows "Saved to C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt"
+
+
+[xUnit.net 00:00:04.58]     Dastur.Windows.Tests.CliSurfaceTests.EveryOptionTheHelpNamesIsOneTheProgramReads [FAIL]
+[xUnit.net 00:00:04.58]       Assert.DoesNotContain() Failure: Sub-string found
+[xUnit.net 00:00:04.58]                        ↓ (pos 8)
+[xUnit.net 00:00:04.58]       String: "dastur: unknown option "--gap-ms". Try: d"···
+[xUnit.net 00:00:04.58]       Found:  "unknown option"
+[xUnit.net 00:00:04.58]       Stack Trace:
+[xUnit.net 00:00:04.58]         D:\a\dastur\dastur\tests\Dastur.Windows.Tests\CliSurfaceTests.cs(76,0): at Dastur.Windows.Tests.CliSurfaceTests.EveryOptionTheHelpNamesIsOneTheProgramReads()
+[xUnit.net 00:00:04.58]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:04.58]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:04.58]       Output:
+[xUnit.net 00:00:04.58]         the help names 33 options: --after, --against, --all, --allow-coordinates, --assert-file, --base-url, --evidence, --gap-ms, --goal, --heal, --heal-url, --help, --json, --keep, --key, --library, --limit, --list, --max-steps, --model, --name, --no-save, --on, --out, --overwrite, --param, --prune, --remember, --save, --set, --slot-model, --slot-url, --step
+[xUnit.net 00:00:04.58]         dastur list --after -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+[xUnit.net 00:00:04.58]         dastur list --against -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+[xUnit.net 00:00:04.58]         dastur list --all -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+[xUnit.net 00:00:04.58]         dastur list --allow-coordinates -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+[xUnit.net 00:00:04.58]         dastur list --assert-file -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+[xUnit.net 00:00:04.58]         dastur list --base-url -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+[xUnit.net 00:00:04.58]         dastur list --evidence -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+[xUnit.net 00:00:04.58]         dastur list --gap-ms -> 2: dastur: unknown option "--gap-ms". Try: dastur help / 
+  Failed Dastur.Windows.Tests.CliSurfaceTests.EveryOptionTheHelpNamesIsOneTheProgramReads [848 ms]
+  Error Message:
+   Assert.DoesNotContain() Failure: Sub-string found
+                 ↓ (pos 8)
+String: "dastur: unknown option "--gap-ms". Try: d"···
+Found:  "unknown option"
+  Stack Trace:
+     at Dastur.Windows.Tests.CliSurfaceTests.EveryOptionTheHelpNamesIsOneTheProgramReads() in D:\a\dastur\dastur\tests\Dastur.Windows.Tests\CliSurfaceTests.cs:line 76
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Standard Output Messages:
+ the help names 33 options: --after, --against, --all, --allow-coordinates, --assert-file, --base-url, --evidence, --gap-ms, --goal, --heal, --heal-url, --help, --json, --keep, --key, --library, --limit, --list, --max-steps, --model, --name, --no-save, --on, --out, --overwrite, --param, --prune, --remember, --save, --set, --slot-model, --slot-url, --step
+ dastur list --after -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+ dastur list --against -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+ dastur list --all -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+ dastur list --allow-coordinates -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+ dastur list --assert-file -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+ dastur list --base-url -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+ dastur list --evidence -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-a851b70bef894dbe948345badd0ad913 / 
+ dastur list --gap-ms -> 2: dastur: unknown option "--gap-ms". Try: dastur help / 
+
+
+  Passed Dastur.Windows.Tests.CliSurfaceTests.EveryCommandTheHelpNamesRunsAndAnswers [5 s]
+  Standard Output Messages:
+ the help names 21 commands: ask, delete, export, history, hotkey, import, inspect, list, listen, observe, record, rename, revert, run, sample, schedule, schedules, suggestions, tasks, tree, verify
+ dastur ask -> 2: no model is configured. Set DASTUR_MODEL and DASTUR_MODEL_BASE_URL (DASTUR_MODEL_KEY for a hosted one), or pass --model. / 
+ dastur delete -> 2: dastur: give the skill id / 
+ dastur export -> 2: dastur: give the file to write, such as Dastur-skills.zip / 
+ dastur history -> 2: dastur: give the skill id / 
+ dastur hotkey -> 2: dastur: give the skill id / 
+ dastur import -> 2: dastur: give the archive to read, such as Dastur-skills.zip / 
+ dastur inspect -> 2: dastur: give the skill to inspect / 
+ dastur list -> 0: no skills in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-0c1ddb26d94e4a268de54853af3da0ae / 
+ dastur listen -> 0: no hotkeys in C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-0c1ddb26d94e4a268de54853af3da0ae\library.json; set one with: dastur hotkey <id> ctrl+alt+1 / 
+ dastur observe -> 0: the observer is off. Run: dastur observe --on / It watches for the same task repeated three times and offers to make it a skill. / 
+ dastur rename -> 2: dastur: give the skill id / 
+ dastur revert -> 2: dastur: give the skill id / 
+ dastur run -> 2: dastur: give the skill to run / 
+ dastur sample -> 0: 03:58:25 wrote "notepad note" for the Document this Notepad has (#15) / 03:58:25 shelf: C:\Users\runneradmin\AppData\Local\Temp\dastur-cli-surface-0c1ddb26d94e4a268de54853af3da0ae / 
+ dastur schedule -> 2: dastur: give the skill id / 
+ dastur schedules -> 0: nothing is scheduled / 
+ dastur suggestions -> 0: no suggestions. Nothing has been repeated enough times yet, or the observer is off. / 
+ dastur tasks -> 0: 0 task(s) under Dastur's own folder, 0 of them for a skill this library does not have / 
+ dastur tree -> 2: dastur: say which window: a process name such as notepad / 
+ dastur verify -> 2: dastur: give the skill to verify / 
+
+
+  Passed Dastur.Windows.Tests.CliSurfaceTests.EveryOptionTheProgramReadsIsInTheHelp [88 ms]
+  Standard Output Messages:
+ the CLI source reads 35 options: --after, --against, --all, --allow-coordinates, --assert-file, --base-url, --evidence, --gap-ms, --goal, --heal, --heal-url, --help, --json, --keep, --key, --library, --limit, --list, --max-steps, --model, --name, --no-save, --on, --out, --overwrite, --param, --prune, --remember, --save, --set, --slot-model, --slot-url, --step, --trigger, --write-heal
+
+
+  Passed Dastur.Windows.Tests.CliSurfaceTests.EveryOptionTheProgramAcceptsIsOneItReads [3 ms]
+  Standard Output Messages:
+ the program accepts 14 options: --all, --allow-coordinates, --evidence, --heal, --help, --json, --list, --no-save, --on, --overwrite, --prune, --remember, --save, --write-heal
+
+
+  Passed Dastur.Windows.Tests.CliSurfaceTests.EveryCommandInTheDispatchIsInTheHelp [73 ms]
+  Passed Dastur.Windows.Tests.CliSurfaceTests.TheSchedulersListingIsReadInBothOfItsShapes [8 ms]
+  Passed Dastur.Windows.Tests.CliSurfaceTests.AMistypedOptionIsRefusedByNameRatherThanIgnored [88 ms]
+  Standard Output Messages:
+ dastur import --overwite -> 2: dastur: unknown option "--overwite". Try: dastur help / 
+
+
+  Passed Dastur.Windows.Tests.EndToEndTests.A_skill_that_cannot_find_its_control_fails_instead_of_pretending [6 s]
+  Standard Output Messages:
+ step 0: launch D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.TestTarget.exe -> ok (launched)
+ step 1: wait WindowPresent Dastur Target -> ok (the window "Dastur Target" appeared after 143 ms (6 checks, the longest taking 0 ms, up to 25 ms apart))
+ step 2: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok (typed 17 chars)
+ step 3: invoke Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> FAIL ("Dastur Target" is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (nothing matched Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget))
+ result: failed at invoke Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget: "Dastur Target" is on screen, so the window is right and the control is not visible yet; it did not appear within 5000 ms (nothing matched Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget)
+
+
+  Passed Dastur.Windows.Tests.EndToEndTests.The_policy_stops_at_the_step_it_does_not_know_then_learns_it_so_the_next_run_needs_nothing [2 s]
+  Standard Output Messages:
+ alone: failed - could not find Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget: nothing matched Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget. No model is configured to ask, so the run stops here
+   decision: model (0.00) could not find Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget: nothing matched Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget. No model is configured to ask, so the run stops here
+ asked a stand-in consultant: verified - 
+   decision: model (0.75) could not find Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget: nothing matched Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget, so it is worth asking; a stand-in consultant chose Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget (0.75) and it was written into the skill
+ second run with no model: verified in 442 ms
+   decision: shape (0.75) this screen has been worked out before: the only button that saves (learned 2027-01-02 from a stand-in consultant)
+
+
+  Passed Dastur.Windows.Tests.EndToEndTests.A_taught_task_replays_and_verifies_in_under_two_seconds [1 s]
+  Standard Output Messages:
+ step 0: launch D:\a\dastur\dastur\tests\Dastur.Windows.Tests\bin\Debug\net9.0-windows\Dastur.TestTarget.exe -> ok in 11 ms (launched)
+ step 1: wait WindowPresent Dastur Target -> ok in 155 ms (the window "Dastur Target" appeared after 155 ms (6 checks, the longest taking 1 ms, up to 25 ms apart))
+ step 2: type into Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 147 ms (typed 17 chars)
+ step 3: invoke Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> ok in 77 ms (invoked)
+ assert WindowPresent("Dastur Target") -> ok (window "Dastur Target" is on screen)
+ assert TextPresent("hello from dastur" on Edit "Body" #body .WindowsForms10.Edit.app.0.2360855_r3_ad1 in Dastur.TestTarget) -> ok (text present)
+ assert FileExists("C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt") -> ok (C:\Users\runneradmin\AppData\Local\Temp\dastur-target.txt exists)
+ REPLAY TOTAL: 459 ms
+
+
+  Passed Dastur.Windows.Tests.EndToEndTests.A_renamed_button_is_healed_on_a_real_window_and_the_run_says_so [6 s]
+  Standard Output Messages:
+ heal step 3: Act 0.95 Button "Save everything" #no-such-button .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget -> Button "Save note" #save .WindowsForms10.Button.app.0.2360855_r3_ad1 in Dastur.TestTarget (11 candidates) confidence 0.95
+ result: verified-healed in 5676 ms
+
+
+  Passed Dastur.Windows.Tests.EndToEndTests.A_destructive_step_is_never_healed_without_the_person [6 s]
+  Standard Output Messages:
+ result: paused at : healing stopped: the step is marked destructive, so a rewrite needs you. The window is yours: fix it by hand and run again.
+
+
+  Passed Dastur.Windows.Tests.FocusAfterClickTests.A_click_on_the_title_field_does_the_same_there_which_is_the_control_for_the_first_test [1 s]
+  Standard Output Messages:
+ after clicking Title the keyboard is in 'Title' (Edit) of process 560
+ after one keystroke, Title holds 'yo'
+
+
+[xUnit.net 00:00:36.65]     Dastur.Windows.Tests.HotkeyOnDiskTests.A_key_written_to_the_library_while_the_window_is_open_fires [FAIL]
+[xUnit.net 00:00:36.65]       System.TypeLoadException : Could not load type 'Dastur.App.MainForm' from assembly 'dastur, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+[xUnit.net 00:00:36.65]       Stack Trace:
+[xUnit.net 00:00:36.65]            at Dastur.Windows.Tests.HotkeyOnDiskTests.A_key_written_to_the_library_while_the_window_is_open_fires()
+[xUnit.net 00:00:36.65]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:36.65]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Passed Dastur.Windows.Tests.FocusAfterClickTests.A_click_on_the_body_field_puts_the_keyboard_there_and_a_keystroke_lands_in_it [1 s]
+  Standard Output Messages:
+ after clicking Body the keyboard is in 'Body' (Edit) of process 1956
+ the target is process 1956
+ after one keystroke, Body holds 'hi'
+
+
+  Failed Dastur.Windows.Tests.HotkeyOnDiskTests.A_key_written_to_the_library_while_the_window_is_open_fires [1 ms]
+  Error Message:
+   System.TypeLoadException : Could not load type 'Dastur.App.MainForm' from assembly 'dastur, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+  Stack Trace:
+     at Dastur.Windows.Tests.HotkeyOnDiskTests.A_key_written_to_the_library_while_the_window_is_open_fires()
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Passed Dastur.Windows.Tests.HotkeyTests.A_suspended_listener_stays_quiet [2 s]
+[xUnit.net 00:00:38.93]     Dastur.Windows.Tests.ObserveCliTests.The_watch_turned_on_from_a_terminal_sees_the_same_task_three_times_and_writes_a_suggestion [FAIL]
+[xUnit.net 00:00:38.93]       Assert.Contains() Failure: Sub-string not found
+[xUnit.net 00:00:38.93]       String:    ""
+[xUnit.net 00:00:38.93]       Not found: "watching"
+[xUnit.net 00:00:38.93]       Stack Trace:
+[xUnit.net 00:00:38.93]         D:\a\dastur\dastur\tests\Dastur.Windows.Tests\ObserveCliTests.cs(89,0): at Dastur.Windows.Tests.ObserveCliTests.The_watch_turned_on_from_a_terminal_sees_the_same_task_three_times_and_writes_a_suggestion()
+[xUnit.net 00:00:38.93]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:38.93]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:38.93]       Output:
+[xUnit.net 00:00:38.93]         the command line said: 
+[xUnit.net 00:00:38.94]     Dastur.Windows.Tests.ObserveTests.The_watch_card_and_switch_are_Arabic_and_the_card_is_photographed [FAIL]
+[xUnit.net 00:00:38.94]       System.TypeLoadException : Could not load type 'Dastur.App.MainForm' from assembly 'dastur, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+[xUnit.net 00:00:38.94]       Stack Trace:
+[xUnit.net 00:00:38.94]            at Dastur.Windows.Tests.ObserveTests.RunAsync(String lang, String shotPath)
+[xUnit.net 00:00:38.94]            at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[TStateMachine](TStateMachine& stateMachine)
+[xUnit.net 00:00:38.94]            at Dastur.Windows.Tests.ObserveTests.RunAsync(String lang, String shotPath)
+[xUnit.net 00:00:38.94]         D:\a\dastur\dastur\tests\Dastur.Windows.Tests\ObserveTests.cs(109,0): at Dastur.Windows.Tests.ObserveTests.The_watch_card_and_switch_are_Arabic_and_the_card_is_photographed()
+[xUnit.net 00:00:38.94]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:38.94]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:38.94]     Dastur.Windows.Tests.ObserveTests.The_watch_is_off_until_asked_then_offers_the_task_it_saw_three_times_and_keeps_it [FAIL]
+[xUnit.net 00:00:38.94]       System.TypeLoadException : Could not load type 'Dastur.App.MainForm' from assembly 'dastur, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+[xUnit.net 00:00:38.94]       Stack Trace:
+[xUnit.net 00:00:38.94]            at Dastur.Windows.Tests.ObserveTests.RunAsync(String lang, String shotPath)
+[xUnit.net 00:00:38.94]            at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[TStateMachine](TStateMachine& stateMachine)
+[xUnit.net 00:00:38.94]            at Dastur.Windows.Tests.ObserveTests.RunAsync(String lang, String shotPath)
+[xUnit.net 00:00:38.94]         D:\a\dastur\dastur\tests\Dastur.Windows.Tests\ObserveTests.cs(100,0): at Dastur.Windows.Tests.ObserveTests.The_watch_is_off_until_asked_then_offers_the_task_it_saw_three_times_and_keeps_it()
+[xUnit.net 00:00:38.94]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:38.94]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+dastur: unknown option "--selftest". Try: dastur help
+  Passed Dastur.Windows.Tests.HotkeyTests.A_scheduled_run_says_it_was_a_scheduled_run [< 1 ms]
+  Standard Output Messages:
+ "C:\apps\dastur.exe" run "save-a-note-1" --library "C:\skills" --trigger schedule
+
+
+  Passed Dastur.Windows.Tests.HotkeyTests.A_registered_chord_fires_when_it_is_pressed [5 ms]
+  Standard Output Messages:
+ ctrl+alt+9 fired
+
+
+  Passed Dastur.Windows.Tests.HotkeyTests.A_chord_another_window_already_owns_is_refused_with_a_reason [3 ms]
+  Standard Output Messages:
+ second registration of ctrl+alt+8: False, reason: another Dastur holds the hotkeys
+
+
+  Passed Dastur.Windows.Tests.HotkeyTests.A_second_listener_does_not_take_the_hotkeys [< 1 ms]
+  Failed Dastur.Windows.Tests.ObserveCliTests.The_watch_turned_on_from_a_terminal_sees_the_same_task_three_times_and_writes_a_suggestion [222 ms]
+  Error Message:
+   Assert.Contains() Failure: Sub-string not found
+String:    ""
+Not found: "watching"
+  Stack Trace:
+     at Dastur.Windows.Tests.ObserveCliTests.The_watch_turned_on_from_a_terminal_sees_the_same_task_three_times_and_writes_a_suggestion() in D:\a\dastur\dastur\tests\Dastur.Windows.Tests\ObserveCliTests.cs:line 89
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Standard Output Messages:
+ the command line said: 
+
+
+  Failed Dastur.Windows.Tests.ObserveTests.The_watch_card_and_switch_are_Arabic_and_the_card_is_photographed [2 ms]
+  Error Message:
+   System.TypeLoadException : Could not load type 'Dastur.App.MainForm' from assembly 'dastur, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+  Stack Trace:
+     at Dastur.Windows.Tests.ObserveTests.RunAsync(String lang, String shotPath)
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[TStateMachine](TStateMachine& stateMachine)
+   at Dastur.Windows.Tests.ObserveTests.RunAsync(String lang, String shotPath)
+   at Dastur.Windows.Tests.ObserveTests.The_watch_card_and_switch_are_Arabic_and_the_card_is_photographed() in D:\a\dastur\dastur\tests\Dastur.Windows.Tests\ObserveTests.cs:line 109
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Failed Dastur.Windows.Tests.ObserveTests.The_watch_is_off_until_asked_then_offers_the_task_it_saw_three_times_and_keeps_it [2 ms]
+  Error Message:
+   System.TypeLoadException : Could not load type 'Dastur.App.MainForm' from assembly 'dastur, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+  Stack Trace:
+     at Dastur.Windows.Tests.ObserveTests.RunAsync(String lang, String shotPath)
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[TStateMachine](TStateMachine& stateMachine)
+   at Dastur.Windows.Tests.ObserveTests.RunAsync(String lang, String shotPath)
+   at Dastur.Windows.Tests.ObserveTests.The_watch_is_off_until_asked_then_offers_the_task_it_saw_three_times_and_keeps_it() in D:\a\dastur\dastur\tests\Dastur.Windows.Tests\ObserveTests.cs:line 100
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+The active test run was aborted. Reason: Test host process crashed : dastur: unknown option "--selftest". Try: dastur help
+
+Data collector 'Blame' message: The specified inactivity time of 5 minutes has elapsed. Collecting hang dumps from testhost and its child processes.
+Data collector 'Blame' message: Dumping 7120 - testhost.
+
+Test Run Aborted.
+Total tests: Unknown
+     Passed: 20
+     Failed: 6
+ Total time: 5.7155 Minutes
+
+The active Test Run was aborted because the host process exited unexpectedly. Please inspect the call stack above, if available, to get more information about where the exception originated from.
+The test running when the crash occurred: 
+Dastur.Windows.Tests.PanelAfterRunTests.A_run_that_finishes_is_drawn_by_the_panel_rather_than_waited_for
+
+This test may, or may not be the source of the crash.
+
+Attachments:
+  D:\a\dastur\dastur\tests\Dastur.Windows.Tests\TestResults\a186dddc-ee72-44e9-8744-dea667372723\Sequence_05bcf53788af4e28bef098e62e0a222c.xml
+  D:\a\dastur\dastur\tests\Dastur.Windows.Tests\TestResults\a186dddc-ee72-44e9-8744-dea667372723\testhost_7120_20270102T040357_hangdump.dmp
+exit code: 1
