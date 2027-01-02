@@ -1,0 +1,1 @@
+passed: check-published: ci-evidence holds runs/0d9aa2882543e2bb9bcf7166e132ea0615f3f0b0/run.json for 0d9aa2882543e2bb9bcf7166e132ea0615f3f0b0; the root says the newest run ended as 'failed @ 0d9aa28 (checks/green-can-be-red)'
