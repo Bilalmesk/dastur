@@ -209,37 +209,55 @@ jobs:
       - name: Compose the evidence file
         run: |
           mkdir -p out
-          {
-            echo "{"
-            echo "  \"sha\": \"${GITHUB_SHA}\","
-            echo "  \"at\": \"$(date -u +%FT%TZ)\","
-            echo "  \"realModel\": \"${{ needs.real-model.result }}\"",
-            # How many of the model tests ran, and how many passed. Ran is the harness's fact; passed is the model's.
-            # Both are published so a model getting worse is visible every run rather than found by whoever reads the
-            # artifact, and neither is a failure: a bad model day is a bad model day.
-            ran=$(grep -h "Total tests:" artifacts/*model-loop.txt 2>/dev/null | head -1 | grep -o "[0-9]\+" | head -1)
-            passed=$(grep -h "Passed:" artifacts/*model-loop.txt 2>/dev/null | head -1 | grep -o "[0-9]\+" | head -1)
-            echo "  \"loopRan\": ${ran:-0},"
-            echo "  \"loopPassed\": ${passed:-0},"
-            # And if nothing passed, say it in one line rather than leaving it in a number nobody reads. Consecutive
-            # runs count: the kept records on the branch are the previous runs, and four tests that ran and none
-            # passed for a week is a job that has stopped testing anything.
-            zeros=0
-            if [ "${passed:-0}" = "0" ]; then
-              git fetch -q --depth=50 origin ci-model-evidence 2>/dev/null || true
-              for dir in $(git ls-tree -d --name-only origin/ci-model-evidence runs/ 2>/dev/null | head -5); do
-                if git show "origin/ci-model-evidence:${dir}/summary.json" 2>/dev/null | grep -q '"loopPassed": 0'; then
-                  zeros=$((zeros + 1))
-                else
-                  break
-                fi
-              done
+          # Every leg of the matrix downloads into its own folder, artifacts/<artifact name>/, so a glob of
+          # artifacts/*model-loop.txt matches no file at all. The first version of this did exactly that and published
+          # 0 ran and 0 passed while the logs beside it said 4 ran and 3 passed. A wrong number is worse than no number:
+          # it reads as a model that did nothing rather than as a reader that found nothing.
+          logs=$(find artifacts -name 'model-loop.txt' -type f 2>/dev/null | sort)
+          legs=$(printf '%s\n' "$logs" | grep -c . || true)
+          ran=0
+          passed=0
+          for f in $logs; do
+            r=$(grep -o 'Total tests: *[0-9][0-9]*' "$f" | grep -o '[0-9][0-9]*' | head -1)
+            p=$(grep -o 'Passed: *[0-9][0-9]*' "$f" | grep -o '[0-9][0-9]*' | head -1)
+            ran=$((ran + ${r:-0}))
+            passed=$((passed + ${p:-0}))
+          done
+          # If nothing passed, say it in one line rather than leaving it in a number nobody reads. The streak is read
+          # from the kept records newest first by the time each run recorded, not in the order git lists their paths -
+          # a sha is not a date, and sorting by it would count an arbitrary five. A record too old to carry the count
+          # ends the streak instead of extending it: an unknown is not a zero.
+          said=""
+          if [ "$legs" = "0" ]; then
+            said="no model log was published at all, so this run says nothing about the model"
+          elif [ "$passed" = "0" ]; then
+            git fetch -q --depth=50 origin ci-model-evidence 2>/dev/null || true
+            zeros=1
+            for line in $(git ls-tree -d --name-only origin/ci-model-evidence runs/ 2>/dev/null | while read -r dir; do
+                at=$(git show "origin/ci-model-evidence:${dir}/run.json" 2>/dev/null | sed -n 's/.*"at":"\([^"]*\)".*/\1/p')
+                [ -n "$at" ] || continue
+                p=$(git show "origin/ci-model-evidence:${dir}/summary.json" 2>/dev/null | sed -n 's/.*"loopPassed": *\([0-9][0-9]*\).*/\1/p' | head -1)
+                echo "${at}|${p:-unknown}"
+              done | sort -r | tr '\n' ' '); do
+              p=${line#*|}
+              [ "$p" = "0" ] || break
               zeros=$((zeros + 1))
-              echo "  \"loopSaid\": \"no model test passed this run, and ${zeros} run(s) in a row have passed none\","
-            fi
-            echo "  \"realModel\": \"${{ needs.real-model.result }}\""
-            echo "}"
-          } > out/summary.json
+            done
+            said="no model test passed this run, and ${zeros} run(s) in a row have passed none"
+          fi
+          # jq writes the object: a hand-built one grew a duplicate "realModel" key the first time, and a duplicate key
+          # in JSON is silently resolved by whoever reads it last.
+          jq -n \
+            --arg sha "$GITHUB_SHA" \
+            --arg at "$(date -u +%FT%TZ)" \
+            --arg realModel "${{ needs.real-model.result }}" \
+            --argjson legs "${legs:-0}" \
+            --argjson ran "$ran" \
+            --argjson passed "$passed" \
+            --arg said "$said" \
+            '{sha: $sha, at: $at, realModel: $realModel, loopLegs: $legs, loopRan: $ran, loopPassed: $passed}
+             + (if $said != "" then {loopSaid: $said} else {} end)' > out/summary.json
+          cat out/summary.json
           find artifacts -type f 2>/dev/null | while read -r f; do cp "$f" "out/$(echo "$f" | tr '/' '_')"; done
           ls -la out
 
