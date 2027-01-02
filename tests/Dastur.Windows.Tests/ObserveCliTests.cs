@@ -32,19 +32,11 @@ public class ObserveCliTests
     public ObserveCliTests(ITestOutputHelper output) => _out = output;
 
     private static string TargetExe => Path.Combine(AppContext.BaseDirectory, "Dastur.TestTarget.exe");
-    /// <summary>The command line's own executable. Its assembly is named `dastur`, which is the name a person types.</summary>
-    private static string CliExe
-    {
-        get
-        {
-            foreach (var name in new[] { "dastur.exe", "Dastur.Cli.exe" })
-            {
-                var path = Path.Combine(AppContext.BaseDirectory, name);
-                if (File.Exists(path)) return path;
-            }
-            return Path.Combine(AppContext.BaseDirectory, "dastur.exe");
-        }
-    }
+    /// <summary>
+    /// The command line's own executable, from the folder the test build copies it into. It is not beside the tests
+    /// because its assembly is named "dastur", the same as the app's, and a reference would overwrite the app's.
+    /// </summary>
+    private static string CliExe => Path.Combine(AppContext.BaseDirectory, "cli", "dastur.exe");
 
     [Fact]
     public void The_watch_turned_on_from_a_terminal_sees_the_same_task_three_times_and_writes_a_suggestion()
@@ -76,18 +68,23 @@ public class ObserveCliTests
         try
         {
             // The command has to say it is watching before anything it sees can be believed: a recorder that never
-            // started would look exactly like a person who did nothing.
-            var said = "";
+            // started would look exactly like a person who did nothing. Read the output as it arrives - a blocking
+            // ReadLine on a process that has printed nothing yet hangs, and that hang looks the same as a silence.
+            var said = new System.Text.StringBuilder();
+            cli!.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (said) said.AppendLine(e.Data); };
+            cli.BeginOutputReadLine();
             var clock = Stopwatch.StartNew();
-            while (clock.ElapsedMilliseconds < 30000 && !said.Contains("watching", StringComparison.OrdinalIgnoreCase))
+            while (clock.ElapsedMilliseconds < 30000)
             {
-                Thread.Sleep(200);
-                if (!cli!.StandardOutput.EndOfStream) said += cli.StandardOutput.ReadLine() + "\n";
+                lock (said) { if (said.ToString().Contains("watching", StringComparison.OrdinalIgnoreCase)) break; }
                 if (cli.HasExited) break;
+                Thread.Sleep(200);
             }
-            _out.WriteLine($"the command line said: {said.Trim()}");
-            Assert.Contains("watching", said, StringComparison.OrdinalIgnoreCase);
-            Assert.False(cli!.HasExited, "the watch stopped before anything was done: " + cli.StandardOutput.ReadToEnd());
+            string spoken;
+            lock (said) spoken = said.ToString();
+            _out.WriteLine($"the command line said: {spoken.Trim()}");
+            Assert.Contains("watching", spoken, StringComparison.OrdinalIgnoreCase);
+            Assert.False(cli.HasExited, "the watch stopped before anything was done: " + spoken);
 
             var windowClock = Stopwatch.StartNew();
             while (windowClock.ElapsedMilliseconds < 20000)

@@ -18,9 +18,20 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Dastur.App\Dastur.App.csproj" />
-    <!-- The command line's own path to the watch: the tests run the real executable from a terminal, which is the one
-         thing no run has done. -->
-    <ProjectReference Include="..\..\src\Dastur.Cli\Dastur.Cli.csproj" />
   </ItemGroup>
+
+  <!--
+    The command line, built beside the tests in a folder of its own. It cannot be a ProjectReference: its assembly is
+    named "dastur", which is the app's assembly name too, and a reference copies it over the app's - the first run of
+    this did exactly that and every window test failed with "could not load type Dastur.App.MainForm from assembly
+    dastur". A copy into cli/ keeps the two apart, and the test runs the real executable from there.
+  -->
+  <Target Name="BuildCliForTests" AfterTargets="Build">
+    <MSBuild Projects="..\..\src\Dastur.Cli\Dastur.Cli.csproj" Targets="Build" Properties="Configuration=$(Configuration)" />
+    <ItemGroup>
+      <CliForTests Include="..\..\src\Dastur.Cli\bin\$(Configuration)\net9.0-windows\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(CliForTests)" DestinationFolder="$(OutDir)cli\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>
