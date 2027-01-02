@@ -125,16 +125,18 @@ public class ObserveCliTests
             }
 
             // Three rounds of the same short task, each ended by a pause longer than the gap, so the watch sees three
-            // tasks rather than one long one.
+            // tasks rather than one long one. The round is the one the window's own watch test uses - type into the
+            // field, then press Save - because a task made only of clicks is not what a person does, and the first run
+            // of this test did exactly that and the watch never had a task to see.
             for (var round = 1; round <= 3; round++)
             {
+                Assert.True(resolver.Focus(bodyFound.Element!, out var focused), "could not put the cursor in the field: " + focused);
+                Thread.Sleep(150);
+                input.TypeText("note " + round);
+                Thread.Sleep(200);
                 Click(saveFound.Element!);
-                Thread.Sleep(250);
-                Click(bodyFound.Element!);
-                Thread.Sleep(250);
-                Click(saveFound.Element!);
-                Thread.Sleep(1100);
-                _out.WriteLine($"round {round} done");
+                _out.WriteLine($"round {round} of the task done");
+                Thread.Sleep(1_200);
             }
 
             // And the suggestion, on disk, written by the command line rather than by the window.
@@ -150,8 +152,18 @@ public class ObserveCliTests
                 if (found is null) Thread.Sleep(500);
             }
 
-            Assert.True(found is not null,
-                $"the command line watched and wrote no suggestion to {suggestions} after three rounds of the same task");
+            if (found is null)
+            {
+                // Stop it the way a person would and read what it says, so the failure carries the command's own account
+                // rather than only the fact that a directory stayed empty.
+                input.PressKeys(new[] { "ctrl", "alt", "q" });
+                cli!.WaitForExit(10000);
+                string everything, complaints;
+                lock (said) everything = said.ToString();
+                lock (complained) complaints = complained.ToString();
+                Assert.Fail($"the command line watched and wrote no suggestion to {suggestions} after three rounds of the " +
+                            $"same task. It said: '{everything.Trim()}'. It complained: '{complaints.Trim()}'");
+            }
             _out.WriteLine($"the suggestion: {found!.Describe()} (seen {found.Seen})");
             Assert.True(found.Seen >= 3, $"the suggestion was made after {found.Seen} sighting(s), not three");
             Assert.Contains("Save", found.Skill.Name + " " + found.Why, StringComparison.OrdinalIgnoreCase);
