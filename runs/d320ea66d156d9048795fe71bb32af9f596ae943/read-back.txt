@@ -1,1 +1,0 @@
-passed: check-published: ci-installer-evidence holds runs/d320ea66d156d9048795fe71bb32af9f596ae943/run.json for d320ea66d156d9048795fe71bb32af9f596ae943; the root says the newest run ended as 'passed @ d320ea6 (checks/green-can-be-red)'
