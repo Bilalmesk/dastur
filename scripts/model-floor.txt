@@ -1,0 +1,16 @@
+# The tests the real-model job must have run, by name, each with why it has to be there.
+#
+# A count is satisfied by any four tests, and the day a filter stops matching one of these you would never know which one
+# had gone: the number would still be four. So the floor is the names.
+#
+# What this gate is for: the model-dependent job cannot fail on a bad model day - that would red main for something that
+# is not the code, and a main that goes red for other reasons teaches everyone to ignore red. What it can do is refuse to
+# be a job that tests nothing. If a name here does not appear in the run's log, the harness stopped running it, and that
+# is the code's fault, not the model's.
+#
+# Do not delete a name to make a red go away. If a test is genuinely gone, it goes from the list in the same commit that
+# removes it, with the reason in the message.
+Dastur.Windows.Tests.LiveModelTests.A_real_model_heals_a_step_whose_button_is_gone | the healer is asked of a real model, and what it picks has to land on the real control
+Dastur.Windows.Tests.LiveModelTests.A_real_model_finds_a_button_whose_words_are_in_another_language | the model finds a control by its meaning across a language, which no stub can prove
+Dastur.Windows.Tests.LiveModelTests.A_real_model_works_it_out_once_and_the_shelf_replays_it_with_no_model | the whole loop: a model works it out, the app keeps it, and the replay asks nothing
+Dastur.Windows.Tests.LiveModelTests.A_written_answer_is_a_slot_a_model_fills_and_the_spine_needs_nothing | a written answer is a slot the model fills, and the spine around it needs no model

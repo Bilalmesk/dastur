@@ -12,7 +12,9 @@ on:
   schedule:
     - cron: "17 4 * * 1"
   push:
-    branches: [ main ]
+    # [ main, 'checks/**' ] for one piece: the names floor this job gains can only be seen working on a run, and a branch
+    # run is where a change to this workflow is proved. Back to [ main ] in the landing commit.
+    branches: [ main, 'checks/**' ]
     paths:
       - 'src/Dastur.Core/Ask/**'
       - 'src/Dastur.Core/Compile/**'
@@ -154,6 +156,20 @@ jobs:
           "exit code: $code" | Add-Content -Path $log
           exit $code
 
+      # The deterministic half of this job, and the only thing in it that may be red: whether the tests it says it runs
+      # did run. A model misbehaving cannot change that, so a bad model day cannot red main; a filter that stopped
+      # matching, a class renamed, a build that skipped them - all of those do.
+      - name: The tests this job exists to run did run
+        shell: pwsh
+        if: always()
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "model-loop.txt"
+          if (-not (Test-Path $log)) {
+            throw "the model loop wrote no log at all, so nothing here can say which tests ran - the job is testing nothing"
+          }
+          python scripts/check-model-names.py --log $log
+          exit $LASTEXITCODE
+
       - name: "Publish what the model did (leg ${{ strategy.job-index }}: ${{ matrix.model }})"
         if: always()
         uses: actions/upload-artifact@v4
@@ -197,6 +213,30 @@ jobs:
             echo "{"
             echo "  \"sha\": \"${GITHUB_SHA}\","
             echo "  \"at\": \"$(date -u +%FT%TZ)\","
+            echo "  \"realModel\": \"${{ needs.real-model.result }}\"",
+            # How many of the model tests ran, and how many passed. Ran is the harness's fact; passed is the model's.
+            # Both are published so a model getting worse is visible every run rather than found by whoever reads the
+            # artifact, and neither is a failure: a bad model day is a bad model day.
+            ran=$(grep -h "Total tests:" artifacts/*model-loop.txt 2>/dev/null | head -1 | grep -o "[0-9]\+" | head -1)
+            passed=$(grep -h "Passed:" artifacts/*model-loop.txt 2>/dev/null | head -1 | grep -o "[0-9]\+" | head -1)
+            echo "  \"loopRan\": ${ran:-0},"
+            echo "  \"loopPassed\": ${passed:-0},"
+            # And if nothing passed, say it in one line rather than leaving it in a number nobody reads. Consecutive
+            # runs count: the kept records on the branch are the previous runs, and four tests that ran and none
+            # passed for a week is a job that has stopped testing anything.
+            zeros=0
+            if [ "${passed:-0}" = "0" ]; then
+              git fetch -q --depth=50 origin ci-model-evidence 2>/dev/null || true
+              for dir in $(git ls-tree -d --name-only origin/ci-model-evidence runs/ 2>/dev/null | head -5); do
+                if git show "origin/ci-model-evidence:${dir}/summary.json" 2>/dev/null | grep -q '"loopPassed": 0'; then
+                  zeros=$((zeros + 1))
+                else
+                  break
+                fi
+              done
+              zeros=$((zeros + 1))
+              echo "  \"loopSaid\": \"no model test passed this run, and ${zeros} run(s) in a row have passed none\","
+            fi
             echo "  \"realModel\": \"${{ needs.real-model.result }}\""
             echo "}"
           } > out/summary.json
