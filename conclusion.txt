@@ -1,1 +1,1 @@
-passed @ 52cb5f9 (checks/observe-from-terminal)
+passed @ b5441cb (checks/observe-from-terminal)
