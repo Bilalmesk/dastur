@@ -1,1 +1,0 @@
-passed: check-published: ci-evidence holds runs/f8383dab5cf7db162893d376249a28af364cab9f/run.json for f8383dab5cf7db162893d376249a28af364cab9f; the root says the newest run ended as 'failed @ f8383da (checks/observe-from-terminal)'
