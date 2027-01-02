@@ -1,2 +1,0 @@
-Title=hello
-Body=from the demo
