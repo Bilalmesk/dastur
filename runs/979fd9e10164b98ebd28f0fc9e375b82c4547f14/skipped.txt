@@ -1,9 +1,0 @@
-skipped: no installer inputs changed
-
-commit: 979fd9e10164b98ebd28f0fc9e375b82c4547f14
-run:    https://github.com/Bilalmesk/dastur/actions/runs/53189955595
-why:    nothing under installer/, src/, samples/ or scripts/ changed, and the workflow itself did not
-
-This is a real result and not a failure: the push touched nothing the installer is built from, so there
-was nothing to build. The line is written here so that a run which skipped can be told apart from a run
-that never happened - which is what a trigger-level paths filter used to leave behind.

@@ -1,1 +1,1 @@
-skipped @ 959cee3 (checks/observe-from-terminal)
+passed @ 1e2eec0 (checks/observe-from-terminal)
