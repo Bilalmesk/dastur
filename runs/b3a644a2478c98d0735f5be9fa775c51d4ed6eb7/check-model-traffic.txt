@@ -1,2 +1,0 @@
-check-model-traffic: read 93 source file(s), found 3 that name a model endpoint, and none of them sends a request itself
-BLIND SPOT: it reads for a "/chat/completions" address and .Send(/.SendAsync(; a request sent some other way is not seen
