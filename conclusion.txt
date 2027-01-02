@@ -1,1 +1,1 @@
-failed @ f8383da (checks/observe-from-terminal)
+failed @ 52cb5f9 (checks/observe-from-terminal)
