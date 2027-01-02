@@ -5854,3 +5854,44 @@ loopRan 9, loopPassed 6`. A count would have said nine and looked healthy; the n
 
 What this still does not establish: nothing here says anything about a test that runs and fails. That is the model's half,
 it is published rather than judged, and a bad model day is allowed to be one.
+
+## The publisher keeps every record that did not pass, and refuses to guess which is which
+
+Three reds from yesterday are named in this document as unreadable: `1e2eec0`, `959cee3` and `52cb5f9`. They were not
+lost by an accident. The publisher kept the newest five records plus the commits this document names, and those three
+were neither - so the only thing that could be said about them afterwards was that nothing could be said.
+
+The rule was wrong in the shape of its symmetry. A green's numbers are superseded by the next green, so keeping five of
+them is generous; a red's account cannot be reproduced at all, because the commit may be gone, the branch it ran on
+usually is, and the runner's state certainly is. So:
+
+- **every record that did not pass is kept, with no count on it.** Fifty small text files are nothing beside the value of
+  one of them a month later, and a bound on failures would be a bound on the thing that is actually needed.
+- **only greens are pruned**, and only when nothing in this document names their commit. The citation rule stays as it
+  is: a record this document names must survive, or the document and the evidence stop agreeing. The document names 199
+  commits today, which is a fact about how much it cites and not a fault in the rule - if a branch ever gets large enough
+  to matter, the lever is this document citing fewer specific runs.
+- **a record that does not say how its run ended stops the publish.** It is not read as a green, nothing is pruned at all,
+  and the publisher names the record it could not classify. A record nobody can classify could be either, and quietly
+  dropping it is exactly how the three above went.
+
+The decision is also written into the record the publish produces, as `kept.txt`, so what survived a prune is readable
+afterwards instead of living in a job log. Measured on `e344fe1`, the run that proved the publisher still publishes:
+
+```
+kept runs: ... of 15 with 199 cited commit(s) in the document, 5 record(s) that did not pass kept, none pruned
+```
+
+**What was checked, and what was not.** The check against the real records was run with one input neutralised - the
+citation list emptied - because a live publish today prunes almost nothing and a prune that removes nothing proves
+nothing. On the real `ci-ask-evidence` record set as it stands (11 records, 8 of which did not pass), the new rule pruned
+`97ab44a` and `f2fe642`, both passes, and kept all eight that did not pass: `20bad96`, `97af2e4`, `f0a5ac8`, `b5441cb`,
+`3ee9310`, `eda8f77`, `47b6a2b`, `efa1e2a`. On `ci-strings-evidence`, which is all passes, it pruned 14 of 18. That is not
+a demonstration that pruning works end to end on a live publish, and it should not be read as one; the README on the
+evidence branches says so too.
+
+The refusal is the part proved end to end: a record with no conclusion in that same set makes the publisher exit non-zero,
+name the directory, and prune nothing.
+
+What this does not fix: the three records already pruned are gone, and nothing here brings them back. It is a rule for the
+next red, which is the only kind a rule can help.

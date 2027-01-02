@@ -24,6 +24,10 @@
 # from whatever is on the branch now, and the caller's directory is never written to: this script used to do its work in
 # the directory it was handed, which deleted the installer out from under the step that read it back afterwards.
 #
+# What the prune keeps, and what it will not guess: a record that did not pass is never pruned, a record the document
+# cites is never pruned, and a record that does not say how it ended stops the publish rather than being read as a green.
+# Its decision is written into the record it publishes, as kept.txt, so it can be read afterwards.
+#
 # Usage, from the directory holding the files to publish:
 #   TOKEN=... GITHUB_REPOSITORY=owner/name GITHUB_SHA=<sha> CONCLUSION=passed|failed \
 #     bash scripts/publish-evidence.sh <branch> [keep]
@@ -113,8 +117,20 @@ The files at the root of this branch are the **newest run**. Links that point at
 instance) keep working because the newest run is always what sits at the root - unless the newest run produced
 nothing to download, in which case the last one that did stays there.
 
-Every run is also kept under `runs/<commit>/` for the last few commits, so a number quoted in `docs/STATUS.md` can
-still be checked after the next run has landed. `runs/<commit>/run.json` says which commit it was and when it ran.
+Every run is also kept under `runs/<commit>/`, so a number quoted in `docs/STATUS.md` can still be checked after the
+next run has landed. `runs/<commit>/run.json` says which commit it was and when it ran.
+
+A run that did not pass is never pruned, however old it gets: a green is superseded by the next green, while a red's
+account cannot be reproduced at all - the commit may be gone, the branch it ran on usually is, and the runner's state
+certainly is. Only greens are dropped, and only when nothing in `docs/STATUS.md` names their commit, because a record the
+document cites must survive or the document and the evidence stop agreeing. If this branch ever gets large enough to
+matter, the lever is the document citing fewer specific runs - not this rule keeping fewer cited ones.
+
+What has been checked about that rule, and what has not: it was run against the real record sets on these branches with the
+citation list neutralised, and it pruned the old passes while keeping every record that did not pass. That is not a
+demonstration that pruning works end to end on a live publish - today a live publish prunes almost nothing, because the
+document cites nearly every run it mentions - and it should not be read as one. What is proved end to end is the refusal:
+a record that does not say how its run ended stops the publish, names the record, and prunes nothing at all.
 
 An installer is published with its sha256 and its size beside it, in the form `sha256sum -c` reads, and
 `INSTALLER.txt` says which commit and which run built it and why this address can be trusted. A link to the root is a
@@ -133,13 +149,16 @@ DOC
     # so the table was citing things a reader could not open. The count stays, and anything the document names by
     # commit survives it. The document is read from the workspace this job checked out, which is why the path is passed
     # in rather than assumed.
-    python3 - "$keep" "${GITHUB_WORKSPACE:-.}/docs/STATUS.md" <<'PY'
+    python3 - "$keep" "${GITHUB_WORKSPACE:-.}/docs/STATUS.md" "runs/$sha" <<'PY'
 import glob, json, os, re, shutil, sys
 
 keep = int(sys.argv[1])
-# The document cites commits the way a person writes them: seven characters, and sometimes ten. A run is named by the
-# whole commit, so a cited word keeps a run whose name starts with it. Extra names cost a directory; a missed one costs
-# the only copy of the experiment.
+# A green is superseded by the next green, so keeping five of them is generous. A red's account cannot be reproduced at
+# all: the commit may be gone, the branch it ran on usually is, and the runner's state certainly is. So every record that
+# did not pass is kept, with no count on it - fifty small text files are nothing beside the value of one of them a month
+# later, and a bound on failures is a bound on the thing that is actually needed. Three reds were pruned off this branch
+# on 2026-01-02 before anyone read them (1e2eec0, 959cee3, 52cb5f9) and the only thing left to say about them afterwards
+# was that nothing could be said.
 cited = set()
 try:
     cited = set(re.findall(r"\b[0-9a-f]{7,40}\b", open(sys.argv[2], encoding="utf-8").read()))
@@ -147,26 +166,57 @@ except Exception:
     cited = set()
 
 runs = []
+unreadable = []
 for directory in glob.glob("runs/*"):
     at = ""
+    conclusion = ""
     for name in ("run.json", "summary.json"):
         try:
-            at = json.load(open(os.path.join(directory, name))).get("at", "") or at
+            said = json.load(open(os.path.join(directory, name)))
         except Exception:
-            pass
-        if at:
+            continue
+        at = said.get("at", "") or at
+        conclusion = said.get("conclusion", "") or conclusion
+        if at and conclusion:
             break
-    runs.append((at or "0000", directory))
+    if not conclusion:
+        unreadable.append(directory)
+    runs.append((at or "0000", directory, conclusion))
+
+# A record that does not say how it ended is not a green, and this will not guess it into one: the whole point of the rule
+# above is that a red is never quietly dropped, and a record nobody can classify could be either. Loud, and nothing is
+# pruned at all until somebody looks.
+if unreadable:
+    print("publish-evidence: " + " ".join(unreadable) + " do not say how their run ended, so nothing here can tell a "
+          "green from a red. Nothing was pruned; make the record say which it was, or remove it deliberately.",
+          file=sys.stderr)
+    sys.exit(1)
+
 runs.sort(reverse=True)
 
 kept = []
-for position, (_, directory) in enumerate(runs):
+failures_kept = 0
+for position, (_, directory, conclusion) in enumerate(runs):
     sha = os.path.basename(directory)
     if position < keep or any(sha.startswith(word) for word in cited):
         kept.append(directory)
+        if conclusion != "passed":
+            failures_kept += 1
+        continue
+    if conclusion != "passed":
+        failures_kept += 1
+        kept.append(directory)
         continue
     shutil.rmtree(directory, ignore_errors=True)
-print("kept runs:", kept, "of", len(runs), "with", len(cited), "cited commit(s) in the document")
+line = ("kept runs: " + " ".join(kept) + " of " + str(len(runs)) + " with " + str(len(cited)) +
+        " cited commit(s) in the document, " + str(failures_kept) + " record(s) that did not pass kept, none pruned")
+print(line)
+# And the decision is written down where the record keeps it, because a rule about what survives is worth nothing if the
+# only account of it is a job log nobody can open afterwards. This run's own record says what this publish kept.
+try:
+    open(os.path.join(sys.argv[3], "kept.txt"), "w").write(line + "\n")
+except Exception as why:
+    print("publish-evidence: could not write the kept line into the record: " + str(why), file=sys.stderr)
 PY
 
     # The root says how the newest run ended, and which commit and branch that word is about, before anything else in it:
