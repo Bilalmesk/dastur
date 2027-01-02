@@ -21,10 +21,10 @@ on:
     # main only. [ main, 'checks/**' ] was on for the focus tests and the click fix they found - a Windows test has
     # nowhere else to be proved, and there is no token in this environment for the draft pull request that would avoid
     # the trigger - and it is back to main now that piece has landed, as the note beside it said it would be.
-    # [ main, 'checks/**' ] for one piece: a Windows test has nowhere else to be proved, the suite runs only here, and
-    # there is no token in this environment for the draft pull request that would avoid the trigger. Back to [ main ]
-    # when this piece lands.
-    branches: [ main, 'checks/**' ]
+    # main only. [ main, 'checks/**' ] was on for the terminal-watch piece, whose subject was a Windows test and a
+    # command line change - a test has nowhere else to be proved and there is no token here for the draft pull request
+    # that would avoid the trigger - and it is back to main now that piece has landed, as the note beside it said.
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 

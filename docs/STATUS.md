@@ -2250,8 +2250,10 @@ words around the literals in the found line.
 - The watch is off until it is turned on, and what it writes is a suggestion in the person's own library. It is not
   proved on a human hand yet: the check drives the same three actions with `SendInput`, which is what a hook sees from a
   hand but is not a hand. The command line reaches the same engine with `observe --on`, which is the window's own
-  switch from a terminal; it is the switch that is reachable there, not a second implementation, and no run has driven
-  it from a terminal either.
+  switch from a terminal; it is the switch that is reachable there, not a second implementation. A run drives it now -
+  `ObserveCliTests` starts the command in a process, does the same task three times with real input and requires the
+  suggestion on disk - and that run found the command never ended a task on quiet, so the third repeat of a task was
+  offered only when the person did something else. It ends on quiet now.
 - Ask needs the person to name the words in quotes and say how they would know it worked. With neither, the app has
   nothing to type and nothing to check, and the run is whatever the model manages alone - at 3b, pressing Save. The
   window says so while they type.
@@ -5571,5 +5573,23 @@ setting: the number that decides where one task ends is not a special case for a
 the file the command wrote, not from what it printed, because a line saying a suggestion was made is the app's word for
 it.
 
-**Not yet measured.** The test runs in the Windows suite; until the run at this commit shows it passing, the terminal
-path is still the unproven one, and the limit stays in "Known limits" until it does.
+**Measured at b5441cb, and the test found a fault on the way.** The command line now says this on the runner, verbatim
+from the test's own output:
+
+```
+the command line said: watching. It will offer a skill the third time you do the same task. Ctrl+Alt+Q stops it.
+round 1 of the task done
+round 2 of the task done
+round 3 of the task done
+the suggestion: Save note - you did this 3 times, and only value4, value5, value6 changed (seen 3)
+```
+
+The fault it found was not in the test. The command had been watching, had seen the task three times, and printed its
+offer - but only at the moment it was stopped, because the segmenter ends a task only when the next event arrives. The
+window has an idle timer for exactly this, from the piece that made "a task ends when the person stops" true, and the
+command line never got one. So a person who turned the watch on from a terminal, did their task three times and stopped
+was offered nothing, which is the case the feature exists for.
+
+Fixed: `SessionSegmenter.Idle()` ends the task when the gap has passed with no new event, on the recorder's own clock,
+and the command line asks it every turn of its loop the way the window's timer does. Three engine tests hold the rule.
+The Windows suite is 36 of 36 and the engine 517, both green at b5441cb.
