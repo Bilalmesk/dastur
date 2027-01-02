@@ -5452,6 +5452,21 @@ message prints all three. That makes the next red diagnostic rather than another
 green re-run of the same tree does not close it: the panel leg passed twice before this red on the same code path, so a
 green now would say the case did not hit, not that it cannot.
 
+**How many chances it has had since, counted rather than remembered.** From 47b6a2b to f0a5ac8 there were **17** runs of
+`build.yml` (GitHub's own `total_count` for that workflow from that timestamp). The panel test passed in **13** of them:
+the 12 whose record job was green - a green record job runs the whole Windows set - plus `c60b026`, whose record job was
+red on `FocusAfterClickTests` while this test passed in the same log at 38 s. The last green of it is `f0a5ac8`, record
+job, 2027-01-02T11:08:47Z, 39 s. The surviving records agree: all nine on `ci-evidence` carry the line as passed, 37-40 s.
+
+**Three of those runs are named as unreadable rather than counted as green.** `1e2eec0`, `959cee3` and `52cb5f9` - the
+terminal-watch work - each had a red record job and no surviving log: the evidence branch keeps the newest five plus the
+records this document cites, and GitHub's job-log endpoint answers 403 without a token. Which test failed in those three
+is not in any evidence I can read, so it is not guessed at here.
+
+What this does not establish is that the diagnostic works. Thirteen chances without a recurrence says the case did not
+hit; it does not say the report would name the ending when it does. That is the next thing done with it, and it is not
+closed by another green.
+
 ## Does a click on a field put the keyboard there? A test with no model in it
 
 The two-field leg's 3b typed into Title, then clicked Body and never typed into it, and that was being read as a model
@@ -5686,3 +5701,44 @@ is the formatter's. It reports 5 `continue-on-error` and 6 `|| true` occurrences
 failed on those would be switched off within a week. One of the five is not like the others and is named here rather than
 fixed quietly: `model.yml`'s whole-loop step has `continue-on-error: true`, so a real model failing that step cannot fail
 its job either. That is the same shape as the fault this piece fixed, and it is the next thing to look at.
+
+## The model job, split: the names it must run are blocking, and the model's score is published
+
+The last section ended by naming `model.yml`'s whole-loop step as the one place the sweep found where a step's failure
+is swallowed on purpose. It is deliberate, and it was also the whole job: every step that could fail on a bad model day
+was allowed to, so the job could not fail at all, and a model day that went badly and a job that tested nothing looked the
+same from outside.
+
+The split is the deterministic half from the model's half.
+
+- **What must run is blocking.** `scripts/model-floor.txt` holds four names, each with the reason it is in the list, and a
+  comment saying what may not be done to it: the floor is not lowered to make a red go away. `scripts/check-model-names.py`
+  reads the loop's own log, fails naming any test in the list that did not run, and prints how many ran and how many
+  passed. A step, `The tests this job exists to run did run`, runs it and exits its code - so a filter that stopped
+  matching, a class renamed, or a build that skipped them reds the job, and a model misbehaving cannot.
+- **What the model did is published, not judged.** The loop step keeps `continue-on-error`, so a bad model day cannot red
+  main. The evidence file carries `loopLegs`, `loopRan` and `loopPassed`, and when nothing passed it adds one line saying
+  so and how many runs in a row have passed none - read from the kept records newest first, because a number that goes to
+  zero for a week is a job that has stopped testing anything.
+
+The floor is on names that ran, not on names that passed: a count of four is satisfied by any four tests, and the day a
+filter stopped matching one of them, a count would not say which.
+
+**Measured at `b3a644a`:** the job passed, `realModel: success`, and the names step passed with all four names in the log.
+The same record showed the first version of the composer publishing **0 ran, 0 passed** while the three legs' logs beside
+it each said 4 ran and 3 passed - it globbed `artifacts/*model-loop.txt`, and every leg of the matrix downloads into its
+own folder, so the glob matched no file and both numbers fell back to zero. A wrong number is worse than no number: it
+reads as a model that did nothing rather than as a reader that found nothing.
+
+**Measured at `901a82c`:** `loopLegs: 3`, `loopRan: 12`, `loopPassed: 8`.
+
+https://github.com/Bilalmesk/dastur/blob/ci-model-evidence/runs/901a82c9871a0bbce882f3d1d62529f8050f7404/summary.json
+
+Two more faults were in the same block and are written down rather than fixed quietly: the streak of runs that passed
+nothing was counted in the order git lists paths, which is sha order and not the order the runs happened, so it would have
+counted an arbitrary five; and the object was built by hand and carried `realModel` twice, which a reader resolves
+silently by taking the last one. It is built with `jq` now, so it cannot have a duplicate key.
+
+**What this does not establish.** The names check has been seen passing on a run and failing on a fixture log that omits
+two names - it names both, with their reasons - but no run has yet had a name go missing from the log. Until one does,
+the floor is a rule with one ending proved.

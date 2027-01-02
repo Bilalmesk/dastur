@@ -12,9 +12,11 @@ on:
   schedule:
     - cron: "17 4 * * 1"
   push:
-    # [ main, 'checks/**' ] for one piece: the names floor this job gains can only be seen working on a run, and a branch
-    # run is where a change to this workflow is proved. Back to [ main ] in the landing commit.
-    branches: [ main, 'checks/**' ]
+    # main only. [ main, 'checks/**' ] was on for one piece: the names floor this job gained could only be seen working
+    # on a run, and a branch run is where a change to this workflow is proved. It is back to [ main ] now that the piece
+    # has landed, as the note beside it said it would be. A later change to this workflow needs the same note and the
+    # same removal condition.
+    branches: [ main ]
     paths:
       - 'src/Dastur.Core/Ask/**'
       - 'src/Dastur.Core/Compile/**'
