@@ -41,6 +41,10 @@ public static partial class Program
         // options and the help does not offer them - the test below keeps that list honest.
         "--model", "--heal-url", "--trigger", "--against", "--goal", "--keep",
         "--slot-model", "--slot-url", "--key", "--base-url", "--max-steps", "--after",
+        // How long a pause ends one task while watching. It is a person's setting for the same reason the window has
+        // one: ninety seconds is right for a hand and impossible for a check, and a number that decides where one task
+        // ends should not be a special case only a check knows about.
+        "--gap-ms",
     };
 
     /// <summary>Options that are a yes or a no.</summary>

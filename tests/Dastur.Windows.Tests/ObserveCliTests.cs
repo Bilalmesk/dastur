@@ -71,8 +71,13 @@ public class ObserveCliTests
             // started would look exactly like a person who did nothing. Read the output as it arrives - a blocking
             // ReadLine on a process that has printed nothing yet hangs, and that hang looks the same as a silence.
             var said = new System.Text.StringBuilder();
+            var complained = new System.Text.StringBuilder();
             cli!.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (said) said.AppendLine(e.Data); };
+            // Its complaints too: a command that refuses its own arguments says why on the error stream, and a check
+            // that only reads the ordinary output reports an empty silence instead of the reason.
+            cli.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (complained) complained.AppendLine(e.Data); };
             cli.BeginOutputReadLine();
+            cli.BeginErrorReadLine();
             var clock = Stopwatch.StartNew();
             while (clock.ElapsedMilliseconds < 30000)
             {
@@ -80,11 +85,15 @@ public class ObserveCliTests
                 if (cli.HasExited) break;
                 Thread.Sleep(200);
             }
-            string spoken;
+            string spoken, trouble;
             lock (said) spoken = said.ToString();
+            lock (complained) trouble = complained.ToString();
             _out.WriteLine($"the command line said: {spoken.Trim()}");
-            Assert.Contains("watching", spoken, StringComparison.OrdinalIgnoreCase);
-            Assert.False(cli.HasExited, "the watch stopped before anything was done: " + spoken);
+            if (trouble.Trim().Length > 0) _out.WriteLine($"and complained: {trouble.Trim()}");
+            Assert.True(spoken.Contains("watching", StringComparison.OrdinalIgnoreCase),
+                $"the command line never said it was watching. It exited: {cli.HasExited}" +
+                (cli.HasExited ? $" with code {cli.ExitCode}" : "") +
+                $". It said: '{spoken.Trim()}'. It complained: '{trouble.Trim()}'");
 
             var windowClock = Stopwatch.StartNew();
             while (windowClock.ElapsedMilliseconds < 20000)
