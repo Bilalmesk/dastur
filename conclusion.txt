@@ -1,1 +1,1 @@
-skipped @ 901a82c (checks/model-names)
+passed @ b3a644a (checks/model-names)
