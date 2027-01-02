@@ -10,6 +10,11 @@ namespace Dastur.Core.Tests;
 /// Ask mode against a stub endpoint that speaks the same shape a real one does. This proves the adapter, the
 /// request it sends and the mapping back to a control. It does not prove that any model reads a screenshot well.
 /// </summary>
+// The traffic counter is process-wide: ModelTraffic.Sent is one number for the whole process, and a run's count is the
+// difference across it. So a test that reads it and a test that sends through it must not run at the same time, or one
+// test's request lands inside the other's window and a run that asked nothing reports one call. xUnit runs classes in
+// parallel by default; these two share a collection, which runs them one after the other.
+[Collection("model-traffic")]
 public class AskModelTests : IDisposable
 {
     private readonly HttpListener _listener;

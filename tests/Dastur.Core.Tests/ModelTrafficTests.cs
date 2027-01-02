@@ -13,6 +13,11 @@ namespace Dastur.Core.Tests;
 /// kept below every caller, in the single method that sends a request - and these tests are written the way that claim
 /// has to be tested: by making a request from a path nobody would have listed and requiring the number to rise.
 /// </summary>
+// The traffic counter is process-wide: ModelTraffic.Sent is one number for the whole process, and a run's count is the
+// difference across it. So a test that reads it and a test that sends through it must not run at the same time, or one
+// test's request lands inside the other's window and a run that asked nothing reports one call. xUnit runs classes in
+// parallel by default; these two share a collection, which runs them one after the other.
+[Collection("model-traffic")]
 public class ModelTrafficTests
 {
     /// <summary>A model endpoint that answers nothing useful, so a test can send a real request without a model.</summary>

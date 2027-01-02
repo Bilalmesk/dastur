@@ -42,6 +42,13 @@ jobs:
     name: engine logic (linux)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # pipefail, because every step here tees its output into the evidence file and a pipeline's exit status is the last
+    # command's - tee's. Without this a failing engine test could not fail this job: main was green at 1fd3d2f while
+    # ModelTrafficTests had failed inside it, and nothing said so. A green that cannot be red is the same fault as a
+    # green that built nothing, which this workflow's own notes call out in the installer.
+    defaults:
+      run:
+        shell: bash --noprofile --norc -eo pipefail {0}
     steps:
       - uses: actions/checkout@v4
 

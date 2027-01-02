@@ -5628,3 +5628,39 @@ size and DPI but does not yet store a per-control anchor relative to its window,
 description rule". It stores it, it uses it, and the description rule is not what a moved window falls to. `ALGORITHM.md`
 was right, and its "in flight, so treat it as built and not yet measured" is now a measurement - the numbers above are in
 it. The Windows suite is 37 of 37.
+
+## A green that could not have been red
+
+Main was green at 1fd3d2f and one engine test inside it had failed. The record says so plainly, in the logic job's own
+log:
+
+```
+Total tests: 517
+     Passed: 516
+     Failed: 1
+  Failed Dastur.Core.Tests.ModelTrafficTests.A_run_that_asks_nothing_records_zero [65 ms]
+   Assert.Equal() Failure: Values differ
+Expected: 0
+Actual:   1
+```
+
+The job reported success because every step in it pipes its output into the evidence file:
+
+```
+run: dotnet test ... 2>&1 | tee -a "$RUNNER_TEMP/logic.txt"
+```
+
+and a pipeline's exit status is the last command's, which is `tee`. `tee` succeeds whether the tests do or not, so a
+failing engine test could not fail the job. The Windows jobs in the same workflow get this right - they capture
+`$LASTEXITCODE` and exit with it - and the Linux job, which is the one that runs on every push, did not.
+
+Fixed: the logic job runs its steps under `bash --noprofile --norc -eo pipefail`, so the pipeline's status is the test
+runner's. The same green now has to mean 517 of 517.
+
+The failing test was itself worth having. `ModelTraffic.Sent` is one counter for the whole process and a run's model calls
+are the difference across it, so a request from a *different* test landing inside the run's window makes a run that asked
+nothing report one call. xUnit runs test classes in parallel by default. `ModelTrafficTests` and `AskModelTests` - the
+tests that read the counter and the tests that move it - share a collection now, so they run one after the other.
+
+**Not yet measured.** A green here proves nothing about the gate until the gate has been seen to close: the next commits
+add a test that fails on purpose and require the logic job to go red naming it, then take it away again.
