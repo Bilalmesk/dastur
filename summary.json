@@ -1,9 +1,9 @@
 {
-  "sha": "52cb5f9d5354be56b77bd30a47136e0382e9272a",
-  "at": "2027-01-02T05:15:56Z",
+  "sha": "b5441cb8ea129534bd087094608a8e359c0f844c",
+  "at": "2027-01-02T05:46:56Z",
   "jobs": {
     "logic": "success",
-    "record": "failure",
-    "replayElsewhere": "skipped"
+    "record": "success",
+    "replayElsewhere": "success"
   }
 }
